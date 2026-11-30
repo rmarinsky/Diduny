@@ -26,10 +26,19 @@ final class UpdaterManager: NSObject, ObservableObject {
         updaterController.updater.publisher(for: \.canCheckForUpdates)
             .assign(to: &$canCheckForUpdates)
         updaterController.startUpdater()
+        enforceAutomaticUpdates()
     }
 
     func checkForUpdates() {
         updaterController.checkForUpdates(nil)
+    }
+
+    /// Every update is mandatory: switch automatic checks and installs back on
+    /// if the person turned them off in a Sparkle window.
+    private func enforceAutomaticUpdates() {
+        let updater = updaterController.updater
+        updater.automaticallyChecksForUpdates = true
+        updater.automaticallyDownloadsUpdates = true
     }
 }
 
@@ -111,5 +120,6 @@ extension UpdaterManager: @preconcurrency SPUStandardUserDriverDelegate {
     func standardUserDriverWillFinishUpdateSession() {
         // Restore accessory (menu-bar-only) mode after update UI closes
         MainWindowController.shared.refreshActivationPolicy()
+        enforceAutomaticUpdates()
     }
 }

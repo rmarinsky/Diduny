@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Plan views in anonymous feature usage",
+    "headline": "Updates always install",
     "highlights": [
-      "With \"Share anonymous feature usage\" on, Diduny also counts how often the plan offer is opened, in Settings or during setup. Only daily totals are sent, without your account."
+      "Every new version now installs automatically. It waits until nothing is recording or processing, and it can no longer be skipped or turned off."
     ]
   },
   "uk": {
-    "headline": "Перегляди планів в анонімній статистиці функцій",
+    "headline": "Оновлення завжди встановлюються",
     "highlights": [
-      "Якщо «Share anonymous feature usage» увімкнено, Diduny також рахує, скільки разів відкрито пропозицію планів у Settings або під час першого запуску. Надсилаються лише денні підсумки, без вашого акаунта."
+      "Кожна нова версія тепер встановлюється автоматично. Вона чекає, поки нічого не записується й не обробляється, і її більше не можна пропустити чи вимкнути."
     ]
   }
 }
