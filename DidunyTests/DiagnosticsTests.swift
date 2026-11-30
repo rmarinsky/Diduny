@@ -154,6 +154,15 @@ struct FeatureUsageCounterTests {
         #expect(counter.pending.isEmpty)
     }
 
+    @Test("Plan offer views use the name the backend digest counts")
+    func plansViewName() {
+        #expect(FeatureUsageCounter.Feature.plansView.rawValue == "plans_view")
+        // Backend accepts features matching ^[a-z][a-z0-9_]{1,39}$.
+        #expect(FeatureUsageCounter.Feature.allCases.allSatisfy {
+            $0.rawValue.range(of: "^[a-z][a-z0-9_]{1,39}$", options: .regularExpression) != nil
+        })
+    }
+
     @Test("Turned off: nothing is counted and pending days are dropped")
     func disabled() async {
         let defaults = makeDefaults()

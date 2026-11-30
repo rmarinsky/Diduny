@@ -205,7 +205,9 @@ private struct OnboardingFlowView: View {
         case .signIn:
             signInScreen
         case .plans:
-            Form { BillingSettingsSection(isLoggedIn: auth.isLoggedIn, billing: billing, navigation: billingNavigation) }
+            Form { BillingSettingsSection(
+                isLoggedIn: auth.isLoggedIn, billing: billing, navigation: billingNavigation, plansTrigger: .other
+            ) }
                 .formStyle(.grouped).frame(minWidth: 930, minHeight: 480)
         case .practice:
             practiceScreen
