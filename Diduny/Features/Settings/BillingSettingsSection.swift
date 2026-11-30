@@ -35,6 +35,12 @@ final class BillingOfferNavigation {
 @MainActor
 struct BillingSettingsSection: View {
     let isLoggedIn: Bool
+    private let plansTrigger: FeatureUsageCounter.Trigger
+
+    private static func isPaid(_ plan: String?) -> Bool {
+        ["support", "cloud", "pro"].contains(plan ?? "")
+    }
+
     @Environment(AppState.self) private var appState
     @State private var billing = BillingService()
     @State private var navigation: BillingOfferNavigation
@@ -43,8 +49,14 @@ struct BillingSettingsSection: View {
     @State private var showsUpgrade = false
     @State private var confirmsPlanChange = false
 
-    init(isLoggedIn: Bool, billing: BillingService? = nil, navigation: BillingOfferNavigation? = nil) {
+    init(
+        isLoggedIn: Bool,
+        billing: BillingService? = nil,
+        navigation: BillingOfferNavigation? = nil,
+        plansTrigger: FeatureUsageCounter.Trigger = .settings
+    ) {
         self.isLoggedIn = isLoggedIn
+        self.plansTrigger = plansTrigger
         _billing = State(initialValue: billing ?? BillingService())
         _navigation = State(initialValue: navigation ?? BillingOfferNavigation())
     }
@@ -69,6 +81,17 @@ struct BillingSettingsSection: View {
                                 NSWorkspace.shared.open(url)
                                 await billing.refresh()
                             }
+                        }
+                    }
+                    .onAppear {
+                        if !Self.isPaid(state.plan) {
+                            FeatureUsageCounter.shared.record(.plansView, via: plansTrigger)
+                        }
+                    }
+                    // A paid plan that ends while Settings stays open shows the offer without a new appear.
+                    .onChange(of: state.plan) { old, new in
+                        if Self.isPaid(old), !Self.isPaid(new) {
+                            FeatureUsageCounter.shared.record(.plansView, via: plansTrigger)
                         }
                     }
             } else if isLoggedIn {

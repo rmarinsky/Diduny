@@ -19,6 +19,8 @@ final class FeatureUsageCounter {
         case historyPalette = "history_palette"
         case chapterMarker = "chapter_marker"
         case exportDiagnostics = "export_diagnostics"
+        /// The plan offer was shown to a free user (funnel: signup → plans → checkout → paid).
+        case plansView = "plans_view"
     }
 
     enum Trigger: String {
