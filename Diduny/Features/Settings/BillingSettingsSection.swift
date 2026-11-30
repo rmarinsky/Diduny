@@ -36,6 +36,11 @@ final class BillingOfferNavigation {
 struct BillingSettingsSection: View {
     let isLoggedIn: Bool
     private let plansTrigger: FeatureUsageCounter.Trigger
+
+    private static func isPaid(_ plan: String?) -> Bool {
+        ["support", "cloud", "pro"].contains(plan ?? "")
+    }
+
     @Environment(AppState.self) private var appState
     @State private var billing = BillingService()
     @State private var navigation: BillingOfferNavigation
@@ -79,7 +84,13 @@ struct BillingSettingsSection: View {
                         }
                     }
                     .onAppear {
-                        if !["support", "cloud", "pro"].contains(state.plan) {
+                        if !Self.isPaid(state.plan) {
+                            FeatureUsageCounter.shared.record(.plansView, via: plansTrigger)
+                        }
+                    }
+                    // A paid plan that ends while Settings stays open shows the offer without a new appear.
+                    .onChange(of: state.plan) { old, new in
+                        if Self.isPaid(old), !Self.isPaid(new) {
                             FeatureUsageCounter.shared.record(.plansView, via: plansTrigger)
                         }
                     }
