@@ -207,6 +207,23 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_userEmailIsCachedAndClearedOnLogout() async {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access",
+            "auth_access_token_expires_at": "2000000",
+            "auth_refresh_token": "refresh",
+            "auth_user_email": "roman@example.com",
+        ])
+        let service = makeService(store: store) { request in Self.response(for: request, body: "{}") }
+        let reads = store.emailReads
+        for _ in 0 ..< 5 { XCTAssertEqual(service.userEmail, "roman@example.com") }
+        XCTAssertEqual(store.emailReads, reads, "a view redraw must not read the Keychain")
+
+        await service.logout()
+        XCTAssertNil(service.userEmail)
+    }
+
+    @MainActor
     func test_getAccessTokenRefreshesWhenExpiryIsNear() async throws {
         let store = MemoryAuthTokenStore(values: [
             "auth_access_token": "old-access",
@@ -365,8 +382,13 @@ private final class MemoryAuthTokenStore: AuthTokenStore, @unchecked Sendable {
         lock.withLock { values[key] = value }
     }
 
+    private(set) var emailReads = 0
+
     func read(key: String) -> String? {
-        lock.withLock { values[key] }
+        lock.withLock {
+            if key == "auth_user_email" { emailReads += 1 }
+            return values[key]
+        }
     }
 
     func delete(key: String) {
