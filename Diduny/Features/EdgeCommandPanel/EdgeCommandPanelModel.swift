@@ -155,10 +155,6 @@ final class EdgeCommandPanelModel {
         self.isSignedIn = isSignedIn
     }
 
-    var tilesEnabled: Bool {
-        isSignedIn
-    }
-
     var engineFieldLabel: String {
         pick == nil ? String(localized: "Engine") : String(localized: "Engine, this session")
     }

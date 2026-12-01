@@ -364,9 +364,130 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(AuthError.serverError("Rate limited").errorDescription, "Rate limited")
     }
 
+    // MARK: - Google
+
+    @MainActor
+    func test_googleSignInSendsTheCodeAndStoresNameAndPhoto() async throws {
+        let google = FakeGoogleSession()
+        let store = MemoryAuthTokenStore()
+        var paths: [String] = []
+        let service = makeService(store: store, google: google) { request in
+            paths.append(request.url?.path ?? "")
+            if request.url?.path == "/api/v1/auth/google/config" {
+                return Self.response(for: request, body: #"{"clientId":"app-client"}"#)
+            }
+            XCTAssertEqual(
+                try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: String],
+                ["code": "auth-code", "codeVerifier": "verifier", "redirectUri": "http://127.0.0.1:5000/"]
+            )
+            return Self.response(for: request, body: #"""
+            {"accessToken":"a","accessTokenExpiresAt":4102444800000,"refreshToken":"r",
+             "user":{"id":"u","email":"roman@gmail.com","name":"Roman M",
+                     "pictureUrl":"https://lh3.example/p.jpg","googleEmail":"roman@gmail.com"}}
+            """#)
+        }
+
+        try await service.signInWithGoogle(browser: nil)
+
+        XCTAssertEqual(paths, ["/api/v1/auth/google/config", "/api/v1/auth/google"])
+        XCTAssertEqual(google.clientID, "app-client")
+        XCTAssertEqual(google.opened, 1)
+        XCTAssertTrue(service.isLoggedIn)
+        XCTAssertFalse(service.isWaitingForGoogle)
+        XCTAssertEqual(service.userEmail, "roman@gmail.com")
+        XCTAssertEqual(service.googleAccount, AuthService.GoogleAccount(
+            email: "roman@gmail.com", name: "Roman M", pictureURL: URL(string: "https://lh3.example/p.jpg")
+        ))
+        // The profile survives a relaunch.
+        XCTAssertEqual(makeService(store: store) { Self.response(for: $0, body: "{}") }.googleAccount?.name, "Roman M")
+    }
+
+    @MainActor
+    func test_googleSignInIsUnavailableWhenTheServerHasNoClient() async {
+        let google = FakeGoogleSession()
+        let service = makeService(google: google) { Self.response(for: $0, status: 404, body: #"{"error":"off"}"#) }
+
+        do {
+            try await service.signInWithGoogle(browser: nil)
+            XCTFail("Expected unavailable")
+        } catch GoogleSignInError.unavailable {} catch { XCTFail("Unexpected \(error)") }
+        XCTAssertEqual(google.opened, 0)
+        XCTAssertFalse(service.isLoggedIn)
+    }
+
+    @MainActor
+    func test_cancelWhileWaitingForGoogleKeepsTheUserSignedOut() async {
+        let google = FakeGoogleSession(result: nil)
+        let service = makeService(google: google) { Self.response(for: $0, body: #"{"clientId":"app-client"}"#) }
+
+        let attempt = Task { try await service.signInWithGoogle(browser: nil) }
+        while !service.isWaitingForGoogle { await Task.yield() }
+        service.cancelGoogle()
+
+        do {
+            try await attempt.value
+            XCTFail("Expected cancelled")
+        } catch GoogleSignInError.cancelled {} catch { XCTFail("Unexpected \(error)") }
+        XCTAssertFalse(service.isWaitingForGoogle)
+        XCTAssertFalse(service.isLoggedIn)
+    }
+
+    @MainActor
+    func test_emailUserLinksAndUnlinksGoogle() async throws {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000", "auth_user_email": "roman@acme.ua",
+        ])
+        var calls: [String] = []
+        let service = makeService(store: store, google: FakeGoogleSession()) { request in
+            calls.append("\(request.httpMethod ?? "") \(request.url?.path ?? "")")
+            switch (request.httpMethod, request.url?.path) {
+            case ("GET", "/api/v1/auth/google/config"):
+                return Self.response(for: request, body: #"{"clientId":"app-client"}"#)
+            case ("POST", "/api/v1/auth/google/link"):
+                XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer access")
+                return Self.response(for: request, body:
+                    #"{"user":{"id":"u","email":"roman@acme.ua","name":"R","pictureUrl":null,"googleEmail":"other@gmail.com"}}"#)
+            default:
+                return Self.response(for: request, body: #"{"user":{"id":"u","email":"roman@acme.ua"}}"#)
+            }
+        }
+
+        try await service.linkGoogle(browser: nil)
+        XCTAssertEqual(service.googleAccount?.email, "other@gmail.com")
+        XCTAssertEqual(service.userEmail, "roman@acme.ua")
+
+        try await service.unlinkGoogle()
+        XCTAssertNil(service.googleAccount)
+        XCTAssertNil(store.read(key: "auth_google_account"))
+        XCTAssertEqual(calls.last, "DELETE /api/v1/auth/google/link")
+    }
+
+    @MainActor
+    func test_linkRefusedForAGoogleAccountOfAnotherUser() async {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000",
+        ])
+        let service = makeService(store: store, google: FakeGoogleSession()) { request in
+            request.url?.path == "/api/v1/auth/google/config"
+                ? Self.response(for: request, body: #"{"clientId":"app-client"}"#)
+                : Self.response(for: request, status: 409, body: #"{"error":"taken"}"#)
+        }
+
+        do {
+            try await service.linkGoogle(browser: nil)
+            XCTFail("Expected refusal")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "This Google account is used by another Diduny account.")
+        }
+        XCTAssertNil(service.googleAccount)
+    }
+
     @MainActor
     private func makeService(
         store: MemoryAuthTokenStore = MemoryAuthTokenStore(),
+        google: FakeGoogleSession? = nil,
         handler: @escaping (URLRequest) throws -> (HTTPURLResponse, Data)
     ) -> AuthService {
         MockAuthURLProtocol.handler = handler
@@ -377,7 +498,12 @@ final class AuthServiceTests: XCTestCase {
             session: URLSession(configuration: configuration),
             tokenStore: store,
             now: { Date(timeIntervalSince1970: 1_000) },
-            migrateLegacySession: false
+            migrateLegacySession: false,
+            makeGoogleSession: { clientID in
+                guard let google else { throw GoogleSignInError.failed }
+                google.clientID = clientID
+                return google
+            }
         )
     }
 
@@ -647,5 +773,33 @@ final class AppLaunchLifecycleTests: XCTestCase {
         XCTAssertEqual(sent["rebootedSinceLast"] as? Bool, false)
         XCTAssertEqual(sent["arch"] as? String, "arm64")
         XCTAssertNil(bodies["events"]?["appSessionId"], "Usage events keep the shipped schema")
+    }
+}
+
+/// Stands in for the browser round trip: resolves at once, or waits for `cancel()` when `result` is nil.
+@MainActor
+private final class FakeGoogleSession: GoogleAuthorizing {
+    let authorizationURL = URL(string: "https://accounts.google.com/o/oauth2/v2/auth")!
+    var clientID: String?
+    private(set) var opened = 0
+    private let result: GoogleGrant?
+    private var waiter: CheckedContinuation<GoogleGrant, Error>?
+
+    nonisolated init(
+        result: GoogleGrant? = GoogleGrant(code: "auth-code", codeVerifier: "verifier", redirectURI: "http://127.0.0.1:5000/")
+    ) {
+        self.result = result
+    }
+
+    func open(in _: BrowserApp?) { opened += 1 }
+
+    func grant() async throws -> GoogleGrant {
+        if let result { return result }
+        return try await withCheckedThrowingContinuation { waiter = $0 }
+    }
+
+    func cancel() {
+        waiter?.resume(throwing: GoogleSignInError.cancelled)
+        waiter = nil
     }
 }

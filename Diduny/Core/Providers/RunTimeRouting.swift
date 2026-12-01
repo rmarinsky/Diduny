@@ -62,8 +62,8 @@ enum RunTimeRouting {
         let selection = override ?? (job == .meeting
             ? defaults.selection(for: segment ?? defaults.meetingStartsIn)
             : defaults.selection(for: job))
-        let engine: EngineID
-        let modelID: String?
+        var engine: EngineID
+        var modelID: String?
         var unavailable: EngineReadiness?
         switch EffectiveEngineResolver.resolve(job: job, segment: segment, override: override, defaults: defaults,
                                                readiness: readiness, whisper: whisper) {
@@ -74,6 +74,14 @@ enum RunTimeRouting {
             engine = EngineID(rawValue: selection.providerID) ?? .didunyCloud
             modelID = selection.modelID
             unavailable = state
+        }
+        // Signed out, Diduny Cloud runs on Whisper (`baseProvider`). Dictation with no Whisper model
+        // runs on Apple Speech, which needs no download, so the first dictation works with no account.
+        if !signedIn, job == .dictation, engine == .didunyCloud,
+           whisper.selected.map(whisper.downloaded.contains) != true,
+           readiness.readiness(of: .appleSpeech) == .ready {
+            engine = .appleSpeech
+            modelID = nil
         }
         return RunTimeRoute(engine: engine, modelID: modelID, unavailable: unavailable,
                             baseProvider: baseProvider(for: engine, signedIn: signedIn))

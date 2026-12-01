@@ -134,11 +134,22 @@ struct RunTimeRoutingTests {
         SettingsMigrationTests.migrate(defaults, hasKey: false, appleSilicon: true)
         let modes = ModeDefaults(defaults: defaults)
         let fake = FakeEngineReadinessSource()
+        let turbo = WhisperModelManager.WhisperModel.recommendedName
         for job in [STTJob.dictation, .dictationTranslation] {
             let route = RunTimeRouting.route(job: job, defaults: modes, readiness: fake,
-                                             whisper: .init(downloaded: [], selected: nil), signedIn: false)
+                                             whisper: .init(downloaded: [turbo], selected: turbo), signedIn: false)
             #expect(route.engine == .didunyCloud && route.baseProvider == .local)
         }
+        // No Whisper model: dictation runs on Apple Speech, so it works with no account and no download.
+        let noModel = EffectiveEngineResolver.WhisperState(downloaded: [], selected: nil)
+        let dictation = RunTimeRouting.route(job: .dictation, defaults: modes, readiness: fake, whisper: noModel, signedIn: false)
+        #expect(dictation.engine == .appleSpeech && dictation.onDeviceEngineID == STTProviderID.appleSpeech)
+        let noApple = RunTimeRouting.route(job: .dictation, defaults: modes,
+                                           readiness: FakeEngineReadinessSource([.appleSpeech: .unavailable]),
+                                           whisper: noModel, signedIn: false)
+        #expect(noApple.engine == .didunyCloud && noApple.baseProvider == .local)
+        #expect(RunTimeRouting.route(job: .dictation, defaults: modes, readiness: fake, whisper: noModel,
+                                     signedIn: true).engine == .didunyCloud)
         let start = RunTimeRouting.meetingStart(segment: .cloud, route: route(.meeting, defaults, segment: .cloud))
         #expect(start.recoversInCloud(signedIn: true))
         #expect(!start.recoversInCloud(signedIn: false))

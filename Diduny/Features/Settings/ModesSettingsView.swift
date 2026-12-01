@@ -28,7 +28,7 @@ struct ModesSettingsView: View {
         PageScaffold(title: "Modes & shortcuts", subtitle: "What runs each mode by default, how you start it, and the other shortcuts.") {
             VStack(alignment: .leading, spacing: 0) {
                 if model.showsSignedOutNotice {
-                    NoticeRow(text: "You are signed out. Recording and translation by Diduny need an account.", buttonTitle: "Sign in") {
+                    NoticeRow(text: "You are signed out. Modes that use Diduny Cloud run on a local model.", buttonTitle: "Sign in") {
                         MainWindowController.shared.showWindow(section: .account)
                     }
                     .accessibilityElement(children: .contain)

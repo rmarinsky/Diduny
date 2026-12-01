@@ -61,6 +61,8 @@ struct AccountSettingsView: View {
                 #endif
             }
 
+            if authService.isLoggedIn { SignInMethodsSection(authService: authService) } else { WithoutAccountSection() }
+
             BillingSettingsSection(isLoggedIn: authService.isLoggedIn)
 
             cloudUsageSection

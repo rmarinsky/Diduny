@@ -306,13 +306,13 @@ struct EdgeCommandHomeTests {
         #expect(home.target == "pl")
     }
 
-    @Test("T2-SO-01 Signed out disables every tile, pickers stay usable")
-    func signedOutDisablesTiles() {
+    @Test("T2-SO-01 Signed out keeps the tiles and pickers usable; the notice follows sign-in")
+    func signedOutKeepsTiles() {
         let home = model(isSignedIn: false)
 
-        #expect(!home.tilesEnabled)
+        #expect(!home.isSignedIn)
         #expect(home.pickEngine(rowID: EngineID.didunyCloud.rawValue))
         home.refresh(defaults: .prototype, pair: Self.enUK, yourLanguages: ["en"], isSignedIn: true)
-        #expect(home.tilesEnabled)
+        #expect(home.isSignedIn)
     }
 }

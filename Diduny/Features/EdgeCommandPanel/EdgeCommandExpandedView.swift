@@ -145,7 +145,7 @@ struct EdgeCommandExpandedView: View {
             }
 
             if !model.isSignedIn {
-                NoticeRow(text: "Sign in to record.", buttonTitle: "Sign in", action: onSignIn)
+                NoticeRow(text: "Sign in to use Diduny Cloud.", buttonTitle: "Sign in", action: onSignIn)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("commandPanel.signInNotice")
             }
@@ -194,7 +194,6 @@ struct EdgeCommandExpandedView: View {
             captionEngine: model.captionEngine(for: action),
             action: { onAction(action) }
         )
-        .disabled(!model.tilesEnabled)
         .accessibilityIdentifier("commandPanel.tile.\(action.tileID)")
     }
 

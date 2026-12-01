@@ -353,7 +353,9 @@ extension AppDelegate {
                 await MainActor.run {
                     appState
                         .errorMessage =
-                        String(localized: "No Whisper model downloaded. Please download one in Settings.")
+                        AuthService.shared.isLoggedIn
+                            ? String(localized: "No Whisper model downloaded. Please download one in Settings.")
+                            : String(localized: "Sign in to use Diduny Cloud, or download a local model in Settings.")
                     appState.recordingState = .error
                     handleRecordingStateChange(.error)
                 }
@@ -677,8 +679,6 @@ extension AppDelegate {
                 engine: analyticsEngine(for: .dictation)
             ) }
             let shouldCompleteSetup = !OnboardingManager.shared.hasCompletedOnboarding
-                && provider == .cloud
-                && AuthService.shared.isLoggedIn
             let savedRecordingID = RecordingsLibraryStorage.shared.saveRecording(
                 id: recordingId,
                 audioData: compressedData,
@@ -706,9 +706,8 @@ extension AppDelegate {
             OnboardingManager.shared.didSaveSuccessfulDictation(
                 recordingID: savedRecordingID,
                 text: text,
-                provider: provider,
-                isAuthenticated: AuthService.shared.isLoggedIn,
-                requiredPermissionsGranted: PermissionManager.shared.status.allGranted
+                requiredPermissionsGranted: PermissionManager.shared.status.microphone
+                    && PermissionManager.shared.status.accessibility
             )
 
             await MainActor.run {

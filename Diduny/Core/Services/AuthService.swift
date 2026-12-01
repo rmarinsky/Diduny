@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import os
 
@@ -24,7 +25,7 @@ final class AuthService {
     #if DEBUG || TEST_BUILD
         /// Forgets the signed-in session without a network call (UI test reset).
         nonisolated static func removeStoredSession(tokenStore: any AuthTokenStore = KeychainManager.shared) {
-            for key in [Keys.accessToken, Keys.refreshToken, Keys.accessTokenExpiresAt, Keys.userEmail] {
+            for key in [Keys.accessToken, Keys.refreshToken, Keys.accessTokenExpiresAt, Keys.userEmail, Keys.googleAccount] {
                 tokenStore.delete(key: key)
             }
             UserDefaults.standard.removeObject(forKey: Keys.sessionPresent)
@@ -48,11 +49,23 @@ final class AuthService {
     /// Cached: views read it on every redraw, and each Keychain read is a system call.
     private(set) var userEmail: String?
 
+    /// The Google account linked to the Diduny account: its email, name and photo.
+    struct GoogleAccount: Codable, Equatable {
+        var email: String
+        var name: String?
+        var pictureURL: URL?
+    }
+
+    private(set) var googleAccount: GoogleAccount?
+    /// Google is open in a browser and the app waits for the redirect.
+    private(set) var isWaitingForGoogle = false
+
     private enum Keys {
         static let accessToken = "auth_access_token"
         static let refreshToken = "auth_refresh_token"
         static let accessTokenExpiresAt = "auth_access_token_expires_at"
         static let userEmail = "auth_user_email"
+        static let googleAccount = "auth_google_account"
         static let sessionPresent = "_diduny_auth_session_present"
         static let migrationNotice = "_diduny_auth_requires_relogin"
     }
@@ -63,6 +76,9 @@ final class AuthService {
     private let baseURLOverride: String?
     private var refreshTask: Task<Void, Error>?
     private var otpFlowGeneration = 0
+    private let makeGoogleSession: @MainActor (String) async throws -> any GoogleAuthorizing
+    private var googleSession: (any GoogleAuthorizing)?
+    private var accountRefreshedAt: Date?
 
     private var proxyBaseURL: String {
         (baseURLOverride ?? SettingsStorage.shared.proxyBaseURL)
@@ -74,8 +90,12 @@ final class AuthService {
         session: URLSession = .shared,
         tokenStore: any AuthTokenStore = KeychainManager.shared,
         now: @escaping @Sendable () -> Date = { Date() },
-        migrateLegacySession: Bool = true
+        migrateLegacySession: Bool = true,
+        makeGoogleSession: @escaping @MainActor (String) async throws -> any GoogleAuthorizing = {
+            try await GoogleAuthorizationSession.start(clientID: $0)
+        }
     ) {
+        self.makeGoogleSession = makeGoogleSession
         baseURLOverride = baseURL
         self.session = session
         self.tokenStore = tokenStore
@@ -89,9 +109,12 @@ final class AuthService {
             tokenStore.delete(key: Keys.refreshToken)
             tokenStore.delete(key: Keys.accessTokenExpiresAt)
             tokenStore.delete(key: Keys.userEmail)
+            tokenStore.delete(key: Keys.googleAccount)
         }
         UserDefaults.standard.set(authState == .loggedIn, forKey: Keys.sessionPresent)
         userEmail = tokenStore.read(key: Keys.userEmail)
+        googleAccount = tokenStore.read(key: Keys.googleAccount)
+            .flatMap { try? JSONDecoder().decode(GoogleAccount.self, from: Data($0.utf8)) }
 
         if migrateLegacySession,
            UserDefaults.standard.bool(forKey: "_diduny_supabase_session_present")
@@ -140,12 +163,116 @@ final class AuthService {
         )
         let data = try await perform(request, errorPrefix: String(localized: "Verification failed"))
         guard generation == otpFlowGeneration else { return }
+        try completeSignIn(data, email: email)
+    }
+
+    private func completeSignIn(_ data: Data, email: String?) throws {
         let response = try JSONDecoder().decode(TokenResponse.self, from: data)
         try store(response, email: response.user?.email ?? email)
+        setGoogleAccount(from: response.user)
         UserDefaults.standard.removeObject(forKey: Keys.migrationNotice)
         showsMigrationNotice = false
         pendingOtpEmail = nil
         authState = .loggedIn
+    }
+
+    // MARK: - Google
+
+    /// Opens Google in `browser`, waits for the redirect to this Mac, then signs in.
+    func signInWithGoogle(browser: BrowserApp?) async throws {
+        let grant = try await googleGrant(browser: browser)
+        let request = try jsonRequest(path: "/api/v1/auth/google", body: grant.body)
+        let (data, response) = try await Self.data(for: request, session: session)
+        switch response.statusCode {
+        case 200 ... 299: try completeSignIn(data, email: nil)
+        case 403: throw AuthError.serverError(String(localized: "Google can't confirm this address. Use an email code."))
+        default: throw GoogleSignInError.failed
+        }
+    }
+
+    /// Adds a Google account to the signed-in user; its email may differ from the account email.
+    func linkGoogle(browser: BrowserApp?) async throws {
+        let grant = try await googleGrant(browser: browser)
+        let request = try jsonRequest(path: "/api/v1/auth/google/link", body: grant.body)
+        let (data, response) = try await performWithAuth(request, session: session)
+        switch response.statusCode {
+        case 200 ... 299: setGoogleAccount(from: try JSONDecoder().decode(UserResponse.self, from: data).user)
+        case 409: throw AuthError.serverError(String(localized: "This Google account is used by another Diduny account."))
+        default: throw GoogleSignInError.failed
+        }
+    }
+
+    func unlinkGoogle() async throws {
+        var request = try jsonRequest(path: "/api/v1/auth/google/link", body: [:])
+        request.httpMethod = "DELETE"
+        let (_, response) = try await performWithAuth(request, session: session)
+        guard (200 ... 299).contains(response.statusCode) else {
+            throw AuthError.serverError(String(localized: "Couldn't unlink Google. Try again."))
+        }
+        setGoogleAccount(nil)
+    }
+
+    /// Reads the linked Google account from the server (another Mac may have linked it); at most once a minute.
+    func refreshAccount() async {
+        guard isLoggedIn, accountRefreshedAt.map({ now().timeIntervalSince($0) > 60 }) ?? true,
+              let url = URL(string: "\(proxyBaseURL)/api/v1/auth/me") else { return }
+        accountRefreshedAt = now()
+        guard let (data, response) = try? await performWithAuth(URLRequest(url: url), session: session),
+              response.statusCode == 200,
+              let user = try? JSONDecoder().decode(UserResponse.self, from: data).user else { return }
+        setGoogleAccount(from: user)
+    }
+
+    /// While waiting: the same Google page in another browser.
+    func reopenGoogle(in browser: BrowserApp) {
+        googleSession?.open(in: browser)
+    }
+
+    /// While waiting: the link of the Google page, to paste into any browser.
+    var googleAuthorizationURL: URL? {
+        googleSession?.authorizationURL
+    }
+
+    func cancelGoogle() {
+        googleSession?.cancel()
+    }
+
+    private func googleGrant(browser: BrowserApp?) async throws -> GoogleGrant {
+        cancelGoogle()
+        guard let url = URL(string: "\(proxyBaseURL)/api/v1/auth/google/config") else { throw AuthError.invalidURL }
+        let (data, response) = try await Self.data(for: URLRequest(url: url), session: session)
+        guard response.statusCode == 200,
+              let clientID = try? JSONDecoder().decode(GoogleClient.self, from: data).clientId
+        else { throw GoogleSignInError.unavailable }
+
+        let google = try await makeGoogleSession(clientID)
+        googleSession = google
+        isWaitingForGoogle = true
+        defer {
+            if googleSession === google {
+                googleSession = nil
+                isWaitingForGoogle = false
+            }
+        }
+        google.open(in: browser)
+        let grant = try await google.grant()
+        NSApp?.activate(ignoringOtherApps: true)
+        return grant
+    }
+
+    private func setGoogleAccount(from user: AuthUser?) {
+        setGoogleAccount(user?.googleEmail.map {
+            GoogleAccount(email: $0, name: user?.name, pictureURL: user?.pictureUrl.flatMap(URL.init(string:)))
+        })
+    }
+
+    private func setGoogleAccount(_ account: GoogleAccount?) {
+        googleAccount = account
+        if let account, let json = try? String(data: JSONEncoder().encode(account), encoding: .utf8) {
+            try? tokenStore.save(key: Keys.googleAccount, value: json)
+        } else {
+            tokenStore.delete(key: Keys.googleAccount)
+        }
     }
 
     func cancelOtpFlow() {
@@ -345,7 +472,10 @@ final class AuthService {
         tokenStore.delete(key: Keys.refreshToken)
         tokenStore.delete(key: Keys.accessTokenExpiresAt)
         tokenStore.delete(key: Keys.userEmail)
+        tokenStore.delete(key: Keys.googleAccount)
         userEmail = nil
+        googleAccount = nil
+        cancelGoogle()
         UserDefaults.standard.set(false, forKey: Keys.sessionPresent)
         pendingOtpEmail = nil
         authState = .loggedOut
@@ -361,6 +491,23 @@ private struct TokenResponse: Decodable {
 
 private struct AuthUser: Decodable {
     let email: String
+    let name: String?
+    let pictureUrl: String?
+    let googleEmail: String?
+}
+
+private struct UserResponse: Decodable {
+    let user: AuthUser
+}
+
+private struct GoogleClient: Decodable {
+    let clientId: String
+}
+
+private extension GoogleGrant {
+    var body: [String: String] {
+        ["code": code, "codeVerifier": codeVerifier, "redirectUri": redirectURI]
+    }
 }
 
 enum AuthError: LocalizedError {

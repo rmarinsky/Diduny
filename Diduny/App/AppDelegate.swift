@@ -1111,10 +1111,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Log.app.info("Cannot start \(kind.displayName) while restarting for an update")
             return false
         }
-        guard AuthService.shared.isLoggedIn else {
-            openSettings(tab: .account)
-            return false
-        }
         var blockers: [RecordingKind] = []
 
         if kind != .voice, isStateInProgress(appState.recordingState) {

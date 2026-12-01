@@ -10,6 +10,7 @@ struct AccountSignInView: View {
     @State private var otpCode = ""
     @State private var errorMessage: String?
     @State private var isLoading = false
+    @State private var browser = BrowserApp.preferred
     @FocusState private var focusedField: Field?
 
     private let authService: AuthService
@@ -33,7 +34,23 @@ struct AccountSignInView: View {
                     .padding(.vertical, 9)
                 }
 
-                SettingsLineRow(title: "Sign in with an email code", kind: .button) {
+                if authService.isWaitingForGoogle {
+                    GoogleWaitingRow(authService: authService, browser: $browser)
+                } else {
+                    SettingsLineRow(
+                        title: "Sign in with Google",
+                        caption: browser.map { "Opens in \($0.name). Diduny comes back to the front when you finish." },
+                        kind: .button
+                    ) {
+                        BrowserMenu(title: "Change browser", browser: $browser)
+                        Button("Continue with Google", action: signInWithGoogle)
+                            .buttonStyle(.borderedProminent)
+                            .tint(DS.Palette.accent)
+                            .accessibilityIdentifier("account.google")
+                    }
+                }
+
+                SettingsLineRow(title: "Or use an email code", kind: .button) {
                     TextField("Your email address", text: $email)
                         .textFieldStyle(.roundedBorder)
                         .textContentType(.emailAddress)
@@ -53,7 +70,7 @@ struct AccountSignInView: View {
             case .otpSent:
                 SettingsLineRow(
                     title: "Enter the code sent to \(authService.pendingOtpEmail ?? email).",
-                    caption: "Check your inbox and spam folder. You can paste the code or use a macOS code suggestion when available.",
+                    caption: "Check your inbox and spam folder. Diduny checks the code when you type the sixth digit.",
                     kind: .button
                 ) {
                     TextField("Enter 6-digit code", text: $otpCode)
@@ -72,6 +89,9 @@ struct AccountSignInView: View {
                         .tint(DS.Palette.accent)
                         .disabled(otpCode.count != 6 || isLoading)
 
+                    Button(opensGmail ? LocalizedStringKey("Open Gmail") : LocalizedStringKey("Open Mail"), action: openMail)
+                        .buttonStyle(.bordered)
+
                     Button("Resend Code", action: resendOtp)
                         .buttonStyle(.bordered)
                         .disabled(isLoading)
@@ -81,17 +101,28 @@ struct AccountSignInView: View {
                 }
 
             case .loggedIn:
-                SettingsLineRow(
-                    title: authService.userEmail
-                        .map { "Logged in as \($0)" } ?? "Logged in",
-                    caption: "Credentials are stored in the macOS Keychain.",
-                    kind: .button
-                ) {
+                HStack(spacing: DS.Space.md) {
+                    AccountAvatar(account: authService.googleAccount, email: authService.userEmail)
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let name = authService.googleAccount?.name {
+                            Text(name).font(DS.Font.body).foregroundStyle(DS.Palette.text)
+                        }
+                        Text(authService.userEmail ?? String(localized: "Logged in"))
+                            .font(authService.googleAccount?.name == nil ? DS.Font.body : DS.Font.meta)
+                            .foregroundStyle(authService.googleAccount?.name == nil ? DS.Palette.text : DS.Palette.secondary)
+                        Text("Credentials are stored in the macOS Keychain.")
+                            .font(DS.Font.meta)
+                            .foregroundStyle(DS.Palette.secondary)
+                    }
+                    Spacer(minLength: 0)
                     Button("Sign Out", role: .destructive) {
                         Task { await authService.logout() }
                     }
                     .buttonStyle(.bordered)
                 }
+                .padding(.vertical, 9)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("account.signedIn")
             }
 
             if isLoading {
@@ -116,6 +147,7 @@ struct AccountSignInView: View {
         .onChange(of: otpCode) { _, value in
             let digits = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
             if digits != value { otpCode = digits }
+            if digits.count == 6 { verifyOtp() }
         }
     }
 
@@ -133,6 +165,33 @@ struct AccountSignInView: View {
                 errorMessage = String(localized: "Couldn't send a code. Try again.")
             }
             isLoading = false
+        }
+    }
+
+    private func signInWithGoogle() {
+        errorMessage = nil
+        Task {
+            do {
+                try await authService.signInWithGoogle(browser: browser)
+                if authService === AuthService.shared { await AnalyticsService.shared.refresh() }
+            } catch GoogleSignInError.cancelled {
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private var opensGmail: Bool {
+        let address = (authService.pendingOtpEmail ?? email).lowercased()
+        return address.hasSuffix("@gmail.com") || address.hasSuffix("@googlemail.com")
+    }
+
+    /// Gmail in the chosen browser for a Gmail address; the default mail app for others.
+    private func openMail() {
+        if opensGmail, let inbox = URL(string: "https://mail.google.com/") {
+            if let browser { browser.open(inbox) } else { NSWorkspace.shared.open(inbox) }
+        } else if let mailto = URL(string: "mailto:"), let app = NSWorkspace.shared.urlForApplication(toOpen: mailto) {
+            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
         }
     }
 
