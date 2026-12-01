@@ -1318,13 +1318,32 @@ final class SettingsStorage {
         private static let defaultProxyBaseURL = "https://diduny-ears-proxy.fly.dev"
     #endif
 
+    #if DEV_BUILD || TEST_BUILD
+        static let allowsEndpointOverride = true
+    #else
+        static let allowsEndpointOverride = false
+    #endif
+
+    /// A stored proxy or config URL the app may use: none in Release builds (they always talk to
+    /// production), and in DEV/TEST builds only https, or http to this Mac.
+    static func acceptedEndpointOverride(_ stored: String?, allowsOverride: Bool = allowsEndpointOverride) -> String? {
+        guard allowsOverride, let stored, let url = URL(string: stored), let host = url.host?.lowercased() else {
+            return nil
+        }
+        switch url.scheme?.lowercased() {
+        case "https": return stored
+        case "http" where ["localhost", "127.0.0.1", "::1"].contains(host): return stored
+        default: return nil
+        }
+    }
+
     var proxyBaseURL: String {
-        get { defaults.string(forKey: Key.proxyBaseURL.rawValue) ?? Self.defaultProxyBaseURL }
+        get { Self.acceptedEndpointOverride(defaults.string(forKey: Key.proxyBaseURL.rawValue)) ?? Self.defaultProxyBaseURL }
         set { defaults.set(newValue, forKey: Key.proxyBaseURL.rawValue) }
     }
 
     var remoteConfigURL: String? {
-        get { defaults.string(forKey: Key.remoteConfigURL.rawValue) }
+        get { Self.acceptedEndpointOverride(defaults.string(forKey: Key.remoteConfigURL.rawValue)) }
         set {
             if let url = newValue {
                 defaults.set(url, forKey: Key.remoteConfigURL.rawValue)

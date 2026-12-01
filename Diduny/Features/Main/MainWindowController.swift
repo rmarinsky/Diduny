@@ -94,8 +94,8 @@ final class MainWindowController {
         appDelegate?.updaterManager.checkForUpdates()
     }
 
-    var canCheckForUpdates: Bool {
-        appDelegate?.updaterManager.canCheckForUpdates ?? false
+    func checkForUpdateInformation() {
+        appDelegate?.updaterManager.checkForUpdateInformation()
     }
 
     private func presentWindow() {
@@ -109,8 +109,9 @@ final class MainWindowController {
             .info(
                 "[Window] presentWindow policy=\(NSApp.activationPolicy().rawValue, privacy: .public) window=\(windowExists, privacy: .public) visible=\(windowVisible, privacy: .public)"
             )
-        NSLog("[Diduny] showWindow: policy=%d window=%d visible=%d",
-              NSApp.activationPolicy().rawValue, window != nil ? 1 : 0, window?.isVisible ?? false ? 1 : 0)
+        Log.app.info(
+            "[Window] showWindow policy=\(NSApp.activationPolicy().rawValue, privacy: .public) window=\(self.window != nil, privacy: .public) visible=\(self.window?.isVisible ?? false, privacy: .public)"
+        )
 
         // Promote to regular BEFORE makeKeyAndOrderFront so the window can
         // actually appear on screen. LSUIElement/.accessory apps cannot bring
@@ -122,7 +123,7 @@ final class MainWindowController {
         ensureWindowIsOnVisibleScreen()
         window?.makeKeyAndOrderFront(nil)
         window?.orderFrontRegardless()
-        NSLog("[Diduny] showWindow: after show, visible=%d", window?.isVisible ?? false ? 1 : 0)
+        Log.app.info("[Window] showWindow after show, visible=\(self.window?.isVisible ?? false, privacy: .public)")
         // The .accessory → .regular switch settles asynchronously in the
         // process manager; without this retry the window can stay behind
         // other apps' windows on macOS 26.

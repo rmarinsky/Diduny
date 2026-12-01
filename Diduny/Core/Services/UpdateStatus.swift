@@ -13,9 +13,44 @@ final class UpdateStatus {
         case restarting
     }
 
+    /// What the last feed check found, for About.
+    enum Check: Equatable {
+        case none
+        case checking
+        case upToDate(latest: String)
+        case available(latest: String)
+        case failed
+    }
+
     static let shared = UpdateStatus()
 
     var phase: Phase = .idle
+    var check: Check = .none {
+        didSet {
+            switch check {
+            case .upToDate, .available: checkedAt = Date()
+            default: break
+            }
+        }
+    }
+
+    /// When a feed check last found a result (About's or Sparkle's scheduled one).
+    @ObservationIgnored var checkedAt: Date?
+    /// About re-reads the feed only when no check found a result in this window.
+    static let aboutCheckInterval: TimeInterval = 600
+
+    /// False while a result from the last `aboutCheckInterval` is shown; a failed check always allows a retry.
+    func needsInformationCheck(now: Date = Date()) -> Bool {
+        switch check {
+        case .upToDate, .available:
+            guard let checkedAt else { return true }
+            return now.timeIntervalSince(checkedAt) >= Self.aboutCheckInterval
+        case .none, .checking, .failed:
+            return true
+        }
+    }
+    /// False while another update session runs, so a new check would do nothing.
+    var canCheck = false
     /// True while a recording or transcription runs. Only kept current while `phase` is `.waiting`.
     var isBusy = false
     @ObservationIgnored var restartNow: (() -> Void)?

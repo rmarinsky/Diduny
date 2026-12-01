@@ -69,6 +69,7 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
                 item.findtext(f"{{{SPARKLE}}}releaseNotesLink"),
                 "https://example.com/release-notes/2.2.0.md",
             )
+            self.assertEqual(len(item.findall(f"{{{SPARKLE}}}criticalUpdate")), 1)
             previous_item = next(
                 item for item in items
                 if item.findtext(f"{{{SPARKLE}}}shortVersionString") == "2.1.0"

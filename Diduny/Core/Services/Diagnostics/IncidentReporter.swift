@@ -23,10 +23,11 @@ enum IncidentReporter {
         }
     }
 
-    static func report(_ error: Error, kind: String, engine: String) {
+    /// `requestId` is the failed operation's own request ID; without one, the last failed HTTP call's is used.
+    static func report(_ error: Error, kind: String, engine: String, requestId: String? = nil) {
         if error is CancellationError { return }
         if let urlError = error as? URLError, urlError.code == .cancelled { return }
-        let requestId = DiagnosticLog.shared.recentRequestId()
+        let requestId = requestId ?? DiagnosticLog.shared.recentRequestId()
         var fields = DiagnosticLog.errorFields(error)
         fields[.kind] = .string(kind)
         fields[.engine] = .string(AnalyticsService.engineLabel(engine) ?? "unknown")
@@ -51,7 +52,35 @@ extension AppDelegate {
         IncidentReporter.engineLabel(modeRoute(for: job))
     }
 
-    func reportFailure(_ error: Error, job: STTJob) {
-        IncidentReporter.report(error, kind: IncidentReporter.kind(job), engine: analyticsEngine(for: job))
+    func reportFailure(_ error: Error, job: STTJob, requestId: String? = nil) {
+        IncidentReporter.report(
+            error,
+            kind: IncidentReporter.kind(job),
+            engine: analyticsEngine(for: job),
+            requestId: requestId ?? realtimeRequestId(for: job)
+        )
+    }
+
+    /// Writes a recording lifecycle event with the job's kind and engine (and request ID when known).
+    func recordDiagnostic(_ event: DiagnosticEvent, job: STTJob, requestId: String? = nil) {
+        var fields: [DiagnosticField: DiagnosticValue] = [
+            .kind: .string(IncidentReporter.kind(job)),
+            .engine: .string(analyticsEngine(for: job)),
+        ]
+        if let requestId { fields[.requestId] = .string(requestId) }
+        DiagnosticLog.shared.record(event, fields)
+    }
+
+    /// X-Request-Id of the Diduny Cloud realtime socket of the running dictation or translation, if any.
+    func realtimeRequestId(for job: STTJob) -> String? {
+        let service: RealtimeTranscriptionProtocol? = switch job {
+        case .dictation where voiceRealtimeSessionEnabled:
+            dictationRealtimeService ?? realtimeTranscriptionService
+        case .dictationTranslation where translationRealtimeSessionEnabled:
+            translationRealtimeService ?? realtimeTranscriptionService
+        default:
+            nil
+        }
+        return (service as? CloudRealtimeService)?.requestId
     }
 }

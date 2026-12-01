@@ -78,9 +78,23 @@ final class BillingService {
     }
 
     typealias Transport = @MainActor (URLRequest) async throws -> (Data, HTTPURLResponse)
+    /// Account screen, onboarding and Settings share one state, so switching screens does not refetch it.
+    static let shared = BillingService()
+    /// Screens refetch the plan at most this often; explicit actions ignore it.
+    nonisolated static let freshness: TimeInterval = 60
     private let transport: Transport
     private let baseURL: @MainActor () -> String
-    private(set) var state: BillingState?
+    private let account: @MainActor () -> String?
+    private let now: () -> Date
+    private var fetched: (account: String?, at: Date)?
+    /// The signed-in account's plan only: after a sign-out or account switch the previous one is never shown.
+    private(set) var state: BillingState? {
+        get { stateOwner == account() ? storedState : nil }
+        set { storedState = newValue; stateOwner = account() }
+    }
+
+    private var storedState: BillingState?
+    private var stateOwner: String?
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     private var generation = 0
@@ -90,30 +104,48 @@ final class BillingService {
     }
 
     init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
-         transport: @escaping Transport = { try await AuthService.shared.performWithAuth($0) })
+         transport: @escaping Transport = { try await AuthService.shared.performWithAuth($0) },
+         account: @escaping @MainActor () -> String? = { AuthService.shared.userEmail },
+         now: @escaping () -> Date = Date.init)
     {
         self.baseURL = baseURL
         self.transport = transport
+        self.account = account
+        self.now = now
     }
 
     func reset() {
         generation += 1
+        fetched = nil
         checkoutBlocked = false
         isLoading = false
         state = nil
         errorMessage = nil
     }
 
+    /// Screen appear and app activation: no request while this account's plan is under `freshness` old.
+    /// Another account's state is dropped first, so it is never shown.
+    func refreshIfStale() async {
+        let current = account()
+        if let fetched {
+            if fetched.account == current, now().timeIntervalSince(fetched.at) < Self.freshness { return }
+            if fetched.account != current { reset() }
+        }
+        await refresh()
+    }
+
     func refresh(sync: Bool = false) async {
         guard !isLoading else { return }
         isLoading = true
         let current = generation
+        let requestedFor = account()
         defer { if current == generation { isLoading = false } }
         do {
             let data = try await request(sync ? "sync" : "me", method: sync ? "POST" : "GET")
             let fetched = try JSONDecoder().decode(BillingState.self, from: data)
-            guard current == generation else { return }
+            guard current == generation, account() == requestedFor else { return }
             state = fetched
+            self.fetched = (requestedFor, now())
             checkoutBlocked = false
             errorMessage = nil
         } catch { if current == generation { record(error) } }
@@ -148,11 +180,12 @@ final class BillingService {
         guard !isLoading else { return false }
         isLoading = true
         let current = generation
+        let requestedFor = account()
         defer { if current == generation { isLoading = false } }
         do {
             let data = try await request("abandon", method: "POST")
             let fetched = try JSONDecoder().decode(BillingState.self, from: data)
-            guard current == generation else { return false }
+            guard current == generation, account() == requestedFor else { return false }
             state = fetched; errorMessage = nil
             return fetched.pendingOrderReference == nil
         } catch { if current == generation { record(error) }; return false }
@@ -163,6 +196,7 @@ final class BillingService {
         guard !isLoading else { return nil }
         isLoading = true
         let current = generation
+        let requestedFor = account()
         defer { if current == generation { isLoading = false } }
         do {
             let data = try await request(enabled ? "resume" : "cancel", method: "POST")
@@ -173,7 +207,7 @@ final class BillingService {
                 return url
             }
             let fetched = try JSONDecoder().decode(BillingState.self, from: data)
-            guard current == generation else { return nil }
+            guard current == generation, account() == requestedFor else { return nil }
             state = fetched
             checkoutBlocked = false
             errorMessage = nil

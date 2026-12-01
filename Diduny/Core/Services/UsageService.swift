@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Network
 import os
 
 @Observable
@@ -8,11 +9,34 @@ final class UsageService {
     static let shared = UsageService()
     nonisolated static let freeCloudLimitHours: Double = 2
 
-    private(set) var cachedUsage: UsageResponse?
+    /// Screens refetch usage at most this often; explicit refreshes ignore it.
+    nonisolated static let freshness: TimeInterval = 60
+
+    /// Usage of the signed-in account only: another account's (or a signed-out) result is never returned.
+    var cachedUsage: UsageResponse? {
+        fetchedFor == account() ? usage : nil
+    }
+
+    private var usage: UsageResponse?
     private(set) var isLoading = false
     private(set) var lastFetched: Date?
+    private var fetchedFor: String?
+    private var inFlight: (account: String?, id: UUID, task: Task<UsageResponse?, Never>)?
+    private let baseURL: @MainActor () -> String
+    private let account: @MainActor () -> String?
+    private let transport: BillingService.Transport
+    private let now: () -> Date
 
-    private init() {}
+    init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
+         account: @escaping @MainActor () -> String? = { AuthService.shared.userEmail },
+         transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) },
+         now: @escaping () -> Date = Date.init)
+    {
+        self.baseURL = baseURL
+        self.account = account
+        self.transport = transport
+        self.now = now
+    }
 
     nonisolated static func canUseCloudTranscription(
         hasStoredSession: Bool,
@@ -46,9 +70,29 @@ final class UsageService {
         return Double(usage.usedMs) / Double(limitMs)
     }
 
+    /// Account screen and app activation: no request while this account's usage is under `freshness` old.
+    @discardableResult
+    func refreshIfStale() async -> UsageResponse? {
+        if let lastFetched, fetchedFor == account(), now().timeIntervalSince(lastFetched) < Self.freshness {
+            return cachedUsage
+        }
+        return await refresh()
+    }
+
+    /// Explicit refresh (Refresh button, after a transcription or a 402). Joins a request already running.
     @discardableResult
     func refresh() async -> UsageResponse? {
-        let proxyBase = SettingsStorage.shared.proxyBaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let requestedFor = account()
+        if let inFlight, inFlight.account == requestedFor { return await inFlight.task.value }
+        let id = UUID()
+        let task = Task { await fetch(for: requestedFor) }
+        inFlight = (requestedFor, id, task)
+        defer { if inFlight?.id == id { inFlight = nil } }
+        return await task.value
+    }
+
+    private func fetch(for requestedFor: String?) async -> UsageResponse? {
+        let proxyBase = baseURL().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let url = URL(string: "\(proxyBase)/api/v1/usage/me") else { return nil }
 
         var request = URLRequest(url: url)
@@ -58,14 +102,17 @@ final class UsageService {
         defer { isLoading = false }
 
         do {
-            let (data, httpResponse) = try await AuthService.shared.performWithAuth(request)
+            let (data, httpResponse) = try await transport(request)
             guard (200 ... 299).contains(httpResponse.statusCode) else {
                 Log.app.warning("[Usage] Failed to fetch usage: HTTP \(httpResponse.statusCode)")
                 return nil
             }
             let usage = try JSONDecoder().decode(UsageResponse.self, from: data)
-            cachedUsage = usage
-            lastFetched = Date()
+            // A response that arrives after a sign-out or account switch belongs to nobody on screen.
+            guard account() == requestedFor else { return nil }
+            self.usage = usage
+            lastFetched = now()
+            fetchedFor = requestedFor
             Log.app.info("[Usage] Refreshed: \(self.formattedRemaining)")
             return usage
         } catch {
@@ -130,18 +177,41 @@ final class AnalyticsService {
     private var owner: String?
     private var generation = 0
     private var operationID: UUID?
+    private var consentFetchedAt: Date?
+    /// A launch at login can run before Wi-Fi is up; a consent read that failed offline is retried
+    /// when the network returns, at most this many times per app session.
+    static let maxOfflineRetries = 3
+    private var offlineRetries = 0
     private let baseURL: @MainActor () -> String
     private let account: @MainActor () -> String?
     private let transport: BillingService.Transport
+    private let now: () -> Date
+    private let whenOnline: (@escaping @MainActor () -> Void) -> Void
 
     init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
          account: @escaping @MainActor ()
              -> String? = { AuthService.shared.isLoggedIn ? AuthService.shared.userEmail : nil },
-         transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) })
+         transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) },
+         now: @escaping () -> Date = Date.init,
+         whenOnline: @escaping (@escaping @MainActor () -> Void) -> Void = AnalyticsService.whenOnline)
     {
         self.baseURL = baseURL
         self.account = account
         self.transport = transport
+        self.now = now
+        self.whenOnline = whenOnline
+    }
+
+    /// Calls `action` once, on the first network path update that is satisfied.
+    nonisolated static func whenOnline(_ action: @escaping @MainActor () -> Void) {
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { path in
+            guard path.status == .satisfied else { return }
+            monitor.pathUpdateHandler = nil
+            monitor.cancel()
+            Task { @MainActor in action() }
+        }
+        monitor.start(queue: .main)
     }
 
     func reset() {
@@ -153,10 +223,18 @@ final class AnalyticsService {
         owner = nil
         isLoading = false
         errorMessage = nil
+        consentFetchedAt = nil
     }
 
     func refresh() async {
         await update(choice: nil)
+    }
+
+    /// Account screen: no request while this account's consent is under `UsageService.freshness` old.
+    func refreshIfStale() async {
+        if owner != nil, owner == account(), errorMessage == nil, let consentFetchedAt,
+           now().timeIntervalSince(consentFetchedAt) < UsageService.freshness { return }
+        await refresh()
     }
 
     func setEnabled(_ value: Bool) async {
@@ -211,8 +289,13 @@ final class AnalyticsService {
             engineTimeVisible = consent.engineTimeVisible ?? false
             revision = consent.revision
             errorMessage = nil
+            consentFetchedAt = now()
         } catch {
             guard current == generation, account() == currentAccount else { return }
+            if choice == nil, (error as? URLError)?.isOffline == true, offlineRetries < Self.maxOfflineRetries {
+                offlineRetries += 1
+                whenOnline { [weak self] in Task { await self?.refresh() } }
+            }
             errorMessage = choice == false
                 ?
                 String(
@@ -463,5 +546,13 @@ final class AppLaunchTracker {
             : "unknown-boot"
         return HMAC<SHA256>.authenticationCode(for: Data(raw.utf8), using: SymmetricKey(data: salt))
             .map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+private extension URLError {
+    /// The request never reached the server because this Mac had no usable network.
+    var isOffline: Bool {
+        [.notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost,
+         .dnsLookupFailed, .timedOut, .dataNotAllowed, .internationalRoamingOff].contains(code)
     }
 }

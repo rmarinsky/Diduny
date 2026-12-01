@@ -93,19 +93,20 @@ private final class OnboardingWindowDelegate: NSObject, NSWindowDelegate {
 enum OnboardingScreen: Int, CaseIterable {
     case welcome
     case signIn
-    case plans
     case capturePanel
     case permissions
     case practice
+    /// After the first dictation, and only for a signed-in user.
+    case plans
     case ready
     var next: Self {
         switch self {
         case .welcome: .signIn
-        case .signIn: .plans
-        case .plans: .capturePanel
+        case .signIn: .capturePanel
         case .capturePanel: .permissions
         case .permissions: .practice
-        case .practice, .ready: .ready
+        case .practice: .plans
+        case .plans, .ready: .ready
         }
     }
 }
@@ -124,24 +125,24 @@ private struct OnboardingFlowView: View {
     @State private var screen: OnboardingScreen = Self.initialScreen
     @State private var onboarding = OnboardingManager.shared
     @State private var auth = AuthService.shared
-    @State private var billing = BillingService()
+    @State private var billing = BillingService.shared
     @State private var billingNavigation = BillingOfferNavigation()
     @State private var microphoneGranted = false
     @State private var accessibilityGranted = false
-    @State private var screenRecordingGranted = false
     @State private var permissionInFlight: PermissionType?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `--ui-testing-open=onboarding.ready` (Test build) opens the Ready screen.
+    /// `--ui-testing-open=onboarding.ready` or `onboarding.signIn` (Test build) opens that screen.
     private static var initialScreen: OnboardingScreen {
         #if TEST_BUILD
             if UITestHarness.openTarget == "onboarding.ready" { return .ready }
+            if UITestHarness.openTarget == "onboarding.signIn" { return .signIn }
         #endif
         return .welcome
     }
 
     private var allPermissionsGranted: Bool {
-        microphoneGranted && accessibilityGranted && screenRecordingGranted
+        microphoneGranted && accessibilityGranted
     }
 
     var body: some View {
@@ -169,7 +170,7 @@ private struct OnboardingFlowView: View {
         }
         .onChange(of: appDelegate.appState.recordingState) { _, state in
             if screen == .practice, onboarding.shouldShowReadyAfterPractice(recordingState: state) {
-                move(to: .ready)
+                move(to: auth.isLoggedIn ? .plans : .ready)
             }
         }
     }
@@ -272,7 +273,7 @@ private struct OnboardingFlowView: View {
         VStack(alignment: .leading, spacing: 18) {
             OnboardingHeading(
                 title: "Allow Diduny to work with you",
-                subtitle: "Each permission is used only for the feature described here."
+                subtitle: "Each permission is used only for the feature described here. Diduny asks for screen recording later, the first time you record a meeting."
             )
 
             VStack(spacing: 10) {
@@ -292,14 +293,6 @@ private struct OnboardingFlowView: View {
                     isLoading: permissionInFlight == .accessibility,
                     action: { request(.accessibility) }
                 )
-                OnboardingPermissionRow(
-                    icon: "rectangle.on.rectangle",
-                    title: "Screen Recording",
-                    detail: "Captures system audio when you record a meeting.",
-                    isGranted: screenRecordingGranted,
-                    isLoading: permissionInFlight == .screenRecording,
-                    action: { request(.screenRecording) }
-                )
             }
         }
     }
@@ -308,7 +301,7 @@ private struct OnboardingFlowView: View {
         VStack(alignment: .leading, spacing: 22) {
             OnboardingHeading(
                 title: "Sign in",
-                subtitle: "Enter your email. We will send a six-digit code to sign in. An account is required for local and cloud features. Local models remain free."
+                subtitle: "An account turns on Diduny Cloud: live text, translation and 2 free cloud hours each month. Local models work without an account and have no limit."
             )
             AccountSignInView()
                 .padding(18)
@@ -317,6 +310,11 @@ private struct OnboardingFlowView: View {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .stroke(OnboardingTheme.border, lineWidth: 1)
                 }
+            if !auth.isLoggedIn {
+                Button("Use local models without an account") { move(to: screen.next) }
+                    .buttonStyle(.link)
+                    .accessibilityIdentifier("onboarding.skipSignIn")
+            }
         }
     }
 
@@ -327,7 +325,7 @@ private struct OnboardingFlowView: View {
                 subtitle: "Choose Transcribe below or press Double Shift, say a short phrase, then stop."
             )
             OnboardingCapturePanel(
-                isSignedIn: true,
+                isSignedIn: auth.isLoggedIn,
                 recordingState: appDelegate.appState.recordingState,
                 onTranscribe: startPractice,
                 onMeeting: { appDelegate.toggleMeetingRecording() }
@@ -356,6 +354,11 @@ private struct OnboardingFlowView: View {
             )
             OnboardingShortcutBadge(keys: "⇧  ⇧", title: "Double Shift", subtitle: "Start dictation")
             OnboardingShortcutBadge(keys: "⌥  ⌥", title: "Double Option", subtitle: "Translate automatically")
+            if !auth.isLoggedIn {
+                NoticeRow(text: "Diduny Cloud is off. Sign in to get live text and translation.", buttonTitle: "Sign in") {
+                    move(to: .signIn)
+                }
+            }
             OnboardingParakeetOffer()
         }
         .accessibilityElement(children: .contain)
@@ -414,10 +417,8 @@ private struct OnboardingFlowView: View {
                 (billing.checkoutAvailable && billing.state.map { billingNavigation.selectedPlan($0) != nil || $0.pendingOrderReference != nil } == true))
         case .practice:
             onboarding.canStartPractice(
-                isAuthenticated: auth.isLoggedIn,
                 microphoneGranted: microphoneGranted,
-                accessibilityGranted: accessibilityGranted,
-                screenRecordingGranted: screenRecordingGranted
+                accessibilityGranted: accessibilityGranted
             ) && (appDelegate.appState.recordingState == .idle || appDelegate.appState.recordingState == .error)
         case .welcome, .capturePanel, .ready: true
         }
@@ -471,10 +472,8 @@ private struct OnboardingFlowView: View {
 
     private func startPractice() {
         guard onboarding.canStartPractice(
-            isAuthenticated: auth.isLoggedIn,
             microphoneGranted: microphoneGranted,
-            accessibilityGranted: accessibilityGranted,
-            screenRecordingGranted: screenRecordingGranted
+            accessibilityGranted: accessibilityGranted
         ) else {
             move(to: .permissions)
             return
@@ -517,7 +516,6 @@ private struct OnboardingFlowView: View {
         let status = PermissionManager.shared.status
         microphoneGranted = status.microphone
         accessibilityGranted = status.accessibility
-        screenRecordingGranted = status.screenRecording
     }
 }
 
@@ -735,16 +733,11 @@ private struct OnboardingCapturePanel: View {
                     Text("What do you want to capture?").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if !isSignedIn {
-                    Button("Sign in", action: onTranscribe)
-                        .buttonStyle(.bordered)
-                        .tint(OnboardingTheme.accent)
-                }
             }
 
             HStack(spacing: 7) {
                 Text("Provider").font(.caption).foregroundStyle(.secondary)
-                Label("Cloud", systemImage: isSignedIn ? "cloud" : "lock.fill")
+                Label(isSignedIn ? LocalizedStringKey("Cloud") : LocalizedStringKey("On this Mac"), systemImage: isSignedIn ? "cloud" : "desktopcomputer")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 9)
                     .frame(height: 26)

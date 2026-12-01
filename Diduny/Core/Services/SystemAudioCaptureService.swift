@@ -206,13 +206,9 @@ final class SystemAudioCaptureService: NSObject {
             do {
                 try startMicrophoneCapture()
                 microphoneCaptureStarted = true
-                NSLog(
-                    "[AudioCapture] Microphone engine started (device: %@)",
-                    microphoneDevice?.name ?? "system default"
-                )
+                Log.audio.info("Microphone engine started (explicit device: \(self.microphoneDevice != nil, privacy: .public))")
             } catch {
                 Log.audio.error("Microphone capture failed during meeting start: \(error.localizedDescription)")
-                NSLog("[AudioCapture] ERROR: Microphone capture failed: %@", error.localizedDescription)
                 captureMicrophone = false
                 microphoneDevice = nil
                 microphoneCaptureStarted = false
@@ -222,7 +218,6 @@ final class SystemAudioCaptureService: NSObject {
 
         let captureMicrophoneAfterStart = captureMicrophone
         Log.audio.info("Capture started (16kHz mono, captureMicrophone=\(captureMicrophoneAfterStart))")
-        NSLog("[AudioCapture] Capture started — waiting for delegate callbacks...")
         onCaptureStarted?()
     }
 
@@ -236,9 +231,8 @@ final class SystemAudioCaptureService: NSObject {
         } catch {
             // Cached content can reference a display that is gone (monitor
             // unplugged since the prewarm) — retry once with a fresh fetch.
-            NSLog(
-                "[AudioCapture] SCStream start failed (%@) — retrying with fresh shareable content",
-                String(describing: error)
+            Log.audio.warning(
+                "SCStream start failed (\((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)) — retrying with fresh shareable content"
             )
             let freshContent = try await ShareableContentCache.shared.refresh()
             try await startSystemStream(with: freshContent)
@@ -253,7 +247,7 @@ final class SystemAudioCaptureService: NSObject {
         let filter = SCContentFilter(display: display, excludingWindows: [])
         let config = makeStreamConfiguration()
 
-        NSLog("[AudioCapture] Creating SCStream (system audio only)")
+        Log.audio.debug("Creating SCStream (system audio only)")
 
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
         do {
@@ -310,18 +304,11 @@ final class SystemAudioCaptureService: NSObject {
                         .info(
                             "Meeting mic explicit binding to \(device.name), uid=\(device.uid), transport=\(device.transportType.displayName)"
                         )
-                    NSLog("[AudioCapture] Set mic engine device to %@ (id=%d)", device.name, device.id)
                 } else {
                     Log.audio
                         .warning(
                             "Meeting mic explicit binding failed: status=\(status), device=\(device.name), uid=\(device.uid)"
                         )
-                    NSLog(
-                        "[AudioCapture] WARNING: failed to bind mic device %@ (id=%d, status=%d), using system default route",
-                        device.name,
-                        device.id,
-                        status
-                    )
                 }
             }
         }
@@ -338,11 +325,6 @@ final class SystemAudioCaptureService: NSObject {
         let tapFormatDescription = formatDescription(tapFormat)
         Log.audio.info(
             "Meeting mic format resolved: input=\(hardwareFormatDescription), output=\(tapFormatDescription), explicitBinding=\(didBindExplicitDevice)"
-        )
-        NSLog(
-            "[AudioCapture] Mic input format: sampleRate=%.0f, channels=%d",
-            tapFormat.sampleRate,
-            tapFormat.channelCount
         )
 
         // The tap callback delivers buffers in the node's output format.
@@ -384,7 +366,7 @@ final class SystemAudioCaptureService: NSObject {
         micEngine = engine
         installMicrophoneObserver(for: engine)
 
-        NSLog("[AudioCapture] AVAudioEngine started for microphone capture")
+        Log.audio.info("AVAudioEngine started for microphone capture")
     }
 
     private func stopMicrophoneCapture() {
@@ -393,7 +375,7 @@ final class SystemAudioCaptureService: NSObject {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
             engine.reset()
-            NSLog("[AudioCapture] AVAudioEngine stopped for microphone")
+            Log.audio.info("AVAudioEngine stopped for microphone")
         }
         micEngine = nil
         micConverter = nil
@@ -519,13 +501,8 @@ final class SystemAudioCaptureService: NSObject {
         isStoppingCapture = true
         cancelRecoveryTasks()
 
-        NSLog(
-            "[AudioCapture] Stopping capture... sampleCount=%d, systemBuffers=%d, micBuffers=%d, systemBuf=%d, micBuf=%d",
-            sampleCount,
-            systemBufferCount,
-            micBufferCount,
-            systemBuffer.count,
-            micBuffer.count
+        Log.audio.info(
+            "Stopping capture: sampleCount=\(self.sampleCount, privacy: .public), systemBuffers=\(self.systemBufferCount, privacy: .public), micBuffers=\(self.micBufferCount, privacy: .public), systemBuf=\(self.systemBuffer.count, privacy: .public), micBuf=\(self.micBuffer.count, privacy: .public)"
         )
 
         // Stop microphone first to prevent further mic data arriving
@@ -811,15 +788,14 @@ extension SystemAudioCaptureService: SCStreamOutput {
                   isCapturing, !self.isStoppingCapture else { return }
 
             delegateCallCount += 1
-            if delegateCallCount <= 5 {
-                NSLog("[AudioCapture] delegate called #%d, type=%d (.screen=0, .audio=1)",
-                      delegateCallCount, type.rawValue)
+            if delegateCallCount == 1 {
+                Log.audio.debug("First stream delegate callback, type=\(type.rawValue, privacy: .public)")
             }
 
             guard let samples = audioSamples else { return }
             sampleCount += 1
-            if sampleCount <= 3 {
-                NSLog("[AudioCapture] system audio sample #%d, %d frames", sampleCount, samples.count)
+            if sampleCount == 1 {
+                Log.audio.debug("First system audio sample, \(samples.count, privacy: .public) frames")
             }
 
             mixerQueue.async { [weak self] in
@@ -832,13 +808,8 @@ extension SystemAudioCaptureService: SCStreamOutput {
 
     private func handleSystemAudio(_ samples: [Float]) {
         systemBufferCount += 1
-        if systemBufferCount <= 3 || systemBufferCount % 500 == 0 {
-            NSLog(
-                "[AudioCapture] .audio buffer #%d, %d samples (mic buffers so far: %d)",
-                systemBufferCount,
-                samples.count,
-                micBufferCount
-            )
+        if systemBufferCount == 1 {
+            Log.audio.debug("First system audio buffer, \(samples.count, privacy: .public) samples")
         }
 
         let systemRMS = rms(samples)
@@ -879,13 +850,8 @@ extension SystemAudioCaptureService: SCStreamOutput {
 
     private func handleMicrophoneAudio(_ samples: [Float]) {
         micBufferCount += 1
-        if micBufferCount <= 3 || micBufferCount % 500 == 0 {
-            NSLog(
-                "[AudioCapture] .microphone buffer #%d, %d samples (sys buffers so far: %d)",
-                micBufferCount,
-                samples.count,
-                systemBufferCount
-            )
+        if micBufferCount == 1 {
+            Log.audio.debug("First microphone buffer, \(samples.count, privacy: .public) samples")
         }
 
         if rms(samples) > silenceRMSThreshold {
@@ -983,8 +949,8 @@ extension SystemAudioCaptureService: SCStreamOutput {
         }
 
         rawAudioCallbackCount += 1
-        if rawAudioCallbackCount <= 5 || rawAudioCallbackCount % 200 == 0 {
-            NSLog("[AudioCapture] onRawAudioData #%d, %d bytes", rawAudioCallbackCount, data.count)
+        if rawAudioCallbackCount == 1 {
+            Log.audio.debug("First realtime audio chunk, \(data.count, privacy: .public) bytes")
         }
 
         realtimeQueue.async {

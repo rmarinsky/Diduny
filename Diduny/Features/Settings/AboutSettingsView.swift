@@ -3,24 +3,14 @@ import SwiftUI
 /// About screen, ported from AppCat's AboutSettingsView (currentID = .diduny).
 /// Update checks go through `MainWindowController` -> `AppDelegate.updaterManager` (Sparkle).
 struct AboutSettingsView: View {
-    private enum UpdateState: Equatable {
-        case checking
-        case upToDate
-        case available
-        case failed
-    }
-
-    @State private var latestVersion: String?
     @State private var updateStatus = UpdateStatus.shared
-    @State private var updateState: UpdateState = .checking
-    @State private var checkedToday = false
 
     private let currentID: AboutProduct.IDValue = .diduny
 
     var body: some View {
         PageScaffold(title: "About Diduny") {
             VStack(alignment: .leading, spacing: DS.Space.lg) {
-                if updateState == .failed {
+                if updateStatus.check == .failed {
                     errorBanner
                 }
                 hero
@@ -38,7 +28,7 @@ struct AboutSettingsView: View {
                     .padding(.horizontal, DS.Space.xs)
             }
         }
-        .task { await loadLatestVersion() }
+        .task { MainWindowController.shared.checkForUpdateInformation() }
     }
 
     private var diagnosticsCard: some View {
@@ -113,7 +103,7 @@ struct AboutSettingsView: View {
             VStack(spacing: DS.Space.xs) {
                 versionLine("Current", value: currentVersionText)
                 versionLine("Latest", value: latestText)
-                versionLine("Checked", value: checkedToday ? String(localized: "today") : "—")
+                versionLine("Checked", value: latestVersion == nil ? "—" : String(localized: "today"))
             }
 
             if let title = updateStatus.aboutButtonTitle {
@@ -133,7 +123,7 @@ struct AboutSettingsView: View {
                     MainWindowController.shared.checkForUpdates()
                 } label: {
                     Label(
-                        updateState == .available ? "Update now" : "Check for updates",
+                        isUpdateAvailable ? "Update now" : "Check for updates",
                         systemImage: "arrow.triangle.2.circlepath"
                     )
                     .labelStyle(.titleAndIcon)
@@ -141,7 +131,7 @@ struct AboutSettingsView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(currentProduct.accentDeep)
                 .controlSize(.small)
-                .disabled(!MainWindowController.shared.canCheckForUpdates)
+                .disabled(!updateStatus.canCheck)
             }
         }
         .padding(DS.Space.md)
@@ -156,18 +146,31 @@ struct AboutSettingsView: View {
     }
 
     private var updateHeadline: LocalizedStringKey {
-        switch updateState {
+        switch updateStatus.check {
         case .available: "Update available"
         case .upToDate: "Diduny is up to date"
-        case .checking, .failed: "Check for updates"
+        case .none, .checking, .failed: "Check for updates"
+        }
+    }
+
+    private var isUpdateAvailable: Bool {
+        if case .available = updateStatus.check { return true }
+        return false
+    }
+
+    private var latestVersion: String? {
+        switch updateStatus.check {
+        case let .upToDate(latest), let .available(latest): latest
+        case .none, .checking, .failed: nil
         }
     }
 
     private var latestText: String {
-        switch updateState {
+        switch updateStatus.check {
+        case .none: "—"
         case .checking: String(localized: "Checking…")
         case .failed: String(localized: "Unavailable")
-        case .upToDate, .available: latestVersion ?? String(localized: "Unavailable")
+        case let .upToDate(latest), let .available(latest): latest
         }
     }
 
@@ -181,7 +184,7 @@ struct AboutSettingsView: View {
 
     private var errorBanner: some View {
         Banner(message: Text("Couldn’t check for updates. Try again.")) {
-            Button("Try again") { Task { await loadLatestVersion() } }
+            Button("Try again") { MainWindowController.shared.checkForUpdateInformation() }
                 .buttonStyle(.bordered)
         }
     }
@@ -254,55 +257,6 @@ struct AboutSettingsView: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         return "\(version) (\(build))"
-    }
-
-    private func loadLatestVersion() async {
-        withAnimation(DS.Motion.easeOut(0.16)) { updateState = .checking }
-        guard let feed = Bundle.main.infoDictionary?["SUFeedURL"] as? String, let url = URL(string: feed) else {
-            withAnimation(DS.Motion.easeOut(0.16)) { updateState = .failed }
-            return
-        }
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            let xml = String(data: data, encoding: .utf8) ?? ""
-            let latest = Self.extractLatestVersion(from: xml)
-            let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
-            latestVersion = latest
-            checkedToday = true
-            withAnimation(DS.Motion.easeOut(0.16)) {
-                if let latest, let current, latest.compare(current, options: .numeric) == .orderedDescending {
-                    updateState = .available
-                } else {
-                    updateState = latest == nil ? .failed : .upToDate
-                }
-            }
-        } catch {
-            withAnimation(DS.Motion.easeOut(0.16)) { updateState = .failed }
-        }
-    }
-
-    static func extractLatestVersion(from xml: String) -> String? {
-        for marker in ["sparkle:shortVersionString=\"", "sparkle:version=\""] {
-            if let value = quotedValue(after: marker, in: xml) { return value }
-        }
-        for tag in ["sparkle:shortVersionString", "sparkle:version"] {
-            if let value = taggedValue(tag, in: xml) { return value }
-        }
-        return nil
-    }
-
-    private static func quotedValue(after marker: String, in text: String) -> String? {
-        guard let range = text.range(of: marker) else { return nil }
-        let rest = text[range.upperBound...]
-        guard let end = rest.firstIndex(of: "\"") else { return nil }
-        return String(rest[..<end])
-    }
-
-    private static func taggedValue(_ tag: String, in text: String) -> String? {
-        guard let start = text.range(of: "<\(tag)>"),
-              let end = text.range(of: "</\(tag)>", range: start.upperBound ..< text.endIndex)
-        else { return nil }
-        return String(text[start.upperBound ..< end.lowerBound])
     }
 }
 

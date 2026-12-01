@@ -113,7 +113,7 @@ enum ProviderEngineRouting {
     }
 }
 
-/// Diduny translation endpoint (`GET /api/v1/translations`), the same one the text translation panel uses.
+/// Diduny translation endpoint (`POST /api/v1/translations`), the same one the text translation panel uses.
 struct DidunyTextTranslationService: TextTranslationProtocol {
     func translate(text: String, sourceLanguage: String, targetLanguage: String) async throws -> String {
         try await TextTranslationClient.requestTranslation(

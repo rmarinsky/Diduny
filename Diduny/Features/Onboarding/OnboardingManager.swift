@@ -117,13 +117,10 @@ final class OnboardingManager {
         setupGuideRequestedForSession = true
     }
 
-    func canStartPractice(
-        isAuthenticated: Bool,
-        microphoneGranted: Bool,
-        accessibilityGranted: Bool,
-        screenRecordingGranted: Bool
-    ) -> Bool {
-        isAuthenticated && microphoneGranted && accessibilityGranted && screenRecordingGranted
+    /// An account is not needed: signed out, the practice runs on a local engine. Screen recording
+    /// is asked at the first meeting.
+    func canStartPractice(microphoneGranted: Bool, accessibilityGranted: Bool) -> Bool {
+        microphoneGranted && accessibilityGranted
     }
 
     func shouldShowReadyAfterPractice(recordingState: RecordingState) -> Bool {
@@ -142,14 +139,10 @@ final class OnboardingManager {
     func didSaveSuccessfulDictation(
         recordingID: UUID?,
         text: String,
-        provider: TranscriptionProvider,
-        isAuthenticated: Bool,
         requiredPermissionsGranted: Bool
     ) -> Bool {
         guard recordingID != nil,
               !hasCompletedOnboarding,
-              provider == .cloud,
-              isAuthenticated,
               requiredPermissionsGranted,
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {

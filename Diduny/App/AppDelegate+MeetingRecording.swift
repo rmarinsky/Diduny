@@ -463,6 +463,7 @@ extension AppDelegate {
                 appState.meetingRecordingState = .recording
                 appState.meetingRecordingStartTime = Date()
                 appState.liveTranscriptStore = store
+                recordDiagnostic(.recordingStarted, job: .meeting)
                 handleMeetingStateChange(.recording)
                 let overlayStore = DictationOverlayController.shared.store
                 if let controller = meetingEngineController {
@@ -699,6 +700,9 @@ extension AppDelegate {
         }
 
         Log.app.info("stopMeetingRecording: BEGIN")
+        recordDiagnostic(.recordingStopped, job: .meeting)
+        // Paste only into the app that was in front when the person pressed Stop.
+        let pasteTargetPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         defer {
             activeMeetingTranscriptionSessionID = nil
             activeMeetingTranscriptionProvider = nil
@@ -922,7 +926,7 @@ extension AppDelegate {
                 if SettingsStorage.shared.autoPaste {
                     Log.app.info("stopMeetingRecording: Auto-pasting")
                     do {
-                        try await clipboardService.paste()
+                        try await clipboardService.paste(expectedProcessIdentifier: pasteTargetPID)
                     } catch ClipboardError.accessibilityNotGranted {
                         Log.app.warning("stopMeetingRecording: Accessibility permission needed")
                         PermissionManager.shared.showPermissionAlert(for: .accessibility)
@@ -931,6 +935,7 @@ extension AppDelegate {
                     }
                 }
 
+                recordDiagnostic(.transcriptionSucceeded, job: .meeting)
                 await MainActor.run {
                     appState.lastTranscription = text
                     appState.meetingRecordingState = .success
@@ -1003,7 +1008,8 @@ extension AppDelegate {
                         text: text,
                         segments: segments?.isEmpty == false ? segments : nil,
                         kind: .cloud,
-                        provider: TranscriptionProvider.cloud.rawValue
+                        provider: TranscriptionProvider.cloud.rawValue,
+                        engine: analyticsEngine(for: .meeting)
                     )
                 } else if RecordingQueueService.shared.isQueued(savedRecordingID)
                     || RecordingQueueService.shared.isRunning(savedRecordingID)
@@ -1201,7 +1207,7 @@ extension AppDelegate {
     func discardLiveMeetingRow(id: UUID) async {
         if let recording = RecordingsLibraryStorage.shared.recordings.first(where: { $0.id == id }) {
             guard RecordingsLibraryStorage.shared.deleteCancelledInProgressRecording(recording) else {
-                NSLog("[Diduny] Failed to discard cancelled meeting recording")
+                Log.recording.error("Failed to discard cancelled meeting recording")
                 return
             }
             return

@@ -353,7 +353,9 @@ extension AppDelegate {
                 await MainActor.run {
                     appState
                         .errorMessage =
-                        String(localized: "No Whisper model downloaded. Please download one in Settings.")
+                        AuthService.shared.isLoggedIn
+                            ? String(localized: "No Whisper model downloaded. Please download one in Settings.")
+                            : String(localized: "Sign in to use Diduny Cloud, or download a local model in Settings.")
                     appState.recordingState = .error
                     handleRecordingStateChange(.error)
                 }
@@ -439,6 +441,7 @@ extension AppDelegate {
             await MainActor.run {
                 appState.recordingState = .recording
                 appState.recordingStartTime = Date()
+                recordDiagnostic(.recordingStarted, job: .dictation)
                 handleRecordingStateChange(.recording)
                 configureRecordingFeedbackOutput(native: .original, provider: voiceTranscriptionProvider)
                 connectDictationEngineSwitchToPanel(job: .dictation)
@@ -524,6 +527,10 @@ extension AppDelegate {
 
     func stopRecording() async {
         Log.app.info("stopRecording: BEGIN")
+        // Paste only into the app that was in front when the person pressed Stop.
+        let pasteTargetPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        let sessionRequestId = realtimeRequestId(for: .dictation)
+        recordDiagnostic(.recordingStopped, job: .dictation, requestId: sessionRequestId)
 
         // Stop audio level piping
         audioLevelCancellable?.cancel()
@@ -598,6 +605,7 @@ extension AppDelegate {
             }
             let rawText: String
             var transcriptSegments: [TimedTranscriptSegment]?
+            var cleanedByServer = false
             if let switchedText {
                 rawText = switchedText
             } else if !realtimeResult.text.isEmpty {
@@ -613,7 +621,10 @@ extension AppDelegate {
                 transcriptSegments = transcript.segments
                 Log.app.info("stopRecording: Local Whisper transcription (\(rawText.count) chars)")
             } else {
-                rawText = try await transcriptionService.transcribe(audioData: audioData)
+                rawText = try await transcriptionService.transcribe(
+                    audioData: audioData, language: nil, fillerWords: SettingsStorage.shared.fillerWords
+                )
+                cleanedByServer = true
                 Log.app.info("stopRecording: HTTP cloud transcription (\(rawText.count) chars)")
             }
             let cleanedRawText: String = if switchedText == nil, !realtimeResult.text.isEmpty {
@@ -623,6 +634,9 @@ extension AppDelegate {
                     logPrefix: "Dictation",
                     serverCleanup: !ownEngine
                 )
+            } else if cleanedByServer {
+                // POST /transcriptions already removed stutters and filler words; only the local lexicon is left.
+                TranscriptCleanupService.shared.localLexiconPostprocess(rawText)
             } else {
                 await TranscriptCleanupService.shared.clean(
                     rawText,
@@ -641,8 +655,8 @@ extension AppDelegate {
             guard await deliverVoiceTranscript(
                 text,
                 autoPaste: SettingsStorage.shared.autoPaste,
-                copy: { self.clipboardService.copy(text: $0, behavior: .raw) },
-                paste: { try await self.clipboardService.paste() }
+                copy: { self.clipboardService.copy(text: $0, behavior: .raw, transient: true) },
+                paste: { try await self.clipboardService.paste(expectedProcessIdentifier: pasteTargetPID) }
             ) else { return }
 
             let processingState = appState.recordingState
@@ -665,8 +679,6 @@ extension AppDelegate {
                 engine: analyticsEngine(for: .dictation)
             ) }
             let shouldCompleteSetup = !OnboardingManager.shared.hasCompletedOnboarding
-                && provider == .cloud
-                && AuthService.shared.isLoggedIn
             let savedRecordingID = RecordingsLibraryStorage.shared.saveRecording(
                 id: recordingId,
                 audioData: compressedData,
@@ -694,9 +706,8 @@ extension AppDelegate {
             OnboardingManager.shared.didSaveSuccessfulDictation(
                 recordingID: savedRecordingID,
                 text: text,
-                provider: provider,
-                isAuthenticated: AuthService.shared.isLoggedIn,
-                requiredPermissionsGranted: PermissionManager.shared.status.allGranted
+                requiredPermissionsGranted: PermissionManager.shared.status.microphone
+                    && PermissionManager.shared.status.accessibility
             )
 
             await MainActor.run {
@@ -708,6 +719,7 @@ extension AppDelegate {
                 handleRecordingStateChange(.success)
             }
             Log.app.info("stopRecording: SUCCESS")
+            recordDiagnostic(.transcriptionSucceeded, job: .dictation, requestId: sessionRequestId)
 
             if SettingsStorage.shared.playSoundOnCompletion {
                 Log.app.info("stopRecording: Playing sound")
@@ -720,7 +732,7 @@ extension AppDelegate {
             _ = await realtimeStopTask.value
             Log.app.error("stopRecording: \(error.localizedDescription)")
             await MainActor.run {
-                reportFailure(error, job: .dictation)
+                reportFailure(error, job: .dictation, requestId: sessionRequestId)
                 appState.errorMessage = error.localizedDescription
                 appState.isEmptyTranscription = false
                 appState.deviceFallbackWarning = nil
@@ -754,11 +766,11 @@ extension AppDelegate {
                     let text = try requireNonemptyVoiceDictation(ClipboardService.preparedMessageText(transcript.text))
                     Log.app.info("stopRecording: Whisper fallback succeeded (\(text.count) chars)")
                     let history = ClipboardHistoryService.shared
-                    history.withoutCapture { clipboardService.copy(text: text) }
+                    history.withoutCapture { clipboardService.copy(text: text, behavior: .cleaned, transient: true) }
                     var pasted = false
                     if SettingsStorage.shared.autoPaste {
                         do {
-                            try await clipboardService.paste()
+                            try await clipboardService.paste(expectedProcessIdentifier: pasteTargetPID)
                             pasted = true
                             await submitAfterPasteIfRequested(hasText: !text.isEmpty)
                         } catch ClipboardError.accessibilityNotGranted {
@@ -872,7 +884,7 @@ extension AppDelegate {
                 return
             }
             await MainActor.run {
-                reportFailure(error, job: .dictation)
+                reportFailure(error, job: .dictation, requestId: sessionRequestId)
                 appState.errorMessage = error.localizedDescription
                 appState.isEmptyTranscription = isEmptyTranscription
                 appState.deviceFallbackWarning = nil

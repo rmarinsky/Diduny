@@ -29,7 +29,15 @@ jobs:
   release:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      # Every release installs on every Mac by force; a run from a branch must not publish anything.
+      - name: Require a version tag
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release runs only from a vX.Y.Z tag, not '${GITHUB_REF_NAME}'"
+            exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -120,6 +128,8 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           BUILD_NUMBER=$(git rev-list --count HEAD)
+          # The appcast step publishes the same build number.
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
           # The git tag is the single source of truth for the version —
           # project.yml's MARKETING_VERSION is just a placeholder.
           MARKETING_VERSION="${GITHUB_REF_NAME#v}"
@@ -199,7 +209,10 @@ jobs:
 
           # Download Sparkle tools
           SPARKLE_VERSION="2.9.0"
-          curl -sL "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz" -o sparkle.tar.xz
+          # SHA-256 of the official release asset (GitHub release digest), checked before the key is used.
+          SPARKLE_SHA256="01e0f0ebf6614061ea816d414de50f937d64ffa6822ad572243031ca3676fe19"
+          curl -fsSL "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz" -o sparkle.tar.xz
+          echo "${SPARKLE_SHA256}  sparkle.tar.xz" | shasum -a 256 -c -
           mkdir -p sparkle_tools
           tar -xf sparkle.tar.xz -C sparkle_tools
 
@@ -283,7 +296,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=${GITHUB_REF_NAME#v}
-          BUILD_NUMBER=$(git rev-list --count HEAD)
           DMG_PATH="build/${DISPLAY_NAME}-${VERSION}.dmg"
           DMG_SIZE=$(stat -f%z "$DMG_PATH")
           DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${DISPLAY_NAME}-${VERSION}.dmg"

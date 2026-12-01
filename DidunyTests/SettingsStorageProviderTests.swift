@@ -256,6 +256,20 @@ final class SettingsStorageProviderTests: XCTestCase {
         super.tearDown()
     }
 
+    func test_endpointOverridesAreIgnoredInReleaseAndNeedHttpsElsewhere() {
+        let release = { SettingsStorage.acceptedEndpointOverride($0, allowsOverride: false) }
+        let dev = { SettingsStorage.acceptedEndpointOverride($0, allowsOverride: true) }
+
+        XCTAssertNil(release("https://staging.example.com"))
+        XCTAssertEqual(dev("https://staging.example.com"), "https://staging.example.com")
+        XCTAssertEqual(dev("http://localhost:3000"), "http://localhost:3000")
+        XCTAssertEqual(dev("http://127.0.0.1:3000/api/v1/config"), "http://127.0.0.1:3000/api/v1/config")
+        XCTAssertNil(dev("http://evil.example.com"))
+        XCTAssertNil(dev("ftp://localhost"))
+        XCTAssertNil(dev("not a url"))
+        XCTAssertNil(dev(nil))
+    }
+
     func test_defaultTranscriptionProvider_isCloud() {
         UserDefaults.standard.removeObject(forKey: transcriptionProviderKey)
 
@@ -522,6 +536,13 @@ final class SettingsStorageProviderTests: XCTestCase {
         XCTAssertEqual(config["mode"] as? String, "transcribe")
         XCTAssertEqual(config["language_hints"] as? [String], ["en", "uk"])
         XCTAssertEqual(config["language_hints_strict"] as? Bool, true)
+    }
+
+    func test_cloudTranscriptionConfig_sendsFillerWordsOnlyWhenSet() {
+        let language = CloudLanguageConfig(hints: [], strict: false)
+        let withWords = CloudTranscriptionService.makeTranscriptionConfig(languageConfig: language, fillerWords: ["ну", "тіпа"])
+        XCTAssertEqual(withWords["fillerWords"] as? [String], ["ну", "тіпа"])
+        XCTAssertNil(CloudTranscriptionService.makeTranscriptionConfig(languageConfig: language)["fillerWords"])
     }
 
     func test_cloudTwoWayTranslationConfig_includesPairAndStrictLanguageHints() {

@@ -45,6 +45,16 @@ struct DiagnosticLogTests {
         #expect(DiagnosticLog.errorCode(TalkativeError.failed).hasPrefix("TalkativeError."))
     }
 
+    @Test("Only a failed HTTP call's request ID is offered to error reports")
+    func recentRequestIdIsTheLastFailedCall() {
+        let directory = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let log = DiagnosticLog(directory: directory)
+        log.record(.httpError, [.httpStatus: 502, .requestId: "req-failed"])
+        log.record(.transcriptionSucceeded, [.engine: "diduny-cloud", .requestId: "req-ok"])
+        #expect(log.recentRequestId() == "req-failed")
+    }
+
     @Test("Writes JSON lines, remembers the last request ID and rotates at the size limit")
     func writesAndRotates() throws {
         let directory = tempDirectory()
@@ -152,6 +162,61 @@ struct FeatureUsageCounterTests {
         #expect(counts.first?["count"] as? Int == 2)
         #expect(Set(batch.keys) == ["appVersion", "day", "counts"])
         #expect(counter.pending.isEmpty)
+    }
+
+    @Test("Sends the oldest unsent days first, at most five requests per launch")
+    func capsBatchesPerLaunch() async throws {
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        var signedIn = false
+        var days: [String] = []
+        let counter = FeatureUsageCounter(
+            defaults: makeDefaults(), isEnabled: { true }, isSignedIn: { signedIn },
+            baseURL: { "https://proxy.example" },
+            transport: { request in
+                let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any]
+                days.append(body?["day"] as? String ?? "")
+                return (Data("{}".utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            },
+            now: { clock }
+        )
+        for _ in 0 ..< 7 { counter.record(.dictation, via: .hotkey); clock += 86400 }
+        signedIn = true
+        await counter.flush()
+        await counter.flush()
+        #expect(days.count == FeatureUsageCounter.maxBatchesPerLaunch)
+        #expect(days == days.sorted())
+        #expect(counter.pending.count == 2)
+    }
+
+    @Test("A 429 or 5xx stops sending until the retry delay passes")
+    func backsOffAfterFailure() async throws {
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        var requests = 0
+        var status = 503
+        let defaults = makeDefaults()
+        let counter = FeatureUsageCounter(
+            defaults: defaults, isEnabled: { true }, isSignedIn: { true },
+            baseURL: { "https://proxy.example" },
+            transport: { request in
+                requests += 1
+                return (Data("{}".utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+            },
+            now: { clock }
+        )
+        defaults.set(["2027-01-10": ["dictation|hotkey": 1], "2027-01-11": ["dictation|hotkey": 1]],
+                     forKey: "featureUsage.pendingDays")
+        clock = try #require(ISO8601DateFormatter().date(from: "2027-01-12T10:00:00Z"))
+        await counter.flush()
+        #expect(requests == 1)
+        counter.record(.dictation, via: .menu) // would start a flush while earlier days are unsent
+        await counter.flush()
+        #expect(requests == 1)
+
+        status = 200
+        clock += FeatureUsageCounter.retryDelay
+        await counter.flush()
+        #expect(requests == 3)
+        #expect(counter.pending.keys.sorted() == ["2027-01-12"])
     }
 
     @Test("Plan offer views use the name the backend digest counts")

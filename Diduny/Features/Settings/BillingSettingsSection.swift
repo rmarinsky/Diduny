@@ -42,7 +42,7 @@ struct BillingSettingsSection: View {
     }
 
     @Environment(AppState.self) private var appState
-    @State private var billing = BillingService()
+    @State private var billing: BillingService
     @State private var navigation: BillingOfferNavigation
     @State private var confirmsCancellation = false
     @State private var showsPolicies = false
@@ -57,7 +57,7 @@ struct BillingSettingsSection: View {
     ) {
         self.isLoggedIn = isLoggedIn
         self.plansTrigger = plansTrigger
-        _billing = State(initialValue: billing ?? BillingService())
+        _billing = State(initialValue: billing ?? .shared)
         _navigation = State(initialValue: navigation ?? BillingOfferNavigation())
     }
 
@@ -141,11 +141,19 @@ struct BillingSettingsSection: View {
             }
         }
         .task(id: isLoggedIn) {
-            billing.reset()
-            if isLoggedIn { await billing.refresh() }
+            if isLoggedIn { await billing.refreshIfStale() } else { billing.reset() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if isLoggedIn { Task { await refresh(sync: billing.checkoutAvailable) } }
+            guard isLoggedIn else { return }
+            Task {
+                // Only an unpaid checkout can change at the payment provider while Diduny was in the background.
+                if billing.checkoutAvailable, billing.state?.pendingOrderReference != nil {
+                    await refresh(sync: true)
+                } else {
+                    await billing.refreshIfStale()
+                    await UsageService.shared.refreshIfStale()
+                }
+            }
         }
         .confirmationDialog("Cancel this unpaid checkout?", isPresented: $confirmsPlanChange) {
             Button("Change plan") { Task { _ = await billing.abandonCheckout() } }
@@ -176,7 +184,7 @@ struct BillingSettingsSection: View {
                 caption: "The renewal payment has not been confirmed. Your paid membership remains available during a short grace period. Check payment status below or contact support.",
                 kind: .button
             ) {
-                Link("Contact support", destination: URL(string: "mailto:roman@rmarinsky.com.ua")!)
+                Link("Contact support", destination: URL(string: "mailto:newromka@gmail.com")!)
             }
         }
         if ["support", "cloud"].contains(state.plan) {
@@ -201,7 +209,7 @@ struct BillingSettingsSection: View {
             SettingsLineRow(title: "Suggest a feature", kind: .button) {
                 Link(
                     "Suggest a feature",
-                    destination: URL(string: "mailto:roman@rmarinsky.com.ua?subject=Diduny%20feature%20suggestion")!
+                    destination: URL(string: "mailto:newromka@gmail.com?subject=Diduny%20feature%20suggestion")!
                 )
             }
         }

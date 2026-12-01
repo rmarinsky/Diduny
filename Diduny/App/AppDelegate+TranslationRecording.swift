@@ -356,6 +356,7 @@ extension AppDelegate {
             await MainActor.run {
                 appState.translationRecordingState = .recording
                 appState.translationRecordingStartTime = Date()
+                recordDiagnostic(.recordingStarted, job: .dictationTranslation)
                 handleTranslationStateChange(.recording)
                 configureRecordingFeedbackOutput(
                     native: .translation(targetLanguage: targetLanguage),
@@ -453,6 +454,10 @@ extension AppDelegate {
 
     func stopTranslationRecording() async {
         Log.app.info("stopTranslationRecording: BEGIN")
+        // Paste only into the app that was in front when the person pressed Stop.
+        let pasteTargetPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        let sessionRequestId = realtimeRequestId(for: .dictationTranslation)
+        recordDiagnostic(.recordingStopped, job: .dictationTranslation, requestId: sessionRequestId)
         defer {
             if let token = translationActivityToken {
                 ProcessInfo.processInfo.endActivity(token)
@@ -586,14 +591,14 @@ extension AppDelegate {
 
             // The clipboard history gets one "Translated" entry, not a copy made by the user.
             let history = ClipboardHistoryService.shared
-            history.withoutCapture { clipboardService.copy(text: text, behavior: .raw) }
+            history.withoutCapture { clipboardService.copy(text: text, behavior: .raw, transient: true) }
             Log.app.info("stopTranslationRecording: Text copied to clipboard")
             var pasted = false
 
             if SettingsStorage.shared.autoPaste {
                 Log.app.info("stopTranslationRecording: Auto-pasting")
                 do {
-                    try await clipboardService.paste()
+                    try await clipboardService.paste(expectedProcessIdentifier: pasteTargetPID)
                     pasted = true
                     await submitAfterPasteIfRequested(hasText: !text.isEmpty)
                 } catch ClipboardError.accessibilityNotGranted {
@@ -619,6 +624,7 @@ extension AppDelegate {
                 activeTranslationTargetLanguage = nil
             }
             Log.app.info("stopTranslationRecording: SUCCESS")
+            recordDiagnostic(.transcriptionSucceeded, job: .dictationTranslation, requestId: sessionRequestId)
             if byokTranslationFailed {
                 showRecordingFeedbackInfo(
                     message: String(localized: "Translation failed. Original text kept."),
@@ -715,7 +721,7 @@ extension AppDelegate {
                 return
             }
             await MainActor.run {
-                reportFailure(error, job: .dictationTranslation)
+                reportFailure(error, job: .dictationTranslation, requestId: sessionRequestId)
                 appState.errorMessage = error.localizedDescription
                 appState.isEmptyTranscription = isEmptyTranscription
                 appState.translationRecordingState = .error
@@ -845,7 +851,7 @@ extension AppDelegate {
                     self.translationRealtimeSessionEnabled = true
                     self.updateRecordingFeedbackConnectionStatus(.connected, mode: feedbackMode)
                 }
-                NSLog("[Transcription] Translation RT connected (to %@)", target)
+                Log.transcription.info("Translation RT connected (to \(target, privacy: .public))")
             } catch {
                 await MainActor.run {
                     self.audioRecorder.onRealtimeAudioData = nil
@@ -857,7 +863,7 @@ extension AppDelegate {
                         mode: feedbackMode
                     )
                 }
-                NSLog("[Transcription] Translation RT connection failed: %@", error.localizedDescription)
+                Log.transcription.error("Translation RT connection failed: \(error.localizedDescription)")
             }
         }
     }

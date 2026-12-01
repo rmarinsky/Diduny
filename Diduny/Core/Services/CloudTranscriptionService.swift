@@ -25,13 +25,15 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
         try await transcribe(audioData: audioData, language: nil)
     }
 
-    func transcribe(audioData: Data, language: String?) async throws -> String {
+    /// - Parameter fillerWords: the server removes them (and stutters) in the same call, so the caller
+    ///   needs no `/transcriptions/clean` request afterwards.
+    func transcribe(audioData: Data, language: String?, fillerWords: [String] = []) async throws -> String {
         Log.transcription.info("transcribe: BEGIN, audioData size = \(audioData.count) bytes")
 
         try await ensureSpeechDetected(audioData, context: "transcribe")
 
         let languageConfig = Self.resolveLanguageConfig(explicitLanguage: language)
-        let config = Self.makeTranscriptionConfig(languageConfig: languageConfig)
+        let config = Self.makeTranscriptionConfig(languageConfig: languageConfig, fillerWords: fillerWords)
         let response = try await proxyTranscribe(audioData: audioData, config: config)
         let text = response.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw TranscriptionError.emptyTranscription }
@@ -365,11 +367,15 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
 
     static func makeTranscriptionConfig(
         languageConfig: CloudLanguageConfig,
-        enableSpeakerDiarization: Bool = false
+        enableSpeakerDiarization: Bool = false,
+        fillerWords: [String] = []
     ) -> [String: Any] {
         var config: [String: Any] = ["mode": "transcribe"]
         if enableSpeakerDiarization {
             config["enable_speaker_diarization"] = true
+        }
+        if !fillerWords.isEmpty {
+            config["fillerWords"] = fillerWords
         }
         applyLanguageConfig(languageConfig, to: &config)
         return config
@@ -437,36 +443,9 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
         }
 
         HTTPLogger.logResponse(data: data, response: httpResponse, requestId: requestId, startTime: startTime)
+        if let upgradeError = AppUpgradeRequiredError.check(httpResponse) { throw upgradeError }
 
         return (data, httpResponse)
-    }
-
-    // MARK: - Test Connection
-
-    func testConnection() async throws -> Bool {
-        let proxyBase = SettingsStorage.shared.proxyBaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let modelsURL = "\(proxyBase)/api/v1/models"
-
-        guard let url = URL(string: modelsURL) else {
-            throw TranscriptionError.invalidURL
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-
-        await AuthService.shared.authenticatedRequest(&request)
-
-        let (data, httpResponse) = try await performRequest(request, label: "testConnection")
-
-        if httpResponse.statusCode == 200 {
-            return true
-        } else if httpResponse.statusCode == 401 || httpResponse.statusCode == 403 {
-            let errorBody = String(data: data, encoding: .utf8) ?? "Invalid token"
-            throw TranscriptionError.apiError(errorBody)
-        } else {
-            let errorBody = String(data: data, encoding: .utf8) ?? "Unknown error"
-            throw TranscriptionError.apiError("Status \(httpResponse.statusCode): \(errorBody)")
-        }
     }
 }
 
@@ -482,7 +461,7 @@ enum AudioSpeechDetector {
                 let samples = try AudioConverter.convertToWhisperFormat(audioData: audioData)
                 return detectSpeech(samples: samples)
             } catch {
-                NSLog("[Transcription] Speech pre-check failed: \(error.localizedDescription)")
+                Log.transcription.warning("Speech pre-check failed: \(error.localizedDescription)")
                 return false
             }
         }.value

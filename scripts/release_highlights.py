@@ -108,6 +108,8 @@ def upsert_appcast(arguments):
     set_text(item, version_tag, arguments.version)
     set_text(item, f"{{{SPARKLE}}}releaseNotesLink", arguments.release_notes_url)
     set_text(item, f"{{{SPARKLE}}}minimumSystemVersion", "14.0")
+    # Every release is mandatory: Sparkle hides "Skip This Version" and "Remind Me Later".
+    set_text(item, f"{{{SPARKLE}}}criticalUpdate", None)
 
     enclosure = item.find("enclosure")
     if enclosure is None:

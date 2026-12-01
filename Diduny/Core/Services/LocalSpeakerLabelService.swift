@@ -25,7 +25,7 @@ final class SpeakerModelManager {
                 try await LocalSpeakerDiarizer.shared.prepareModels()
                 state = .ready
             } catch {
-                Log.app.error("Speaker model download failed: \(error.localizedDescription, privacy: .public)")
+                Log.app.error("Speaker model download failed: \(error.localizedDescription, privacy: .private)")
                 state = .failed
             }
         }
@@ -121,7 +121,7 @@ enum LocalSpeakerLabelService {
                 try MeetingTracksReader.read(url, range: range, channelFilesDirectory: directory)
             }.value
         } catch {
-            Log.app.error("Speaker labels: reading tracks failed: \(error.localizedDescription, privacy: .public)")
+            Log.app.error("Speaker labels: reading tracks failed: \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }
@@ -130,7 +130,7 @@ enum LocalSpeakerLabelService {
         do {
             return try await LocalSpeakerDiarizer.shared.diarize(fileURL: url)
         } catch {
-            Log.app.error("Speaker labels: voice detection failed: \(error.localizedDescription, privacy: .public)")
+            Log.app.error("Speaker labels: voice detection failed: \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }

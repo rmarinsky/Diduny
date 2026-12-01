@@ -19,9 +19,10 @@ final class OnboardingManagerTests: XCTestCase {
         super.tearDown()
     }
 
-    func test_confirmedEmailLeadsToSharedPlansBeforeCaptureSetup() {
-        XCTAssertEqual(OnboardingScreen.signIn.next, .plans)
-        XCTAssertEqual(OnboardingScreen.plans.next, .capturePanel)
+    func test_plansComeAfterTheFirstDictation() {
+        XCTAssertEqual(OnboardingScreen.signIn.next, .capturePanel)
+        XCTAssertEqual(OnboardingScreen.practice.next, .plans)
+        XCTAssertEqual(OnboardingScreen.plans.next, .ready)
     }
 
     func test_legacyStepRawValuesRemainStable() {
@@ -132,39 +133,12 @@ final class OnboardingManagerTests: XCTestCase {
         XCTAssertTrue(manager.hasCompletedOnboarding)
     }
 
-    func test_practiceRequiresSignInAndAllOnboardingPermissions() {
+    func test_practiceNeedsMicrophoneAndAccessibilityOnly() {
         let manager = OnboardingManager(defaults: defaults) {}
 
-        XCTAssertFalse(manager.canStartPractice(
-            isAuthenticated: false,
-            microphoneGranted: true,
-            accessibilityGranted: true,
-            screenRecordingGranted: true
-        ))
-        XCTAssertFalse(manager.canStartPractice(
-            isAuthenticated: true,
-            microphoneGranted: false,
-            accessibilityGranted: true,
-            screenRecordingGranted: true
-        ))
-        XCTAssertFalse(manager.canStartPractice(
-            isAuthenticated: true,
-            microphoneGranted: true,
-            accessibilityGranted: false,
-            screenRecordingGranted: true
-        ))
-        XCTAssertFalse(manager.canStartPractice(
-            isAuthenticated: true,
-            microphoneGranted: true,
-            accessibilityGranted: true,
-            screenRecordingGranted: false
-        ))
-        XCTAssertTrue(manager.canStartPractice(
-            isAuthenticated: true,
-            microphoneGranted: true,
-            accessibilityGranted: true,
-            screenRecordingGranted: true
-        ))
+        XCTAssertFalse(manager.canStartPractice(microphoneGranted: false, accessibilityGranted: true))
+        XCTAssertFalse(manager.canStartPractice(microphoneGranted: true, accessibilityGranted: false))
+        XCTAssertTrue(manager.canStartPractice(microphoneGranted: true, accessibilityGranted: true))
     }
 
     func test_incompleteAuthenticatedSetupUsesCloudWithoutChangingConfiguredProvider() {
@@ -191,62 +165,21 @@ final class OnboardingManagerTests: XCTestCase {
         )
     }
 
-    func test_onlySavedNonemptyAuthenticatedCloudDictationCompletesSetup() {
+    func test_onlySavedNonemptyDictationCompletesSetup() {
         let manager = OnboardingManager(defaults: defaults) {}
 
         XCTAssertFalse(
-            manager.didSaveSuccessfulDictation(
-                recordingID: nil,
-                text: "Unsaved result",
-                provider: .cloud,
-                isAuthenticated: true,
-                requiredPermissionsGranted: true
-            )
+            manager.didSaveSuccessfulDictation(recordingID: nil, text: "Unsaved result", requiredPermissionsGranted: true)
         )
         XCTAssertFalse(
-            manager.didSaveSuccessfulDictation(
-                recordingID: UUID(),
-                text: "",
-                provider: .cloud,
-                isAuthenticated: true,
-                requiredPermissionsGranted: true
-            )
+            manager.didSaveSuccessfulDictation(recordingID: UUID(), text: "", requiredPermissionsGranted: true)
         )
         XCTAssertFalse(
-            manager.didSaveSuccessfulDictation(
-                recordingID: UUID(),
-                text: "Local result",
-                provider: .local,
-                isAuthenticated: true,
-                requiredPermissionsGranted: true
-            )
+            manager.didSaveSuccessfulDictation(recordingID: UUID(), text: "Missing permissions", requiredPermissionsGranted: false)
         )
-        XCTAssertFalse(
-            manager.didSaveSuccessfulDictation(
-                recordingID: UUID(),
-                text: "Unsigned result",
-                provider: .cloud,
-                isAuthenticated: false,
-                requiredPermissionsGranted: true
-            )
-        )
-        XCTAssertFalse(
-            manager.didSaveSuccessfulDictation(
-                recordingID: UUID(),
-                text: "Missing permissions",
-                provider: .cloud,
-                isAuthenticated: true,
-                requiredPermissionsGranted: false
-            )
-        )
+        // Signed out on a local engine completes setup too.
         XCTAssertTrue(
-            manager.didSaveSuccessfulDictation(
-                recordingID: UUID(),
-                text: "First cloud dictation",
-                provider: .cloud,
-                isAuthenticated: true,
-                requiredPermissionsGranted: true
-            )
+            manager.didSaveSuccessfulDictation(recordingID: UUID(), text: "First dictation", requiredPermissionsGranted: true)
         )
         XCTAssertTrue(manager.hasCompletedOnboarding)
         XCTAssertEqual(defaults.integer(forKey: "onboarding.version"), 1)
@@ -272,8 +205,6 @@ final class OnboardingManagerTests: XCTestCase {
             manager.didSaveSuccessfulDictation(
                 recordingID: UUID(),
                 text: "First cloud dictation",
-                provider: .cloud,
-                isAuthenticated: true,
                 requiredPermissionsGranted: true
             )
         )

@@ -3,7 +3,6 @@ import AppKit
 extension EdgeCommandPanelController {
     func perform(_ action: EdgeCommandAction) {
         guard let appDelegate, let model else { return }
-        if action != .batch, !model.tilesEnabled { return }
 
         switch action {
         case .transcribe:

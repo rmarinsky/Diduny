@@ -100,7 +100,7 @@
                 let segment = parts.count > 2 ? segment(parts[2]) : nil
                 startLivePanel(job: parts[1], segment: segment, appDelegate: appDelegate)
             default:
-                NSLog("[Diduny] UI testing: unknown open target %@", target)
+                Log.app.warning("UI testing: unknown open target \(target, privacy: .public)")
             }
         }
 

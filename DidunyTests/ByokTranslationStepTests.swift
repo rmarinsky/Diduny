@@ -66,6 +66,24 @@ final class ByokTranslationStepTests: XCTestCase {
         XCTAssertTrue(result.translated)
         XCTAssertTrue(translator.calls.isEmpty)
     }
+
+    func testTextTranslationPostsTheTextInTheBodyNotTheURL() async throws {
+        var sent: URLRequest?
+        let text = try await TextTranslationClient.requestTranslation(
+            sourceText: "Привіт, світе", sourceLanguage: "auto", targetLanguage: "en"
+        ) { request in
+            sent = request
+            return (Data(#"{"sentences":[{"trans":"Hello, world"}],"src":"uk"}"#.utf8),
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        XCTAssertEqual(text, "Hello, world")
+        let request = try XCTUnwrap(sent)
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.path, "/api/v1/translations")
+        XCTAssertNil(request.url?.query)
+        let body = try JSONDecoder().decode([String: String].self, from: XCTUnwrap(request.httpBody))
+        XCTAssertEqual(body, ["q": "Привіт, світе", "tl": "en", "sl": "auto"])
+    }
 }
 
 private final class StubTranslator: TextTranslationProtocol, @unchecked Sendable {

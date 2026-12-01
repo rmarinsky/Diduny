@@ -80,9 +80,7 @@ final class RemoteConfigService: @unchecked Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = requestTimeout
-
-        // Add auth token
-        await AuthService.shared.authenticatedRequest(&request)
+        // Public endpoint: no token, so a cold start never wakes auth or triggers /auth/refresh.
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)

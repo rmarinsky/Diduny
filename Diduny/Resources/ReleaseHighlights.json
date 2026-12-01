@@ -1,15 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Plan views in anonymous feature usage",
+    "headline": "Sign in with Google, and a safer Diduny",
     "highlights": [
-      "With \"Share anonymous feature usage\" on, Diduny also counts how often the plan offer is opened, in Settings or during setup. Only daily totals are sent, without your account."
+      "Sign in with Google in one click: Diduny opens your browser and comes back by itself. Local models now work without an account.",
+      "Security is stronger: dictated text stays out of the system log and clipboard managers, and if you switch apps before the text is ready, it stays on the clipboard.",
+      "Every new version installs automatically, but only when nothing is recording or transcribing."
     ]
   },
   "uk": {
-    "headline": "Перегляди планів в анонімній статистиці функцій",
+    "headline": "Вхід через Google і безпечніший Diduny",
     "highlights": [
-      "Якщо «Share anonymous feature usage» увімкнено, Diduny також рахує, скільки разів відкрито пропозицію планів у Settings або під час першого запуску. Надсилаються лише денні підсумки, без вашого акаунта."
+      "Вхід через Google одним кліком: Diduny відкриває браузер і сам повертається назад. Локальні моделі тепер працюють без акаунта.",
+      "Безпека стала сильнішою: продиктований текст не потрапляє в системний журнал і менеджери буфера обміну, а якщо ви перейшли в іншу програму, поки текст готується, він лишається в буфері.",
+      "Кожна нова версія встановлюється автоматично, але тільки тоді, коли нічого не записується й не розпізнається."
     ]
   }
 }
