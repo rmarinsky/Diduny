@@ -66,6 +66,12 @@ struct FileTranscriptionSettingsSnapshot {
     /// Nothing on this Mac can run the Files engine; the batch refuses with this message (plan default 16).
     var unavailableMessage: String? = nil
 
+    /// "<engine>" or "<engine>:<model>", the label other analytics events send.
+    var engineLabel: String {
+        onDeviceEngineID ?? (provider == .cloud ? EngineID.didunyCloud.rawValue
+            : EngineID.whisper.rawValue + ":" + localModelName)
+    }
+
     static let nothingReadyMessage = String(localized: "No on-device engine is ready for files. Download Parakeet V3 or a Whisper model in Settings › Local models.")
 
     @MainActor
@@ -268,7 +274,8 @@ protocol FileTranscriptionBatchRecordingStoring: AnyObject {
     func markCompleted(
         recordingID: UUID,
         transcript: GeneratedTranscript,
-        provenance: GeneratedTranscriptProvenance?
+        provenance: GeneratedTranscriptProvenance?,
+        engine: String?
     )
     func markFailed(recordingID: UUID, error: String)
     func markUnprocessed(recordingID: UUID)
@@ -1223,7 +1230,8 @@ final class FileTranscriptionBatchService {
                 recordingStore.markCompleted(
                     recordingID: recordingID,
                     transcript: transcript,
-                    provenance: GeneratedTranscriptProvenance(provider: settings.provider.rawValue)
+                    provenance: GeneratedTranscriptProvenance(provider: settings.provider.rawValue),
+                    engine: settings.engineLabel
                 )
             }
             update(itemID) {
@@ -1338,7 +1346,8 @@ final class FileTranscriptionBatchService {
                 recordingStore.markCompleted(
                     recordingID: recordingID,
                     transcript: transcript,
-                    provenance: GeneratedTranscriptProvenance(provider: settings.provider.rawValue)
+                    provenance: GeneratedTranscriptProvenance(provider: settings.provider.rawValue),
+                    engine: settings.engineLabel
                 )
             }
             update(itemID) {
@@ -1730,7 +1739,8 @@ final class LiveFileTranscriptionBatchRecordingStore: FileTranscriptionBatchReco
     func markCompleted(
         recordingID: UUID,
         transcript: GeneratedTranscript,
-        provenance: GeneratedTranscriptProvenance?
+        provenance: GeneratedTranscriptProvenance?,
+        engine: String?
     ) {
         let provider = provenance?.provider ?? TranscriptionProvider.cloud.rawValue
         storage.completeTranscription(
@@ -1740,7 +1750,8 @@ final class LiveFileTranscriptionBatchRecordingStore: FileTranscriptionBatchReco
             segments: transcript.segments.isEmpty ? nil : transcript.segments,
             generatedTranscriptProvenance: provenance,
             kind: provider == TranscriptionProvider.local.rawValue ? .local : .cloud,
-            provider: provider
+            provider: provider,
+            engine: engine
         )
     }
 

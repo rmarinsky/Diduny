@@ -1003,7 +1003,8 @@ extension AppDelegate {
                         text: text,
                         segments: segments?.isEmpty == false ? segments : nil,
                         kind: .cloud,
-                        provider: TranscriptionProvider.cloud.rawValue
+                        provider: TranscriptionProvider.cloud.rawValue,
+                        engine: analyticsEngine(for: .meeting)
                     )
                 } else if RecordingQueueService.shared.isQueued(savedRecordingID)
                     || RecordingQueueService.shared.isRunning(savedRecordingID)

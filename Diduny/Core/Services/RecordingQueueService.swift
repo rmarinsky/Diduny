@@ -525,7 +525,9 @@ final class RecordingQueueService {
                 modelIdentifier: provider == .local
                     ? item.whisperModelOverride ?? SettingsStorage.shared.selectedWhisperModel
                     : nil,
-                sourceLanguageCode: sourceLanguageCode
+                sourceLanguageCode: sourceLanguageCode,
+                engine: onDeviceID ?? (provider == .local ? EngineID.whisper.rawValue + ":" + whisperModel
+                    : EngineID.didunyCloud.rawValue)
             )
             Log.app.info("Queue processed recording \(item.id): \(status.rawValue)")
         } catch is CancellationError {
@@ -587,6 +589,10 @@ final class RecordingQueueService {
             }
             return TimedTranscriptRenderer.render(segments: segments, fallbackText: transcript.text)
         }
+        let partsEngine = parts.lazy.compactMap { part -> String? in
+            guard case let .afterStop(_, engine) = part else { return nil }
+            return engine == .whisper ? engine.rawValue + ":" + whisperModel : engine.rawValue
+        }.first
         if result.error is CancellationError {
             if mayWriteCancelled(item.id, runID: runID) { storage.updateRecording(id: item.id, status: .unprocessed, error: nil) }
         } else if let error = result.error {
@@ -597,7 +603,8 @@ final class RecordingQueueService {
             storage.completeTranscription(
                 id: item.id, status: .translated,
                 text: ClipboardService.preparedMessageText(result.text, recordingType: recording.type), segments: nil,
-                translationTargetLanguageCode: target, kind: .translation, provider: TranscriptionProvider.cloud.rawValue
+                translationTargetLanguageCode: target, kind: .translation, provider: TranscriptionProvider.cloud.rawValue,
+                engine: partsEngine
             )
         } else {
             let cloud = parts.contains { if case let .afterStop(_, engine) = $0 { engine == .didunyCloud || engine == .elevenLabs } else { false } }
@@ -605,7 +612,8 @@ final class RecordingQueueService {
                 id: item.id, status: .transcribed,
                 text: ClipboardService.preparedMessageText(result.text, recordingType: recording.type), segments: nil,
                 kind: cloud ? .cloud : .local,
-                provider: (cloud ? TranscriptionProvider.cloud : .local).rawValue
+                provider: (cloud ? TranscriptionProvider.cloud : .local).rawValue,
+                engine: partsEngine
             )
         }
     }
