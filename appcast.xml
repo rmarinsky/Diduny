@@ -538,5 +538,18 @@
         <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.24.0/Diduny-2.24.0-from-665.delta" sparkle:version="735" sparkle:deltaFrom="665" sparkle:edSignature="xYaDrLOn43cP2UJqjoVBQxJxNOceWnETaJbNRMlM6Y4srig3npYOPDXBQIYJFsvfksdQ4tAFkKfDhxsZqXtADQ==" length="41226322" type="application/octet-stream" />
       </sparkle:deltas>
     </item>
+    <item>
+      <title>Version 2.25.0</title>
+      <pubDate>Tue, 01 Dec 2026 20:48:12 +0000</pubDate>
+      <sparkle:version>771</sparkle:version>
+      <sparkle:shortVersionString>2.25.0</sparkle:shortVersionString>
+      <sparkle:releaseNotesLink>https://rmarinsky.github.io/Diduny/release-notes/2.25.0.md</sparkle:releaseNotesLink>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:criticalUpdate />
+      <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.25.0/Diduny-2.25.0.dmg" sparkle:edSignature="WYg+qInfCH/wrjnUuwVOtRObLrOaNRHnXYXzeLyfQV/KSuTJTt8tR2JoRECPzabeq8wD+W2iC8F49dK2CyWWAA==" length="58356941" type="application/octet-stream" />
+      <sparkle:deltas>
+        <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.25.0/Diduny-2.25.0-from-735.delta" sparkle:version="771" sparkle:deltaFrom="735" sparkle:edSignature="JAiKRl9AiecMfCAc3Tz71JCOme9KAZJcQg61vdvw/e5NSYmFhKhgVKNc8v2kEa2jvqMo4kX2+PIrJxj+AyKzDw==" length="5953490" type="application/octet-stream" />
+      </sparkle:deltas>
+    </item>
   </channel>
 </rss>
