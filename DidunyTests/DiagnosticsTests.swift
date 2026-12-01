@@ -45,6 +45,16 @@ struct DiagnosticLogTests {
         #expect(DiagnosticLog.errorCode(TalkativeError.failed).hasPrefix("TalkativeError."))
     }
 
+    @Test("Only a failed HTTP call's request ID is offered to error reports")
+    func recentRequestIdIsTheLastFailedCall() {
+        let directory = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let log = DiagnosticLog(directory: directory)
+        log.record(.httpError, [.httpStatus: 502, .requestId: "req-failed"])
+        log.record(.transcriptionSucceeded, [.engine: "diduny-cloud", .requestId: "req-ok"])
+        #expect(log.recentRequestId() == "req-failed")
+    }
+
     @Test("Writes JSON lines, remembers the last request ID and rotates at the size limit")
     func writesAndRotates() throws {
         let directory = tempDirectory()

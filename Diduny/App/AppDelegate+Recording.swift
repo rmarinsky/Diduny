@@ -439,6 +439,7 @@ extension AppDelegate {
             await MainActor.run {
                 appState.recordingState = .recording
                 appState.recordingStartTime = Date()
+                recordDiagnostic(.recordingStarted, job: .dictation)
                 handleRecordingStateChange(.recording)
                 configureRecordingFeedbackOutput(native: .original, provider: voiceTranscriptionProvider)
                 connectDictationEngineSwitchToPanel(job: .dictation)
@@ -524,6 +525,8 @@ extension AppDelegate {
 
     func stopRecording() async {
         Log.app.info("stopRecording: BEGIN")
+        let sessionRequestId = realtimeRequestId(for: .dictation)
+        recordDiagnostic(.recordingStopped, job: .dictation, requestId: sessionRequestId)
 
         // Stop audio level piping
         audioLevelCancellable?.cancel()
@@ -708,6 +711,7 @@ extension AppDelegate {
                 handleRecordingStateChange(.success)
             }
             Log.app.info("stopRecording: SUCCESS")
+            recordDiagnostic(.transcriptionSucceeded, job: .dictation, requestId: sessionRequestId)
 
             if SettingsStorage.shared.playSoundOnCompletion {
                 Log.app.info("stopRecording: Playing sound")
@@ -720,7 +724,7 @@ extension AppDelegate {
             _ = await realtimeStopTask.value
             Log.app.error("stopRecording: \(error.localizedDescription)")
             await MainActor.run {
-                reportFailure(error, job: .dictation)
+                reportFailure(error, job: .dictation, requestId: sessionRequestId)
                 appState.errorMessage = error.localizedDescription
                 appState.isEmptyTranscription = false
                 appState.deviceFallbackWarning = nil
@@ -872,7 +876,7 @@ extension AppDelegate {
                 return
             }
             await MainActor.run {
-                reportFailure(error, job: .dictation)
+                reportFailure(error, job: .dictation, requestId: sessionRequestId)
                 appState.errorMessage = error.localizedDescription
                 appState.isEmptyTranscription = isEmptyTranscription
                 appState.deviceFallbackWarning = nil

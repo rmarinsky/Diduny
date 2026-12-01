@@ -276,6 +276,7 @@ extension AppDelegate {
                 appState.meetingTranslationRecordingState = .recording
                 appState.meetingTranslationRecordingStartTime = Date()
                 appState.liveTranscriptStore = store
+                recordDiagnostic(.recordingStarted, job: .meetingTranslation)
                 handleMeetingTranslationStateChange(.recording)
                 // Live two-way translation runs on Diduny Cloud (WP-32).
                 DictationOverlayController.shared.store.showRunningMeetingTranslation(engine: .didunyCloud)
@@ -403,6 +404,7 @@ extension AppDelegate {
 
     func stopMeetingTranslationRecording() async {
         Log.app.info("stopMeetingTranslationRecording: BEGIN")
+        recordDiagnostic(.recordingStopped, job: .meetingTranslation)
 
         // Deactivate escape cancel handler
         EscapeCancelService.shared.deactivate()
@@ -520,6 +522,7 @@ extension AppDelegate {
                 RecoveryStateManager.shared.clearState()
                 return
             }
+            recordDiagnostic(.transcriptionSucceeded, job: .meetingTranslation)
             await MainActor.run {
                 appState.lastTranscription = text
                 appState.meetingTranslationRecordingState = .success

@@ -356,6 +356,7 @@ extension AppDelegate {
             await MainActor.run {
                 appState.translationRecordingState = .recording
                 appState.translationRecordingStartTime = Date()
+                recordDiagnostic(.recordingStarted, job: .dictationTranslation)
                 handleTranslationStateChange(.recording)
                 configureRecordingFeedbackOutput(
                     native: .translation(targetLanguage: targetLanguage),
@@ -453,6 +454,8 @@ extension AppDelegate {
 
     func stopTranslationRecording() async {
         Log.app.info("stopTranslationRecording: BEGIN")
+        let sessionRequestId = realtimeRequestId(for: .dictationTranslation)
+        recordDiagnostic(.recordingStopped, job: .dictationTranslation, requestId: sessionRequestId)
         defer {
             if let token = translationActivityToken {
                 ProcessInfo.processInfo.endActivity(token)
@@ -619,6 +622,7 @@ extension AppDelegate {
                 activeTranslationTargetLanguage = nil
             }
             Log.app.info("stopTranslationRecording: SUCCESS")
+            recordDiagnostic(.transcriptionSucceeded, job: .dictationTranslation, requestId: sessionRequestId)
             if byokTranslationFailed {
                 showRecordingFeedbackInfo(
                     message: String(localized: "Translation failed. Original text kept."),
@@ -715,7 +719,7 @@ extension AppDelegate {
                 return
             }
             await MainActor.run {
-                reportFailure(error, job: .dictationTranslation)
+                reportFailure(error, job: .dictationTranslation, requestId: sessionRequestId)
                 appState.errorMessage = error.localizedDescription
                 appState.isEmptyTranscription = isEmptyTranscription
                 appState.translationRecordingState = .error

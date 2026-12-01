@@ -463,6 +463,7 @@ extension AppDelegate {
                 appState.meetingRecordingState = .recording
                 appState.meetingRecordingStartTime = Date()
                 appState.liveTranscriptStore = store
+                recordDiagnostic(.recordingStarted, job: .meeting)
                 handleMeetingStateChange(.recording)
                 let overlayStore = DictationOverlayController.shared.store
                 if let controller = meetingEngineController {
@@ -699,6 +700,7 @@ extension AppDelegate {
         }
 
         Log.app.info("stopMeetingRecording: BEGIN")
+        recordDiagnostic(.recordingStopped, job: .meeting)
         defer {
             activeMeetingTranscriptionSessionID = nil
             activeMeetingTranscriptionProvider = nil
@@ -931,6 +933,7 @@ extension AppDelegate {
                     }
                 }
 
+                recordDiagnostic(.transcriptionSucceeded, job: .meeting)
                 await MainActor.run {
                     appState.lastTranscription = text
                     appState.meetingRecordingState = .success
