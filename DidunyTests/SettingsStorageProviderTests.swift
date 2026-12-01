@@ -524,6 +524,13 @@ final class SettingsStorageProviderTests: XCTestCase {
         XCTAssertEqual(config["language_hints_strict"] as? Bool, true)
     }
 
+    func test_cloudTranscriptionConfig_sendsFillerWordsOnlyWhenSet() {
+        let language = CloudLanguageConfig(hints: [], strict: false)
+        let withWords = CloudTranscriptionService.makeTranscriptionConfig(languageConfig: language, fillerWords: ["ну", "тіпа"])
+        XCTAssertEqual(withWords["fillerWords"] as? [String], ["ну", "тіпа"])
+        XCTAssertNil(CloudTranscriptionService.makeTranscriptionConfig(languageConfig: language)["fillerWords"])
+    }
+
     func test_cloudTwoWayTranslationConfig_includesPairAndStrictLanguageHints() {
         let pair = TranslationLanguagePair(languageA: "en", languageB: "uk")
         let config = CloudTranscriptionService.makeTwoWayTranslationConfig(

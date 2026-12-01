@@ -25,13 +25,15 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
         try await transcribe(audioData: audioData, language: nil)
     }
 
-    func transcribe(audioData: Data, language: String?) async throws -> String {
+    /// - Parameter fillerWords: the server removes them (and stutters) in the same call, so the caller
+    ///   needs no `/transcriptions/clean` request afterwards.
+    func transcribe(audioData: Data, language: String?, fillerWords: [String] = []) async throws -> String {
         Log.transcription.info("transcribe: BEGIN, audioData size = \(audioData.count) bytes")
 
         try await ensureSpeechDetected(audioData, context: "transcribe")
 
         let languageConfig = Self.resolveLanguageConfig(explicitLanguage: language)
-        let config = Self.makeTranscriptionConfig(languageConfig: languageConfig)
+        let config = Self.makeTranscriptionConfig(languageConfig: languageConfig, fillerWords: fillerWords)
         let response = try await proxyTranscribe(audioData: audioData, config: config)
         let text = response.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw TranscriptionError.emptyTranscription }
@@ -365,11 +367,15 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
 
     static func makeTranscriptionConfig(
         languageConfig: CloudLanguageConfig,
-        enableSpeakerDiarization: Bool = false
+        enableSpeakerDiarization: Bool = false,
+        fillerWords: [String] = []
     ) -> [String: Any] {
         var config: [String: Any] = ["mode": "transcribe"]
         if enableSpeakerDiarization {
             config["enable_speaker_diarization"] = true
+        }
+        if !fillerWords.isEmpty {
+            config["fillerWords"] = fillerWords
         }
         applyLanguageConfig(languageConfig, to: &config)
         return config
