@@ -75,6 +75,17 @@ struct OverviewTypingAndUpdateTests {
         #expect(status.cardDetail == nil && !status.showsRestartButton && !status.canRestart)
     }
 
+    @Test func aboutSkipsAFeedCheckWithinTenMinutesOfAResult() {
+        let status = UpdateStatus()
+        #expect(status.needsInformationCheck())
+        status.check = .upToDate(latest: "1.0.0")
+        let found = status.checkedAt ?? .distantPast
+        #expect(!status.needsInformationCheck(now: found.addingTimeInterval(599)))
+        #expect(status.needsInformationCheck(now: found.addingTimeInterval(600)))
+        status.check = .failed
+        #expect(status.needsInformationCheck(now: found.addingTimeInterval(1)))
+    }
+
     @Test func restartCallsInstallOnlyWhenAllowed() {
         let status = UpdateStatus()
         var calls = 0
