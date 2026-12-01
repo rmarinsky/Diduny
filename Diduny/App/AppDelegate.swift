@@ -286,11 +286,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { _ in
             MainActor.assumeIsolated { AppLaunchTracker.shared.markCleanExit() }
         }
-        NSLog(
-            "[Diduny] app session %@ previousExit=%@ rebootedSinceLast=%d",
-            launch.sessionID.uuidString,
-            launch.previousExit.rawValue,
-            launch.rebootedSinceLast ? 1 : 0
+        Log.app.info(
+            "App session \(launch.sessionID.uuidString, privacy: .public) previousExit=\(launch.previousExit.rawValue, privacy: .public) rebootedSinceLast=\(launch.rebootedSinceLast, privacy: .public)"
         )
         let launchOS = ProcessInfo.processInfo.operatingSystemVersion
         DiagnosticLog.shared.record(.appLaunch, [
@@ -312,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
         }
         launchedAtLogin = LaunchAtLogin.wasLaunchedAtLogin
-        NSLog("[Diduny] applicationDidFinishLaunching: launchedAtLogin=%d", launchedAtLogin ? 1 : 0)
+        Log.app.info("applicationDidFinishLaunching: launchedAtLogin=\(self.launchedAtLogin, privacy: .public)")
 
         let hasExistingInstallState = AuthService.hasStoredSession
             || SettingsStorage.hasPersistedFirstUseState
@@ -534,9 +531,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // login-item launches stay menu-bar only.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(200))
-            NSLog("[Diduny] setupAfterOnboarding deferred: isVisible=%d policy=%d launchedAtLogin=%d",
-                  MainWindowController.shared.isVisible ? 1 : 0, NSApp.activationPolicy().rawValue,
-                  launchedAtLogin ? 1 : 0)
+            Log.app.info(
+                "setupAfterOnboarding deferred: isVisible=\(MainWindowController.shared.isVisible, privacy: .public) policy=\(NSApp.activationPolicy().rawValue, privacy: .public) launchedAtLogin=\(self.launchedAtLogin, privacy: .public)"
+            )
             if !launchedAtLogin, !MainWindowController.shared.isVisible {
                 MainWindowController.shared.showWindow(section: .overview)
             }
@@ -872,9 +869,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// (Spotlight press Enter, Dock click). If no windows are visible, open
     /// the main window so the UI actually appears.
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        NSLog("[Diduny] applicationShouldHandleReopen: hasVisibleWindows=%d", hasVisibleWindows)
+        Log.app.info("applicationShouldHandleReopen: hasVisibleWindows=\(hasVisibleWindows, privacy: .public)")
         if !hasVisibleWindows {
-            NSLog("[Diduny] applicationShouldHandleReopen: calling showWindow")
+            Log.app.info("applicationShouldHandleReopen: calling showWindow")
             MainWindowController.shared.showWindow()
         }
         return true
@@ -1486,7 +1483,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             didApply = true
             let didReset = arguments.contains(resetArgument)
             if didReset, let bundleID = Bundle.main.bundleIdentifier {
-                NSLog("[Diduny] UI testing: resetting state for %@", bundleID)
+                Log.app.info("UI testing: resetting state for \(bundleID, privacy: .public)")
                 UserDefaults.standard.removePersistentDomain(forName: bundleID)
                 AuthService.removeStoredSession()
                 if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {

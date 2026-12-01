@@ -483,7 +483,7 @@ enum AudioSpeechDetector {
                 let samples = try AudioConverter.convertToWhisperFormat(audioData: audioData)
                 return detectSpeech(samples: samples)
             } catch {
-                NSLog("[Transcription] Speech pre-check failed: \(error.localizedDescription)")
+                Log.transcription.warning("Speech pre-check failed: \(error.localizedDescription)")
                 return false
             }
         }.value

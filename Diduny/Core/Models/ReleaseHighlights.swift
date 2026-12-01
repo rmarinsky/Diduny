@@ -67,13 +67,13 @@ struct ReleaseHighlights: Decodable, Equatable {
 
     static func load(from url: URL?) -> ReleaseHighlights? {
         guard let url else {
-            NSLog("[Updates] ReleaseHighlights.json is missing")
+            Log.app.error("[Updates] ReleaseHighlights.json is missing")
             return nil
         }
         do {
             return try JSONDecoder().decode(ReleaseHighlights.self, from: Data(contentsOf: url))
         } catch {
-            NSLog("[Updates] Invalid release highlights: %@", error.localizedDescription)
+            Log.app.error("[Updates] Invalid release highlights: \(error.localizedDescription)")
             return nil
         }
     }

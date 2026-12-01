@@ -845,7 +845,7 @@ extension AppDelegate {
                     self.translationRealtimeSessionEnabled = true
                     self.updateRecordingFeedbackConnectionStatus(.connected, mode: feedbackMode)
                 }
-                NSLog("[Transcription] Translation RT connected (to %@)", target)
+                Log.transcription.info("Translation RT connected (to \(target, privacy: .public))")
             } catch {
                 await MainActor.run {
                     self.audioRecorder.onRealtimeAudioData = nil
@@ -857,7 +857,7 @@ extension AppDelegate {
                         mode: feedbackMode
                     )
                 }
-                NSLog("[Transcription] Translation RT connection failed: %@", error.localizedDescription)
+                Log.transcription.error("Translation RT connection failed: \(error.localizedDescription)")
             }
         }
     }

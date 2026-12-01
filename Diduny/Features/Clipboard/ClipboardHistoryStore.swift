@@ -94,7 +94,7 @@ final class ClipboardHistoryStore {
                 guard Self.write(image, to: imageURL, type: .png) else { return nil }
             }
         } catch {
-            Log.app.error("[Clipboard] Could not write an image: \(error.localizedDescription, privacy: .public)")
+            Log.app.error("[Clipboard] Could not write an image: \(error.localizedDescription, privacy: .private)")
             return nil
         }
         let thumbnailOptions: [CFString: Any] = [
@@ -194,7 +194,7 @@ final class ClipboardHistoryStore {
                 try line.write(to: indexURL, options: .atomic)
             }
         } catch {
-            Log.app.error("[Clipboard] Could not write the index: \(error.localizedDescription, privacy: .public)")
+            Log.app.error("[Clipboard] Could not write the index: \(error.localizedDescription, privacy: .private)")
             removeFiles(of: entry)
             return nil
         }
@@ -213,7 +213,7 @@ final class ClipboardHistoryStore {
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: indexURL, options: .atomic)
         } catch {
-            Log.app.error("[Clipboard] Could not rewrite the index: \(error.localizedDescription, privacy: .public)")
+            Log.app.error("[Clipboard] Could not rewrite the index: \(error.localizedDescription, privacy: .private)")
         }
     }
 

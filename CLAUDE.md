@@ -206,10 +206,9 @@ installs. Then merge a `release:patch` PR that repairs the problem.
 - Network (for proxy API)
 
 ## Logging
-App uses `NSLog()` with prefixes:
-- `[Diduny]` - AppDelegate flow
-- `[Transcription]` - Cloud API calls
-- `[AppState]` - State changes
+App uses `Log.<category>` (`os.Logger`, `Diduny/Core/Utilities/Logger.swift`), never `NSLog()`.
+Mark only IDs, engine names, counts, status codes and error domain/code `privacy: .public`.
+Text, file names, device names, URLs and `localizedDescription` stay private.
 
 ## Common Issues
 - AudioHardware warnings (ID 98) - Harmless CoreAudio cleanup messages
