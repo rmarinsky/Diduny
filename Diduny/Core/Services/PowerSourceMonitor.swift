@@ -49,7 +49,7 @@ final class PowerSourceMonitor {
         // IOKit also fires on every battery percentage change; log only real switches.
         guard onBattery != isOnBattery else { return }
         isOnBattery = onBattery
-        NSLog("[Power] isOnBattery=%@", onBattery ? "true" : "false")
+        Log.app.info("[Power] isOnBattery=\(onBattery, privacy: .public)")
     }
 }
 
@@ -88,7 +88,7 @@ final class IOKitPowerSource: PowerSource {
             // The source is added to the main run loop, so this runs on the main thread.
             MainActor.assumeIsolated { powerSource.onChange?() }
         }, context)?.takeRetainedValue() else {
-            NSLog("[Power] IOPSNotificationCreateRunLoopSource failed; power changes will not be observed")
+            Log.app.error("[Power] IOPSNotificationCreateRunLoopSource failed; power changes will not be observed")
             return
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)

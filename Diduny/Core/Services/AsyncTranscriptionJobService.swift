@@ -141,7 +141,7 @@ final class AsyncTranscriptionJobService {
         Log.transcription.info(
             "submitJob: file-backed audio upload, source=\(sourceSize) bytes, multipart=\(multipart.contentLength) bytes"
         )
-        Log.transcription.notice("submitJob upload diagnostics: \(diagnostics.message, privacy: .public)")
+        Log.transcription.notice("submitJob upload diagnostics: \(diagnostics.message)")
 
         let (data, httpResponse) = try await AuthService.shared.performUploadWithAuth(
             request,
@@ -451,7 +451,7 @@ final class AsyncTranscriptionJobService {
             let errorBody = String(data: data, encoding: .utf8) ?? "Unknown error"
             if let diagnostics {
                 Log.transcription.error(
-                    "submitJob failed status=\(httpResponse.statusCode, privacy: .public) diagnostics=\(diagnostics.message, privacy: .public) body=\(errorBody, privacy: .public)"
+                    "submitJob failed status=\(httpResponse.statusCode, privacy: .public) diagnostics=\(diagnostics.message) body=\(errorBody)"
                 )
             } else {
                 Log.transcription.error("submitJob: failed (\(httpResponse.statusCode)): \(errorBody)")
@@ -500,6 +500,7 @@ final class AsyncTranscriptionJobService {
                 requestId: requestId,
                 startTime: startTime
             )
+            if let upgradeError = AppUpgradeRequiredError.check(httpResponse) { throw upgradeError }
 
             return (bytes, httpResponse)
         }

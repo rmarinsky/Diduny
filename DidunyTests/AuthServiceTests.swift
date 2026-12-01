@@ -308,6 +308,37 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(service.authState, .loggedOut)
     }
 
+    @MainActor
+    func test_requestsCarryClientIdentityAnd426AsksForOneUpdateCheck() async throws {
+        var updateChecks = 0
+        let previous = AppUpgradeRequiredError.onUpgradeRequired
+        AppUpgradeRequiredError.onUpgradeRequired = { updateChecks += 1 }
+        defer { AppUpgradeRequiredError.onUpgradeRequired = previous }
+        let service = makeService { request in
+            for (field, value) in ClientIdentity.headers {
+                XCTAssertEqual(request.value(forHTTPHeaderField: field), value, field)
+            }
+            return Self.response(for: request, status: 426, body: #"{"error":"upgrade_required","minBuild":900}"#)
+        }
+
+        for _ in 0 ..< 2 {
+            do {
+                try await service.sendOtp(email: "roman@example.com")
+                XCTFail("426 must throw")
+            } catch {
+                XCTAssertTrue(error is AppUpgradeRequiredError)
+                XCTAssertEqual(error.localizedDescription, "Update Diduny to continue")
+            }
+        }
+        for _ in 0 ..< 100 where updateChecks == 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(updateChecks, 1)
+        XCTAssertEqual(service.authState, .loggedOut)
+    }
+
     func test_authErrorDescriptions() {
         XCTAssertEqual(AuthError.invalidURL.errorDescription, "Invalid auth URL")
         XCTAssertEqual(AuthError.invalidOtp.errorDescription, "Enter the six-digit code")
@@ -409,6 +440,43 @@ private final class MockAuthURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func stopLoading() {}
+}
+
+final class ClientIdentityTests: XCTestCase {
+    func test_headersNameVersionBuildChannelOSAndArch() {
+        let headers = ClientIdentity.makeHeaders(
+            info: ["CFBundleShortVersionString": "2.25.0", "CFBundleVersion": "760"],
+            os: OperatingSystemVersion(majorVersion: 15, minorVersion: 3, patchVersion: 1),
+            arch: "arm64"
+        )
+
+        XCTAssertEqual(headers, [
+            "X-App-Version": "2.25.0",
+            "X-App-Build": "760",
+            "X-App-Channel": ClientIdentity.channel,
+            "X-OS-Version": "15.3.1",
+            "X-App-Arch": "arm64",
+        ])
+        XCTAssertTrue(["release", "test", "dev"].contains(ClientIdentity.channel))
+        let allowed = try! NSRegularExpression(pattern: "^[0-9A-Za-z.+_-]{1,32}$")
+        for (field, value) in ClientIdentity.headers {
+            let range = NSRange(value.startIndex..., in: value)
+            XCTAssertNotNil(allowed.firstMatch(in: value, range: range), field)
+        }
+    }
+
+    func test_realtimeUpgradeSendsTokenInHeaderNeverInURL() throws {
+        let request = try XCTUnwrap(CloudRealtimeService.makeUpgradeRequest(
+            wsURL: "wss://api.test/api/v1/realtime",
+            accessToken: "secret-token"
+        ))
+
+        XCTAssertEqual(request.url?.absoluteString, "wss://api.test/api/v1/realtime")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer secret-token")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "X-Request-Id")?.count, 36)
+        XCTAssertEqual(request.value(forHTTPHeaderField: "X-App-Build"), ClientIdentity.headers["X-App-Build"])
+        XCTAssertNil(CloudRealtimeService.makeUpgradeRequest(wsURL: "https://api.test/x", accessToken: nil))
+    }
 }
 
 @MainActor

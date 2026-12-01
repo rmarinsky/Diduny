@@ -44,7 +44,7 @@ struct SpeakerLabelsSection: View {
                     do {
                         try VoiceProfileStore.shared.delete()
                     } catch {
-                        Log.app.error("Voice profile delete failed: \(error.localizedDescription, privacy: .public)")
+                        Log.app.error("Voice profile delete failed: \(error.localizedDescription, privacy: .private)")
                     }
                     profile = VoiceProfileStore.shared.load()
                 }
@@ -150,7 +150,7 @@ struct SpeakerLabelsGroup: View {
                     do {
                         try VoiceProfileStore.shared.delete()
                     } catch {
-                        Log.app.error("Voice profile delete failed: \(error.localizedDescription, privacy: .public)")
+                        Log.app.error("Voice profile delete failed: \(error.localizedDescription, privacy: .private)")
                     }
                     profile = VoiceProfileStore.shared.load()
                 }
@@ -441,7 +441,7 @@ final class VoiceEnrollmentRecorder {
                 try VoiceProfileStore.shared.save(embedding: embedding)
                 step = .success
             } catch {
-                Log.app.error("Voice enrollment failed: \(error.localizedDescription, privacy: .public)")
+                Log.app.error("Voice enrollment failed: \(error.localizedDescription, privacy: .private)")
                 step = .failure
             }
         }

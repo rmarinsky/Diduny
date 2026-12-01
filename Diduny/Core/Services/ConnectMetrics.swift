@@ -82,7 +82,7 @@ final class ConnectMetrics: @unchecked Sendable {
         Self.signposter.endInterval("total", totalState)
 
         let totalMs = Self.milliseconds(since: startedAt)
-        NSLog("%@", "\(label) timings: \(phases) total=\(totalMs)ms outcome=\(outcome)")
+        Log.network.info("\(self.label, privacy: .public) timings: \(phases, privacy: .public) total=\(totalMs, privacy: .public)ms outcome=\(outcome, privacy: .public)")
     }
 
     /// One-shot interval around an async operation, for call sites that don't
@@ -93,7 +93,7 @@ final class ConnectMetrics: @unchecked Sendable {
         let start = ContinuousClock.now
         defer {
             signposter.endInterval("measure", state)
-            NSLog("%@", "\(label) took \(milliseconds(since: start))ms")
+            Log.network.info("\(label, privacy: .public) took \(Self.milliseconds(since: start), privacy: .public)ms")
         }
         return try await body()
     }

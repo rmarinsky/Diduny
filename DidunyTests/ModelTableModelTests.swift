@@ -1,6 +1,7 @@
 @testable import Diduny
 import Foundation
 import Testing
+import XCTest
 
 @MainActor
 @Suite("Local models table model (T4-ROW, T4-FIL, T4-SORT, T4-CELL)")
@@ -320,5 +321,25 @@ struct ModelTableModelTests {
         #expect(EngineCaptions.withNote("x", caps: caps, readiness: .notDownloaded(bytes: ParakeetProvider.downloadBytes), locale: uk)
             .hasSuffix(size))
         #expect(ProviderTableModel.needs(caps, locale: uk).contains(size))
+    }
+}
+
+final class WhisperModelIntegrityTests: XCTestCase {
+    func test_everyModelIsPinnedToACommitWithAKnownHash() {
+        for model in WhisperModelManager.availableModels {
+            XCTAssertTrue(model.downloadURL.absoluteString.contains("/resolve/\(WhisperModelManager.WhisperModel.pinnedCommit)/"))
+            XCTAssertEqual(model.sha256.count, 64, model.name)
+        }
+    }
+
+    func test_fileMatchesOnlyTheExactHash() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("whisper-hash-\(UUID().uuidString).bin")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("abc".utf8).write(to: url)
+        let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+        XCTAssertTrue(WhisperModelManager.fileMatches(url, sha256: abc))
+        XCTAssertFalse(WhisperModelManager.fileMatches(url, sha256: String(repeating: "0", count: 64)))
+        XCTAssertFalse(WhisperModelManager.fileMatches(url, sha256: ""))
     }
 }

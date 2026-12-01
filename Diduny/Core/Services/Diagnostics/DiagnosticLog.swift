@@ -94,7 +94,7 @@ final class DiagnosticLog: @unchecked Sendable {
     func record(_ event: DiagnosticEvent, _ fields: [DiagnosticField: DiagnosticValue] = [:]) {
         let date = Date()
         guard let line = Self.line(event, fields, at: date) else { return }
-        if case let .string(id)? = fields[.requestId], Self.isSafeToken(id) {
+        if event == .httpError, case let .string(id)? = fields[.requestId], Self.isSafeToken(id) {
             lock.withLock { lastRequestId = (id, date) }
         }
         queue.async { self.append(line + "\n") }

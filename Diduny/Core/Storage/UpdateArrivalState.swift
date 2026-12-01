@@ -23,7 +23,7 @@ final class UpdateArrivalState {
 
     func recordLaunch(version: String, isFreshInstall: Bool) {
         guard let current = Version(version) else {
-            NSLog("[Updates] Ignoring invalid launched version: %@", version)
+            Log.app.warning("[Updates] Ignoring invalid launched version: \(version, privacy: .public)")
             return
         }
         guard let highestRaw = highestLaunchedVersion else {

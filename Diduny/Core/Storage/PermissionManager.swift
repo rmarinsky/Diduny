@@ -47,17 +47,17 @@ final class PermissionManager {
 
         switch recordPermission {
         case .granted:
-            NSLog("[Diduny] Microphone permission already granted")
+            Log.app.info("Microphone permission already granted")
             return true
 
         case .undetermined:
-            NSLog("[Diduny] Microphone permission not determined, requesting...")
+            Log.app.info("Microphone permission not determined, requesting...")
             let granted = await AVAudioApplication.requestRecordPermission()
-            NSLog("[Diduny] Microphone permission request result: %@", granted ? "true" : "false")
+            Log.app.info("Microphone permission request result: \(granted, privacy: .public)")
             return granted
 
         case .denied:
-            NSLog("[Diduny] Microphone permission denied")
+            Log.app.info("Microphone permission denied")
             return false
 
         @unknown default:
@@ -78,7 +78,7 @@ final class PermissionManager {
             guard showPermissionGate(for: .microphone, mode: .request, context: context) else {
                 return false
             }
-            NSLog("[Diduny] Requesting microphone permission...")
+            Log.app.info("Requesting microphone permission...")
             let granted = await AVAudioApplication.requestRecordPermission()
             await refreshStatus()
             if !granted {
@@ -87,7 +87,7 @@ final class PermissionManager {
             return granted
 
         case .denied:
-            NSLog("[Diduny] Microphone permission denied, prompting user to open Settings")
+            Log.app.info("Microphone permission denied, prompting user to open Settings")
             showSettingsGate(for: .microphone, context: context)
             return false
 
@@ -118,12 +118,12 @@ final class PermissionManager {
     func requestScreenRecordingPermission() async -> Bool {
         // Skip if already granted
         if status.screenRecording || checkScreenRecordingPermissionPassive() {
-            NSLog("[Diduny] Screen recording permission already granted")
+            Log.app.info("Screen recording permission already granted")
             status.screenRecording = true
             return true
         }
 
-        NSLog("[Diduny] Requesting screen recording permission...")
+        Log.app.info("Requesting screen recording permission...")
 
         // Calling SCShareableContent.excludingDesktopWindows triggers the permission dialog
         // if permission hasn't been determined yet
@@ -133,9 +133,9 @@ final class PermissionManager {
         status.screenRecording = granted
 
         if granted {
-            NSLog("[Diduny] Screen recording permission granted")
+            Log.app.info("Screen recording permission granted")
         } else {
-            NSLog("[Diduny] Screen recording permission not granted")
+            Log.app.info("Screen recording permission not granted")
         }
 
         return granted
@@ -156,7 +156,7 @@ final class PermissionManager {
         let granted = await requestScreenRecordingPermission()
 
         if !granted {
-            NSLog("[Diduny] Screen recording permission not granted, opening System Settings")
+            Log.app.info("Screen recording permission not granted, opening System Settings")
             showSettingsGate(for: .screenRecording, context: context)
         }
 
