@@ -701,6 +701,8 @@ extension AppDelegate {
 
         Log.app.info("stopMeetingRecording: BEGIN")
         recordDiagnostic(.recordingStopped, job: .meeting)
+        // Paste only into the app that was in front when the person pressed Stop.
+        let pasteTargetPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         defer {
             activeMeetingTranscriptionSessionID = nil
             activeMeetingTranscriptionProvider = nil
@@ -924,7 +926,7 @@ extension AppDelegate {
                 if SettingsStorage.shared.autoPaste {
                     Log.app.info("stopMeetingRecording: Auto-pasting")
                     do {
-                        try await clipboardService.paste()
+                        try await clipboardService.paste(expectedProcessIdentifier: pasteTargetPID)
                     } catch ClipboardError.accessibilityNotGranted {
                         Log.app.warning("stopMeetingRecording: Accessibility permission needed")
                         PermissionManager.shared.showPermissionAlert(for: .accessibility)

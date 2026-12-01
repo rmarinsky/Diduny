@@ -405,6 +405,8 @@ extension AppDelegate {
     func stopMeetingTranslationRecording() async {
         Log.app.info("stopMeetingTranslationRecording: BEGIN")
         recordDiagnostic(.recordingStopped, job: .meetingTranslation)
+        // Paste only into the app that was in front when the person pressed Stop.
+        let pasteTargetPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
 
         // Deactivate escape cancel handler
         EscapeCancelService.shared.deactivate()
@@ -501,7 +503,7 @@ extension AppDelegate {
             if SettingsStorage.shared.autoPaste {
                 Log.app.info("stopMeetingTranslationRecording: Auto-pasting")
                 do {
-                    try await clipboardService.paste()
+                    try await clipboardService.paste(expectedProcessIdentifier: pasteTargetPID)
                 } catch ClipboardError.accessibilityNotGranted {
                     Log.app.warning("stopMeetingTranslationRecording: Accessibility permission needed")
                     PermissionManager.shared.showPermissionAlert(for: .accessibility)

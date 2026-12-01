@@ -525,6 +525,8 @@ extension AppDelegate {
 
     func stopRecording() async {
         Log.app.info("stopRecording: BEGIN")
+        // Paste only into the app that was in front when the person pressed Stop.
+        let pasteTargetPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let sessionRequestId = realtimeRequestId(for: .dictation)
         recordDiagnostic(.recordingStopped, job: .dictation, requestId: sessionRequestId)
 
@@ -645,7 +647,7 @@ extension AppDelegate {
                 text,
                 autoPaste: SettingsStorage.shared.autoPaste,
                 copy: { self.clipboardService.copy(text: $0, behavior: .raw) },
-                paste: { try await self.clipboardService.paste() }
+                paste: { try await self.clipboardService.paste(expectedProcessIdentifier: pasteTargetPID) }
             ) else { return }
 
             let processingState = appState.recordingState
@@ -762,7 +764,7 @@ extension AppDelegate {
                     var pasted = false
                     if SettingsStorage.shared.autoPaste {
                         do {
-                            try await clipboardService.paste()
+                            try await clipboardService.paste(expectedProcessIdentifier: pasteTargetPID)
                             pasted = true
                             await submitAfterPasteIfRequested(hasText: !text.isEmpty)
                         } catch ClipboardError.accessibilityNotGranted {
