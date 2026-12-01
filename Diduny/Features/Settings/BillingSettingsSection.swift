@@ -184,7 +184,7 @@ struct BillingSettingsSection: View {
                 caption: "The renewal payment has not been confirmed. Your paid membership remains available during a short grace period. Check payment status below or contact support.",
                 kind: .button
             ) {
-                Link("Contact support", destination: URL(string: "mailto:roman@rmarinsky.com.ua")!)
+                Link("Contact support", destination: URL(string: "mailto:newromka@gmail.com")!)
             }
         }
         if ["support", "cloud"].contains(state.plan) {
@@ -209,7 +209,7 @@ struct BillingSettingsSection: View {
             SettingsLineRow(title: "Suggest a feature", kind: .button) {
                 Link(
                     "Suggest a feature",
-                    destination: URL(string: "mailto:roman@rmarinsky.com.ua?subject=Diduny%20feature%20suggestion")!
+                    destination: URL(string: "mailto:newromka@gmail.com?subject=Diduny%20feature%20suggestion")!
                 )
             }
         }
