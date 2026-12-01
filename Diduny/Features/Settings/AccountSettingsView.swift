@@ -70,13 +70,13 @@ struct AccountSettingsView: View {
             if authService.isLoggedIn { AnalyticsSettingsSection() }
         }
         .task(id: authService.userEmail) {
-            if authService.isLoggedIn { await AnalyticsService.shared.refresh() }
+            if authService.isLoggedIn { await AnalyticsService.shared.refreshIfStale() }
             else { AnalyticsService.shared.reset() }
         }
         .onAppear {
             proxyBaseURL = SettingsStorage.shared.proxyBaseURL
             if authService.isLoggedIn {
-                Task { await UsageService.shared.refresh() }
+                Task { await UsageService.shared.refreshIfStale() }
             }
         }
     }

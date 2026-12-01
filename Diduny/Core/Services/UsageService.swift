@@ -8,11 +8,29 @@ final class UsageService {
     static let shared = UsageService()
     nonisolated static let freeCloudLimitHours: Double = 2
 
+    /// Screens refetch usage at most this often; explicit refreshes ignore it.
+    nonisolated static let freshness: TimeInterval = 60
+
     private(set) var cachedUsage: UsageResponse?
     private(set) var isLoading = false
     private(set) var lastFetched: Date?
+    private var fetchedFor: String?
+    private var inFlight: Task<UsageResponse?, Never>?
+    private let baseURL: @MainActor () -> String
+    private let account: @MainActor () -> String?
+    private let transport: BillingService.Transport
+    private let now: () -> Date
 
-    private init() {}
+    init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
+         account: @escaping @MainActor () -> String? = { AuthService.shared.userEmail },
+         transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) },
+         now: @escaping () -> Date = Date.init)
+    {
+        self.baseURL = baseURL
+        self.account = account
+        self.transport = transport
+        self.now = now
+    }
 
     nonisolated static func canUseCloudTranscription(
         hasStoredSession: Bool,
@@ -46,9 +64,27 @@ final class UsageService {
         return Double(usage.usedMs) / Double(limitMs)
     }
 
+    /// Account screen and app activation: no request while this account's usage is under `freshness` old.
+    @discardableResult
+    func refreshIfStale() async -> UsageResponse? {
+        if let lastFetched, fetchedFor == account(), now().timeIntervalSince(lastFetched) < Self.freshness {
+            return cachedUsage
+        }
+        return await refresh()
+    }
+
+    /// Explicit refresh (Refresh button, after a transcription or a 402). Joins a request already running.
     @discardableResult
     func refresh() async -> UsageResponse? {
-        let proxyBase = SettingsStorage.shared.proxyBaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if let inFlight { return await inFlight.value }
+        let task = Task { await fetch() }
+        inFlight = task
+        defer { inFlight = nil }
+        return await task.value
+    }
+
+    private func fetch() async -> UsageResponse? {
+        let proxyBase = baseURL().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let url = URL(string: "\(proxyBase)/api/v1/usage/me") else { return nil }
 
         var request = URLRequest(url: url)
@@ -58,14 +94,16 @@ final class UsageService {
         defer { isLoading = false }
 
         do {
-            let (data, httpResponse) = try await AuthService.shared.performWithAuth(request)
+            let requestedFor = account()
+            let (data, httpResponse) = try await transport(request)
             guard (200 ... 299).contains(httpResponse.statusCode) else {
                 Log.app.warning("[Usage] Failed to fetch usage: HTTP \(httpResponse.statusCode)")
                 return nil
             }
             let usage = try JSONDecoder().decode(UsageResponse.self, from: data)
             cachedUsage = usage
-            lastFetched = Date()
+            lastFetched = now()
+            fetchedFor = requestedFor
             Log.app.info("[Usage] Refreshed: \(self.formattedRemaining)")
             return usage
         } catch {
@@ -130,18 +168,22 @@ final class AnalyticsService {
     private var owner: String?
     private var generation = 0
     private var operationID: UUID?
+    private var consentFetchedAt: Date?
     private let baseURL: @MainActor () -> String
     private let account: @MainActor () -> String?
     private let transport: BillingService.Transport
+    private let now: () -> Date
 
     init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
          account: @escaping @MainActor ()
              -> String? = { AuthService.shared.isLoggedIn ? AuthService.shared.userEmail : nil },
-         transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) })
+         transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) },
+         now: @escaping () -> Date = Date.init)
     {
         self.baseURL = baseURL
         self.account = account
         self.transport = transport
+        self.now = now
     }
 
     func reset() {
@@ -153,10 +195,18 @@ final class AnalyticsService {
         owner = nil
         isLoading = false
         errorMessage = nil
+        consentFetchedAt = nil
     }
 
     func refresh() async {
         await update(choice: nil)
+    }
+
+    /// Account screen: no request while this account's consent is under `UsageService.freshness` old.
+    func refreshIfStale() async {
+        if owner != nil, owner == account(), errorMessage == nil, let consentFetchedAt,
+           now().timeIntervalSince(consentFetchedAt) < UsageService.freshness { return }
+        await refresh()
     }
 
     func setEnabled(_ value: Bool) async {
@@ -211,6 +261,7 @@ final class AnalyticsService {
             engineTimeVisible = consent.engineTimeVisible ?? false
             revision = consent.revision
             errorMessage = nil
+            consentFetchedAt = now()
         } catch {
             guard current == generation, account() == currentAccount else { return }
             errorMessage = choice == false
