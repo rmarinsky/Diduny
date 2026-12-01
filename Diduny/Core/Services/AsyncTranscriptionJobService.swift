@@ -500,6 +500,7 @@ final class AsyncTranscriptionJobService {
                 requestId: requestId,
                 startTime: startTime
             )
+            if let upgradeError = AppUpgradeRequiredError.check(httpResponse) { throw upgradeError }
 
             return (bytes, httpResponse)
         }

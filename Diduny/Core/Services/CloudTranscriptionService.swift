@@ -437,6 +437,7 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
         }
 
         HTTPLogger.logResponse(data: data, response: httpResponse, requestId: requestId, startTime: startTime)
+        if let upgradeError = AppUpgradeRequiredError.check(httpResponse) { throw upgradeError }
 
         return (data, httpResponse)
     }

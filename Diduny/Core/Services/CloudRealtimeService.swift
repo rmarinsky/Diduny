@@ -25,6 +25,12 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         return "\(proxyBase)/api/v1/realtime"
     }
     private var webSocketTask: URLSessionWebSocketTask?
+    /// X-Request-Id of the latest upgrade request, for diagnostics. Guarded by lifecycleLock.
+    private var _requestId: String?
+    var requestId: String? {
+        lifecycleLock.lock(); defer { lifecycleLock.unlock() }
+        return _requestId
+    }
     /// One URLSession for the service's lifetime, so the TLS session cache
     /// survives across connections (TLS 1.3 resumption saves a round trip on
     /// every recording start). Never invalidate it — invalidateAndCancel would
@@ -214,31 +220,25 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         try throwIfSessionEnded()
         let session = sharedSession()
 
-        var wsURLString = wsURL
-
-        // Pass auth token as query param (WebSocket headers are limited)
         metrics.begin(.tokenFetch)
         let accessToken = await loadAccessToken()
         metrics.end(.tokenFetch)
         // disconnect() during either await found no socket to close; opening one now would leak a billed session.
         try throwIfSessionEnded()
-        if let accessToken {
-            let separator = wsURLString.contains("?") ? "&" : "?"
-            wsURLString += "\(separator)token=\(accessToken)"
-        }
 
-        guard let url = URL(string: wsURLString),
-              let scheme = url.scheme?.lowercased(),
-              scheme == "ws" || scheme == "wss" else {
-            throw RealtimeTranscriptionError.connectionFailed("Invalid WebSocket URL: \(wsURLString)")
+        guard let request = Self.makeUpgradeRequest(wsURL: wsURL, accessToken: accessToken) else {
+            throw RealtimeTranscriptionError.connectionFailed("Invalid WebSocket URL")
         }
+        lifecycleLock.lock()
+        _requestId = request.value(forHTTPHeaderField: "X-Request-Id")
+        lifecycleLock.unlock()
 
         // URLSession.webSocketTask(with:) can throw an ObjC NSException that Swift
         // cannot catch with do/catch. Wrap in ObjC exception catcher to prevent crash.
         var task: URLSessionWebSocketTask?
         do {
             try ObjCExceptionCatcher.catchException {
-                task = session.webSocketTask(with: url)
+                task = session.webSocketTask(with: request)
             }
         } catch {
             throw RealtimeTranscriptionError.connectionFailed(
@@ -269,8 +269,9 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
 
         // The person's vocabulary and meeting names stay out of the log.
         let loggedConfig = try JSONSerialization.data(withJSONObject: config.filter { $0.key != "user_context" })
-        NSLog("[Cloud RT] Sending config: %@, user_context: %@",
-              String(decoding: loggedConfig, as: UTF8.self), config["user_context"] == nil ? "none" : "set")
+        Log.transcription.info(
+            "Cloud RT: sending config \(String(decoding: loggedConfig, as: UTF8.self)), user_context: \(config["user_context"] == nil ? "none" : "set", privacy: .public)"
+        )
         metrics.begin(.configSend)
         do {
             try await task.send(.string(configString))
@@ -281,10 +282,13 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             if let usageError = await usageLimitUpgradeError() {
                 throw usageError
             }
+            if let upgradeError = AppUpgradeRequiredError.check(webSocketTask?.response) {
+                throw upgradeError
+            }
             throw error
         }
         metrics.end(.configSend)
-        NSLog("[Cloud RT] Config sent successfully, WebSocket connected")
+        Log.transcription.info("Cloud RT: config sent, WebSocket connected")
 
         lifecycleLock.lock()
         isConnected = true
@@ -393,7 +397,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             }
         }
         if flushedChunks > 0 {
-            NSLog("[Cloud RT] Flushed %d buffered audio chunks (%d bytes)", flushedChunks, flushedBytes)
+            Log.transcription.info("Cloud RT: flushed \(flushedChunks, privacy: .public) buffered audio chunks (\(flushedBytes, privacy: .public) bytes)")
         }
     }
 
@@ -433,16 +437,10 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         audioBytesSent += data.count
         audioChunkCount += 1
         let chunkNum = audioChunkCount
-        let totalBytes = audioBytesSent
         lifecycleLock.unlock()
 
-        if chunkNum <= 5 || chunkNum % 100 == 0 {
-            NSLog(
-                "[Cloud RT] Sending audio chunk #%d, size=%d, total=%d bytes",
-                chunkNum,
-                data.count,
-                totalBytes
-            )
+        if chunkNum == 1 {
+            Log.transcription.debug("Cloud RT: first audio chunk, \(data.count, privacy: .public) bytes")
         }
 
         task.send(.data(data)) { [weak self] error in
@@ -575,6 +573,8 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         // Kill any reconnect scheduled by a drop that raced just before this disconnect.
         reconnectTask?.cancel()
         reconnectTask = nil
+        let chunks = audioChunkCount
+        let bytes = audioBytesSent
         lifecycleLock.unlock()
 
         task?.cancel(with: .normalClosure, reason: nil)
@@ -582,7 +582,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         // next connect cheaper, and invalidating it would break future connects.
         onConnectionStatusChanged?(.disconnected)
 
-        Log.transcription.info("Cloud RT: Disconnected")
+        Log.transcription.info("Cloud RT: Disconnected after \(chunks, privacy: .public) audio chunks (\(bytes, privacy: .public) bytes)")
     }
 
     /// Drops all four session callbacks. Call from the owning teardown path
@@ -630,7 +630,10 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
                     self.handleMessage(message)
                 } catch {
                     if Task.isCancelled { break }
-                    NSLog("[Cloud RT] Receive error: %@", error.localizedDescription)
+                    let nsError = error as NSError
+                    Log.transcription.info(
+                        "Cloud RT: receive ended (\(nsError.domain, privacy: .public) \(nsError.code, privacy: .public))"
+                    )
                     // Note: server-initiated closes (including 1001) also fire
                     // urlSession(_:webSocketTask:didCloseWith:reason:) on the delegate,
                     // which calls handleDisconnect(closeCode:) with the actual code.
@@ -647,10 +650,10 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
     private func handleMessage(_ message: URLSessionWebSocketTask.Message) {
         switch message {
         case let .string(text):
-            NSLog("[Cloud RT] Received message: %@", String(text.prefix(300)))
+            Log.transcription.debug("Cloud RT: received text message, \(text.utf8.count, privacy: .public) bytes")
             parseResponse(text)
         case let .data(data):
-            NSLog("[Cloud RT] Received binary data: %d bytes", data.count)
+            Log.transcription.debug("Cloud RT: received binary message, \(data.count, privacy: .public) bytes")
             if let text = String(data: data, encoding: .utf8) {
                 parseResponse(text)
             }
@@ -671,7 +674,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             lifecycleLock.unlock()
             metrics?.end(.proxyReadyWait)
             resumeProxyReady(with: .success(()))
-            NSLog("[Cloud RT] Received proxy_ready signal")
+            Log.transcription.info("Cloud RT: received proxy_ready")
             return
         }
 
@@ -850,6 +853,14 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             return
         }
 
+        if let upgradeError = AppUpgradeRequiredError.check(webSocketTask?.response) {
+            Log.transcription.warning("Cloud RT: WS upgrade returned 426 — app update required, not reconnecting")
+            endBufferingSession()
+            onError?(upgradeError)
+            onConnectionStatusChanged?(.failed(upgradeError.localizedDescription))
+            return
+        }
+
         // 1001 Going Away — proxy-initiated graceful close (8h cap or rolling restart).
         // Per ADR-0004: save partial transcript, show non-error UI, do NOT reconnect.
         if closeCode?.rawValue == 1001 {
@@ -926,6 +937,20 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             }
         }
         lifecycleLock.unlock()
+    }
+
+    /// The upgrade request: the token goes in the Authorization header, never in the URL, with a
+    /// request ID and the client identity headers. Nil when the URL is not ws:// or wss://.
+    static func makeUpgradeRequest(wsURL: String, accessToken: String?) -> URLRequest? {
+        guard let url = URL(string: wsURL),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "ws" || scheme == "wss" else { return nil }
+        var request = URLRequest(url: url)
+        _ = HTTPLogger.attachRequestId(&request)
+        if let accessToken {
+            request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        }
+        return request
     }
 
     static func makeConnectionConfig(

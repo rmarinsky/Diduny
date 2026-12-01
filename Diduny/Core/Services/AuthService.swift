@@ -167,6 +167,7 @@ final class AuthService {
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
             request.timeoutInterval = 10
+            ClientIdentity.apply(to: &request)
             if let accessToken {
                 request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
             }
@@ -201,6 +202,7 @@ final class AuthService {
     }
 
     nonisolated func authenticatedRequest(_ request: inout URLRequest) async {
+        ClientIdentity.apply(to: &request)
         guard let token = await getAccessToken() else { return }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
@@ -237,6 +239,7 @@ final class AuthService {
                 throw AuthError.invalidResponse
             }
             HTTPLogger.logResponse(data: data, response: httpResponse, requestId: requestId, startTime: startTime)
+            if let upgradeError = AppUpgradeRequiredError.check(httpResponse) { throw upgradeError }
             return (data, httpResponse)
         }
 
@@ -315,6 +318,7 @@ final class AuthService {
             throw AuthError.invalidResponse
         }
         HTTPLogger.logResponse(data: data, response: httpResponse, requestId: requestId, startTime: startTime)
+        if let upgradeError = AppUpgradeRequiredError.check(httpResponse) { throw upgradeError }
         return (data, httpResponse)
     }
 

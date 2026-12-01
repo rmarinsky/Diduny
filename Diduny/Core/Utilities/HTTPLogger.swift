@@ -5,11 +5,68 @@ import os
 // Every build sends X-Request-Id and writes failed calls (status, path, request ID;
 // never bodies) to the exportable DiagnosticLog. Verbose logging is DEV_BUILD only.
 
+/// The app version, build, channel, macOS version and Mac architecture, sent on every backend request,
+/// SSE stream and WebSocket upgrade, so the backend can tell app versions apart.
+enum ClientIdentity {
+    static let headers: [String: String] = makeHeaders(
+        info: Bundle.main.infoDictionary ?? [:],
+        os: ProcessInfo.processInfo.operatingSystemVersion,
+        arch: AppLaunchTracker.hardwareArchitecture()
+    )
+
+    static var channel: String {
+        #if DEV_BUILD
+            "dev"
+        #elseif TEST_BUILD
+            "test"
+        #else
+            "release"
+        #endif
+    }
+
+    static func makeHeaders(info: [String: Any], os: OperatingSystemVersion, arch: String) -> [String: String] {
+        [
+            "X-App-Version": info["CFBundleShortVersionString"] as? String ?? "0",
+            "X-App-Build": info["CFBundleVersion"] as? String ?? "0",
+            "X-App-Channel": channel,
+            "X-OS-Version": "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)",
+            "X-App-Arch": arch,
+        ]
+    }
+
+    static func apply(to request: inout URLRequest) {
+        for (field, value) in headers {
+            request.setValue(value, forHTTPHeaderField: field)
+        }
+    }
+}
+
+/// The backend answers HTTP 426 (or refuses the WebSocket upgrade with 426) when this build is below
+/// its minimum. The person sees "Update Diduny to continue" and Sparkle checks for an update once per launch.
+struct AppUpgradeRequiredError: LocalizedError {
+    var errorDescription: String? { String(localized: "Update Diduny to continue") }
+
+    @MainActor static var onUpgradeRequired: () -> Void = { MainWindowController.shared.checkForUpdates() }
+    @MainActor private static var didRequestUpdate = false
+
+    /// The error for a 426 response, nil for any other. The first 426 of a launch starts an update check.
+    static func check(_ response: URLResponse?) -> AppUpgradeRequiredError? {
+        guard (response as? HTTPURLResponse)?.statusCode == 426 else { return nil }
+        Task { @MainActor in
+            guard !didRequestUpdate else { return }
+            didRequestUpdate = true
+            onUpgradeRequired()
+        }
+        return AppUpgradeRequiredError()
+    }
+}
+
 enum HTTPLogger {
-    /// Attaches an X-Request-Id header to the request for correlation with server logs.
+    /// Attaches an X-Request-Id header and the client identity headers to the request.
     static func attachRequestId(_ request: inout URLRequest) -> String {
         let requestId = UUID().uuidString.lowercased()
         request.setValue(requestId, forHTTPHeaderField: "X-Request-Id")
+        ClientIdentity.apply(to: &request)
         return requestId
     }
 
