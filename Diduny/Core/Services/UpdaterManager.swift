@@ -32,8 +32,9 @@ final class UpdaterManager: NSObject {
     }
 
     /// Reads the feed without downloading, for About. The result lands in `status.check`.
+    /// Skipped while a result from the last 10 minutes is shown (each About visit used to read the feed).
     func checkForUpdateInformation() {
-        guard updaterController.updater.canCheckForUpdates else { return }
+        guard updaterController.updater.canCheckForUpdates, status.needsInformationCheck() else { return }
         status.check = .checking
         updaterController.updater.checkForUpdateInformation()
     }

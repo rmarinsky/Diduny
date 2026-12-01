@@ -1559,6 +1559,7 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         try await waitUntil { !service.isProcessing }
 
         XCTAssertEqual(store.completedProvenance?.provider, "local")
+        XCTAssertEqual(store.completedEngine, "local-whisper:test-model")
     }
 
     func test_remoteDuplicateWithMissingCaptionsRetrievesOnlyCaptionArtifact() async throws {
@@ -2222,6 +2223,7 @@ private final class BatchTestRecordingStore: FileTranscriptionBatchRecordingStor
     private(set) var updatedCaptionArtifacts: [TranscriptArtifact] = []
     private(set) var completedTranscript: GeneratedTranscript?
     private(set) var completedProvenance: GeneratedTranscriptProvenance?
+    private(set) var completedEngine: String?
 
     init(
         duplicate: BatchTranscriptionDuplicate? = nil,
@@ -2295,10 +2297,12 @@ private final class BatchTestRecordingStore: FileTranscriptionBatchRecordingStor
     func markCompleted(
         recordingID _: UUID,
         transcript: GeneratedTranscript,
-        provenance: GeneratedTranscriptProvenance?
+        provenance: GeneratedTranscriptProvenance?,
+        engine: String?
     ) {
         completedTranscript = transcript
         completedProvenance = provenance
+        completedEngine = engine
     }
 
     func markFailed(recordingID _: UUID, error _: String) {}

@@ -603,6 +603,7 @@ extension AppDelegate {
             }
             let rawText: String
             var transcriptSegments: [TimedTranscriptSegment]?
+            var cleanedByServer = false
             if let switchedText {
                 rawText = switchedText
             } else if !realtimeResult.text.isEmpty {
@@ -618,7 +619,10 @@ extension AppDelegate {
                 transcriptSegments = transcript.segments
                 Log.app.info("stopRecording: Local Whisper transcription (\(rawText.count) chars)")
             } else {
-                rawText = try await transcriptionService.transcribe(audioData: audioData)
+                rawText = try await transcriptionService.transcribe(
+                    audioData: audioData, language: nil, fillerWords: SettingsStorage.shared.fillerWords
+                )
+                cleanedByServer = true
                 Log.app.info("stopRecording: HTTP cloud transcription (\(rawText.count) chars)")
             }
             let cleanedRawText: String = if switchedText == nil, !realtimeResult.text.isEmpty {
@@ -628,6 +632,9 @@ extension AppDelegate {
                     logPrefix: "Dictation",
                     serverCleanup: !ownEngine
                 )
+            } else if cleanedByServer {
+                // POST /transcriptions already removed stutters and filler words; only the local lexicon is left.
+                TranscriptCleanupService.shared.localLexiconPostprocess(rawText)
             } else {
                 await TranscriptCleanupService.shared.clean(
                     rawText,
@@ -646,7 +653,7 @@ extension AppDelegate {
             guard await deliverVoiceTranscript(
                 text,
                 autoPaste: SettingsStorage.shared.autoPaste,
-                copy: { self.clipboardService.copy(text: $0, behavior: .raw) },
+                copy: { self.clipboardService.copy(text: $0, behavior: .raw, transient: true) },
                 paste: { try await self.clipboardService.paste(expectedProcessIdentifier: pasteTargetPID) }
             ) else { return }
 
@@ -760,7 +767,7 @@ extension AppDelegate {
                     let text = try requireNonemptyVoiceDictation(ClipboardService.preparedMessageText(transcript.text))
                     Log.app.info("stopRecording: Whisper fallback succeeded (\(text.count) chars)")
                     let history = ClipboardHistoryService.shared
-                    history.withoutCapture { clipboardService.copy(text: text) }
+                    history.withoutCapture { clipboardService.copy(text: text, behavior: .cleaned, transient: true) }
                     var pasted = false
                     if SettingsStorage.shared.autoPaste {
                         do {

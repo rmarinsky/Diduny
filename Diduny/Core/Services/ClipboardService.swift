@@ -59,7 +59,14 @@ final class ClipboardService {
     static let pasteReadinessDelayNanoseconds: UInt64 = 15_000_000
     static let shortcutKeyHoldMicroseconds: useconds_t = 12000
 
-    private let pasteboard = NSPasteboard.general
+    private let pasteboard: NSPasteboard
+
+    /// nspasteboard.org marker: clipboard managers do not keep text that Diduny only passes through.
+    static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
+
+    init(pasteboard: NSPasteboard = .general) {
+        self.pasteboard = pasteboard
+    }
 
     /// Set when ⌘V is posted; cleared when a paste starts, so a failed paste leaves nil.
     private(set) var lastPaste: Date?
@@ -94,11 +101,14 @@ final class ClipboardService {
         copy(text: text, behavior: .cleaned)
     }
 
-    func copy(text: String, behavior: ClipboardCopyBehavior) {
+    /// - Parameter transient: dictation or translation output being delivered, not a copy the user asked for;
+    ///   marked so clipboard managers skip it.
+    func copy(text: String, behavior: ClipboardCopyBehavior, transient: Bool = false) {
         let normalizedText = Self.preparedText(text, behavior: behavior)
 
         pasteboard.clearContents()
         pasteboard.setString(normalizedText, forType: .string)
+        if transient { pasteboard.setData(Data(), forType: Self.transientType) }
     }
 
     /// Check if accessibility permission is granted
@@ -159,6 +169,7 @@ final class ClipboardService {
             throw ClipboardError.accessibilityNotGranted
         }
 
+        let saved = Self.snapshot(pasteboard)
         let initialChangeCount = pasteboard.changeCount
         try await postCommandShortcut(keyCode: CGKeyCode(8), error: .copyEventFailed)
 
@@ -169,6 +180,9 @@ final class ClipboardService {
                .trimmingCharacters(in: .whitespacesAndNewlines),
                !selectedText.isEmpty
             {
+                // The ⌘C was ours: give the user's clipboard back. On a timeout nothing is restored,
+                // since a change then may be the user's own copy.
+                Self.restore(saved, to: pasteboard)
                 return selectedText
             }
 

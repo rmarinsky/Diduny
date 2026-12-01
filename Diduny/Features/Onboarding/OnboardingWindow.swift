@@ -124,7 +124,7 @@ private struct OnboardingFlowView: View {
     @State private var screen: OnboardingScreen = Self.initialScreen
     @State private var onboarding = OnboardingManager.shared
     @State private var auth = AuthService.shared
-    @State private var billing = BillingService()
+    @State private var billing = BillingService.shared
     @State private var billingNavigation = BillingOfferNavigation()
     @State private var microphoneGranted = false
     @State private var accessibilityGranted = false

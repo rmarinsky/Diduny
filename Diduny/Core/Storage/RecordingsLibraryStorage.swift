@@ -1079,7 +1079,8 @@ final class RecordingsLibraryStorage {
         kind: TranscriptVersion.Kind,
         provider: String? = nil,
         modelIdentifier: String? = nil,
-        sourceLanguageCode: String? = nil
+        sourceLanguageCode: String? = nil,
+        engine: String? = nil
     ) {
         guard allowsLibraryMutation() else { return }
         guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
@@ -1113,7 +1114,8 @@ final class RecordingsLibraryStorage {
         NotificationCenter.default.post(name: .recordingTranscriptCompleted, object: self, userInfo: ["id": id])
         if self === RecordingsLibraryStorage.shared, let provider, ["local", "cloud"].contains(provider) {
             let scenario = kind == .translation ? "translation" : previous.type == .meeting ? "meeting" : previous.type == .fileTranscription ? "file" : "dictation"
-            Task { await AnalyticsService.shared.record(duration: previous.effectiveDurationSeconds, mode: provider, scenario: scenario) }
+            Task { await AnalyticsService.shared.record(duration: previous.effectiveDurationSeconds, mode: provider,
+                                                        scenario: scenario, engine: engine) }
         }
     }
 

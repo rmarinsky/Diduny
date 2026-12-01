@@ -193,4 +193,155 @@ struct BillingServiceTests {
         #expect(url.absoluteString == "https://rmarinsky.com.ua/en/legal/#diduny-offer")
         #expect(url.fragment == "diduny-offer")
     }
+
+    private static let freeState = #"{"plan":"free","status":"free","cancelAtPeriodEnd":false,"plans":[]}"#
+    private static let usage = #"{"isWhitelisted":false,"usedHours":1,"limitHours":2,"remainingHours":1,"usedMs":1,"limitMs":2,"remainingMs":1}"#
+
+    private static func ok(_ request: URLRequest, _ body: String) -> (Data, HTTPURLResponse) {
+        (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    @Test("Revisiting the Account screen within a minute reuses the plan; another account refetches")
+    func billingStaleness() async {
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        var account = "a@example.test"
+        var paths: [String] = []
+        let service = BillingService(baseURL: { "https://proxy.example" }, transport: { request in
+            paths.append(request.url?.path ?? "")
+            return Self.ok(request, Self.freeState)
+        }, account: { account }, now: { clock })
+
+        await service.refreshIfStale()
+        clock += 59
+        await service.refreshIfStale()
+        #expect(paths == ["/api/v1/billing/me"])
+
+        clock += 2
+        await service.refreshIfStale()
+        #expect(paths.count == 2)
+
+        account = "b@example.test"
+        await service.refreshIfStale()
+        #expect(paths.count == 3)
+
+        await service.refresh() // explicit actions ignore the window
+        #expect(paths.count == 4)
+    }
+
+    @Test("Usage: concurrent refreshes share one request; screens reuse a fresh result")
+    func usageInFlightAndStaleness() async {
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        var requests = 0
+        let service = UsageService(baseURL: { "https://proxy.example" }, account: { "a@example.test" }, transport: { request in
+            requests += 1
+            try await Task.sleep(for: .milliseconds(30))
+            return Self.ok(request, Self.usage)
+        }, now: { clock })
+
+        async let first = service.refresh()
+        async let second = service.refreshIfStale()
+        let results = await (first, second)
+        #expect(requests == 1)
+        #expect(results.0?.usedMs == 1 && results.1?.usedMs == 1)
+
+        clock += 30
+        await service.refreshIfStale()
+        #expect(requests == 1)
+        clock += 31
+        await service.refreshIfStale()
+        #expect(requests == 2)
+        await service.refresh()
+        #expect(requests == 3)
+    }
+
+    @Test("Account switch: the new account never sees or joins the previous account's usage")
+    func usageAccountSwitch() async {
+        var account: String? = "a@example.test"
+        var requests: [String?] = []
+        let service = UsageService(baseURL: { "https://proxy.example" }, account: { account }, transport: { request in
+            let caller = account
+            requests.append(caller)
+            if caller == "a@example.test" { try await Task.sleep(for: .milliseconds(50)) }
+            return Self.ok(request, caller == "a@example.test" ? Self.usage : Self.usage.replacingOccurrences(of: #""usedMs":1"#, with: #""usedMs":2"#))
+        })
+
+        async let late = service.refresh() // A's slow request
+        while requests.isEmpty { await Task.yield() }
+        account = "b@example.test"
+        #expect(service.cachedUsage == nil)
+        let forB = await service.refresh()
+        _ = await late
+        #expect(requests == ["a@example.test", "b@example.test"]) // B did not join A's request
+        #expect(forB?.usedMs == 2)
+        #expect(service.cachedUsage?.usedMs == 2) // A's late response did not overwrite B's
+        account = nil
+        #expect(service.cachedUsage == nil)
+    }
+
+    @Test("Account switch: billing state of the previous account is hidden and its late response dropped")
+    func billingAccountSwitch() async {
+        var account = "a@example.test"
+        let service = BillingService(baseURL: { "https://proxy.example" }, transport: { request in
+            Self.ok(request, Self.freeState)
+        }, account: { account })
+        await service.refreshIfStale()
+        #expect(service.state != nil)
+        account = "b@example.test"
+        #expect(service.state == nil)
+
+        let slow = BillingService(baseURL: { "https://proxy.example" }, transport: { request in
+            account = "c@example.test" // signed in as someone else while the request ran
+            return Self.ok(request, Self.freeState)
+        }, account: { account })
+        await slow.refresh()
+        #expect(slow.state == nil)
+    }
+
+    @Test("Statistics consent is read once per minute from the Account screen")
+    func consentStaleness() async {
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        var requests = 0
+        let service = AnalyticsService(baseURL: { "https://proxy.example" }, account: { "a@example.test" }, transport: { request in
+            requests += 1
+            return Self.ok(request, #"{"enabled":true,"revision":"r1"}"#)
+        }, now: { clock })
+
+        await service.refreshIfStale()
+        await service.refreshIfStale()
+        #expect(requests == 1)
+        #expect(service.enabled)
+        clock += 61
+        await service.refreshIfStale()
+        #expect(requests == 2)
+    }
+
+    @Test("A consent read that failed offline is retried when the network returns, at most three times")
+    func consentRetriesWhenOnline() async {
+        var online = false
+        var requests = 0
+        var waiting: [@MainActor () -> Void] = []
+        let service = AnalyticsService(baseURL: { "https://proxy.example" }, account: { "a@example.test" }, transport: { request in
+            requests += 1
+            guard online else { throw URLError(.notConnectedToInternet) }
+            return Self.ok(request, #"{"enabled":true,"revision":"r1"}"#)
+        }, whenOnline: { waiting.append($0) })
+
+        await service.refresh()
+        #expect(!service.enabled)
+        #expect(waiting.count == 1)
+
+        online = true
+        waiting.removeFirst()()
+        while requests < 2 { await Task.yield() }
+        while service.isLoading { await Task.yield() }
+        #expect(service.enabled)
+        #expect(waiting.isEmpty)
+
+        var scheduled = 0
+        let offline = AnalyticsService(baseURL: { "https://proxy.example" }, account: { "b@example.test" }, transport: { _ in
+            throw URLError(.notConnectedToInternet)
+        }, whenOnline: { _ in scheduled += 1 })
+        for _ in 0 ..< 5 { await offline.refresh() }
+        #expect(scheduled == AnalyticsService.maxOfflineRetries)
+    }
 }

@@ -591,7 +591,7 @@ extension AppDelegate {
 
             // The clipboard history gets one "Translated" entry, not a copy made by the user.
             let history = ClipboardHistoryService.shared
-            history.withoutCapture { clipboardService.copy(text: text, behavior: .raw) }
+            history.withoutCapture { clipboardService.copy(text: text, behavior: .raw, transient: true) }
             Log.app.info("stopTranslationRecording: Text copied to clipboard")
             var pasted = false
 

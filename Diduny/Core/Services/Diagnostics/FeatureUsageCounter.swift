@@ -32,6 +32,10 @@ final class FeatureUsageCounter {
     static let shared = FeatureUsageCounter()
 
     private static let storageKey = "featureUsage.pendingDays"
+    /// The server takes one day per request and at most 10 requests per user per UTC day.
+    static let maxBatchesPerLaunch = 5
+    /// After a 401, 429, 5xx or network failure, wait this long (or until the next launch) before sending again.
+    static let retryDelay: TimeInterval = 6 * 3600
     private let defaults: UserDefaults
     private let isEnabled: @MainActor () -> Bool
     private let isSignedIn: @MainActor () -> Bool
@@ -39,6 +43,8 @@ final class FeatureUsageCounter {
     private let baseURL: @MainActor () -> String
     private let now: () -> Date
     private var isFlushing = false
+    private var sentThisLaunch = 0
+    private var retryAfter: Date?
 
     init(
         defaults: UserDefaults = .standard,
@@ -70,14 +76,21 @@ final class FeatureUsageCounter {
         // Keep at most 31 days while signed out or offline; the server rejects older days.
         for day in days.keys.sorted().dropLast(31) { days[day] = nil }
         defaults.set(days, forKey: Self.storageKey)
-        if days.keys.contains(where: { $0 < today }) { Task { await flush() } }
+        if days.keys.contains(where: { $0 < today }), canSend { Task { await flush() } }
     }
 
     func discardPending() {
         defaults.removeObject(forKey: Self.storageKey)
     }
 
-    /// Sends finished days; a day that the server rejects as invalid is dropped, one that fails to send is kept.
+    private var canSend: Bool {
+        sentThisLaunch < Self.maxBatchesPerLaunch && retryAfter.map { now() >= $0 } != false
+    }
+
+    /// Sends finished days, oldest first; a day that the server rejects as invalid is dropped, one that fails
+    /// to send is kept. The first failure stops sending for `retryDelay`.
+    /// The batch has no idempotency key (the server's schema is strict), so a request that timed out after the
+    /// server stored it is counted again on the retry.
     func flush() async {
         guard !isFlushing else { return }
         guard isEnabled() else { discardPending(); return }
@@ -85,9 +98,11 @@ final class FeatureUsageCounter {
         isFlushing = true
         defer { isFlushing = false }
         let today = Self.day(now())
-        for (day, counts) in pending where day < today {
+        for (day, counts) in pending.sorted(by: { $0.key < $1.key }) where day < today {
+            guard canSend else { return }
+            sentThisLaunch += 1
             let status = await send(day: day, counts: counts)
-            guard status != nil else { continue }
+            guard status != nil else { retryAfter = now().addingTimeInterval(Self.retryDelay); return }
             var days = pending
             days[day] = nil
             defaults.set(days, forKey: Self.storageKey)
@@ -115,7 +130,7 @@ final class FeatureUsageCounter {
             counts: Array(items.prefix(100))
         ))
         guard let (_, response) = try? await transport(request) else { return nil }
-        // 2xx sent; 400 can never succeed; 401/429/5xx retry on a later launch.
+        // 2xx sent; 400 can never succeed; 401/429/5xx retry after `retryDelay` or on a later launch.
         return response.statusCode < 300 || response.statusCode == 400 ? response.statusCode : nil
     }
 

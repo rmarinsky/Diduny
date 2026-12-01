@@ -45,9 +45,8 @@ final class AuthService {
         authState == .loggedIn
     }
 
-    var userEmail: String? {
-        tokenStore.read(key: Keys.userEmail)
-    }
+    /// Cached: views read it on every redraw, and each Keychain read is a system call.
+    private(set) var userEmail: String?
 
     private enum Keys {
         static let accessToken = "auth_access_token"
@@ -92,6 +91,7 @@ final class AuthService {
             tokenStore.delete(key: Keys.userEmail)
         }
         UserDefaults.standard.set(authState == .loggedIn, forKey: Keys.sessionPresent)
+        userEmail = tokenStore.read(key: Keys.userEmail)
 
         if migrateLegacySession,
            UserDefaults.standard.bool(forKey: "_diduny_supabase_session_present")
@@ -329,6 +329,7 @@ final class AuthService {
             try tokenStore.save(key: Keys.accessTokenExpiresAt, value: String(response.accessTokenExpiresAt))
             if let email, !email.isEmpty {
                 try tokenStore.save(key: Keys.userEmail, value: email)
+                userEmail = email
             }
             UserDefaults.standard.set(true, forKey: Keys.sessionPresent)
         } catch {
@@ -344,6 +345,7 @@ final class AuthService {
         tokenStore.delete(key: Keys.refreshToken)
         tokenStore.delete(key: Keys.accessTokenExpiresAt)
         tokenStore.delete(key: Keys.userEmail)
+        userEmail = nil
         UserDefaults.standard.set(false, forKey: Keys.sessionPresent)
         pendingOtpEmail = nil
         authState = .loggedOut

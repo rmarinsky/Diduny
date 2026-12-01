@@ -36,42 +36,34 @@ private struct TranslationResponse: Decodable {
 
 // MARK: - Translation API
 
-/// Text translation through the proxy (`GET /api/v1/translations`).
+/// Text translation through the proxy (`POST /api/v1/translations`; the text stays out of the URL).
 enum TextTranslationClient {
     static func requestTranslation(
         sourceText: String,
         sourceLanguage: String,
-        targetLanguage: String
+        targetLanguage: String,
+        transport: (URLRequest) async throws -> (Data, HTTPURLResponse) = { try await AuthService.shared.performWithAuth($0) }
     ) async throws -> String {
         let settings = SettingsStorage.shared
         let proxyBase = settings.proxyBaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let translateURL = "\(proxyBase)/api/v1/translations"
-
-        guard var components = URLComponents(string: translateURL) else {
-            throw TranslationError.invalidRequest
-        }
-
-        components.queryItems = [
-            URLQueryItem(name: "q", value: sourceText),
-            URLQueryItem(name: "tl", value: targetLanguage),
-            URLQueryItem(name: "sl", value: normalizedSourceLanguage(sourceLanguage))
-        ]
-
-        guard let url = components.url else {
+        guard let url = URL(string: "\(proxyBase)/api/v1/translations"),
+              let body = try? JSONEncoder().encode([
+                  "q": sourceText,
+                  "tl": targetLanguage,
+                  "sl": normalizedSourceLanguage(sourceLanguage)
+              ])
+        else {
             throw TranslationError.invalidRequest
         }
 
         var request = URLRequest(url: url)
-        request.httpMethod = "GET"
+        request.httpMethod = "POST"
         request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = body
 
-        await AuthService.shared.authenticatedRequest(&request)
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw TranslationError.requestFailed("invalid response")
-        }
+        // performWithAuth refreshes the session and retries once on 401.
+        let (data, httpResponse) = try await transport(request)
 
         if httpResponse.statusCode == 402 {
             throw TranslationError.quotaExceeded
