@@ -4,17 +4,22 @@ window.SCENARIO = {
   title: "Diduny",
   scenes: [
     {
-      card: "Календар із браузера", duration: 3400,
-      uk: "Outlook або Google, включно з робочим профілем", en: "Outlook or Google, including a work profile",
-      uk2: "перевіряє сторінку раз на хвилину", en2: "checks the page about once a minute",
+      card: "Вхід через Google", duration: 3400,
+      uk: "Один клік у вашому браузері", en: "One click in your browser",
+      uk2: "Diduny сам повертається назад", en2: "Diduny comes back by itself",
     },
     {
-      card: "Дві зустрічі в один час", duration: 3000, enter: "fade",
-      uk: "Обидві лишаються на дні і в меню", en: "Both stay on the day and in the menu",
+      card: "Оновлений старт", duration: 3200, enter: "fade",
+      uk: "Локальні моделі працюють без акаунта", en: "Local models work without an account",
+      uk2: "акаунт вмикає Diduny Cloud", en2: "an account turns on Diduny Cloud",
     },
     {
-      card: "Менший Diduny", duration: 2800, enter: "fade",
-      uk: "Застосунок приблизно втричі менший", en: "The app is about a third of the size",
+      card: "Безпечніший Diduny", duration: 3000, enter: "fade",
+      uk: "Текст не потрапляє в системний журнал", en: "Your text stays out of the system log",
+    },
+    {
+      card: "Автооновлення", duration: 2800, enter: "fade",
+      uk: "Коли нічого не записується", en: "When nothing is recording",
     },
     { end: true, duration: 2200, uk: "Оновіться і пробуйте", en: "Update and try it" },
   ],

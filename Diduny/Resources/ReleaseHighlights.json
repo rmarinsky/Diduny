@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Updates always install, and dictation stays where you left it",
+    "headline": "Sign in with Google, and a safer Diduny",
     "highlights": [
-      "Every new version installs automatically, but only when nothing is recording or transcribing.",
-      "If you switch apps before the text is ready, Diduny leaves it on the clipboard instead of pasting it into the wrong window.",
-      "Dictated text no longer lands in clipboard managers, and the transcript of a live session is never written to the system log."
+      "Sign in with Google in one click: Diduny opens your browser and comes back by itself. Local models now work without an account.",
+      "Security is stronger: dictated text stays out of the system log and clipboard managers, and if you switch apps before the text is ready, it stays on the clipboard.",
+      "Every new version installs automatically, but only when nothing is recording or transcribing."
     ]
   },
   "uk": {
-    "headline": "Оновлення завжди встановлюються, а диктування лишається там, де ви його почали",
+    "headline": "Вхід через Google і безпечніший Diduny",
     "highlights": [
-      "Кожна нова версія встановлюється автоматично, але тільки тоді, коли нічого не записується й не розпізнається.",
-      "Якщо ви перейшли в іншу програму, поки текст ще готується, Diduny лишає його в буфері обміну й не вставляє в чуже вікно.",
-      "Продиктований текст більше не потрапляє в менеджери буфера обміну, а текст живої сесії ніколи не пишеться в системний журнал."
+      "Вхід через Google одним кліком: Diduny відкриває браузер і сам повертається назад. Локальні моделі тепер працюють без акаунта.",
+      "Безпека стала сильнішою: продиктований текст не потрапляє в системний журнал і менеджери буфера обміну, а якщо ви перейшли в іншу програму, поки текст готується, він лишається в буфері.",
+      "Кожна нова версія встановлюється автоматично, але тільки тоді, коли нічого не записується й не розпізнається."
     ]
   }
 }
