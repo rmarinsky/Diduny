@@ -1,15 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Updates always install",
+    "headline": "Updates always install, and dictation stays where you left it",
     "highlights": [
-      "Every new version now installs automatically. It waits until nothing is recording or processing, and it can no longer be skipped or turned off."
+      "Every new version installs automatically, but only when nothing is recording or transcribing.",
+      "If you switch apps before the text is ready, Diduny leaves it on the clipboard instead of pasting it into the wrong window.",
+      "Dictated text no longer lands in clipboard managers, and the transcript of a live session is never written to the system log."
     ]
   },
   "uk": {
-    "headline": "Оновлення завжди встановлюються",
+    "headline": "Оновлення завжди встановлюються, а диктування лишається там, де ви його почали",
     "highlights": [
-      "Кожна нова версія тепер встановлюється автоматично. Вона чекає, поки нічого не записується й не обробляється, і її більше не можна пропустити чи вимкнути."
+      "Кожна нова версія встановлюється автоматично, але тільки тоді, коли нічого не записується й не розпізнається.",
+      "Якщо ви перейшли в іншу програму, поки текст ще готується, Diduny лишає його в буфері обміну й не вставляє в чуже вікно.",
+      "Продиктований текст більше не потрапляє в менеджери буфера обміну, а текст живої сесії ніколи не пишеться в системний журнал."
     ]
   }
 }
