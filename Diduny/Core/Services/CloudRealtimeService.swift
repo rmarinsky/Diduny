@@ -780,11 +780,21 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             return nil
         }
         let usage = await UsageService.shared.cachedUsage
-        await UsageService.shared.refresh()
+        if claimUsageRefreshFor402() { await UsageService.shared.refresh() }
         return .usageLimitExceeded(
             usedHours: usage?.usedHours ?? 0,
             limitHours: usage?.limitHours ?? UsageService.freeCloudLimitHours
         )
+    }
+
+    /// Both 402 paths can see the same refused upgrade; only the first refreshes usage for it.
+    private weak var usageRefreshed402Task: URLSessionWebSocketTask?
+    private func claimUsageRefreshFor402() -> Bool {
+        lifecycleLock.lock()
+        defer { lifecycleLock.unlock() }
+        guard let task = webSocketTask, task !== usageRefreshed402Task else { return false }
+        usageRefreshed402Task = task
+        return true
     }
 
     /// Binds a delayed 402 report to the callbacks that owned the failed connection.
@@ -846,7 +856,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         if (webSocketTask?.response as? HTTPURLResponse)?.statusCode == 402 {
             Log.transcription.warning("Cloud RT: WS upgrade returned 402 — usage limit, not reconnecting")
             endBufferingSession()
-            reportUsageLimit()
+            if claimUsageRefreshFor402() { reportUsageLimit() } else { reportUsageLimit(refreshUsage: {}) }
             return
         }
 
