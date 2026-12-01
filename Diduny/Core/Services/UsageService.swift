@@ -11,11 +11,16 @@ final class UsageService {
     /// Screens refetch usage at most this often; explicit refreshes ignore it.
     nonisolated static let freshness: TimeInterval = 60
 
-    private(set) var cachedUsage: UsageResponse?
+    /// Usage of the signed-in account only: another account's (or a signed-out) result is never returned.
+    var cachedUsage: UsageResponse? {
+        fetchedFor == account() ? usage : nil
+    }
+
+    private var usage: UsageResponse?
     private(set) var isLoading = false
     private(set) var lastFetched: Date?
     private var fetchedFor: String?
-    private var inFlight: Task<UsageResponse?, Never>?
+    private var inFlight: (account: String?, id: UUID, task: Task<UsageResponse?, Never>)?
     private let baseURL: @MainActor () -> String
     private let account: @MainActor () -> String?
     private let transport: BillingService.Transport
@@ -76,14 +81,16 @@ final class UsageService {
     /// Explicit refresh (Refresh button, after a transcription or a 402). Joins a request already running.
     @discardableResult
     func refresh() async -> UsageResponse? {
-        if let inFlight { return await inFlight.value }
-        let task = Task { await fetch() }
-        inFlight = task
-        defer { inFlight = nil }
+        let requestedFor = account()
+        if let inFlight, inFlight.account == requestedFor { return await inFlight.task.value }
+        let id = UUID()
+        let task = Task { await fetch(for: requestedFor) }
+        inFlight = (requestedFor, id, task)
+        defer { if inFlight?.id == id { inFlight = nil } }
         return await task.value
     }
 
-    private func fetch() async -> UsageResponse? {
+    private func fetch(for requestedFor: String?) async -> UsageResponse? {
         let proxyBase = baseURL().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let url = URL(string: "\(proxyBase)/api/v1/usage/me") else { return nil }
 
@@ -94,14 +101,15 @@ final class UsageService {
         defer { isLoading = false }
 
         do {
-            let requestedFor = account()
             let (data, httpResponse) = try await transport(request)
             guard (200 ... 299).contains(httpResponse.statusCode) else {
                 Log.app.warning("[Usage] Failed to fetch usage: HTTP \(httpResponse.statusCode)")
                 return nil
             }
             let usage = try JSONDecoder().decode(UsageResponse.self, from: data)
-            cachedUsage = usage
+            // A response that arrives after a sign-out or account switch belongs to nobody on screen.
+            guard account() == requestedFor else { return nil }
+            self.usage = usage
             lastFetched = now()
             fetchedFor = requestedFor
             Log.app.info("[Usage] Refreshed: \(self.formattedRemaining)")

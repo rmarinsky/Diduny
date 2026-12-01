@@ -87,7 +87,14 @@ final class BillingService {
     private let account: @MainActor () -> String?
     private let now: () -> Date
     private var fetched: (account: String?, at: Date)?
-    private(set) var state: BillingState?
+    /// The signed-in account's plan only: after a sign-out or account switch the previous one is never shown.
+    private(set) var state: BillingState? {
+        get { stateOwner == account() ? storedState : nil }
+        set { storedState = newValue; stateOwner = account() }
+    }
+
+    private var storedState: BillingState?
+    private var stateOwner: String?
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     private var generation = 0
@@ -136,7 +143,7 @@ final class BillingService {
         do {
             let data = try await request(sync ? "sync" : "me", method: sync ? "POST" : "GET")
             let fetched = try JSONDecoder().decode(BillingState.self, from: data)
-            guard current == generation else { return }
+            guard current == generation, account() == requestedFor else { return }
             state = fetched
             self.fetched = (requestedFor, now())
             checkoutBlocked = false
@@ -173,11 +180,12 @@ final class BillingService {
         guard !isLoading else { return false }
         isLoading = true
         let current = generation
+        let requestedFor = account()
         defer { if current == generation { isLoading = false } }
         do {
             let data = try await request("abandon", method: "POST")
             let fetched = try JSONDecoder().decode(BillingState.self, from: data)
-            guard current == generation else { return false }
+            guard current == generation, account() == requestedFor else { return false }
             state = fetched; errorMessage = nil
             return fetched.pendingOrderReference == nil
         } catch { if current == generation { record(error) }; return false }
@@ -188,6 +196,7 @@ final class BillingService {
         guard !isLoading else { return nil }
         isLoading = true
         let current = generation
+        let requestedFor = account()
         defer { if current == generation { isLoading = false } }
         do {
             let data = try await request(enabled ? "resume" : "cancel", method: "POST")
@@ -198,7 +207,7 @@ final class BillingService {
                 return url
             }
             let fetched = try JSONDecoder().decode(BillingState.self, from: data)
-            guard current == generation else { return nil }
+            guard current == generation, account() == requestedFor else { return nil }
             state = fetched
             checkoutBlocked = false
             errorMessage = nil

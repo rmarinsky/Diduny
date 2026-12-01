@@ -254,6 +254,49 @@ struct BillingServiceTests {
         #expect(requests == 3)
     }
 
+    @Test("Account switch: the new account never sees or joins the previous account's usage")
+    func usageAccountSwitch() async {
+        var account: String? = "a@example.test"
+        var requests: [String?] = []
+        let service = UsageService(baseURL: { "https://proxy.example" }, account: { account }, transport: { request in
+            let caller = account
+            requests.append(caller)
+            if caller == "a@example.test" { try await Task.sleep(for: .milliseconds(50)) }
+            return Self.ok(request, caller == "a@example.test" ? Self.usage : Self.usage.replacingOccurrences(of: #""usedMs":1"#, with: #""usedMs":2"#))
+        })
+
+        async let late = service.refresh() // A's slow request
+        while requests.isEmpty { await Task.yield() }
+        account = "b@example.test"
+        #expect(service.cachedUsage == nil)
+        let forB = await service.refresh()
+        _ = await late
+        #expect(requests == ["a@example.test", "b@example.test"]) // B did not join A's request
+        #expect(forB?.usedMs == 2)
+        #expect(service.cachedUsage?.usedMs == 2) // A's late response did not overwrite B's
+        account = nil
+        #expect(service.cachedUsage == nil)
+    }
+
+    @Test("Account switch: billing state of the previous account is hidden and its late response dropped")
+    func billingAccountSwitch() async {
+        var account = "a@example.test"
+        let service = BillingService(baseURL: { "https://proxy.example" }, transport: { request in
+            Self.ok(request, Self.freeState)
+        }, account: { account })
+        await service.refreshIfStale()
+        #expect(service.state != nil)
+        account = "b@example.test"
+        #expect(service.state == nil)
+
+        let slow = BillingService(baseURL: { "https://proxy.example" }, transport: { request in
+            account = "c@example.test" // signed in as someone else while the request ran
+            return Self.ok(request, Self.freeState)
+        }, account: { account })
+        await slow.refresh()
+        #expect(slow.state == nil)
+    }
+
     @Test("Statistics consent is read once per minute from the Account screen")
     func consentStaleness() async {
         var clock = Date(timeIntervalSince1970: 1_800_000_000)
