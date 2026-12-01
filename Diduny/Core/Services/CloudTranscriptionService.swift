@@ -440,34 +440,6 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
 
         return (data, httpResponse)
     }
-
-    // MARK: - Test Connection
-
-    func testConnection() async throws -> Bool {
-        let proxyBase = SettingsStorage.shared.proxyBaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let modelsURL = "\(proxyBase)/api/v1/models"
-
-        guard let url = URL(string: modelsURL) else {
-            throw TranscriptionError.invalidURL
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-
-        await AuthService.shared.authenticatedRequest(&request)
-
-        let (data, httpResponse) = try await performRequest(request, label: "testConnection")
-
-        if httpResponse.statusCode == 200 {
-            return true
-        } else if httpResponse.statusCode == 401 || httpResponse.statusCode == 403 {
-            let errorBody = String(data: data, encoding: .utf8) ?? "Invalid token"
-            throw TranscriptionError.apiError(errorBody)
-        } else {
-            let errorBody = String(data: data, encoding: .utf8) ?? "Unknown error"
-            throw TranscriptionError.apiError("Status \(httpResponse.statusCode): \(errorBody)")
-        }
-    }
 }
 
 enum AudioSpeechDetector {
