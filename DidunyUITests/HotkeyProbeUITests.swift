@@ -5,8 +5,8 @@ import XCTest
 /// runs, so this now guards that answer; if it fails, the hotkey cases fall
 /// back to the bridge (test-plan section 3.2).
 ///
-/// Oracle: signed out, the Dictation hotkey (default ⌥⌘D) is refused by
-/// `canStartRecording`, which opens the Account section of the main window.
+/// Oracle: the History hotkey (default ⌥⌘H) opens the history palette window.
+/// It needs no account, microphone or model.
 /// Each run also records `T5-HK-00 <run> reached=<true|false>` as an activity,
 /// a text attachment and a log line.
 final class HotkeyProbeUITests: DidunyUITestCase {
@@ -18,21 +18,19 @@ final class HotkeyProbeUITests: DidunyUITestCase {
         mainWindow.descendants(matching: .any)["section.\(id)"]
     }
 
-    /// Signed-out app with the main window on Overview, so Account appears only
-    /// if the hotkey reaches the app.
-    private func launchSignedOutOnOverview() {
+    /// App with the main window on Overview, so the palette appears only if the hotkey reaches the app.
+    private func launchOnOverview() {
         launchApp(freshInstall: true, onboardingCompleted: true)
         waitForElement(section("overview"), "Main window did not open on Overview")
-        XCTAssertFalse(section("account").exists, "Account must not show before the hotkey is sent")
+        XCTAssertFalse(app.windows["History"].exists, "The palette must not show before the hotkey is sent")
     }
 
-    private func pressDictationHotkey(on target: XCUIElement) {
-        target.typeKey("d", modifierFlags: [.command, .option])
+    private func pressHistoryHotkey(on target: XCUIElement) {
+        target.typeKey("h", modifierFlags: [.command, .option])
     }
 
     private func oracleAppeared() -> Bool {
-        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true"), object: section("account"))
-        return XCTWaiter().wait(for: [shown], timeout: Self.oracleTimeout) == .completed
+        app.windows["History"].waitForExistence(timeout: Self.oracleTimeout)
     }
 
     /// Records the result, then fails if the hotkey did not reach the app.
@@ -53,17 +51,17 @@ final class HotkeyProbeUITests: DidunyUITestCase {
         )
     }
 
-    func test_probeA_dictationHotkeyWithDidunyFrontmost_opensAccount() {
-        launchSignedOutOnOverview()
+    func test_probeA_historyHotkeyWithDidunyFrontmost_opensPalette() {
+        launchOnOverview()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: Self.defaultTimeout), "Diduny is not frontmost")
 
-        pressDictationHotkey(on: app)
+        pressHistoryHotkey(on: app)
 
         record("RunA", reached: oracleAppeared())
     }
 
-    func test_probeB_dictationHotkeyWithTextEditFrontmost_opensAccount() {
-        launchSignedOutOnOverview()
+    func test_probeB_historyHotkeyWithTextEditFrontmost_opensPalette() {
+        launchOnOverview()
         let textEdit = XCUIApplication(bundleIdentifier: "com.apple.TextEdit")
         if textEdit.state == .notRunning {
             addTeardownBlock { textEdit.terminate() }
@@ -72,7 +70,7 @@ final class HotkeyProbeUITests: DidunyUITestCase {
         textEdit.activate()
         XCTAssertTrue(textEdit.wait(for: .runningForeground, timeout: Self.defaultTimeout), "TextEdit is not frontmost")
 
-        pressDictationHotkey(on: textEdit)
+        pressHistoryHotkey(on: textEdit)
 
         record("RunB", reached: oracleAppeared())
     }

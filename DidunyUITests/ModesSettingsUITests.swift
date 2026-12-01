@@ -20,7 +20,7 @@ final class ModesSettingsUITests: DidunyUITestCase {
         let modes = openModes()
         waitForElement(modes.staticTexts["Modes & shortcuts"])
         waitForElement(modes.staticTexts["What runs each mode by default, how you start it, and the other shortcuts."])
-        waitForElement(modes.staticTexts["You are signed out. Recording and translation by Diduny need an account."])
+        waitForElement(modes.staticTexts["You are signed out. Modes that use Diduny Cloud run on a local model."])
         for job in ["dictation", "dictationTranslation", "meeting", "meetingTranslation", "file"] {
             waitForElement(element("modes.row.\(job)"), "row \(job) missing")
             waitForElement(element("modes.\(job).engine"))
