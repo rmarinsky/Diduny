@@ -534,6 +534,7 @@ enum AuthError: LocalizedError {
     extension AuthService {
         /// `--ui-testing-signed-in`: a fake session for `tester@example.com` held in memory, never the
         /// Keychain; `--ui-testing-signed-out`: no session. No network either way.
+        /// `--ui-testing-google-linked` adds a linked Google account to the signed-in session.
         static func makeForUITesting() -> AuthService? {
             let store = InMemoryKeyBackend()
             if UITestHarness.has("--ui-testing-signed-in") {
@@ -541,6 +542,9 @@ enum AuthError: LocalizedError {
                 try? store.save(key: Keys.refreshToken, value: "ui-test-refresh")
                 try? store.save(key: Keys.accessTokenExpiresAt, value: "4102444800000")
                 try? store.save(key: Keys.userEmail, value: "tester@example.com")
+                if UITestHarness.has("--ui-testing-google-linked") {
+                    try? store.save(key: Keys.googleAccount, value: #"{"email":"tester@example.com","name":"Olena Kovalenko"}"#)
+                }
             } else if !UITestHarness.has("--ui-testing-signed-out") {
                 return nil
             }

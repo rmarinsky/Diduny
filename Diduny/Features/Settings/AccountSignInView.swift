@@ -43,9 +43,7 @@ struct AccountSignInView: View {
                         kind: .button
                     ) {
                         BrowserMenu(title: "Change browser", browser: $browser)
-                        Button("Continue with Google", action: signInWithGoogle)
-                            .buttonStyle(.borderedProminent)
-                            .tint(DS.Palette.accent)
+                        GoogleButton(title: "Continue with Google", action: signInWithGoogle)
                             .accessibilityIdentifier("account.google")
                     }
                 }

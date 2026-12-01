@@ -132,10 +132,11 @@ private struct OnboardingFlowView: View {
     @State private var permissionInFlight: PermissionType?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `--ui-testing-open=onboarding.ready` (Test build) opens the Ready screen.
+    /// `--ui-testing-open=onboarding.ready` or `onboarding.signIn` (Test build) opens that screen.
     private static var initialScreen: OnboardingScreen {
         #if TEST_BUILD
             if UITestHarness.openTarget == "onboarding.ready" { return .ready }
+            if UITestHarness.openTarget == "onboarding.signIn" { return .signIn }
         #endif
         return .welcome
     }

@@ -22,6 +22,22 @@ struct AccountAvatar: View {
     }
 }
 
+/// A neutral button with Google's "G", as Google's sign-in branding asks.
+struct GoogleButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image("GoogleG").resizable().frame(width: 14, height: 14).accessibilityHidden(true)
+                Text(title)
+            }
+        }
+        .buttonStyle(.bordered)
+    }
+}
+
 /// Lists the apps on this Mac that open web links; a pick is remembered and reported.
 struct BrowserMenu: View {
     let title: LocalizedStringKey
@@ -105,8 +121,7 @@ struct SignInMethodsSection: View {
                     showsHairline: false
                 ) {
                     BrowserMenu(title: "Change browser", browser: $browser)
-                    Button("Link Google") { run { try await authService.linkGoogle(browser: browser) } }
-                        .buttonStyle(.bordered)
+                    GoogleButton(title: "Link Google") { run { try await authService.linkGoogle(browser: browser) } }
                         .accessibilityIdentifier("account.linkGoogle")
                 }
             }

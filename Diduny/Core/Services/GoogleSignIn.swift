@@ -30,11 +30,24 @@ struct BrowserApp: Identifiable, Equatable {
     private static let preferredKey = "googleSignIn.browserPath"
     private static let probe = URL(string: "https://accounts.google.com")!
 
-    /// The default browser first.
+    /// Known browsers by bundle ID. macOS cannot tell a browser from an app that only claims web
+    /// links (ChatGPT, T3 Code, a terminal), so the menu lists these and the default browser.
+    private static let knownBrowsers: Set<String> = [
+        "com.apple.Safari", "com.apple.SafariTechnologyPreview",
+        "com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.canary", "org.chromium.Chromium",
+        "org.mozilla.firefox", "org.mozilla.firefoxdeveloperedition", "org.mozilla.nightly",
+        "com.microsoft.edgemac", "com.brave.Browser", "company.thebrowser.Browser", "company.thebrowser.dia",
+        "com.operasoftware.Opera", "com.vivaldi.Vivaldi", "app.zen-browser.zen", "com.kagi.kagimacOS",
+        "com.duckduckgo.macos.browser",
+    ]
+
+    /// The default browser first, then the known browsers on this Mac.
     static var installed: [BrowserApp] {
         let fallback = NSWorkspace.shared.urlForApplication(toOpen: probe)
-        let all = NSWorkspace.shared.urlsForApplications(toOpen: probe)
-        return ([fallback].compactMap { $0 } + all.filter { $0 != fallback }).map(BrowserApp.init)
+        let known = NSWorkspace.shared.urlsForApplications(toOpen: probe).filter {
+            $0 != fallback && knownBrowsers.contains(Bundle(url: $0)?.bundleIdentifier ?? "")
+        }
+        return ([fallback].compactMap { $0 } + known).map(BrowserApp.init)
     }
 
     /// The browser the user picked, while it is still installed; else the default one.
