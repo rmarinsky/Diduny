@@ -641,7 +641,7 @@ extension AppDelegate {
             guard await deliverVoiceTranscript(
                 text,
                 autoPaste: SettingsStorage.shared.autoPaste,
-                copy: { self.clipboardService.copy(text: $0, behavior: .raw) },
+                copy: { self.clipboardService.copy(text: $0, behavior: .raw, transient: true) },
                 paste: { try await self.clipboardService.paste() }
             ) else { return }
 
@@ -754,7 +754,7 @@ extension AppDelegate {
                     let text = try requireNonemptyVoiceDictation(ClipboardService.preparedMessageText(transcript.text))
                     Log.app.info("stopRecording: Whisper fallback succeeded (\(text.count) chars)")
                     let history = ClipboardHistoryService.shared
-                    history.withoutCapture { clipboardService.copy(text: text) }
+                    history.withoutCapture { clipboardService.copy(text: text, behavior: .cleaned, transient: true) }
                     var pasted = false
                     if SettingsStorage.shared.autoPaste {
                         do {

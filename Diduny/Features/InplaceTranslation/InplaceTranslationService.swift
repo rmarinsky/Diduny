@@ -129,7 +129,7 @@ final class InplaceTranslationService {
             guard NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID else {
                 throw FlowError.focusChanged
             }
-            ClipboardService.shared.copy(text: translated)
+            ClipboardService.shared.copy(text: translated, behavior: .cleaned, transient: true)
             lastFlowChangeCount = NSPasteboard.general.changeCount
             try await ClipboardService.shared.paste(expectedProcessIdentifier: targetPID)
             history.recordDelivery(translated, origin: .translated, pasted: true)
