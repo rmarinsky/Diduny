@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Network
 import os
 
 @Observable
@@ -177,21 +178,40 @@ final class AnalyticsService {
     private var generation = 0
     private var operationID: UUID?
     private var consentFetchedAt: Date?
+    /// A launch at login can run before Wi-Fi is up; a consent read that failed offline is retried
+    /// when the network returns, at most this many times per app session.
+    static let maxOfflineRetries = 3
+    private var offlineRetries = 0
     private let baseURL: @MainActor () -> String
     private let account: @MainActor () -> String?
     private let transport: BillingService.Transport
     private let now: () -> Date
+    private let whenOnline: (@escaping @MainActor () -> Void) -> Void
 
     init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
          account: @escaping @MainActor ()
              -> String? = { AuthService.shared.isLoggedIn ? AuthService.shared.userEmail : nil },
          transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) },
-         now: @escaping () -> Date = Date.init)
+         now: @escaping () -> Date = Date.init,
+         whenOnline: @escaping (@escaping @MainActor () -> Void) -> Void = AnalyticsService.whenOnline)
     {
         self.baseURL = baseURL
         self.account = account
         self.transport = transport
         self.now = now
+        self.whenOnline = whenOnline
+    }
+
+    /// Calls `action` once, on the first network path update that is satisfied.
+    nonisolated static func whenOnline(_ action: @escaping @MainActor () -> Void) {
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { path in
+            guard path.status == .satisfied else { return }
+            monitor.pathUpdateHandler = nil
+            monitor.cancel()
+            Task { @MainActor in action() }
+        }
+        monitor.start(queue: .main)
     }
 
     func reset() {
@@ -272,6 +292,10 @@ final class AnalyticsService {
             consentFetchedAt = now()
         } catch {
             guard current == generation, account() == currentAccount else { return }
+            if choice == nil, (error as? URLError)?.isOffline == true, offlineRetries < Self.maxOfflineRetries {
+                offlineRetries += 1
+                whenOnline { [weak self] in Task { await self?.refresh() } }
+            }
             errorMessage = choice == false
                 ?
                 String(
@@ -522,5 +546,13 @@ final class AppLaunchTracker {
             : "unknown-boot"
         return HMAC<SHA256>.authenticationCode(for: Data(raw.utf8), using: SymmetricKey(data: salt))
             .map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+private extension URLError {
+    /// The request never reached the server because this Mac had no usable network.
+    var isOffline: Bool {
+        [.notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost,
+         .dnsLookupFailed, .timedOut, .dataNotAllowed, .internationalRoamingOff].contains(code)
     }
 }

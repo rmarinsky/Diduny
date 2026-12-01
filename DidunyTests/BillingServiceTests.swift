@@ -314,4 +314,34 @@ struct BillingServiceTests {
         await service.refreshIfStale()
         #expect(requests == 2)
     }
+
+    @Test("A consent read that failed offline is retried when the network returns, at most three times")
+    func consentRetriesWhenOnline() async {
+        var online = false
+        var requests = 0
+        var waiting: [@MainActor () -> Void] = []
+        let service = AnalyticsService(baseURL: { "https://proxy.example" }, account: { "a@example.test" }, transport: { request in
+            requests += 1
+            guard online else { throw URLError(.notConnectedToInternet) }
+            return Self.ok(request, #"{"enabled":true,"revision":"r1"}"#)
+        }, whenOnline: { waiting.append($0) })
+
+        await service.refresh()
+        #expect(!service.enabled)
+        #expect(waiting.count == 1)
+
+        online = true
+        waiting.removeFirst()()
+        while requests < 2 { await Task.yield() }
+        while service.isLoading { await Task.yield() }
+        #expect(service.enabled)
+        #expect(waiting.isEmpty)
+
+        var scheduled = 0
+        let offline = AnalyticsService(baseURL: { "https://proxy.example" }, account: { "b@example.test" }, transport: { _ in
+            throw URLError(.notConnectedToInternet)
+        }, whenOnline: { _ in scheduled += 1 })
+        for _ in 0 ..< 5 { await offline.refresh() }
+        #expect(scheduled == AnalyticsService.maxOfflineRetries)
+    }
 }
