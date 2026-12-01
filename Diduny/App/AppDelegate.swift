@@ -169,6 +169,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             state.meetingRecordingState,
             state.meetingTranslationRecordingState,
         ].contains { $0 == .recording || $0 == .processing }
+            // A stopped meeting keeps transcribing in the queue after its state leaves .processing.
+            || RecordingQueueService.shared.isProcessing
+            || FileTranscriptionBatchService.shared.isProcessing
     }
     lazy var audioDeviceManager = AudioDeviceManager()
     lazy var audioRecorder = AudioRecorderService()
@@ -1106,6 +1109,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func canStartRecording(kind: RecordingKind) -> Bool {
+        // The app quits in a moment to install an update; a recording started now would be lost.
+        if case .restarting = UpdateStatus.shared.phase {
+            Log.app.info("Cannot start \(kind.displayName) while restarting for an update")
+            return false
+        }
         guard AuthService.shared.isLoggedIn else {
             openSettings(tab: .account)
             return false

@@ -94,8 +94,8 @@ final class MainWindowController {
         appDelegate?.updaterManager.checkForUpdates()
     }
 
-    var canCheckForUpdates: Bool {
-        appDelegate?.updaterManager.canCheckForUpdates ?? false
+    func checkForUpdateInformation() {
+        appDelegate?.updaterManager.checkForUpdateInformation()
     }
 
     private func presentWindow() {

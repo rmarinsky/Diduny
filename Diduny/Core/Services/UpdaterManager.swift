@@ -3,39 +3,47 @@ import Combine
 import Sparkle
 
 @MainActor
-final class UpdaterManager: NSObject, ObservableObject {
+final class UpdaterManager: NSObject {
     private var updaterController: SPUStandardUpdaterController!
-
-    @Published var canCheckForUpdates = false
+    private var canCheckSubscription: AnyCancellable?
 
     /// True while a recording or transcription runs; a silent update waits until it is false.
     private let isBusy: () -> Bool
-    private var pendingInstallTimer: Timer?
-    private var busyRefreshTimer: Timer?
+    private var waitTimer: Timer?
     private let status: UpdateStatus
 
-    init(isBusy: @escaping () -> Bool, status: UpdateStatus = .shared) {
+    init(isBusy: @escaping () -> Bool, status: UpdateStatus? = nil) {
         self.isBusy = isBusy
-        self.status = status
+        self.status = status ?? .shared
         super.init()
         updaterController = SPUStandardUpdaterController(
             startingUpdater: false,
             updaterDelegate: self,
             userDriverDelegate: self
         )
-        updaterController.updater.publisher(for: \.canCheckForUpdates)
-            .assign(to: &$canCheckForUpdates)
-        updaterController.startUpdater()
+        canCheckSubscription = updaterController.updater.publisher(for: \.canCheckForUpdates)
+            .sink { [weak self] in self?.status.canCheck = $0 }
         enforceAutomaticUpdates()
+        updaterController.startUpdater()
     }
 
     func checkForUpdates() {
         updaterController.checkForUpdates(nil)
     }
 
+    /// Reads the feed without downloading, for About. The result lands in `status.check`.
+    func checkForUpdateInformation() {
+        guard updaterController.updater.canCheckForUpdates else { return }
+        status.check = .checking
+        updaterController.updater.checkForUpdateInformation()
+    }
+
     /// Every update is mandatory: switch automatic checks and installs back on
-    /// if the person turned them off in a Sparkle window.
+    /// if the person turned them off in a Sparkle window. A launch argument
+    /// (the UI tests pass `-SUEnableAutomaticChecks NO`) still wins.
     private func enforceAutomaticUpdates() {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        guard arguments["SUEnableAutomaticChecks"] == nil else { return }
         let updater = updaterController.updater
         updater.automaticallyChecksForUpdates = true
         updater.automaticallyDownloadsUpdates = true
@@ -44,43 +52,44 @@ final class UpdaterManager: NSObject, ObservableObject {
 
 // MARK: - SPUUpdaterDelegate
 
-extension UpdaterManager: @preconcurrency SPUUpdaterDelegate {
-    /// A silently downloaded update would otherwise wait for the user to quit a menu bar app.
-    /// Install and relaunch right away, but never during a recording or transcription.
+extension UpdaterManager: SPUUpdaterDelegate {
+    /// A menu bar app is rarely quit, so install a downloaded update right away.
+    /// The relaunch itself waits in `shouldPostponeRelaunchForUpdate`.
     func updater(
         _: SPUUpdater,
         willInstallUpdateOnQuit item: SUAppcastItem,
         immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
     ) -> Bool {
         Log.app.info("Update \(item.displayVersionString) downloaded; installing when idle")
-        pendingInstallTimer?.invalidate()
-        busyRefreshTimer?.invalidate()
+        immediateInstallHandler()
+        return true
+    }
+
+    /// Every install passes here once, silent or started from a Sparkle window.
+    /// Never relaunch during a recording or transcription.
+    func updater(
+        _: SPUUpdater,
+        shouldPostponeRelaunchForUpdate item: SUAppcastItem,
+        untilInvokingBlock installHandler: @escaping () -> Void
+    ) -> Bool {
+        guard isBusy() else {
+            status.phase = .restarting
+            return false
+        }
+        Log.app.info("Update \(item.displayVersionString) waits for the recording to finish")
         status.phase = .waiting(version: item.displayVersionString)
-        status.isBusy = isBusy()
-        let install = { [weak self] in
-            guard let self, !self.isBusy() else { return false }
-            self.pendingInstallTimer?.invalidate()
-            self.pendingInstallTimer = nil
-            self.busyRefreshTimer?.invalidate()
-            self.busyRefreshTimer = nil
-            self.status.phase = .restarting
-            immediateInstallHandler()
-            return true
-        }
-        // "Restart to update" installs now instead of at the next retry.
-        status.restartNow = { _ = install() }
-        if !install() {
-            pendingInstallTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
-                MainActor.assumeIsolated { _ = install() }
-            }
-            // Keeps the button's enabled state current while the update waits.
-            busyRefreshTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    self.status.isBusy = self.isBusy()
-                }
+        status.isBusy = true
+        status.restartNow = { [weak self] in self?.relaunch(installHandler) }
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.status.isBusy = self.isBusy()
+                if !self.status.isBusy { self.relaunch(installHandler) }
             }
         }
+        // .common keeps it firing while the status menu is open.
+        RunLoop.main.add(timer, forMode: .common)
+        waitTimer = timer
         return true
     }
 
@@ -88,31 +97,53 @@ extension UpdaterManager: @preconcurrency SPUUpdaterDelegate {
         status.phase = .downloading(version: item.displayVersionString)
     }
 
-    func updater(_: SPUUpdater, failedToDownloadUpdate _: SUAppcastItem, error _: any Error) {
-        if case .downloading = status.phase { status.phase = .idle }
+    func updater(_: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        status.check = .available(latest: item.displayVersionString)
     }
 
-    func userDidCancelDownload(_: SPUUpdater) {
-        if case .downloading = status.phase { status.phase = .idle }
+    func updaterDidNotFindUpdate(_: SPUUpdater, error: any Error) {
+        let latest = (error as NSError).userInfo[SPULatestAppcastItemFoundKey] as? SUAppcastItem
+        let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        status.check = .upToDate(latest: latest?.displayVersionString ?? current)
     }
 
-    func updater(_: SPUUpdater, didAbortWithError _: any Error) {
-        if case .downloading = status.phase { status.phase = .idle }
+    /// A phase still shown when a cycle ends is stale: the download failed or was
+    /// cancelled, the update window was closed, or the install failed.
+    /// A check still running found neither an update nor "up to date": the feed failed.
+    func updater(_: SPUUpdater, didFinishUpdateCycleFor _: SPUUpdateCheck, error _: (any Error)?) {
+        stopWaiting()
+        status.phase = .idle
+        if status.check == .checking { status.check = .failed }
+    }
+
+    private func relaunch(_ installHandler: () -> Void) {
+        stopWaiting()
+        status.phase = .restarting
+        installHandler()
+    }
+
+    private func stopWaiting() {
+        waitTimer?.invalidate()
+        waitTimer = nil
+        status.restartNow = nil
     }
 }
 
 // MARK: - SPUStandardUserDriverDelegate
 
 extension UpdaterManager: @preconcurrency SPUStandardUserDriverDelegate {
-    /// Show the app in the dock while the update window is visible so it can come to front.
     var supportsGentleScheduledUpdateReminders: Bool { true }
 
     func standardUserDriverWillShowModalAlert() {
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
+        showInDock()
     }
 
     func standardUserDriverDidReceiveUserAttention(forUpdate _: SUAppcastItem) {
+        showInDock()
+    }
+
+    /// Show the app in the dock while the update window is visible so it can come to front.
+    private func showInDock() {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }

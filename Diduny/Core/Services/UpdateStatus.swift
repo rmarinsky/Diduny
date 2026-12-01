@@ -13,9 +13,21 @@ final class UpdateStatus {
         case restarting
     }
 
+    /// What the last feed check found, for About.
+    enum Check: Equatable {
+        case none
+        case checking
+        case upToDate(latest: String)
+        case available(latest: String)
+        case failed
+    }
+
     static let shared = UpdateStatus()
 
     var phase: Phase = .idle
+    var check: Check = .none
+    /// False while another update session runs, so a new check would do nothing.
+    var canCheck = false
     /// True while a recording or transcription runs. Only kept current while `phase` is `.waiting`.
     var isBusy = false
     @ObservationIgnored var restartNow: (() -> Void)?

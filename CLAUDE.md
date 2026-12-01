@@ -193,6 +193,12 @@ Workflows: `.github/workflows/release-label-check.yml` (PR gate),
 `prepare-release.yml` (tag on merge), `release.yml` (build + publish).
 Version math: `scripts/next-version.sh`.
 
+Each release is mandatory. The appcast marks each release
+`<sparkle:criticalUpdate/>`. The app installs the update when it does not
+record or transcribe. Sparkle does not go back to a previous version. To stop a bad
+release, remove its `<item>` from `appcast.xml` on `gh-pages`. This stops new
+installs. Then merge a `release:patch` PR that repairs the problem.
+
 ## Required Permissions
 - Microphone (NSMicrophoneUsageDescription)
 - Screen Recording (for meeting audio capture via ScreenCaptureKit)
