@@ -63,6 +63,8 @@ struct AccountSettingsView: View {
 
             if authService.isLoggedIn { SignInMethodsSection(authService: authService) } else { WithoutAccountSection() }
 
+            if authService.isLoggedIn { TelegramSettingsSection(authService: authService) }
+
             BillingSettingsSection(isLoggedIn: authService.isLoggedIn)
 
             cloudUsageSection

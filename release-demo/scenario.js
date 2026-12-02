@@ -1,42 +1,52 @@
-// Release "What's new" montage. Real app frames (release-demo/frames, captured from the Diduny TEST build
-// with a demo account only) + camera moves, screen transitions and big UA/EN subtitles.
+// Release "What's new" montage. Real app frames (release-demo/frames, captured from the Diduny DEV build
+// and Telegram Desktop) + camera moves, screen transitions and big UA/EN subtitles.
 // Preview: open release-demo/player.html. Render: python3 scripts/render_release_gif.py
 //
 // Rects are [x, y, w, h] in the 1000×712 window space of the frames. "full" = whole window.
+// Private data (email, Telegram username, chat list, sender names) is blurred in the frames and masked here.
+const ACCOUNT_MASKS = [[300, 176, 260, 34], [258, 327, 230, 20]];
+const CHAT_MASKS = [[0, 0, 362, 712]];
 window.SCENARIO = {
   title: "Diduny",
   scenes: [
     {
-      frame: "onb-signin", duration: 4200,
-      camera: [[0, "full"], [600, [150, 60, 700, 360]]],
-      highlight: { rect: [206, 168, 590, 70], at: 1300 },
-      tap: { x: 696, y: 205, at: 2900 },
-      uk: "Вхід через Google", en: "Sign in with Google",
-      uk2: "один клік у вашому браузері", en2: "one click in your browser",
+      frame: "acc-telegram", duration: 3800,
+      camera: [[0, "full"], [600, [240, 300, 760, 300]]],
+      masks: ACCOUNT_MASKS,
+      highlight: { rect: [252, 452, 728, 44], at: 1300 },
+      tap: { x: 907, y: 473, at: 2900 },
+      uk: "Голосові з Telegram — у текст", en: "Telegram voice messages to text",
+      uk2: "Settings → Account → Connect Telegram", en2: "Settings → Account → Connect Telegram",
     },
     {
-      frame: "onb-google", duration: 3200, enter: "fade",
-      camera: [[0, [150, 60, 700, 360]]],
-      highlight: { rect: [206, 158, 590, 90], at: 500 },
-      uk: "Ім'я та фото з Google", en: "Your name and photo from Google",
-      uk2: "а локальні моделі працюють і без акаунта", en2: "and local models work without an account",
+      frame: "tg-connected", duration: 3400, enter: "slide",
+      camera: [[0, "full"], [500, [362, 380, 420, 300]]],
+      masks: [...CHAT_MASKS, [382, 478, 306, 33], [382, 596, 306, 33]],
+      highlight: { rect: [372, 588, 326, 76], at: 1200 },
+      uk: "Бот відкривається в Telegram", en: "The bot opens in Telegram",
+      uk2: "Start — і Telegram підключено", en2: "Press Start and you're connected",
     },
     {
-      frame: "acc-email", duration: 4000, enter: "slide",
-      camera: [[0, "full"], [500, [240, 100, 740, 300]]],
-      masks: [[250, 350, 730, 340]],
-      highlight: { rect: [256, 274, 712, 62], at: 1200 },
-      tap: { x: 901, y: 302, at: 2800 },
-      uk: "Увійшли через пошту? Прив'яжіть Google", en: "Signed in by email? Link Google",
-      uk2: "Settings → Account → Sign-in methods", en2: "Settings → Account → Sign-in methods",
+      frame: "acc-connected", duration: 2600, enter: "fade",
+      camera: [[0, [240, 300, 760, 300]]],
+      masks: [...ACCOUNT_MASKS, [258, 473, 78, 20]],
+      highlight: { rect: [252, 452, 728, 44], at: 500 },
+      uk: "Готово: бот підключено", en: "Done: the bot is connected",
     },
     {
-      frame: "acc-google", duration: 3400, enter: "fade",
-      camera: [[0, [240, 100, 740, 300]]],
-      masks: [[250, 350, 730, 340]],
-      highlight: { rect: [256, 290, 712, 46], at: 500 },
-      uk: "Далі вхід одним кліком", en: "From now on, one click to sign in",
-      uk2: "код з листа працює, як і раніше", en2: "the email code still works",
+      frame: "tg-voice", duration: 2800, enter: "slide",
+      camera: [[0, "full"], [500, [362, 380, 420, 300]]],
+      masks: [...CHAT_MASKS, [382, 339, 306, 33], [382, 457, 306, 33], [382, 597, 318, 20]],
+      highlight: { rect: [456, 532, 292, 52], at: 1000 },
+      uk: "Надішліть або перешліть голосове", en: "Send or forward a voice message",
+    },
+    {
+      frame: "tg-voice", duration: 3800, enter: "fade",
+      camera: [[0, [362, 380, 420, 300]]],
+      masks: [...CHAT_MASKS, [382, 339, 306, 33], [382, 457, 306, 33], [382, 597, 318, 20]],
+      highlight: { rect: [372, 590, 336, 76], at: 500 },
+      uk: "Бот відповідає текстом", en: "The bot replies with text",
+      uk2: "за ваші хмарні години", en2: "using your cloud hours",
     },
     { end: true, duration: 2400, uk: "Онови Diduny → Check for Updates…", en: "Update: Diduny → Check for Updates…" },
   ],

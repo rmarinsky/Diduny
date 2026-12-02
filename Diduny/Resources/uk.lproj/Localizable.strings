@@ -2659,3 +2659,12 @@
 "Sign in to use Diduny Cloud." = "Увійдіть, щоб користуватися Diduny Cloud.";
 "You are signed out. Modes that use Diduny Cloud run on a local model." = "Ви не ввійшли. Режими з Diduny Cloud працюють на локальній моделі.";
 "Sign in to use Diduny Cloud, or download a local model in Settings." = "Увійдіть, щоб користуватися Diduny Cloud, або завантажте локальну модель у Налаштуваннях.";
+"Telegram" = "Telegram";
+"Telegram bot" = "Бот у Telegram";
+"Connect Telegram" = "Під'єднати Telegram";
+"Disconnect" = "Від'єднати";
+"@%@. Send or forward voice messages to the bot. It replies with text." = "@%@. Надсилайте або пересилайте голосові боту, і він відповість текстом.";
+"Send or forward voice messages to the bot. It replies with text." = "Надсилайте або пересилайте голосові боту, і він відповість текстом.";
+"Send or forward voice messages to the Diduny bot and get their text back. Uses your cloud hours." = "Надсилайте або пересилайте голосові боту Diduny й отримуйте їхній текст. Витрачає ваші хмарні години.";
+"Couldn't connect Telegram. Try again." = "Не вдалося під'єднати Telegram. Спробуйте ще раз.";
+"Couldn't disconnect Telegram. Try again." = "Не вдалося від'єднати Telegram. Спробуйте ще раз.";

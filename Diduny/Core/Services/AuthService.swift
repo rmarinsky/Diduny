@@ -60,6 +60,15 @@ final class AuthService {
     /// Google is open in a browser and the app waits for the redirect.
     private(set) var isWaitingForGoogle = false
 
+    /// The Telegram account linked to the Diduny bot, which transcribes voice messages.
+    struct TelegramLink: Decodable, Equatable {
+        var linked: Bool
+        var username: String?
+    }
+
+    /// nil until read, or while the server has no Telegram bot.
+    private(set) var telegramLink: TelegramLink?
+
     private enum Keys {
         static let accessToken = "auth_access_token"
         static let refreshToken = "auth_refresh_token"
@@ -210,6 +219,41 @@ final class AuthService {
             throw AuthError.serverError(String(localized: "Couldn't unlink Google. Try again."))
         }
         setGoogleAccount(nil)
+    }
+
+    /// Reads the Telegram link; a server without the bot (404) leaves it nil.
+    func refreshTelegramLink() async {
+        guard isLoggedIn, let url = URL(string: "\(proxyBaseURL)/api/v1/telegram/link"),
+              let (data, response) = try? await performWithAuth(URLRequest(url: url), session: session)
+        else { return }
+        if response.statusCode == 404 { telegramLink = nil }
+        guard response.statusCode == 200,
+              let link = try? JSONDecoder().decode(TelegramLink.self, from: data),
+              isLoggedIn // signed out while the request ran: keep the cleared state
+        else { return }
+        telegramLink = link
+    }
+
+    /// A one-time t.me link: pressing Start in the bot links that Telegram account.
+    func telegramConnectURL() async throws -> URL {
+        let request = try jsonRequest(path: "/api/v1/telegram/link-code", body: [:])
+        let (data, response) = try await performWithAuth(request, session: session)
+        struct LinkCode: Decodable { let url: URL }
+        guard (200 ... 299).contains(response.statusCode),
+              let code = try? JSONDecoder().decode(LinkCode.self, from: data),
+              code.url.scheme == "https", code.url.host?.lowercased() == "t.me"
+        else { throw AuthError.serverError(String(localized: "Couldn't connect Telegram. Try again.")) }
+        return code.url
+    }
+
+    func unlinkTelegram() async throws {
+        var request = try jsonRequest(path: "/api/v1/telegram/link", body: [:])
+        request.httpMethod = "DELETE"
+        let (data, response) = try await performWithAuth(request, session: session)
+        guard (200 ... 299).contains(response.statusCode) else {
+            throw AuthError.serverError(String(localized: "Couldn't disconnect Telegram. Try again."))
+        }
+        telegramLink = (try? JSONDecoder().decode(TelegramLink.self, from: data)) ?? TelegramLink(linked: false)
     }
 
     /// Reads the linked Google account from the server (another Mac may have linked it); at most once a minute.
@@ -475,6 +519,7 @@ final class AuthService {
         tokenStore.delete(key: Keys.googleAccount)
         userEmail = nil
         googleAccount = nil
+        telegramLink = nil
         cancelGoogle()
         UserDefaults.standard.set(false, forKey: Keys.sessionPresent)
         pendingOtpEmail = nil
