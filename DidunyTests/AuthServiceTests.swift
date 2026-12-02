@@ -504,6 +504,25 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_telegramConnectRefusesALinkThatIsNotHttpsTelegram() async {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000",
+        ])
+        for url in ["http://t.me/diduny_bot?start=abc", "https://evil.example/t.me?start=abc"] {
+            let service = makeService(store: store) { request in
+                Self.response(for: request, body: #"{"url":"\#(url)","expiresAt":4102444800000}"#)
+            }
+            do {
+                _ = try await service.telegramConnectURL()
+                XCTFail("Expected refusal of \(url)")
+            } catch {
+                XCTAssertEqual(error.localizedDescription, "Couldn't connect Telegram. Try again.")
+            }
+        }
+    }
+
+    @MainActor
     func test_telegramSectionStaysHiddenWhileTheServerHasNoBot() async {
         let store = MemoryAuthTokenStore(values: [
             "auth_access_token": "access", "auth_refresh_token": "refresh",

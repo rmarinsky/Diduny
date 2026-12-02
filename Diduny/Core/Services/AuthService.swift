@@ -228,7 +228,9 @@ final class AuthService {
         else { return }
         if response.statusCode == 404 { telegramLink = nil }
         guard response.statusCode == 200,
-              let link = try? JSONDecoder().decode(TelegramLink.self, from: data) else { return }
+              let link = try? JSONDecoder().decode(TelegramLink.self, from: data),
+              isLoggedIn // signed out while the request ran: keep the cleared state
+        else { return }
         telegramLink = link
     }
 
@@ -239,7 +241,7 @@ final class AuthService {
         struct LinkCode: Decodable { let url: URL }
         guard (200 ... 299).contains(response.statusCode),
               let code = try? JSONDecoder().decode(LinkCode.self, from: data),
-              code.url.host == "t.me"
+              code.url.scheme == "https", code.url.host?.lowercased() == "t.me"
         else { throw AuthError.serverError(String(localized: "Couldn't connect Telegram. Try again.")) }
         return code.url
     }

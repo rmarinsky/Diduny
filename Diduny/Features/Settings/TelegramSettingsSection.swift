@@ -10,7 +10,9 @@ struct TelegramSettingsSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Group {
+        // A VStack, not a Group: modifiers on an empty Group never run, and the
+        // section is empty until the first read.
+        VStack(spacing: 0) {
             if let link = authService.telegramLink {
                 GeneralGroup(heading: "Telegram") {
                     if link.linked {
