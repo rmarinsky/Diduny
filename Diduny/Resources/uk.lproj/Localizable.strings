@@ -2697,3 +2697,15 @@
 "Wrong or expired code. Check the latest email, or resend the code." = "Неправильний або застарілий код. Перевірте останній лист або надішліть код ще раз.";
 "Checking the code" = "Перевіряємо код";
 "Sending the code" = "Надсилаємо код";
+"Notifications" = "Сповіщення";
+"Cloud hours running out" = "Закінчуються хмарні години";
+"Cloud hours used up" = "Хмарні години вичерпано";
+"Payment problems" = "Проблеми з оплатою";
+"Subscription ending" = "Підписка закінчується";
+"News" = "Новини";
+"When 15 minutes of cloud time are left this month." = "Коли цього місяця лишиться 15 хвилин хмарного часу.";
+"When this month's cloud time is used up." = "Коли хмарний час цього місяця вичерпано.";
+"When a renewal charge doesn't go through." = "Коли не вдалося списати оплату за продовження.";
+"Three days before a cancelled subscription ends." = "За три дні до кінця скасованої підписки.";
+"Big updates, every few weeks at most." = "Великі оновлення, не частіше ніж раз на кілька тижнів.";
+"Couldn't update notifications. Try again." = "Не вдалося оновити сповіщення. Спробуйте ще раз.";

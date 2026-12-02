@@ -2697,3 +2697,15 @@
 "Wrong or expired code. Check the latest email, or resend the code." = "Wrong or expired code. Check the latest email, or resend the code.";
 "Checking the code" = "Checking the code";
 "Sending the code" = "Sending the code";
+"Notifications" = "Notifications";
+"Cloud hours running out" = "Cloud hours running out";
+"Cloud hours used up" = "Cloud hours used up";
+"Payment problems" = "Payment problems";
+"Subscription ending" = "Subscription ending";
+"News" = "News";
+"When 15 minutes of cloud time are left this month." = "When 15 minutes of cloud time are left this month.";
+"When this month's cloud time is used up." = "When this month's cloud time is used up.";
+"When a renewal charge doesn't go through." = "When a renewal charge doesn't go through.";
+"Three days before a cancelled subscription ends." = "Three days before a cancelled subscription ends.";
+"Big updates, every few weeks at most." = "Big updates, every few weeks at most.";
+"Couldn't update notifications. Try again." = "Couldn't update notifications. Try again.";
