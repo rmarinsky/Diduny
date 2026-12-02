@@ -246,6 +246,47 @@ final class AuthService {
         try completeSignIn(data, email: nil)
     }
 
+    // MARK: - Adding an email
+
+    /// Sends a code to add an email to an account made through a messenger.
+    func addEmailSend(email: String) async throws {
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard Self.isValidEmail(address) else { throw AuthError.invalidEmail }
+        let request = try jsonRequest(path: "/api/v1/auth/email/link/send", body: ["email": address])
+        let (data, response) = try await performWithAuth(request, session: session)
+        try Self.checkAddEmail(response.statusCode, data)
+    }
+
+    /// Adds the email with the code sent to it; the account shows it at once.
+    func addEmailVerify(email: String, code: String) async throws {
+        guard code.count == 6, code.allSatisfy({ $0.isASCII && $0.isNumber }) else { throw AuthError.invalidOtp }
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let request = try jsonRequest(path: "/api/v1/auth/email/link/verify", body: ["email": address, "otp": code])
+        let (data, response) = try await performWithAuth(request, session: session)
+        try Self.checkAddEmail(response.statusCode, data)
+        let added = (try? JSONDecoder().decode(UserResponse.self, from: data).user.email) ?? address
+        try tokenStore.save(key: Keys.userEmail, value: added)
+        userEmail = added
+    }
+
+    private nonisolated static func checkAddEmail(_ status: Int, _ data: Data) throws {
+        guard !(200 ... 299).contains(status) else { return }
+        struct Failure: Decodable { let error: String? }
+        let error = (try? JSONDecoder().decode(Failure.self, from: data))?.error
+        switch (status, error) {
+        case (409, "email_taken"):
+            throw AuthError.serverError(String(localized: "This email belongs to another Diduny account."))
+        case (409, _):
+            throw AuthError.serverError(String(localized: "This account already has an email."))
+        case (429, _):
+            throw AuthError.serverError(String(localized: "Too many attempts. Try again in a few minutes."))
+        case (401, _):
+            throw AuthError.serverError(String(localized: "That code couldn't be verified. Send a new one and try again."))
+        default:
+            throw AuthError.serverError(String(localized: "Couldn't add the email. Try again."))
+        }
+    }
+
     // MARK: - Google
 
     /// Opens Google in `browser`, waits for the redirect to this Mac, then signs in.

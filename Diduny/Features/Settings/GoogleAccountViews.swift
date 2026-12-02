@@ -108,9 +108,7 @@ struct SignInMethodsSection: View {
                 }
             } else {
                 // An account made through Telegram has no email until it adds one.
-                SettingsLineRow(title: "Email code", caption: "No email yet. You add one before your first payment; it also lets you back in if you lose Telegram.") {
-                    Text("Not added").font(DS.Font.body).foregroundStyle(DS.Palette.secondary)
-                }
+                AddEmailRow(authService: authService, reason: "No email yet. You add one before your first payment; it also lets you back in if you lose Telegram.")
             }
             if let google = authService.googleAccount {
                 SettingsLineRow(title: "Google", caption: "\(google.email). Sign in with one click.", kind: .button, showsHairline: false) {

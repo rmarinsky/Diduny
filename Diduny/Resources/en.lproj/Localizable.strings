@@ -2686,3 +2686,11 @@
 "Telegram sign-in isn't available right now. Use Google or an email code." = "Telegram sign-in isn't available right now. Use Google or an email code.";
 "Couldn't check the code. Try again." = "Couldn't check the code. Try again.";
 "Signed in with Telegram" = "Signed in with Telegram";
+"This email belongs to another Diduny account." = "This email belongs to another Diduny account.";
+"This account already has an email." = "This account already has an email.";
+"Couldn't add the email. Try again." = "Couldn't add the email. Try again.";
+"Add an email" = "Add an email";
+"Diduny checks the code when you type the sixth digit." = "Diduny checks the code when you type the sixth digit.";
+"Code from the email" = "Code from the email";
+"Adding the email" = "Adding the email";
+"Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram." = "Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram.";

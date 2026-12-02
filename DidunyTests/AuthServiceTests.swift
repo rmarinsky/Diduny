@@ -587,6 +587,52 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_anAccountWithoutEmailAddsOneWithACode() async throws {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000", "auth_user_id": "user-tg",
+        ])
+        var calls: [String] = []
+        let service = makeService(store: store) { request in
+            calls.append(request.url?.path ?? "")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer access")
+            switch request.url?.path {
+            case "/api/v1/auth/email/link/send":
+                return Self.response(for: request, body: #"{"message":"OTP sent"}"#)
+            default:
+                let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: String]
+                XCTAssertEqual(body, ["email": "new@example.com", "otp": "123456"])
+                return Self.response(for: request, body: #"{"user":{"id":"user-tg","email":"new@example.com"}}"#)
+            }
+        }
+
+        try await service.addEmailSend(email: "New@Example.com")
+        try await service.addEmailVerify(email: "New@Example.com", code: "123456")
+
+        XCTAssertEqual(service.userEmail, "new@example.com")
+        XCTAssertEqual(store.read(key: "auth_user_email"), "new@example.com")
+        XCTAssertEqual(calls, ["/api/v1/auth/email/link/send", "/api/v1/auth/email/link/verify"])
+    }
+
+    @MainActor
+    func test_addingAnEmailOfAnotherAccountSaysSo() async {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000",
+        ])
+        let service = makeService(store: store) { request in
+            Self.response(for: request, status: 409, body: #"{"error":"email_taken"}"#)
+        }
+        do {
+            try await service.addEmailVerify(email: "a@example.com", code: "123456")
+            XCTFail("Expected refusal")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "This email belongs to another Diduny account.")
+        }
+        XCTAssertNil(service.userEmail)
+    }
+
+    @MainActor
     func test_telegramSignInStartRefusesALinkThatIsNotHttpsTelegram() async {
         let service = makeService(store: MemoryAuthTokenStore()) { request in
             Self.response(for: request, body:

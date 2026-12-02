@@ -105,6 +105,12 @@ struct BillingSettingsSection: View {
                 ) {}
             }
 
+            if billing.needsEmail {
+                AddEmailRow(authService: .shared, reason: "Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram.") {
+                    billing.emailAdded()
+                }
+            }
+
             if let error = billing.errorMessage {
                 Label(error, systemImage: "exclamationmark.circle")
                     .font(DS.Font.meta).foregroundStyle(DS.Palette.secondary).textSelection(.enabled)

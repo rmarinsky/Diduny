@@ -97,6 +97,8 @@ final class BillingService {
     private var stateOwner: String?
     private(set) var isLoading = false
     private(set) var errorMessage: String?
+    /// Checkout was refused because the account has no email yet (made through Telegram).
+    private(set) var needsEmail = false
     private var generation = 0
     private var checkoutBlocked = false
     var checkoutAvailable: Bool {
@@ -121,6 +123,12 @@ final class BillingService {
         isLoading = false
         state = nil
         errorMessage = nil
+        needsEmail = false
+    }
+
+    /// The account has an email now: checkout can go ahead.
+    func emailAdded() {
+        needsEmail = false
     }
 
     /// Screen appear and app activation: no request while this account's plan is under `freshness` old.
@@ -173,6 +181,10 @@ final class BillingService {
             guard current == generation else { return nil }
             errorMessage = nil
             return url
+        } catch BillingError.server("email_required") {
+            // Not an error to show: the section asks for an email instead.
+            if current == generation { needsEmail = true; errorMessage = nil }
+            return nil
         } catch { if current == generation { record(error) }; return nil }
     }
 
@@ -264,7 +276,7 @@ final class BillingService {
     }
 }
 
-private enum BillingError: LocalizedError {
+private enum BillingError: LocalizedError, Equatable {
     case invalidURL, unavailable, server(String)
     var errorDescription: String? {
         switch self {

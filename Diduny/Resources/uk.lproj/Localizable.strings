@@ -2686,3 +2686,11 @@
 "Telegram sign-in isn't available right now. Use Google or an email code." = "Вхід через Telegram зараз недоступний. Скористайтеся Google або кодом на email.";
 "Couldn't check the code. Try again." = "Не вдалося перевірити код. Спробуйте ще раз.";
 "Signed in with Telegram" = "Вхід через Telegram";
+"This email belongs to another Diduny account." = "Цей email належить іншому акаунту Diduny.";
+"This account already has an email." = "У цього акаунта вже є email.";
+"Couldn't add the email. Try again." = "Не вдалося додати email. Спробуйте ще раз.";
+"Add an email" = "Додати email";
+"Diduny checks the code when you type the sixth digit." = "Diduny перевіряє код, щойно ви введете шосту цифру.";
+"Code from the email" = "Код із листа";
+"Adding the email" = "Додаємо email";
+"Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram." = "Щоб оплатити, додайте email: туди прийде чек, і з ним можна повернути доступ, якщо зникне Telegram.";
