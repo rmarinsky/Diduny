@@ -254,6 +254,7 @@ final class AuthService {
         guard Self.isValidEmail(address) else { throw AuthError.invalidEmail }
         let request = try jsonRequest(path: "/api/v1/auth/email/link/send", body: ["email": address])
         let (data, response) = try await performWithAuth(request, session: session)
+        await refreshIfEmailAddedElsewhere(response.statusCode, data)
         try Self.checkAddEmail(response.statusCode, data, verifying: false)
     }
 
@@ -263,10 +264,18 @@ final class AuthService {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let request = try jsonRequest(path: "/api/v1/auth/email/link/verify", body: ["email": address, "otp": code])
         let (data, response) = try await performWithAuth(request, session: session)
+        await refreshIfEmailAddedElsewhere(response.statusCode, data)
         try Self.checkAddEmail(response.statusCode, data, verifying: true)
         let added = (try? JSONDecoder().decode(UserResponse.self, from: data).user.email) ?? address
         try tokenStore.save(key: Keys.userEmail, value: added)
         userEmail = added
+    }
+
+    /// The account got an email elsewhere (another Mac): read it, so the row goes away.
+    private func refreshIfEmailAddedElsewhere(_ status: Int, _ data: Data) async {
+        guard status == 409, String(data: data, encoding: .utf8)?.contains("email_already_set") == true else { return }
+        accountRefreshedAt = nil
+        await refreshAccount()
     }
 
     private nonisolated static func checkAddEmail(_ status: Int, _ data: Data, verifying: Bool) throws {

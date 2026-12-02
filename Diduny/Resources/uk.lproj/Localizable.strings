@@ -2682,7 +2682,6 @@
 "Opens the Diduny bot in Telegram. Press Start, and it sends you a code. The bot also turns voice messages into text." = "Відкриває бота Diduny в Telegram. Натисніть Start, і він надішле код. Ще бот перетворює голосові на текст.";
 "Continue with Telegram" = "Продовжити з Telegram";
 "No email yet. You add one before your first payment; it also lets you back in if you lose Telegram." = "Email ще не додано. Його треба додати перед першою оплатою, а ще він допоможе повернути доступ, якщо зникне Telegram.";
-"Not added" = "Не додано";
 "Telegram sign-in isn't available right now. Use Google or an email code." = "Вхід через Telegram зараз недоступний. Скористайтеся Google або кодом на email.";
 "Couldn't check the code. Try again." = "Не вдалося перевірити код. Спробуйте ще раз.";
 "Signed in with Telegram" = "Вхід через Telegram";

@@ -636,6 +636,24 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_anEmailAddedOnAnotherMacIsPickedUp() async {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000",
+        ])
+        let service = makeService(store: store) { request in
+            request.url?.path == "/api/v1/auth/me"
+                ? Self.response(for: request, body: #"{"user":{"id":"u","email":"other-mac@example.com"}}"#)
+                : Self.response(for: request, status: 409, body: #"{"error":"email_already_set"}"#)
+        }
+        do {
+            try await service.addEmailSend(email: "a@example.com")
+            XCTFail("Expected refusal")
+        } catch {}
+        XCTAssertEqual(service.userEmail, "other-mac@example.com")
+    }
+
+    @MainActor
     func test_addingAnEmailOfAnotherAccountSaysSo() async {
         let store = MemoryAuthTokenStore(values: [
             "auth_access_token": "access", "auth_refresh_token": "refresh",
