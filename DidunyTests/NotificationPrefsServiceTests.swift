@@ -10,7 +10,7 @@ struct NotificationPrefsServiceTests {
 
     @Test("Reads the preferences and turns one kind on with a PUT of only that kind")
     func readAndToggle() async throws {
-        let all = #"{"quota_low":true,"quota_exhausted":true,"billing_failed":true,"subscription_ending":true,"news":false}"#
+        let all = #"{"quotaLow":true,"quotaExhausted":true,"billingFailed":true,"subscriptionEnding":true,"news":false}"#
         let service = NotificationPrefsService(baseURL: { "https://proxy.example/" }) { request in
             #expect(request.url?.absoluteString == "https://proxy.example/api/v1/notifications/prefs")
             if request.httpMethod == "PUT" {

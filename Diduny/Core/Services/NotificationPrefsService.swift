@@ -6,12 +6,12 @@ import Foundation
 final class NotificationPrefsService {
     static let shared = NotificationPrefsService()
 
-    /// The server's kinds, in display order.
+    /// The server's kinds (camelCase keys), in display order.
     enum Kind: String, CaseIterable, Identifiable {
-        case quotaLow = "quota_low"
-        case quotaExhausted = "quota_exhausted"
-        case billingFailed = "billing_failed"
-        case subscriptionEnding = "subscription_ending"
+        case quotaLow
+        case quotaExhausted
+        case billingFailed
+        case subscriptionEnding
         case news
 
         var id: String { rawValue }
