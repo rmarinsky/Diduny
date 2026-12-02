@@ -102,8 +102,15 @@ struct SignInMethodsSection: View {
 
     var body: some View {
         GeneralGroup(heading: "Sign-in methods") {
-            SettingsLineRow(title: "Email code", caption: authService.userEmail.map { "A code sent to \($0)." }) {
-                Text("On").font(DS.Font.body).foregroundStyle(DS.Palette.ok)
+            if authService.userEmail != nil {
+                SettingsLineRow(title: "Email code", caption: authService.userEmail.map { "A code sent to \($0)." }) {
+                    Text("On").font(DS.Font.body).foregroundStyle(DS.Palette.ok)
+                }
+            } else {
+                // An account made through Telegram has no email until it adds one.
+                SettingsLineRow(title: "Email code", caption: "No email yet. You add one before your first payment; it also lets you back in if you lose Telegram.") {
+                    Text("Not added").font(DS.Font.body).foregroundStyle(DS.Palette.secondary)
+                }
             }
             if let google = authService.googleAccount {
                 SettingsLineRow(title: "Google", caption: "\(google.email). Sign in with one click.", kind: .button, showsHairline: false) {

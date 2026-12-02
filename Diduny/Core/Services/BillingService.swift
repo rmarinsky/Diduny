@@ -105,7 +105,7 @@ final class BillingService {
 
     init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
          transport: @escaping Transport = { try await AuthService.shared.performWithAuth($0) },
-         account: @escaping @MainActor () -> String? = { AuthService.shared.userEmail },
+         account: @escaping @MainActor () -> String? = { AuthService.shared.accountID },
          now: @escaping () -> Date = Date.init)
     {
         self.baseURL = baseURL

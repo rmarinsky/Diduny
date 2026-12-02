@@ -464,6 +464,91 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_telegramSignInOpensTheBotAndTheCodeSignsInAnAccountWithoutEmail() async throws {
+        let store = MemoryAuthTokenStore()
+        var calls: [String] = []
+        let service = makeService(store: store) { request in
+            calls.append("\(request.httpMethod ?? "") \(request.url?.path ?? "")")
+            switch request.url?.path {
+            case "/api/v1/auth/messenger/start":
+                let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: String]
+                XCTAssertEqual(body?["channel"], "telegram")
+                return Self.response(for: request, body:
+                    #"{"loginId":"L1","url":"https://t.me/diduny_bot?start=login_abc","expiresAt":4102444800000}"#)
+            case "/api/v1/auth/messenger/verify":
+                let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: String]
+                XCTAssertEqual(body, ["loginId": "L1", "code": "482913"])
+                return Self.response(for: request, body: #"""
+                {"accessToken":"a","accessTokenExpiresAt":4102444800000,"refreshToken":"r",
+                 "user":{"id":"user-tg","email":null}}
+                """#)
+            default:
+                return Self.response(for: request, status: 404, body: "{}")
+            }
+        }
+
+        let start = try await service.messengerSignInStart(channel: "telegram")
+        XCTAssertEqual(start.url.absoluteString, "https://t.me/diduny_bot?start=login_abc")
+
+        try await service.messengerSignInVerify(loginId: start.loginId, code: "482913")
+
+        XCTAssertTrue(service.isLoggedIn)
+        XCTAssertNil(service.userEmail)
+        XCTAssertEqual(service.accountID, "user-tg")
+        XCTAssertEqual(store.read(key: "auth_user_id"), "user-tg")
+        XCTAssertEqual(calls, ["POST /api/v1/auth/messenger/start", "POST /api/v1/auth/messenger/verify"])
+    }
+
+    @MainActor
+    func test_telegramSignInRejectsAWrongCodeLocallyAndAFailedVerifyKeepsYouSignedOut() async {
+        let service = makeService(store: MemoryAuthTokenStore()) { request in
+            Self.response(for: request, status: 401, body: #"{"error":"Invalid or expired code"}"#)
+        }
+        do {
+            try await service.messengerSignInVerify(loginId: "L1", code: "12ab56")
+            XCTFail("Expected a local refusal")
+        } catch AuthError.invalidOtp {} catch { XCTFail("Unexpected \(error)") }
+        do {
+            try await service.messengerSignInVerify(loginId: "L1", code: "123456")
+            XCTFail("Expected refusal")
+        } catch MessengerSignInError.expired {} catch { XCTFail("Unexpected \(error)") }
+        XCTAssertFalse(service.isLoggedIn)
+    }
+
+    @MainActor
+    func test_telegramSignInTellsAWrongCodeFromAnExpiredSignIn() async {
+        var reason = "wrong_code"
+        let service = makeService(store: MemoryAuthTokenStore()) { request in
+            Self.response(for: request, status: 401, body: #"{"error":"Invalid or expired code","reason":"\#(reason)"}"#)
+        }
+        for (sent, expected) in [
+            ("wrong_code", MessengerSignInError.wrongCode),
+            ("not_started", .notStarted),
+            ("expired", .expired),
+        ] {
+            reason = sent
+            do {
+                try await service.messengerSignInVerify(loginId: "L1", code: "123456")
+                XCTFail("Expected refusal")
+            } catch let error as MessengerSignInError {
+                XCTAssertEqual(error, expected)
+            } catch { XCTFail("Unexpected \(error)") }
+        }
+    }
+
+    @MainActor
+    func test_telegramSignInStartRefusesALinkThatIsNotHttpsTelegram() async {
+        let service = makeService(store: MemoryAuthTokenStore()) { request in
+            Self.response(for: request, body:
+                #"{"loginId":"L1","url":"http://t.me/x?start=login_a","expiresAt":4102444800000}"#)
+        }
+        do {
+            _ = try await service.messengerSignInStart(channel: "telegram")
+            XCTFail("Expected refusal")
+        } catch {}
+    }
+
+    @MainActor
     func test_telegramConnectOpensTheBotDeepLinkAndStatusFollowsTheServer() async throws {
         let store = MemoryAuthTokenStore(values: [
             "auth_access_token": "access", "auth_refresh_token": "refresh",

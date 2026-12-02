@@ -28,7 +28,7 @@ final class UsageService {
     private let now: () -> Date
 
     init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
-         account: @escaping @MainActor () -> String? = { AuthService.shared.userEmail },
+         account: @escaping @MainActor () -> String? = { AuthService.shared.accountID },
          transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) },
          now: @escaping () -> Date = Date.init)
     {
@@ -190,7 +190,7 @@ final class AnalyticsService {
 
     init(baseURL: @escaping @MainActor () -> String = { SettingsStorage.shared.proxyBaseURL },
          account: @escaping @MainActor ()
-             -> String? = { AuthService.shared.isLoggedIn ? AuthService.shared.userEmail : nil },
+             -> String? = { AuthService.shared.isLoggedIn ? AuthService.shared.accountID : nil },
          transport: @escaping BillingService.Transport = { try await AuthService.shared.performWithAuth($0) },
          now: @escaping () -> Date = Date.init,
          whenOnline: @escaping (@escaping @MainActor () -> Void) -> Void = AnalyticsService.whenOnline)

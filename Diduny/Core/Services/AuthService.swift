@@ -25,7 +25,7 @@ final class AuthService {
     #if DEBUG || TEST_BUILD
         /// Forgets the signed-in session without a network call (UI test reset).
         nonisolated static func removeStoredSession(tokenStore: any AuthTokenStore = KeychainManager.shared) {
-            for key in [Keys.accessToken, Keys.refreshToken, Keys.accessTokenExpiresAt, Keys.userEmail, Keys.googleAccount] {
+            for key in [Keys.accessToken, Keys.refreshToken, Keys.accessTokenExpiresAt, Keys.userEmail, Keys.userId, Keys.googleAccount] {
                 tokenStore.delete(key: key)
             }
             UserDefaults.standard.removeObject(forKey: Keys.sessionPresent)
@@ -47,7 +47,14 @@ final class AuthService {
     }
 
     /// Cached: views read it on every redraw, and each Keychain read is a system call.
+    /// Nil for an account made through a messenger until it adds an email.
     private(set) var userEmail: String?
+    /// The server's account id; nil for sessions from before it was stored.
+    private(set) var userId: String?
+    /// Identifies the signed-in account for caches: the id, else the email.
+    var accountID: String? {
+        userId ?? userEmail
+    }
 
     /// The Google account linked to the Diduny account: its email, name and photo.
     struct GoogleAccount: Codable, Equatable {
@@ -74,6 +81,7 @@ final class AuthService {
         static let refreshToken = "auth_refresh_token"
         static let accessTokenExpiresAt = "auth_access_token_expires_at"
         static let userEmail = "auth_user_email"
+        static let userId = "auth_user_id"
         static let googleAccount = "auth_google_account"
         static let sessionPresent = "_diduny_auth_session_present"
         static let migrationNotice = "_diduny_auth_requires_relogin"
@@ -118,10 +126,12 @@ final class AuthService {
             tokenStore.delete(key: Keys.refreshToken)
             tokenStore.delete(key: Keys.accessTokenExpiresAt)
             tokenStore.delete(key: Keys.userEmail)
+            tokenStore.delete(key: Keys.userId)
             tokenStore.delete(key: Keys.googleAccount)
         }
         UserDefaults.standard.set(authState == .loggedIn, forKey: Keys.sessionPresent)
         userEmail = tokenStore.read(key: Keys.userEmail)
+        userId = tokenStore.read(key: Keys.userId)
         googleAccount = tokenStore.read(key: Keys.googleAccount)
             .flatMap { try? JSONDecoder().decode(GoogleAccount.self, from: Data($0.utf8)) }
 
@@ -183,6 +193,50 @@ final class AuthService {
         showsMigrationNotice = false
         pendingOtpEmail = nil
         authState = .loggedIn
+    }
+
+    // MARK: - Messenger sign-in
+
+    /// A sign-in request: open `url` (the bot), then send the code it posts with `loginId`.
+    struct MessengerSignIn: Decodable, Equatable {
+        let loginId: String
+        let url: URL
+        let expiresAt: Int64
+    }
+
+    /// Starts sign-in through a messenger bot ("telegram").
+    func messengerSignInStart(channel: String) async throws -> MessengerSignIn {
+        let request = try jsonRequest(path: "/api/v1/auth/messenger/start", body: ["channel": channel])
+        let (data, response) = try await Self.data(for: request, session: session)
+        guard (200 ... 299).contains(response.statusCode),
+              let start = try? JSONDecoder().decode(MessengerSignIn.self, from: data),
+              start.url.scheme == "https", start.url.host?.lowercased() == "t.me"
+        else {
+            throw AuthError.serverError(response.statusCode == 429
+                ? String(localized: "Too many attempts. Try again in a few minutes.")
+                : String(localized: "Couldn't open Telegram. Try again."))
+        }
+        return start
+    }
+
+    /// Exchanges the code the bot sent for a session (an account without email on first sign-in).
+    func messengerSignInVerify(loginId: String, code: String) async throws {
+        guard code.count == 6, code.allSatisfy({ $0.isASCII && $0.isNumber }) else { throw AuthError.invalidOtp }
+        let request = try jsonRequest(
+            path: "/api/v1/auth/messenger/verify",
+            body: ["loginId": loginId, "code": code]
+        )
+        let (data, response) = try await Self.data(for: request, session: session)
+        guard (200 ... 299).contains(response.statusCode) else {
+            if response.statusCode == 429 { throw MessengerSignInError.tooManyAttempts }
+            struct Failure: Decodable { let reason: String? }
+            switch (try? JSONDecoder().decode(Failure.self, from: data))?.reason {
+            case "wrong_code": throw MessengerSignInError.wrongCode
+            case "not_started": throw MessengerSignInError.notStarted
+            default: throw MessengerSignInError.expired
+            }
+        }
+        try completeSignIn(data, email: nil)
     }
 
     // MARK: - Google
@@ -265,6 +319,13 @@ final class AuthService {
               response.statusCode == 200,
               let user = try? JSONDecoder().decode(UserResponse.self, from: data).user else { return }
         setGoogleAccount(from: user)
+        // Another Mac may have added the email; older sessions learn their id here.
+        if let id = user.id, id != userId, (try? tokenStore.save(key: Keys.userId, value: id)) != nil {
+            userId = id
+        }
+        if let email = user.email, email != userEmail, (try? tokenStore.save(key: Keys.userEmail, value: email)) != nil {
+            userEmail = email
+        }
     }
 
     /// While waiting: the same Google page in another browser.
@@ -502,6 +563,10 @@ final class AuthService {
                 try tokenStore.save(key: Keys.userEmail, value: email)
                 userEmail = email
             }
+            if let id = response.user?.id, !id.isEmpty {
+                try tokenStore.save(key: Keys.userId, value: id)
+                userId = id
+            }
             UserDefaults.standard.set(true, forKey: Keys.sessionPresent)
         } catch {
             clearTokens()
@@ -516,14 +581,34 @@ final class AuthService {
         tokenStore.delete(key: Keys.refreshToken)
         tokenStore.delete(key: Keys.accessTokenExpiresAt)
         tokenStore.delete(key: Keys.userEmail)
+        tokenStore.delete(key: Keys.userId)
         tokenStore.delete(key: Keys.googleAccount)
         userEmail = nil
+        userId = nil
         googleAccount = nil
         telegramLink = nil
         cancelGoogle()
         UserDefaults.standard.set(false, forKey: Keys.sessionPresent)
         pendingOtpEmail = nil
         authState = .loggedOut
+    }
+}
+
+/// Why the code from the messenger bot did not sign in.
+enum MessengerSignInError: LocalizedError, Equatable {
+    case wrongCode
+    case notStarted
+    /// Expired, used or locked: the sign-in has to start again.
+    case expired
+    case tooManyAttempts
+
+    var errorDescription: String? {
+        switch self {
+        case .wrongCode: String(localized: "Wrong code. Check the latest message from the Diduny bot.")
+        case .notStarted: String(localized: "Press Start in the Diduny bot first. It then sends the code.")
+        case .expired: String(localized: "This sign-in has expired. Start again.")
+        case .tooManyAttempts: String(localized: "Too many attempts. Try again in a few minutes.")
+        }
     }
 }
 
@@ -535,7 +620,9 @@ private struct TokenResponse: Decodable {
 }
 
 private struct AuthUser: Decodable {
-    let email: String
+    let id: String?
+    /// Null for an account made through a messenger until it adds one.
+    let email: String?
     let name: String?
     let pictureUrl: String?
     let googleEmail: String?

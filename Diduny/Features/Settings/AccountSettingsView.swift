@@ -73,7 +73,7 @@ struct AccountSettingsView: View {
 
             if authService.isLoggedIn { AnalyticsSettingsSection() }
         }
-        .task(id: authService.userEmail) {
+        .task(id: authService.accountID) {
             if authService.isLoggedIn { await AnalyticsService.shared.refreshIfStale() }
             else { AnalyticsService.shared.reset() }
         }
