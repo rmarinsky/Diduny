@@ -212,9 +212,12 @@ final class AuthService {
               let start = try? JSONDecoder().decode(MessengerSignIn.self, from: data),
               start.url.scheme == "https", start.url.host?.lowercased() == "t.me"
         else {
-            throw AuthError.serverError(response.statusCode == 429
-                ? String(localized: "Too many attempts. Try again in a few minutes.")
-                : String(localized: "Couldn't open Telegram. Try again."))
+            switch response.statusCode {
+            case 429: throw MessengerSignInError.tooManyAttempts
+            // The server has no bot: trying again will not help.
+            case 404: throw AuthError.serverError(String(localized: "Telegram sign-in isn't available right now. Use Google or an email code."))
+            default: throw AuthError.serverError(String(localized: "Couldn't open Telegram. Try again."))
+            }
         }
         return start
     }
@@ -229,6 +232,10 @@ final class AuthService {
         let (data, response) = try await Self.data(for: request, session: session)
         guard (200 ... 299).contains(response.statusCode) else {
             if response.statusCode == 429 { throw MessengerSignInError.tooManyAttempts }
+            // Only a 401 is about the code; an outage keeps the sign-in going.
+            guard response.statusCode == 401 else {
+                throw AuthError.serverError(String(localized: "Couldn't check the code. Try again."))
+            }
             struct Failure: Decodable { let reason: String? }
             switch (try? JSONDecoder().decode(Failure.self, from: data))?.reason {
             case "wrong_code": throw MessengerSignInError.wrongCode
@@ -321,10 +328,24 @@ final class AuthService {
         setGoogleAccount(from: user)
         // Another Mac may have added the email; older sessions learn their id here.
         if let id = user.id, id != userId, (try? tokenStore.save(key: Keys.userId, value: id)) != nil {
+            if userId == nil, let email = userEmail { Self.moveAnalyticsWithdrawals(from: email, to: id) }
             userId = id
         }
         if let email = user.email, email != userEmail, (try? tokenStore.save(key: Keys.userEmail, value: email)) != nil {
             userEmail = email
+        }
+    }
+
+    /// Caches are keyed by account id once it is known; a withdrawal of analytics
+    /// consent still waiting to reach the server (keyed by email) must not be lost.
+    private static func moveAnalyticsWithdrawals(from email: String, to id: String) {
+        let defaults = UserDefaults.standard
+        let suffix = "." + email
+        for (key, value) in defaults.dictionaryRepresentation()
+            where key.hasPrefix("analytics.withdrawal.") && key.hasSuffix(suffix)
+        {
+            defaults.set(value, forKey: String(key.dropLast(suffix.count)) + "." + id)
+            defaults.removeObject(forKey: key)
         }
     }
 

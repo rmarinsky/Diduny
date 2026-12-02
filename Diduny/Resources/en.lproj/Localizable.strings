@@ -2683,3 +2683,6 @@
 "Continue with Telegram" = "Continue with Telegram";
 "No email yet. You add one before your first payment; it also lets you back in if you lose Telegram." = "No email yet. You add one before your first payment; it also lets you back in if you lose Telegram.";
 "Not added" = "Not added";
+"Telegram sign-in isn't available right now. Use Google or an email code." = "Telegram sign-in isn't available right now. Use Google or an email code.";
+"Couldn't check the code. Try again." = "Couldn't check the code. Try again.";
+"Signed in with Telegram" = "Signed in with Telegram";

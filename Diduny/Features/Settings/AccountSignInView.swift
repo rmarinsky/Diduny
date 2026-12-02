@@ -113,7 +113,7 @@ struct AccountSignInView: View {
                         }
                         Text(authService.userEmail
                             ?? authService.telegramLink?.username.map { "@\($0)" }
-                            ?? String(localized: "Logged in"))
+                            ?? String(localized: "Signed in with Telegram"))
                             .font(authService.googleAccount?.name == nil ? DS.Font.body : DS.Font.meta)
                             .foregroundStyle(authService.googleAccount?.name == nil ? DS.Palette.text : DS.Palette.secondary)
                         Text("Credentials are stored in the macOS Keychain.")
@@ -148,6 +148,12 @@ struct AccountSignInView: View {
         }
         .onAppear(perform: focusCurrentField)
         .onChange(of: authService.authState) { _, _ in
+            // A sign-in by email or Google ends a pending Telegram one.
+            telegramLogin = nil
+            telegramCode = ""
+            focusCurrentField()
+        }
+        .onChange(of: telegramLogin) { _, _ in
             focusCurrentField()
         }
         .onChange(of: telegramCode) { _, value in
@@ -181,12 +187,14 @@ struct AccountSignInView: View {
                     .accessibilityIdentifier("account.telegramCode")
                 Button("Open Telegram again") { NSWorkspace.shared.open(login.url) }
                     .buttonStyle(.bordered)
+                    .accessibilityIdentifier("account.telegramReopen")
                 Button("Cancel") {
                     telegramLogin = nil
                     telegramCode = ""
                     errorMessage = nil
                 }
                 .buttonStyle(.bordered)
+                .accessibilityIdentifier("account.telegramCancel")
             }
         } else {
             SettingsLineRow(
@@ -215,7 +223,6 @@ struct AccountSignInView: View {
                 telegramLogin = login
                 telegramCode = ""
                 NSWorkspace.shared.open(login.url)
-                focusedField = .telegramCode
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -334,7 +341,7 @@ struct AccountSignInView: View {
     }
 
     private func focusCurrentField() {
-        focusedField = authService.authState == .otpSent ? .otp : .email
+        focusedField = authService.authState == .otpSent ? .otp : telegramLogin != nil ? .telegramCode : .email
     }
 }
 

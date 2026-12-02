@@ -537,6 +537,56 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_aServerOutageDuringVerifyKeepsTheSignInGoing() async {
+        let service = makeService(store: MemoryAuthTokenStore()) { request in
+            Self.response(for: request, status: 503, body: #"{"error":"down"}"#)
+        }
+        do {
+            try await service.messengerSignInVerify(loginId: "L1", code: "123456")
+            XCTFail("Expected refusal")
+        } catch let error as MessengerSignInError {
+            XCTFail("A 503 is not a sign-in failure: \(error)")
+        } catch {}
+    }
+
+    @MainActor
+    func test_telegramSignInSaysItIsUnavailableWhenTheServerHasNoBot() async {
+        let service = makeService(store: MemoryAuthTokenStore()) { request in
+            Self.response(for: request, status: 404, body: #"{"error":"Not found"}"#)
+        }
+        do {
+            _ = try await service.messengerSignInStart(channel: "telegram")
+            XCTFail("Expected refusal")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "Telegram sign-in isn't available right now. Use Google or an email code.")
+        }
+    }
+
+    @MainActor
+    func test_learningTheAccountIdKeepsAPendingAnalyticsWithdrawal() async {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000", "auth_user_email": "roman@acme.ua",
+        ])
+        let oldKey = "analytics.withdrawal.https://api.test.roman@acme.ua"
+        let newKey = "analytics.withdrawal.https://api.test.user-1"
+        UserDefaults.standard.set(true, forKey: oldKey)
+        defer {
+            UserDefaults.standard.removeObject(forKey: oldKey)
+            UserDefaults.standard.removeObject(forKey: newKey)
+        }
+        let service = makeService(store: store) { request in
+            Self.response(for: request, body: #"{"user":{"id":"user-1","email":"roman@acme.ua"}}"#)
+        }
+
+        await service.refreshAccount()
+
+        XCTAssertEqual(service.accountID, "user-1")
+        XCTAssertTrue(UserDefaults.standard.bool(forKey: newKey))
+        XCTAssertNil(UserDefaults.standard.object(forKey: oldKey))
+    }
+
+    @MainActor
     func test_telegramSignInStartRefusesALinkThatIsNotHttpsTelegram() async {
         let service = makeService(store: MemoryAuthTokenStore()) { request in
             Self.response(for: request, body:
