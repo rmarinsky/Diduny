@@ -1,19 +1,17 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Sign in with Google, and a safer Diduny",
+    "headline": "Voice messages to text in Telegram",
     "highlights": [
-      "Sign in with Google in one click: Diduny opens your browser and comes back by itself. Local models now work without an account.",
-      "Security is stronger: dictated text stays out of the system log and clipboard managers, and if you switch apps before the text is ready, it stays on the clipboard.",
-      "Every new version installs automatically, but only when nothing is recording or transcribing."
+      "Connect Telegram in Settings → Account → Telegram, then send or forward any voice message, audio file or video note to the Diduny bot: it replies with the text.",
+      "The bot uses your Diduny Cloud hours, and you can disconnect it at any time from the same place."
     ]
   },
   "uk": {
-    "headline": "Вхід через Google і безпечніший Diduny",
+    "headline": "Голосові з Telegram у текст",
     "highlights": [
-      "Вхід через Google одним кліком: Diduny відкриває браузер і сам повертається назад. Локальні моделі тепер працюють без акаунта.",
-      "Безпека стала сильнішою: продиктований текст не потрапляє в системний журнал і менеджери буфера обміну, а якщо ви перейшли в іншу програму, поки текст готується, він лишається в буфері.",
-      "Кожна нова версія встановлюється автоматично, але тільки тоді, коли нічого не записується й не розпізнається."
+      "Під'єднайте Telegram у Налаштування → Обліковий запис → Telegram і надсилайте або пересилайте боту Diduny будь-яке голосове, аудіо чи кружечок: він відповість текстом.",
+      "Бот витрачає ваші хмарні години Diduny, а від'єднати його можна будь-коли там само."
     ]
   }
 }
