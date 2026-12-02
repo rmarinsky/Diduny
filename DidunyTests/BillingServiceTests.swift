@@ -14,6 +14,8 @@ struct BillingServiceTests {
         #expect(service.errorMessage == nil)
         service.emailAdded()
         #expect(!service.needsEmail)
+        _ = await service.checkout(.monthly)
+        #expect(service.needsEmail, "A new refusal asks again")
     }
 
     @Test("Annual comparison still purchases Support monthly from either action")

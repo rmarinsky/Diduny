@@ -2694,3 +2694,7 @@
 "Code from the email" = "Код із листа";
 "Adding the email" = "Додаємо email";
 "Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram." = "Щоб оплатити, додайте email: туди прийде чек, і з ним можна повернути доступ, якщо зникне Telegram.";
+"Email added. Choose a plan again to pay." = "Email додано. Щоб оплатити, оберіть план ще раз.";
+"Wrong or expired code. Check the latest email, or resend the code." = "Неправильний або застарілий код. Перевірте останній лист або надішліть код ще раз.";
+"Checking the code" = "Перевіряємо код";
+"Sending the code" = "Надсилаємо код";

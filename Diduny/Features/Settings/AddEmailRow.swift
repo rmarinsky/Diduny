@@ -5,6 +5,8 @@ struct AddEmailRow: View {
     let authService: AuthService
     /// Why the email is asked for, shown under the field.
     let reason: LocalizedStringKey
+    /// Keeps accessibility identifiers unique when two rows share a screen.
+    var identifierPrefix = "account"
     var onAdded: () -> Void = {}
 
     @State private var email = ""
@@ -27,13 +29,18 @@ struct AddEmailRow: View {
                         .autocorrectionDisabled()
                         .frame(width: 140)
                         .accessibilityLabel("Code from the email")
-                        .accessibilityIdentifier("account.addEmailCode")
+                        .accessibilityIdentifier("\(identifierPrefix).addEmailCode")
+                    Button("Resend Code", action: send)
+                        .buttonStyle(.bordered)
+                        .disabled(isWorking)
+                        .accessibilityIdentifier("\(identifierPrefix).addEmailResend")
                     Button("Change email") {
                         codeSent = false
                         code = ""
                         errorMessage = nil
                     }
                     .buttonStyle(.bordered)
+                    .accessibilityIdentifier("\(identifierPrefix).addEmailChange")
                 }
             } else {
                 SettingsLineRow(title: "Add an email", caption: reason, kind: .button) {
@@ -43,16 +50,17 @@ struct AddEmailRow: View {
                         .onSubmit(send)
                         .frame(width: 200)
                         .accessibilityLabel("Email address")
-                        .accessibilityIdentifier("account.addEmail")
+                        .accessibilityIdentifier("\(identifierPrefix).addEmail")
                     Button("Send Code", action: send)
                         .buttonStyle(.borderedProminent)
                         .tint(DS.Palette.accent)
                         .disabled(!AuthService.isValidEmail(email) || isWorking)
-                        .accessibilityIdentifier("account.addEmailSend")
+                        .accessibilityIdentifier("\(identifierPrefix).addEmailSend")
                 }
             }
             if isWorking {
-                ProgressView().controlSize(.small).padding(.vertical, 9).accessibilityLabel("Adding the email")
+                ProgressView().controlSize(.small).padding(.vertical, 9)
+                    .accessibilityLabel(codeSent ? "Checking the code" : "Sending the code")
             }
             if let errorMessage {
                 Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.vertical, 9)

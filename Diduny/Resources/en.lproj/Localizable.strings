@@ -2694,3 +2694,7 @@
 "Code from the email" = "Code from the email";
 "Adding the email" = "Adding the email";
 "Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram." = "Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram.";
+"Email added. Choose a plan again to pay." = "Email added. Choose a plan again to pay.";
+"Wrong or expired code. Check the latest email, or resend the code." = "Wrong or expired code. Check the latest email, or resend the code.";
+"Checking the code" = "Checking the code";
+"Sending the code" = "Sending the code";

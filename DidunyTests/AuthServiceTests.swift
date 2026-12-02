@@ -629,7 +629,7 @@ final class AuthServiceTests: XCTestCase {
             try await service.addEmailVerify(email: "a@example.com", code: "123456")
             XCTFail("Expected refusal")
         } catch {
-            XCTAssertEqual(error.localizedDescription, "That code couldn't be verified. Send a new one and try again.")
+            XCTAssertEqual(error.localizedDescription, "Wrong or expired code. Check the latest email, or resend the code.")
         }
         XCTAssertEqual(calls, 1, "No session refresh and retry for a wrong code")
         XCTAssertTrue(service.isLoggedIn)

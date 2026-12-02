@@ -254,7 +254,7 @@ final class AuthService {
         guard Self.isValidEmail(address) else { throw AuthError.invalidEmail }
         let request = try jsonRequest(path: "/api/v1/auth/email/link/send", body: ["email": address])
         let (data, response) = try await performWithAuth(request, session: session)
-        try Self.checkAddEmail(response.statusCode, data)
+        try Self.checkAddEmail(response.statusCode, data, verifying: false)
     }
 
     /// Adds the email with the code sent to it; the account shows it at once.
@@ -263,13 +263,13 @@ final class AuthService {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let request = try jsonRequest(path: "/api/v1/auth/email/link/verify", body: ["email": address, "otp": code])
         let (data, response) = try await performWithAuth(request, session: session)
-        try Self.checkAddEmail(response.statusCode, data)
+        try Self.checkAddEmail(response.statusCode, data, verifying: true)
         let added = (try? JSONDecoder().decode(UserResponse.self, from: data).user.email) ?? address
         try tokenStore.save(key: Keys.userEmail, value: added)
         userEmail = added
     }
 
-    private nonisolated static func checkAddEmail(_ status: Int, _ data: Data) throws {
+    private nonisolated static func checkAddEmail(_ status: Int, _ data: Data, verifying: Bool) throws {
         guard !(200 ... 299).contains(status) else { return }
         struct Failure: Decodable { let error: String? }
         let error = (try? JSONDecoder().decode(Failure.self, from: data))?.error
@@ -281,8 +281,10 @@ final class AuthService {
         case (429, _):
             throw AuthError.serverError(String(localized: "Too many attempts. Try again in a few minutes."))
         // 422: a wrong or expired code (the server avoids 401, which means "session").
-        case (422, _), (401, _):
-            throw AuthError.serverError(String(localized: "That code couldn't be verified. Send a new one and try again."))
+        case (422, _) where verifying:
+            throw AuthError.serverError(String(localized: "Wrong or expired code. Check the latest email, or resend the code."))
+        case (400, _) where !verifying:
+            throw AuthError.serverError(String(localized: "Enter a valid email address."))
         default:
             throw AuthError.serverError(String(localized: "Couldn't add the email. Try again."))
         }

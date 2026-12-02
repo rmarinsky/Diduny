@@ -166,6 +166,7 @@ final class BillingService {
     ) async -> URL? {
         guard !isLoading else { return nil }
         isLoading = true
+        needsEmail = false
         let current = generation
         defer { if current == generation { isLoading = false } }
         do {
