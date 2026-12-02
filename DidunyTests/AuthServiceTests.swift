@@ -464,6 +464,61 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_telegramConnectOpensTheBotDeepLinkAndStatusFollowsTheServer() async throws {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000",
+        ])
+        var linked = false
+        var calls: [String] = []
+        let service = makeService(store: store) { request in
+            calls.append("\(request.httpMethod ?? "") \(request.url?.path ?? "")")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer access")
+            switch (request.httpMethod, request.url?.path) {
+            case ("POST", "/api/v1/telegram/link-code"):
+                return Self.response(for: request, body:
+                    #"{"url":"https://t.me/diduny_bot?start=abc","expiresAt":4102444800000}"#)
+            case ("DELETE", "/api/v1/telegram/link"):
+                linked = false
+                return Self.response(for: request, body: #"{"linked":false,"username":null}"#)
+            default:
+                return Self.response(for: request, body: linked
+                    ? #"{"linked":true,"username":"roman"}"#
+                    : #"{"linked":false,"username":null}"#)
+            }
+        }
+
+        await service.refreshTelegramLink()
+        XCTAssertEqual(service.telegramLink, AuthService.TelegramLink(linked: false, username: nil))
+
+        let url = try await service.telegramConnectURL()
+        XCTAssertEqual(url.absoluteString, "https://t.me/diduny_bot?start=abc")
+
+        linked = true // the user pressed Start in Telegram
+        await service.refreshTelegramLink()
+        XCTAssertEqual(service.telegramLink, AuthService.TelegramLink(linked: true, username: "roman"))
+
+        try await service.unlinkTelegram()
+        XCTAssertEqual(service.telegramLink, AuthService.TelegramLink(linked: false, username: nil))
+        XCTAssertEqual(calls.last, "DELETE /api/v1/telegram/link")
+    }
+
+    @MainActor
+    func test_telegramSectionStaysHiddenWhileTheServerHasNoBot() async {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000",
+        ])
+        let service = makeService(store: store) { request in
+            Self.response(for: request, status: 404, body: #"{"error":"Not found"}"#)
+        }
+
+        await service.refreshTelegramLink()
+
+        XCTAssertNil(service.telegramLink)
+    }
+
+    @MainActor
     func test_linkRefusedForAGoogleAccountOfAnotherUser() async {
         let store = MemoryAuthTokenStore(values: [
             "auth_access_token": "access", "auth_refresh_token": "refresh",

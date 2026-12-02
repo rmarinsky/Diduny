@@ -2659,3 +2659,12 @@
 "Sign in to use Diduny Cloud." = "Sign in to use Diduny Cloud.";
 "You are signed out. Modes that use Diduny Cloud run on a local model." = "You are signed out. Modes that use Diduny Cloud run on a local model.";
 "Sign in to use Diduny Cloud, or download a local model in Settings." = "Sign in to use Diduny Cloud, or download a local model in Settings.";
+"Telegram" = "Telegram";
+"Telegram bot" = "Telegram bot";
+"Connect Telegram" = "Connect Telegram";
+"Disconnect" = "Disconnect";
+"@%@. Send or forward voice messages to the bot. It replies with text." = "@%@. Send or forward voice messages to the bot. It replies with text.";
+"Send or forward voice messages to the bot. It replies with text." = "Send or forward voice messages to the bot. It replies with text.";
+"Send or forward voice messages to the Diduny bot and get their text back. Uses your cloud hours." = "Send or forward voice messages to the Diduny bot and get their text back. Uses your cloud hours.";
+"Couldn't connect Telegram. Try again." = "Couldn't connect Telegram. Try again.";
+"Couldn't disconnect Telegram. Try again." = "Couldn't disconnect Telegram. Try again.";
