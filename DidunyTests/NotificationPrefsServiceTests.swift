@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct NotificationPrefsServiceTests {
-    private static func reply(_ request: URLRequest, _ body: String, status: Int = 200) -> (Data, HTTPURLResponse) {
+    private nonisolated static func reply(_ request: URLRequest, _ body: String, status: Int = 200) -> (Data, HTTPURLResponse) {
         (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
 
