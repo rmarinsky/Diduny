@@ -615,6 +615,27 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_aWrongCodeWhenAddingAnEmailIsNotASessionError() async {
+        let store = MemoryAuthTokenStore(values: [
+            "auth_access_token": "access", "auth_refresh_token": "refresh",
+            "auth_access_token_expires_at": "4102444800000",
+        ])
+        var calls = 0
+        let service = makeService(store: store) { request in
+            calls += 1
+            return Self.response(for: request, status: 422, body: #"{"error":"Invalid or expired OTP"}"#)
+        }
+        do {
+            try await service.addEmailVerify(email: "a@example.com", code: "123456")
+            XCTFail("Expected refusal")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "That code couldn't be verified. Send a new one and try again.")
+        }
+        XCTAssertEqual(calls, 1, "No session refresh and retry for a wrong code")
+        XCTAssertTrue(service.isLoggedIn)
+    }
+
+    @MainActor
     func test_addingAnEmailOfAnotherAccountSaysSo() async {
         let store = MemoryAuthTokenStore(values: [
             "auth_access_token": "access", "auth_refresh_token": "refresh",

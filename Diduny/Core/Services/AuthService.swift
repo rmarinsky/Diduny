@@ -280,7 +280,8 @@ final class AuthService {
             throw AuthError.serverError(String(localized: "This account already has an email."))
         case (429, _):
             throw AuthError.serverError(String(localized: "Too many attempts. Try again in a few minutes."))
-        case (401, _):
+        // 422: a wrong or expired code (the server avoids 401, which means "session").
+        case (422, _), (401, _):
             throw AuthError.serverError(String(localized: "That code couldn't be verified. Send a new one and try again."))
         default:
             throw AuthError.serverError(String(localized: "Couldn't add the email. Try again."))
