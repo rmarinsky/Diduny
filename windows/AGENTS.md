@@ -124,7 +124,7 @@ Only CI makes release builds. See "Signing and release".
 
 ### Keyboard
 
-- Use one low-level keyboard hook on its own thread. The callback only sends the work to a different thread. Do not stop the callback.
+- Use one low-level keyboard hook on its own thread. The callback decides synchronously, from in-memory state only, whether to swallow the key (no I/O, no locks, no waits); it posts all other work to another thread. Do not block the callback.
 - Identify keys by physical scancode. Ignore the synthetic Left Ctrl that AltGr sends (scancode 0x21D).
 - Do not use system shortcuts: Win+*, Alt+Tab, Ctrl+Alt+Del, Win+Space, Win+H, the Game Bar Win+Alt chords, the language-switch pair.
 - The user can record a new key for each shortcut. Do not compare the defaults with the keymaps of other apps (DECISIONS 9).
@@ -163,7 +163,7 @@ The full plan with risks is in `docs/windows-handoff/specs/00-plan.md`. v1 = P0-
 | Phase | Build | Features | Exit check (short) |
 |---|---|---|---|
 | P0 | win-v0.0 | Skeleton: tray, main window, single instance, `diduny://`, logs, EN and UK, Velopack. Spikes: keyboard hook with all v4 gestures, edge tab, loopback, paste. Settings store, token store, proxy client. Start the certificate purchase. | AltGr letters type on uk, pl and de. Each v4 gesture starts its action. No menu bar focus after Alt gestures. The Ctrl+Shift layout change keeps the layout. System shortcuts operate. The edge tab stays on top and the caret stays in the app. Loopback is clean for 30 minutes. Paste operates in 6 apps. The Velopack update operates. The logs have no text. |
-| P1 | win-v0.1 | Dictation with Right Alt (hold, or two taps) and the tile. Live text in the edge panel. Paste with clipboard recovery. Esc x3. Recovery. Simple Recordings list. Cloud only. | A 20 s Ukrainian dictation goes into 6 apps. The clipboard bytes are the same after. Esc x3 cancels and the app also gets Esc. The app recovers after a network cut and after a process kill. Rows play, copy and delete. |
+| P1 | win-v0.1 | Dictation with Right Alt (hold, or two taps) and the tile. Live text in the edge panel. Paste; the text stays on the clipboard, out of clipboard history. Esc x3. Recovery. Simple Recordings list. Cloud only. | A 20 s Ukrainian dictation goes into 6 apps. Clipboard history has no entry for the dictated text. Esc x3 cancels and the app also gets Esc. The app recovers after a network cut and after a process kill. Rows play, copy and delete. |
 | P2 | win-v0.2 | Voice translation (two Right Shift taps). Ctrl+Alt+T: translate the selected text. Translate in place (two Left Ctrl + Left Alt taps). Change the layout of the selection (two Ctrl+Shift taps). Shortcuts page with new keys and a list of apps that Diduny ignores. | The translation goes into Gmail. The Ctrl+Alt+T window opens in 3 apps. The in-place translation replaces the selection. `ghbdsn` changes to `привіт` and back. A new key operates. In 30 minutes of IDE and RDP work, no gesture starts by mistake. |
 | P3 | win-v0.3 | Meeting recordings with Ctrl+Alt+M: system sound and mic, 5-minute chunks, tracks file, stitch, recovery. | A 65-minute call has the two sides. The difference between channels is less than 50 ms. The app recovers after sleep and after a kill. Windows 10 loopback operates. |
 | P4 | win-v1.0 | Recording detail, onboarding, quota and billing, About and diagnostics, signed installer, WDSI. | Clean VMs install the signed build. Onboarding shows the v4 defaults. Quota and `diduny://billing` operate. 1.0.1 installs on top of 1.0.0. |

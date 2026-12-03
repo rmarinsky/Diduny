@@ -14,7 +14,7 @@ Feature ids are the ids of the Mac feature inventory. The specs 01-09 describe e
 
 **Goal.** Prove the four hard unknowns before feature work, on a thin installable app.
 
-1. One `WH_KEYBOARD_LL` hook on its own thread. It matches physical scancodes. It recognises the v4 gestures (Right Alt hold and double tap, Right Shift double tap, Left Ctrl + Left Alt double tap, Ctrl+Shift double tap, Esc x3) and the Left Ctrl + Left Alt chords. It drops the synthetic Left Ctrl of AltGr (scancode 0x21D). It sends a menu-mask key after Alt gestures. It observes Esc and never swallows it. It swallows the second Ctrl+Shift layout switch when Windows uses Ctrl+Shift.
+1. One `WH_KEYBOARD_LL` hook on its own thread. It matches physical scancodes. It recognises the v4 gestures (Right Alt hold and double tap, Right Shift double tap, Left Ctrl + Left Alt double tap, Ctrl+Shift double tap, Esc x3) and the Left Ctrl + Left Alt chords. It drops the synthetic Left Ctrl of AltGr (scancode 0x21D). It sends a menu-mask key after Alt gestures. It observes Esc and never swallows it. When Windows uses Ctrl+Shift to switch layouts, it swallows the second switch and restores the layout saved at the first tap. A key after a started Right Alt hold cancels that dictation (AltGr typing).
 2. A no-activate topmost edge tab that docks and snaps across monitors and DPI.
 3. A loopback spike: full-system loopback on Windows 11 and Windows 10, as on the Mac (Diduny's own sounds are not excluded, see the parity rules in DECISIONS.md).
 4. A paste spike: `SendInput` Ctrl+V. The text stays on the clipboard, excluded from clipboard history, as on the Mac. A copy-only fallback for elevated windows.
@@ -34,22 +34,22 @@ Also the shell: tray icon, main window, single instance, `diduny://` URL scheme,
 - Esc x3 while a fake recording runs → cancel fires, and Notepad got all three Esc.
 - System shortcuts (Win+*, Alt+Tab, Ctrl+Alt+Del, Win+Space, Win+H, Game Bar Win+Alt chords, the language-switch pair) → all still work with the hook on.
 - Edge tab → stays topmost over a maximized window; the caret stays in Notepad when the tab is clicked; the dock survives restart and monitor unplug.
-- 30-minute loopback capture on Windows 11 → no Diduny sound in it. Windows 10 whole-system capture works. The minimum build for process loopback is written down.
+- 30-minute loopback capture on Windows 11 and Windows 10 → all system sound is in it, Diduny's own sounds included (as on the Mac); silence gaps are filled, so the length matches the wall clock.
 - Paste → lands in Notepad, Chrome, VS Code, Cursor, Word and Windows Terminal; an admin PowerShell gets the copy-only fallback.
 - `win-v0.0.1` → updates over `win-v0.0.0` through Velopack. The log holds no text and no file names.
 
-**Risks.** Windows removes a hook whose callback exceeds `LowLevelHooksTimeout`, so the callback only posts work; the app detects and re-installs a dead hook. Keys from elevated windows never reach a non-elevated hook. A lone Alt press focuses the menu bar unless masked.
+**Risks.** Windows removes a hook whose callback exceeds `LowLevelHooksTimeout`, so the callback decides only whether to swallow the key, from in-memory state, and posts all other work; the app detects and re-installs a dead hook. Keys from elevated windows never reach a non-elevated hook. A lone Alt press focuses the menu bar unless masked.
 
 ## P1 Dictation, edge panel and a simple Recordings list (win-v0.1 alpha)
 
-**Goal.** A tester signs in and dictates into any app with Right Alt (hold, or tap twice) or the Transcribe tile. Live text streams into the panel. The cleaned text is pasted and the clipboard is restored. An outcome card shows the result. Every dictation, also a failed or interrupted one, is a row in a simple Recordings list (JSON + FLAC storage starts here). Cloud engine only. The panel shows only the tiles of shipped features.
+**Goal.** A tester signs in and dictates into any app with Right Alt (hold, or tap twice) or the Transcribe tile. Live text streams into the panel. The cleaned text is pasted and stays on the clipboard, out of clipboard history (DECISIONS parity rules). An outcome card shows the result. Every dictation, also a failed or interrupted one, is a row in a simple Recordings list (JSON + FLAC storage starts here). Cloud engine only. The panel shows only the tiles of shipped features.
 
 **Features.** audio-capture-mic, engine-routing, account-sign-in, account-proxy-url, dictation-toggle, dictation-push-to-talk, dictation-realtime-text, dictation-batch-transcribe, dictation-cleanup, dictation-paste, cancel-esc, recording-processing-queue, live-panel, edge-panel-commands, edge-panel-live, edge-panel-outcome, recordings-list, recording-playback, recording-delete-retention, recording-recovery-ui, recordings-recovery, dictation-recovery, settings-general, permissions-page.
 
 **Exit check.**
 
 - Contract tests → pass against `shared/api` fixtures (transcriptions, realtime frames).
-- Hold Right Alt and speak 20 s of Ukrainian → text pasted into Notepad, Chrome, Telegram Desktop, Cursor, VS Code and Windows Terminal. Clipboard byte-identical before and after.
+- Hold Right Alt and speak 20 s of Ukrainian → text pasted into Notepad, Chrome, Telegram Desktop, Cursor, VS Code and Windows Terminal. The clipboard holds the dictated text and Windows clipboard history has no entry for it.
 - Tap Right Alt twice, speak, tap twice → same result, hands-free.
 - Esc x3 → cancels; the app in front still received Esc; the audio is kept.
 - Network cut mid-dictation → panel shows Reconnecting; after Stop the batch upload returns text.
@@ -71,7 +71,7 @@ Also the shell: tray icon, main window, single instance, `diduny://` URL scheme,
 - Select a Ukrainian sentence in Chrome, Word and Telegram, press Ctrl+Alt+T → the window shows the English result.
 - Select a Ukrainian sentence in Notepad, tap Left Ctrl + Left Alt twice → the selection becomes English.
 - Select `ghbdsn` in Chrome, Word and Cursor, tap Ctrl+Shift twice → `привіт`; again → `ghbdsn`. Layout unchanged after both.
-- Clipboard → byte-identical after each action.
+- Clipboard → byte-identical after translate in place and after the layout swap (restore after 400 ms and 500 ms).
 - Rebind dictation to another key → works at once. A duplicate shows a warning. A system shortcut is refused. Switching an action off keeps its keys.
 - Add Word to the pass-through list → Ctrl+Alt+T in Word does Word's own action and Diduny does nothing.
 - 30-minute IDE and RDP session with Ctrl+Alt chords → translate in place fires zero times.
@@ -86,8 +86,8 @@ Also the shell: tray icon, main window, single instance, `diduny://` URL scheme,
 
 **Exit check.**
 
-- Windows 11, 65-minute Teams or Zoom call, System + Microphone → transcript holds both sides; no Diduny sound in the audio; a clap marker shows under 50 ms drift between channels at the end.
-- Sleep at minute 30, wake → manifest shows no gap over 1 s past the sleep; stitched length matches the wall clock within 2 s.
+- Windows 11, 65-minute Teams or Zoom call, System + Microphone → transcript holds both sides; a clap marker shows under 50 ms drift between channels at the end.
+- Sleep at minute 30, wake → the meeting ended at sleep; the row is marked for recovery; Process now gives the audio up to the sleep (length within 2 s of the time before sleep).
 - Kill the process at minute 40 → relaunch shows a Recovered row; Process now gives a transcript.
 - Windows 10 22H2, 10-minute call through whole-system loopback → transcript is saved.
 - Meeting row → plays and copies in Recordings.

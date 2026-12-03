@@ -4,7 +4,7 @@
   "rules": [
     "Every shortcut can be rebound. Defaults only.",
     "No keymap audit against other apps. Exclude only system shortcuts: Win+*, Alt+Tab, Ctrl+Alt+Del, Win+Space, Win+H, the Game Bar Win+Alt chords, and the language-switch pair.",
-    "Match keys by physical scancode in one WH_KEYBOARD_LL hook on its own thread. The hook callback only posts work; it never blocks.",
+    "Match keys by physical scancode in one WH_KEYBOARD_LL hook on its own thread. The hook callback decides synchronously, from in-memory state only, whether to swallow the key (no I/O, no locks, no waits); it posts all other work to another thread.",
     "A gesture is modifier keys only: pressed and released with no other key in between. Any other key down cancels the gesture and passes through.",
     "Drop the synthetic Left Ctrl that AltGr sends (scancode 0x21D) before any gesture or chord logic sees it.",
     "When a gesture uses Alt, send a menu-mask key so Alt does not open menus or KeyTips.",
@@ -82,7 +82,7 @@
       "onByDefault": true,
       "activeOnlyWhile": null,
       "macSource": "Diduny/Core/Typing/TypingConvertMonitor.swift (threshold 0.4, pressCount 2); Diduny/Core/Storage/SettingsStorage+Typing.swift (convertEnabled default on, pair default Option+Shift)",
-      "notes": "Same tap rules as translateInPlace. If Windows uses Ctrl+Shift to switch layouts (HKCU\\Keyboard Layout\\Toggle; a missing value means the Windows default), each tap can switch the layout. The hook swallows the second switch so the layout ends where it started. The Papuga engine takes this gesture over in P8."
+      "notes": "Same tap rules as translateInPlace. If Windows uses Ctrl+Shift to switch layouts (HKCU\\Keyboard Layout\\Toggle; a missing value means the Windows default), each tap can switch the layout. The hook saves the foreground window's layout at the first tap; after the double tap it swallows the second switch and restores the saved layout (WM_INPUTLANGCHANGEREQUEST to the foreground window), so the layout ends where it started. The Papuga engine takes this gesture over in P8."
     },
     {
       "id": "cancel",

@@ -369,9 +369,9 @@ The panel is pointer-first. The person is dictating into another app, so the pan
 
 Windows rules:
 
-- A click on the panel does not activate it (`WS_EX_NOACTIVATE`, `MA_NOACTIVATE`). Buttons work on the first click. (The Mac needed `acceptsFirstMouse` for the same reason.)
+- A click on a panel button does not activate it (`WS_EX_NOACTIVATE`, `MA_NOACTIVATE`). Buttons work on the first click. (The Mac needed `acceptsFirstMouse` for the same reason.)
 - Opening a picker menu that has a search field activates the menu window only, so typing reaches the search. On close, give the foreground back to the window that had it before (`GetForegroundWindow` saved at open, `SetForegroundWindow` at close) [unverified: foreground lock rules allow it because the user clicked].
-- The meeting prompt takes keyboard input only after the person clicks into it [proposal]. Enter and Esc then act on the prompt.
+- Keyboard activation: a click on a non-button area of the meeting prompt or the home panel activates the panel for the keyboard (save `GetForegroundWindow`, `SetForegroundWindow` on the panel). Enter and Esc then act on the prompt, and Tab moves through the home. Clicks on buttons (tiles, Copy, Stop, close) never activate. Never activate while dictation records. When the panel collapses or the prompt closes, give the foreground back to the saved window. [proposal]
 - Alt access keys are not used in the panel (Alt is a dictation gesture key).
 - Narrator: each control has `AutomationProperties.Name` from the labels above and `AutomationProperties.AutomationId` from the Mac identifiers (`commandPanel.*`, `livePanel.*`, `prompt.*`, `outcome.*`). Status changes raise a live-region notification (`AutomationProperties.LiveSetting="Polite"`) on the status line.
 

@@ -21,7 +21,7 @@ v1 = P0-P4. Each phase gives an installable `win-v0.x` build to testers. The ful
 | Phase | Build | Content | Exit check (short) |
 |---|---|---|---|
 | P0 | win-v0.0 | Skeleton and spikes: keyboard hook with the v4 gestures, edge tab, loopback, paste, tray, logs, EN/UK, Velopack. Start the certificate purchase. | AltGr letters type. Each gesture starts its command. System shortcuts operate. Paste operates in 6 apps. The update operates. |
-| P1 | win-v0.1 | Dictation with Right Alt (hold or two taps), edge panel with live text, paste, Esc x3, recovery, simple Recordings list. | Dictation goes into 6 apps. The clipboard does not change. The app recovers after a network cut and a kill. |
+| P1 | win-v0.1 | Dictation with Right Alt (hold or two taps), edge panel with live text, paste, Esc x3, recovery, simple Recordings list. | Dictation goes into 6 apps. The dictated text stays on the clipboard, out of clipboard history. The app recovers after a network cut and a kill. |
 | P2 | win-v0.2 | Voice translation (two Right Shift taps), Ctrl+Alt+T, translate in place (two Left Ctrl + Left Alt taps), layout change of the selection (two Ctrl+Shift taps), Shortcuts page. | Each selection command operates in 3 apps. No command starts by mistake in 30 minutes of IDE and RDP work. |
 | P3 | win-v0.3 | Meeting recordings (Ctrl+Alt+M): system sound and mic, chunks, tracks file, recovery. | A 65-minute call has the two sides and less than 50 ms of drift. |
 | P4 | win-v1.0 | Recording detail, onboarding, quota, billing, diagnostics, signed installer, WDSI. | Clean VMs install the signed build. 1.0.1 updates on top of 1.0.0. |
@@ -65,6 +65,11 @@ Different on Windows (DECISIONS 5, 10, 11):
 - Window behavior follows Windows: caption buttons on the right, Close hides to the tray, primary button on the left in dialogs, toasts.
 
 Deferred by the jury plan, not yet confirmed by Roman: PasteMark for the Chromium caret, voice-profile speaker labels and speaker separation, Parakeet, benchmark, CLI, agent inbox, skill installer.
+
+## Known gaps
+
+- No reference screenshot (the specs still describe them): recording detail (spec 05 §3.8), tray menu (spec 05 §2.3), four onboarding steps, three typing-hint rows, PasteMark, live-panel end states. Build from the spec. Compare with the Mac app when you can.
+- A feature with no spec at all: stop and ask Roman (windows/AGENTS.md).
 
 ## Questions
 

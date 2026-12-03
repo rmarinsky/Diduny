@@ -20,10 +20,10 @@ Roman's decisions, 2-3 Dec 2026. Agents treat this file as binding. If a decisio
 
 | Action | Mac | Windows default |
 |---|---|---|
-| Dictation | Right Option: hold, or tap twice | **Right Alt**: hold to talk, or tap twice for hands-free. Fires only when Right Alt is pressed and released with no other key in between, so AltGr+letter still types. The hook drops the synthetic Left Ctrl that AltGr sends (scancode 0x21D). |
+| Dictation | Right Option: hold, or tap twice | **Right Alt**: hold to talk, or tap twice for hands-free. Fires only when Right Alt is pressed and released with no other key in between, so AltGr+letter still types. If another key arrives after a hold already started dictation (AltGr held over 1 s before the letter), the hook cancels that dictation, discards its audio, pastes nothing and passes the key through. The hook drops the synthetic Left Ctrl that AltGr sends (scancode 0x21D). |
 | Instant voice translation | Right Shift tap twice | **Right Shift tap twice** (toggle). No hold: an 8-second Shift hold opens the Filter Keys prompt. |
 | Translate in place | ⌥⌘ tap twice | **Left Ctrl + Left Alt tap twice**. AltGr ignored. A menu-mask key is sent so Alt does not open menus or KeyTips. |
-| Swap the layout of the selection | ⌥⇧ tap twice | **Ctrl+Shift tap twice**. If Windows uses Ctrl+Shift to switch layouts (`HKCU\Keyboard Layout\Toggle`, missing value = default), the hook swallows the second switch. |
+| Swap the layout of the selection | ⌥⇧ tap twice | **Ctrl+Shift tap twice**. If Windows uses Ctrl+Shift to switch layouts (`HKCU\Keyboard Layout\Toggle`, missing value = default), the hook saves the foreground window's layout at the first tap. After the double tap it swallows the second switch and, if the first tap switched the layout, restores the saved layout (`WM_INPUTLANGCHANGEREQUEST` to the foreground window). |
 | Cancel | Esc ×3 | **Esc ×3**, observed, never swallowed |
 | Meeting | ⌘⌥M | **Ctrl+Alt+M** (physical Left Ctrl + Left Alt through the hook, so AltGr+M still types µ on de-DE) |
 | Translate selected text (backend) | ⌘⌥T | Ctrl+Alt+T |

@@ -93,7 +93,7 @@ Recordings list (row of a recovered meeting): status "Needs Processing" («По�
 
 Same key rules as spec 01 §1.4 (Esc, 3 presses, 1.5 s window, hint 1.5 s). Effect:
 
-- Keep audio on: stop capture, stitch the chunks, finalize the library row with status `unprocessed` and the audio, remove the in-progress folder. If the save fails, mark the row `needsRecovery` and keep the folder.
+- Keep audio on: stop capture, stitch the chunks, finalize the library row with status `unprocessed` and the audio, remove the in-progress folder. If stitching skipped a chunk, or the save fails, mark the row `needsRecovery` and keep the folder.
 - Keep audio off: stop capture, delete the in-progress folder and the live row.
 
 ### 1.6 Stop after silence
@@ -171,11 +171,11 @@ Source: `stopMeetingRecording`.
 5. Finalize the live session: `{"type":"finalize"}`, empty text frame, wait for `finished` up to **5.0 s** (profile `safe`, 350 ms delay after the finalize message). Close the socket.
 6. Stop capture. Flush the mixer. Close the current chunk and the tracks file (patch WAV headers).
 7. Update the manifest: the last chunk gets `closedAt`, `byteCount`, `durationSeconds`.
-8. Stitch all chunks into `stitched.wav` (one chunk → plain copy). Unreadable or mismatched chunks are skipped and counted.
+8. Stitch all chunks into `stitched.wav` (one chunk → plain copy). Unreadable or mismatched chunks are skipped and counted. If the count is above 0, mark the row `needsRecovery`, keep the folder and stop here. [Windows rule: same check as recovery step 4]
 9. Compress to FLAC. Finalize the library row with the FLAC, duration, end time, status `processing`. If that fails, mark the row `needsRecovery` and keep the folder.
 10. Attach `tracks.wav` to the row (compressed alongside).
 11. Decide the plan (`MeetingStopPlan.plan`, port 1:1). For v1 (Diduny Cloud only):
-    - keep the live text when it is accepted: not empty, and either the `finished` signal arrived, or the meeting is shorter than **30 s**, or the trimmed text has at least **120** characters (`shouldAcceptRealtimeTranscript`);
+    - keep the live text when it is accepted: not empty, and either the `finished` signal arrived, or the meeting is shorter than **30 s**, or the trimmed text has at least **120** characters (`shouldAcceptRealtimeTranscript`); and no audio was lost: every reconnect succeeded and the pre-connect buffer never dropped frames [Windows rule: the Mac does not check this];
     - else queue the whole recording for cloud transcription with speaker labels (action `transcribeDiarize`), with the live text saved as the fall-back text;
     - Record only → queue the whole recording.
 12. Kept live text with speakers → render as timed segments (no cleanup, which would drop speakers). Without speakers → `POST /api/v1/transcriptions/clean`.
