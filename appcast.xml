@@ -577,5 +577,18 @@
         <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.27.0/Diduny-2.27.0-from-776.delta" sparkle:version="789" sparkle:deltaFrom="776" sparkle:edSignature="kTwtwEm3tCTWlaUc5JS/+v4/y7uus++bGWN6yWIgoWqIFrVd+4O6psW0w3zp6DnsrJjuLe7uLPZCScNjBQxJAA==" length="6868978" type="application/octet-stream" />
       </sparkle:deltas>
     </item>
+    <item>
+      <title>Version 2.27.1</title>
+      <pubDate>Thu, 03 Dec 2026 12:42:39 +0000</pubDate>
+      <sparkle:version>799</sparkle:version>
+      <sparkle:shortVersionString>2.27.1</sparkle:shortVersionString>
+      <sparkle:releaseNotesLink>https://rmarinsky.github.io/Diduny/release-notes/2.27.1.md</sparkle:releaseNotesLink>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:criticalUpdate />
+      <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.27.1/Diduny-2.27.1.dmg" sparkle:edSignature="yU/H8NLTJoLJMC6/+h2ErpgyYTbp7mTCYgYqSfkTidPBUfFcl0PUQxYP10lE7SJWS70mZH5dDmHHspjeA97CDA==" length="60224142" type="application/octet-stream" />
+      <sparkle:deltas>
+        <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.27.1/Diduny-2.27.1-from-789.delta" sparkle:version="799" sparkle:deltaFrom="789" sparkle:edSignature="1XQ1SiE3hP97qmxOsekBBhgVQTeAkYLq91fIDFPNtRnwQf+KwxcIZ/EFSBTZLY+c0v0zjnMi86E6ISrHZdVMDQ==" length="2371310" type="application/octet-stream" />
+      </sparkle:deltas>
+    </item>
   </channel>
 </rss>
