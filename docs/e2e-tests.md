@@ -13,21 +13,23 @@ Native e2e tests are opt-in. Default XCTest runs skip these network scenarios.
 
 ## Required environment
 
+`xcodebuild` passes a variable to the test process only with the `TEST_RUNNER_` prefix; the test reads it without the prefix.
+
 ```bash
-export DIDUNY_E2E_NATIVE=1
-export DIDUNY_E2E_PROXY_BASE_URL=http://127.0.0.1:3910
-export DIDUNY_E2E_ACCESS_TOKEN="<local Diduny access token>"
-export DIDUNY_E2E_AUDIO_PATH="$HOME/Library/Application Support/ua.com.rmarinsky.diduny.test/Recordings/6136BD79-8B0A-4DE3-932F-0D5CF616243B.wav"
-export DIDUNY_E2E_EXPECTED_TEXT="Translation test: will it translate?"
-export DIDUNY_E2E_SOURCE_LANGUAGE=uk
-export DIDUNY_E2E_TARGET_LANGUAGE=en
-export DIDUNY_E2E_MAILPIT_URL=http://127.0.0.1:55324
+export TEST_RUNNER_DIDUNY_E2E_NATIVE=1
+export TEST_RUNNER_DIDUNY_E2E_PROXY_BASE_URL=http://127.0.0.1:3910
+export TEST_RUNNER_DIDUNY_E2E_ACCESS_TOKEN="<local Diduny access token>"
+export TEST_RUNNER_DIDUNY_E2E_AUDIO_PATH="<path to a short uk speech WAV whose translation is DIDUNY_E2E_EXPECTED_TEXT>"
+export TEST_RUNNER_DIDUNY_E2E_EXPECTED_TEXT="Translation test: will it translate?"
+export TEST_RUNNER_DIDUNY_E2E_SOURCE_LANGUAGE=uk
+export TEST_RUNNER_DIDUNY_E2E_TARGET_LANGUAGE=en
+export TEST_RUNNER_DIDUNY_E2E_MAILPIT_URL=http://127.0.0.1:55324
 ```
 
 Optional override for OTP seed account:
 
 ```bash
-export DIDUNY_E2E_OTP_EMAIL="diduny-e2e-auto@example.com"
+export TEST_RUNNER_DIDUNY_E2E_OTP_EMAIL="diduny-e2e-auto@example.com"
 ```
 
 ## Build and test commands
@@ -38,7 +40,7 @@ Build test bundle:
 xcodebuild \
   -project Diduny.xcodeproj \
   -scheme "Diduny DEV" \
-  -configuration Debug \
+  -configuration Test \
   -derivedDataPath /tmp/diduny-e2e-derived \
   CODE_SIGNING_ALLOWED=NO \
   build-for-testing
@@ -50,7 +52,7 @@ Run only this class:
 xcodebuild \
   -project Diduny.xcodeproj \
   -scheme "Diduny DEV" \
-  -configuration Debug \
+  -configuration Test \
   -derivedDataPath /tmp/diduny-e2e-derived \
   -destination "platform=macOS" \
   -only-testing:DidunyTests/CloudTranscriptionServiceE2ETests \

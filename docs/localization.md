@@ -1,6 +1,7 @@
 # Interface languages
 
-Diduny ships English (`en`, development fallback) and Ukrainian (`uk`). Without an
+Diduny ships English (`en`, development fallback) and Ukrainian (`uk`). The catalogs are
+`Diduny/Resources/{en,uk}.lproj/Localizable.strings`. Without an
 app-specific choice, macOS resolves the preferred language from the installed resources.
 General → App language writes only the app's `AppleLanguages` preference. Selecting
 system language removes that app override. Relaunch applies the change; this avoids
@@ -23,15 +24,17 @@ python3 scripts/check-localization.py /path/to/DerivedData/Build/Intermediates.n
 
 The compiler-output argument verifies typed interpolations and conditional SwiftUI keys
 in addition to catalog parity, format placeholders and direct static UI coverage.
-The existing SettingsStorageProviderTests contain the app preference and resource tests.
+CI runs the first check on every PR (`release-label-check.yml`).
+`SettingsStorageProviderTests` cover the app-language preference and bundle resources;
+`LocalizationParityTests` cover en/uk key and placeholder parity.
 Run tests with configuration `Test`, not `Debug`, to use the separate test preferences domain.
 
 For account/payment review, `python3 scripts/build-payment-demo.py` builds an isolated
 native shell. Start the backend's `services/ears-proxy/scripts/payment-demo.ts` separately;
-it listens only on loopback port19439 and simulates the payment provider. This shell is
+it listens only on loopback port 19439 and simulates the payment provider. This shell is
 not the full onboarding or a live WayForPay test. No card entry or money is involved.
 
-At implementation handoff the Mac was locked: Ukrainian layout, native language changes
+Status at implementation handoff (2026-10-16): the Mac was locked: Ukrainian layout, native language changes
 across relaunch, full onboarding and full-app accessibility traversal remain pending.
 The compile/catalog checks establish string availability, not visual completeness.
 External OS/provider diagnostics may retain the external system's language.

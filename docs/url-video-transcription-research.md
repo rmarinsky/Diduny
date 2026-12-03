@@ -1,5 +1,7 @@
 # URL Video Transcription: Authentication, YouTube, and macOS Feasibility
 
+> **Status:** Historical research (2026-07-22). Superseded by [youtube-url-transcription-plan.md](youtube-url-transcription-plan.md), shipped in #55: yt-dlp and QuickJS are bundled in the signed app, and only YouTube URLs are accepted. The direct media URL lane and the "user-installed yt-dlp" recommendation were not adopted.
+
 Date: 2026-07-22
 
 Scope: a Diduny macOS flow where the user pastes a media or page URL, authenticates when necessary, and Diduny feeds audio into the existing file-transcription pipeline. The focus is YouTube, Google authorization, subsequent unattended use, and the smallest maintainable implementation.
