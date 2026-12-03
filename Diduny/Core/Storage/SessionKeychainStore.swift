@@ -3,7 +3,7 @@ import Foundation
 /// Keeps the whole auth session in one Keychain item. macOS asks for each item on its own when the
 /// app's signature does not match, so six items meant six password dialogs.
 final class SessionKeychainStore: AuthTokenStore, @unchecked Sendable {
-    static let shared = SessionKeychainStore(backing: KeychainManager.shared)
+    static let shared = SessionKeychainStore(backing: KeychainManager.shared) { AuthService.hasStoredSession }
     static let item = "auth_session"
     /// The items of earlier versions, moved into `item` on the first read.
     private static let legacyKeys = [
@@ -12,12 +12,15 @@ final class SessionKeychainStore: AuthTokenStore, @unchecked Sendable {
     ]
 
     private let backing: any AuthTokenStore
+    /// False while nobody has signed in: the Keychain is then not read, so macOS does not ask for it.
+    private let hasSession: () -> Bool
     private let lock = NSLock()
     private var values: [String: String]?
     private var unreadable = false
 
-    init(backing: any AuthTokenStore) {
+    init(backing: any AuthTokenStore, hasSession: @escaping () -> Bool = { true }) {
         self.backing = backing
+        self.hasSession = hasSession
     }
 
     /// The Keychain refused the read (for example "Deny"). The session is kept for the next launch.
@@ -50,6 +53,7 @@ final class SessionKeychainStore: AuthTokenStore, @unchecked Sendable {
 
     private func loaded() -> [String: String] {
         if let values { return values }
+        guard hasSession() else { return [:] }
         var all: [String: String] = [:]
         switch backing.lookup(key: Self.item) {
         case let .found(json):

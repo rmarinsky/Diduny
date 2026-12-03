@@ -27,6 +27,23 @@ final class SessionKeychainStoreTests: XCTestCase {
         XCTAssertEqual(backing.lookups, 1)
     }
 
+    func testTheKeychainIsNotTouchedBeforeSignIn() throws {
+        let backing = CountingStore(values: legacy)
+        var signedIn = false
+        let store = SessionKeychainStore(backing: backing) { signedIn }
+
+        XCTAssertNil(store.read(key: "auth_access_token"))
+        XCTAssertFalse(store.readFailed)
+        store.delete(key: "auth_access_token")
+        XCTAssertEqual(backing.lookups, 0)
+        XCTAssertEqual(backing.values, legacy)
+
+        try store.save(key: "auth_access_token", value: "new")
+        signedIn = true
+        XCTAssertEqual(store.read(key: "auth_access_token"), "new")
+        XCTAssertEqual(backing.lookups, 0)
+    }
+
     func testANewSessionIsSavedAndRemoved() throws {
         let backing = CountingStore()
         let store = SessionKeychainStore(backing: backing)
