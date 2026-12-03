@@ -537,7 +537,6 @@
 "No speech detected" = "Мовлення не виявлено";
 "No supported browser sessions were found. Open a browser once, then try again." = "Не знайдено підтримуваних сеансів браузера. Відкрийте браузер і повторіть спробу.";
 "No transcription yet" = "Транскрипції ще немає";
-"No transcriptions yet" = "Транскрипцій ще немає";
 "No upcoming meetings" = "Немає майбутніх зустрічей";
 "No upcoming timed events in the selected calendars." = "У вибраних календарях немає майбутніх подій із визначеним часом.";
 "None" = "Немає";
@@ -729,7 +728,6 @@
 "Screen recording permission required for meeting capture" = "Для запису зустрічі потрібен дозвіл на запис екрана";
 "Search batches" = "Пошук пакетів";
 "Search languages" = "Пошук мов";
-"Search transcriptions..." = "Пошук транскрипцій…";
 "Search transcripts" = "Пошук транскрипцій";
 "See all ›" = "Усі записи ›";
 "See the original price of a pending checkout and clear guidance when payment or renewal needs attention." = "Переглядайте початкову ціну незавершеного замовлення та підказки, якщо оплата чи поновлення потребують уваги.";
@@ -751,7 +749,7 @@
 "Set up later" = "Налаштувати пізніше";
 "Settings" = "Налаштування";
 "Share usage statistics" = "Надсилати статистику використання";
-"Shortcut" = "Скорочення";
+"Shortcut" = "Шорткат";
 "Shortcuts" = "Клавіатурні скорочення";
 "Show a full-screen reminder" = "Показувати повноекранне нагадування";
 "Show a reminder pop-up" = "Показувати спливне нагадування";
@@ -1918,7 +1916,10 @@
 "Replace between" = "Замінювати між";
 "Works both ways: the direction follows the language of the selected text." = "Працює в обидва боки: напрям залежить від мови виділеного тексту.";
 "App" = "Застосунок";
-"History palette" = "Палітра історії";
+"Clipboard history" = "Історія буфера";
+"Opens a window with what you copied. Pick an item to paste it." = "Відкриває вікно з тим, що ви копіювали. Виберіть запис, щоб вставити його.";
+"Other shortcuts" = "Інші шорткати";
+"Presses" = "Натискань";
 "Undo the last layout fix" = "Скасувати останнє виправлення розкладки";
 "No keys by default. Click the field and press the keys you want." = "Типово без клавіш. Клацніть поле й натисніть потрібні клавіші.";
 "Switch layout of selected text" = "Змінити розкладку виділеного";
@@ -2512,6 +2513,7 @@
 "Show All %lld Items" = "Показати всі записи (%lld)";
 "Nothing copied yet" = "Ще нічого не скопійовано";
 "Clipboard history is off" = "Історію буфера обміну вимкнено";
+"Turn on in Settings" = "Увімкнути в налаштуваннях";
 "%lld files: %@" = "Файлів: %lld: %@";
 "Moved or deleted" = "Переміщено або видалено";
 "Items shown in the menu bar list" = "Записів у списку в рядку меню";
