@@ -1864,8 +1864,9 @@
 "Setup guide" = "Посібник із налаштування";
 "Open" = "Відкрити";
 "Permission to record system audio" = "Дозвіл на запис системного звуку";
-"Ask again" = "Запитати знову";
-"You said no to Screen Recording earlier. Meetings need it to record the other side." = "Раніше ви відмовили в записі екрана. Він потрібен, щоб записувати співрозмовників на зустрічах.";
+"Permissions" = "Дозволи";
+"Meetings need it to record the other side." = "Потрібен, щоб записувати співрозмовників на зустрічах.";
+"Turned off in System Settings > Privacy & Security > Screen & System Audio Recording. Without it a meeting does not record the other side." = "Вимкнено в Системних параметрах > Приватність і безпека > Запис екрана й системного аудіо. Без нього зустріч не запише співрозмовників.";
 
 /* Panels redesign WP-53 */
 "The languages you speak and the ones you translate into." = "Мови, якими ви говорите, і мови, на які перекладаєте.";

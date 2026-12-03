@@ -1864,8 +1864,9 @@
 "Setup guide" = "Setup guide";
 "Open" = "Open";
 "Permission to record system audio" = "Permission to record system audio";
-"Ask again" = "Ask again";
-"You said no to Screen Recording earlier. Meetings need it to record the other side." = "You said no to Screen Recording earlier. Meetings need it to record the other side.";
+"Permissions" = "Permissions";
+"Meetings need it to record the other side." = "Meetings need it to record the other side.";
+"Turned off in System Settings > Privacy & Security > Screen & System Audio Recording. Without it a meeting does not record the other side." = "Turned off in System Settings > Privacy & Security > Screen & System Audio Recording. Without it a meeting does not record the other side.";
 
 /* Panels redesign WP-53 */
 "The languages you speak and the ones you translate into." = "The languages you speak and the ones you translate into.";

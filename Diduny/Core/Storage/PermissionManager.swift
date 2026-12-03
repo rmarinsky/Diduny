@@ -12,6 +12,7 @@ struct PermissionSystem {
         AXIsProcessTrustedWithOptions(options)
     }
     var requestInputMonitoring: () -> Bool = { CGRequestListenEventAccess() }
+    var requestScreenRecording: () async -> Bool = { await SystemAudioCaptureService.requestPermission() }
     var openSettings: (URL) -> Void = { NSWorkspace.shared.open($0) }
     var runAlert: (NSAlert) -> Bool = { $0.runModal() == .alertFirstButtonReturn }
 }
@@ -21,6 +22,7 @@ struct PermissionSystem {
 final class PermissionManager {
     static let shared = PermissionManager()
     static let inputMonitoringAskedKey = "_diduny_input_monitoring_asked"
+    static let screenRecordingAskedKey = "_diduny_screen_recording_asked"
 
     private let system: PermissionSystem
     /// macOS shows its Accessibility prompt once per launch.
@@ -156,6 +158,7 @@ final class PermissionManager {
         }
 
         Log.app.info("Requesting screen recording permission...")
+        UserDefaults.standard.set(true, forKey: Self.screenRecordingAskedKey)
 
         // Calling SCShareableContent.excludingDesktopWindows triggers the permission dialog
         // if permission hasn't been determined yet
@@ -171,6 +174,18 @@ final class PermissionManager {
         }
 
         return granted
+    }
+
+    /// The row in Settings > General. macOS asks for Screen Recording once; a later press opens
+    /// System Settings, so each press shows one window.
+    @discardableResult
+    func requestScreenRecordingAccess(defaults: UserDefaults = .standard) async -> Bool {
+        if defaults.bool(forKey: Self.screenRecordingAskedKey) {
+            openSystemSettingsForPermission(.screenRecording)
+            return false
+        }
+        defaults.set(true, forKey: Self.screenRecordingAskedKey)
+        return await system.requestScreenRecording()
     }
 
     /// Ensure screen recording permission. Shows a Diduny-owned explanation first,
