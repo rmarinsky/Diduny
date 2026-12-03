@@ -15,6 +15,7 @@ struct GeneralSettingsView: View {
     @FocusState private var keepIsFocused: Bool
     @State private var dictationRetention = SettingsStorage.shared.dictationTranslationHistoryRetentionPolicy
     @State private var meetingRetention = SettingsStorage.shared.meetingHistoryRetentionPolicy
+    @State private var screenRecording = GeneralSettingsActions.screenRecordingRow()
 
     var body: some View {
         PageScaffold(title: "General", subtitle: "How the app behaves, whatever the mode.") {
@@ -23,7 +24,7 @@ struct GeneralSettingsView: View {
                 GeneralMicrophoneGroup()
                 afterRecordingGroup
                 whileRecordingGroup
-                permissionsGroup
+                if screenRecording != .hidden { permissionsGroup }
                 historyGroup
                 clipboardGroup
                 helpGroup
@@ -35,6 +36,11 @@ struct GeneralSettingsView: View {
             showLiveTranscriptModal = SettingsStorage.shared.showLiveTranscriptModal
             dictationRetention = SettingsStorage.shared.dictationTranslationHistoryRetentionPolicy
             meetingRetention = SettingsStorage.shared.meetingHistoryRetentionPolicy
+            screenRecording = GeneralSettingsActions.screenRecordingRow()
+        }
+        // The row goes away when the person comes back from System Settings with the permission on.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            screenRecording = GeneralSettingsActions.screenRecordingRow()
         }
         // An agent can change these through the settings file while the page is open.
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
@@ -143,18 +149,22 @@ struct GeneralSettingsView: View {
     }
 
     private var permissionsGroup: some View {
-        GeneralGroup(heading: "Permissions") {
+        let asked = screenRecording == .openSettings
+        let caption: LocalizedStringKey = asked
+            ? "Turned off in System Settings > Privacy & Security > Screen & System Audio Recording. Without it a meeting does not record the other side."
+            : "Meetings need it to record the other side."
+        let button: LocalizedStringKey = asked ? "Open System Settings" : "Allow"
+        return GeneralGroup(heading: "Permissions") {
             SettingsLineRow(
                 title: "Permission to record system audio",
-                caption: "You said no to Screen Recording earlier. Meetings need it to record the other side.",
+                caption: caption,
                 kind: .button,
                 showsHairline: false
             ) {
-                Button("Ask again") {
+                Button(button) {
                     Task {
-                        await GeneralSettingsActions.askAgainForScreenRecording {
-                            await PermissionManager.shared.ensureScreenRecordingPermission(context: .meetingRecording)
-                        }
+                        await PermissionManager.shared.requestScreenRecordingAccess()
+                        screenRecording = GeneralSettingsActions.screenRecordingRow()
                     }
                 }
                 .buttonStyle(.bordered)
@@ -379,11 +389,21 @@ struct GeneralGroup<Rows: View>: View {
 
 /// Testable parts of the General page.
 enum GeneralSettingsActions {
-    /// "Ask again" (05 2.2): runs the request path (Diduny's explanation, the macOS prompt, then
-    /// System Settings). It stores no value; `userDeclinedScreenRecording` has no control now.
-    @MainActor
-    static func askAgainForScreenRecording(request: @MainActor () async -> Bool) async {
-        _ = await request()
+    /// The Screen Recording row (Permissions group): shown only while the permission is missing.
+    enum ScreenRecordingRow: Equatable {
+        case hidden
+        /// macOS was not asked yet: the button shows its prompt.
+        case allow
+        /// macOS shows its prompt once; after that the button opens System Settings.
+        case openSettings
+    }
+
+    static func screenRecordingRow(
+        granted: Bool = CGPreflightScreenCaptureAccess(),
+        asked: Bool = UserDefaults.standard.bool(forKey: PermissionManager.screenRecordingAskedKey)
+    ) -> ScreenRecordingRow {
+        if granted { return .hidden }
+        return asked ? .openSettings : .allow
     }
 
     static func surface(for kind: SurfacePreviewKind) -> RecordingFeedbackSurface {

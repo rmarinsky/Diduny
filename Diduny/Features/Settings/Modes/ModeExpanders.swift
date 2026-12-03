@@ -1,3 +1,4 @@
+import KeyboardShortcuts
 import SwiftUI
 
 /// The options under an open mode row (05 2.1.2): settings rows indented 160, last row without hairline.
@@ -92,6 +93,20 @@ struct ModeExpander: View {
         }
         // Proposal 05 2.1.2: the slider follows the hold switch, as today.
         .disabled(!ptt.holdEnabled)
+        SettingsLineRow(title: "Additional shortcut", kind: .button) {
+            ModeShortcutRecorder(
+                name: job == .dictation ? .toggleRecording : .toggleTranslation,
+                rowLabel: String(localized: "Additional shortcut")
+            )
+            .accessibilityIdentifier("\(id).additionalShortcut")
+        }
+        // The same stored shortcut as the "Stop, paste and send" row of the table below.
+        SettingsLineRow(title: "Stop, paste and send", caption: "Stops, pastes, then presses ⌘↩.", kind: .button) {
+            ModeShortcutRecorder(name: .forceSubmit, rowLabel: String(localized: "Stop, paste and send")) {
+                SettingsShortcutsStore().shortcutDidChange(.forceSubmit)
+            }
+            .accessibilityIdentifier("\(id).forceSubmit")
+        }
     }
 
     // MARK: Meeting

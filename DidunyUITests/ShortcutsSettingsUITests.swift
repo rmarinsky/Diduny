@@ -89,7 +89,7 @@ final class ShortcutsSettingsUITests: DidunyUITestCase {
         app.typeKey("h", modifierFlags: [.control, .option])
         waitForElement(keys, toMatch: "value == 'Control Option H'")
 
-        let palette = app.windows["History"]
+        let palette = app.windows["Clipboard history"]
         app.typeKey("h", modifierFlags: [.command, .option])
         XCTAssertFalse(palette.waitForExistence(timeout: 2), "old ⌥⌘H must be unmatched")
         app.typeKey("h", modifierFlags: [.control, .option])
@@ -99,7 +99,7 @@ final class ShortcutsSettingsUITests: DidunyUITestCase {
     /// T5-HP-20 real-key twin: ⌥⌘H opens, then hides the palette.
     func test_HP20_historyPaletteToggles_realKeys() {
         openShortcuts()
-        let palette = app.windows["History"]
+        let palette = app.windows["Clipboard history"]
         app.typeKey("h", modifierFlags: [.command, .option])
         waitForElement(palette)
         app.typeKey("h", modifierFlags: [.command, .option])

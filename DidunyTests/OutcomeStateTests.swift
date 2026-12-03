@@ -136,6 +136,14 @@ struct DevFeedbackDetailTests {
         #expect(abs(sum - total) < 0.01)
     }
 
+    /// Mode rows have no Shortcut column: the two flexible columns take its width.
+    @Test(arguments: [713.5, 840] as [CGFloat])
+    func modeRowColumnsFillTheRowWithoutTheShortcutColumn(total: CGFloat) {
+        let widths = ModesGrid.flexibleWidths(total: total, hasShortcutColumn: false)
+        let sum = ModesGrid.modeColumn + widths.engine + widths.second + DS.Size.expander + ModesGrid.gap * 3
+        #expect(abs(sum - total) < 0.01)
+    }
+
     /// Roman's 1.5x (DEV feedback) still holds for the mark after Stop: the old 28 pt badge is the 42 pt disc.
     /// In-place translation now uses the typing hints' pill (Roman, 2026-11-18): 40 pt tall plus the margin,
     /// and it widens for longer words.

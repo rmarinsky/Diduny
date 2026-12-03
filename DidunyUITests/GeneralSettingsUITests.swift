@@ -24,7 +24,7 @@ final class GeneralSettingsUITests: DidunyUITestCase {
         for id in ["general.appLanguage", "general.launchAtLogin", "general.autoPaste", "general.playSound",
                    "general.messageStyle", "general.surface.compactPanel", "general.surface.notch",
                    "general.openPanelOnStart", "general.keepDictation", "general.keepMeetings",
-                   "general.deleteExpired", "general.setupGuide", "general.screenRecording.askAgain"] {
+                   "general.deleteExpired", "general.setupGuide"] {
             let control = waitForElement(element(id), "Missing \(id)")
             // The page is taller than the CI screen: bring each row into view first.
             scrollIntoView(control, in: page)

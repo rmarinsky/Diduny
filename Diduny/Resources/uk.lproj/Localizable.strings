@@ -537,7 +537,6 @@
 "No speech detected" = "Мовлення не виявлено";
 "No supported browser sessions were found. Open a browser once, then try again." = "Не знайдено підтримуваних сеансів браузера. Відкрийте браузер і повторіть спробу.";
 "No transcription yet" = "Транскрипції ще немає";
-"No transcriptions yet" = "Транскрипцій ще немає";
 "No upcoming meetings" = "Немає майбутніх зустрічей";
 "No upcoming timed events in the selected calendars." = "У вибраних календарях немає майбутніх подій із визначеним часом.";
 "None" = "Немає";
@@ -729,7 +728,6 @@
 "Screen recording permission required for meeting capture" = "Для запису зустрічі потрібен дозвіл на запис екрана";
 "Search batches" = "Пошук пакетів";
 "Search languages" = "Пошук мов";
-"Search transcriptions..." = "Пошук транскрипцій…";
 "Search transcripts" = "Пошук транскрипцій";
 "See all ›" = "Усі записи ›";
 "See the original price of a pending checkout and clear guidance when payment or renewal needs attention." = "Переглядайте початкову ціну незавершеного замовлення та підказки, якщо оплата чи поновлення потребують уваги.";
@@ -751,7 +749,7 @@
 "Set up later" = "Налаштувати пізніше";
 "Settings" = "Налаштування";
 "Share usage statistics" = "Надсилати статистику використання";
-"Shortcut" = "Скорочення";
+"Shortcut" = "Шорткат";
 "Shortcuts" = "Клавіатурні скорочення";
 "Show a full-screen reminder" = "Показувати повноекранне нагадування";
 "Show a reminder pop-up" = "Показувати спливне нагадування";
@@ -966,7 +964,7 @@
 "Version %@ (%@)" = "Версія %@ (%@)";
 "View All" = "Переглянути всі";
 "Virtual" = "Віртуальний";
-"Voice" = "Голос";
+"Voice" = "Диктовка";
 "Voice note — %@" = "Голосова нотатка - %@";
 "Voice notes" = "Голосові нотатки";
 "Voice translation target: English" = "Мова голосового перекладу: англійська";
@@ -1728,6 +1726,7 @@
 "Yes" = "Так";
 "No" = "Ні";
 "Press keys..." = "Натисніть клавіші...";
+"Set shortcut" = "Задати шорткат";
 "%@ shortcut" = "Комбінація: %@";
 "Press count" = "Кількість натискань";
 "Floating panel" = "Плавуча панель";
@@ -1835,6 +1834,13 @@
 "Tap to start and stop" = "Натискання для старту й зупинки";
 "Hold to record" = "Утримувати для запису";
 "Hold for" = "Утримувати";
+"Additional shortcut" = "Додатковий шорткат";
+"Start:" = "Запуск:";
+"or hold" = "або утримати";
+"hold" = "утримати";
+"· Stop: same key" = "· Стоп: так само";
+"· Stop: release" = "· Стоп: відпустити";
+"· Send:" = "· Надіслати:";
 "How long you hold the key before recording starts." = "Скільки тримати клавішу, перш ніж почнеться запис.";
 "Local engine" = "Локальний рушій";
 "Live text made on this Mac." = "Живий текст створюється на цьому Mac.";
@@ -1864,8 +1870,9 @@
 "Setup guide" = "Посібник із налаштування";
 "Open" = "Відкрити";
 "Permission to record system audio" = "Дозвіл на запис системного звуку";
-"Ask again" = "Запитати знову";
-"You said no to Screen Recording earlier. Meetings need it to record the other side." = "Раніше ви відмовили в записі екрана. Він потрібен, щоб записувати співрозмовників на зустрічах.";
+"Permissions" = "Дозволи";
+"Meetings need it to record the other side." = "Потрібен, щоб записувати співрозмовників на зустрічах.";
+"Turned off in System Settings > Privacy & Security > Screen & System Audio Recording. Without it a meeting does not record the other side." = "Вимкнено в Системних параметрах > Приватність і безпека > Запис екрана й системного аудіо. Без нього зустріч не запише співрозмовників.";
 
 /* Panels redesign WP-53 */
 "The languages you speak and the ones you translate into." = "Мови, якими ви говорите, і мови, на які перекладаєте.";
@@ -1918,7 +1925,10 @@
 "Replace between" = "Замінювати між";
 "Works both ways: the direction follows the language of the selected text." = "Працює в обидва боки: напрям залежить від мови виділеного тексту.";
 "App" = "Застосунок";
-"History palette" = "Палітра історії";
+"Clipboard history" = "Історія буфера";
+"Opens a window with what you copied. Pick an item to paste it." = "Відкриває вікно з тим, що ви копіювали. Виберіть запис, щоб вставити його.";
+"Other shortcuts" = "Інші шорткати";
+"Presses" = "Натискань";
 "Undo the last layout fix" = "Скасувати останнє виправлення розкладки";
 "No keys by default. Click the field and press the keys you want." = "Типово без клавіш. Клацніть поле й натисніть потрібні клавіші.";
 "Switch layout of selected text" = "Змінити розкладку виділеного";
@@ -2094,6 +2104,12 @@
 "%lld voice notes" = "Голосових нотаток: %lld";
 "%lld more, all of them are in the inspector" = "Ще %lld, усі в інспекторі";
 "Part %lld" = "Частина %lld";
+"%lld parts, %@ in total" = "Частин: %lld, разом %@";
+"Show parts" = "Показати частини";
+"Hide parts" = "Сховати частини";
+"Select all parts" = "Вибрати всі частини";
+"Deselect all parts" = "Зняти вибір з усіх частин";
+"Group: %@" = "Група: %@";
 "Attach to %@" = "Привʼязати до %@";
 "Calendar event: %@" = "Подія календаря: %@";
 "Needs recovery" = "Потрібне відновлення";
@@ -2124,6 +2140,14 @@
 "Detached from %@." = "Відвʼязано від %@.";
 "Group" = "Згрупувати";
 "Create group" = "Створити групу";
+"Show group" = "Показати групу";
+"Add to group" = "Додати до групи";
+"Ungroup" = "Розгрупувати";
+"Group name" = "Назва групи";
+"Already in the group “%@”." = "Уже в групі «%@».";
+"Some are already in the group “%@”. The others will be added to it." = "Деякі вже в групі «%@». Інші додамо до неї.";
+"These recordings are in different groups." = "Ці записи в різних групах.";
+"Added %lld recordings to the group." = "Додано до групи записів: %lld.";
 "Group: one item on the day. The recordings stay as they are, and you can ungroup at any time." = "Група: один елемент на дні. Записи лишаються як є, розгрупувати можна будь-коли.";
 "Grouped %lld recordings." = "Згруповано записів: %lld.";
 "Ungrouped. The recordings are kept." = "Розгруповано. Записи лишились.";
@@ -2212,6 +2236,7 @@
 "Edit description" = "Змінити опис";
 "Add description" = "Додати опис";
 "Save transcript as TXT…" = "Зберегти транскрипт як TXT…";
+"Save…" = "Зберегти…";
 "Detach from event" = "Відвʼязати від події";
 "Delete recording…" = "Видалити запис…";
 "Click to rename" = "Клікни, щоб перейменувати";
@@ -2230,7 +2255,6 @@
 "Recover and transcribe now" = "Відновити й одразу транскрибувати";
 "Delete “%@”?" = "Видалити «%@»?";
 "The recordings were deleted, but the empty group could not be removed." = "Записи видалено, але порожню групу не вдалося прибрати.";
-"“%@” is already in a group. Ungroup it first." = "«%@» уже в групі. Спершу розгрупуй її.";
 
 /* Stop animation: meeting end */
 "Meeting stopped" = "Зустріч зупинено";
@@ -2512,6 +2536,7 @@
 "Show All %lld Items" = "Показати всі записи (%lld)";
 "Nothing copied yet" = "Ще нічого не скопійовано";
 "Clipboard history is off" = "Історію буфера обміну вимкнено";
+"Turn on in Settings" = "Увімкнути в налаштуваннях";
 "%lld files: %@" = "Файлів: %lld: %@";
 "Moved or deleted" = "Переміщено або видалено";
 "Items shown in the menu bar list" = "Записів у списку в рядку меню";

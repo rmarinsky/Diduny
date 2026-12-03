@@ -130,6 +130,7 @@ final class SettingsStorage {
         case playSoundOnCompletion
         case launchAtLogin
         case recordingFeedbackSurface
+        case recordingsPresentation
         case showLiveTranscriptModal
         case typingSpeedWordsPerMinute
         case pushToTalkKey
@@ -387,6 +388,14 @@ final class SettingsStorage {
             return surface
         }
         set { defaults.set(newValue.rawValue, forKey: Key.recordingFeedbackSurface.rawValue) }
+    }
+
+    /// Calendar or List, as Recordings was last left.
+    var recordingsPresentation: RecordingsPresentation {
+        get {
+            defaults.string(forKey: Key.recordingsPresentation.rawValue).flatMap(RecordingsPresentation.init) ?? .calendar
+        }
+        set { defaults.set(newValue.rawValue, forKey: Key.recordingsPresentation.rawValue) }
     }
 
     /// When using the floating modal surface, whether to open the live transcript

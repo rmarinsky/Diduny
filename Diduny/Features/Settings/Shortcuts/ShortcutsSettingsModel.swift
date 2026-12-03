@@ -109,6 +109,11 @@ final class ShortcutsSettingsModel {
         self.store = store
     }
 
+    /// Re-reads values written elsewhere ("Stop, paste and send" is also set in a mode's options).
+    func reload() {
+        revision += 1
+    }
+
     func keys(for row: ShortcutRow) -> String? {
         _ = revision
         return store.keys(for: row)

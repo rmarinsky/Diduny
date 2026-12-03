@@ -151,6 +151,12 @@ extension RecordingsLibraryView {
         if !selectedRecordingIds.isEmpty, inspectorSelection != .selection { requestInspectorSelection(.selection) }
     }
 
+    /// The group row's checkbox: all its parts on, or all off when every part is already selected.
+    func toggleSelection(of partIDs: Set<UUID>) {
+        if partIDs.isSubset(of: selectedRecordingIds) { selectedRecordingIds.subtract(partIDs) } else { selectedRecordingIds.formUnion(partIDs) }
+        if !selectedRecordingIds.isEmpty, inspectorSelection != .selection { requestInspectorSelection(.selection) }
+    }
+
     var selectedRecordings: [Recording] {
         storage.recordings.filter { selectedRecordingIds.contains($0.id) }.sorted { $0.createdAt < $1.createdAt }
     }
@@ -161,8 +167,7 @@ extension RecordingsLibraryView {
                 .font(DS.Font.calloutStrong)
                 .foregroundStyle(DS.Palette.secondary)
             Spacer()
-            Button("Group") { groupSelected() }
-                .disabled(selectedRecordingIds.count < 2)
+            groupButton("Group")
                 .accessibilityIdentifier("recordings.selection.group")
             Button("Delete…", role: .destructive) { requestDelete(selectedRecordings.map(\.id)) }
                 .disabled(selectedRecordingIds.isEmpty)
@@ -188,15 +193,21 @@ extension RecordingsLibraryView {
                     Button("Remove") { toggleSelection(recording.id) }.buttonStyle(.link)
                 }
             }
-            Text("Group: one item on the day. The recordings stay as they are, and you can ungroup at any time.")
+            if let flash { RecordingsFlashRow(flash: flash) { self.flash = nil } }
+            let action = groupAction
+            Text(groupCaption(action))
                 .font(DS.Font.caption)
                 .foregroundStyle(DS.Palette.secondary)
                 .padding(.top, DS.Space.sm)
             HStack {
-                Button("Create group") { groupSelected() }
+                groupButton("Create group")
                     .buttonStyle(.borderedProminent)
                     .tint(DS.Palette.accent)
-                    .disabled(selectedRecordingIds.count < 2)
+                    .accessibilityIdentifier("recordings.selection.groupAction")
+                if case let .show(id) = action, let group = batchStorage.batches.first(where: { $0.id == id }) {
+                    Button("Ungroup") { ungroup(group) }
+                        .accessibilityIdentifier("recordings.selection.ungroup")
+                }
                 Button("Delete…", role: .destructive) { requestDelete(selectedRecordings.map(\.id)) }
                     .disabled(selectedRecordingIds.isEmpty)
             }
@@ -206,21 +217,82 @@ extension RecordingsLibraryView {
 
     // MARK: - Groups
 
+    /// The group button follows the selection, so a recording is never grouped twice.
+    var groupAction: RecordingsGroupAction {
+        RecordingsGroupAction.make(selected: selectedRecordings.map(\.id), groups: recordingGroups)
+    }
+
+    @ViewBuilder
+    func groupButton(_ createTitle: LocalizedStringKey) -> some View {
+        switch groupAction {
+        case .create:
+            Button(createTitle) { groupSelected() }.disabled(selectedRecordingIds.count < 2)
+        case .differentGroups:
+            Button(createTitle) {}.disabled(true)
+        case let .show(id):
+            Button("Show group") { showGroup(id) }
+        case let .add(id, adding):
+            Button("Add to group") { addToGroup(id, adding) }
+        }
+    }
+
+    func groupCaption(_ action: RecordingsGroupAction) -> String {
+        let name = { (id: UUID) in batchStorage.batches.first { $0.id == id }?.name ?? "" }
+        return switch action {
+        case .create:
+            String(localized: "Group: one item on the day. The recordings stay as they are, and you can ungroup at any time.")
+        case let .show(id): String(localized: "Already in the group “\(name(id))”.")
+        case let .add(id, _): String(localized: "Some are already in the group “\(name(id))”. The others will be added to it.")
+        case .differentGroups: String(localized: "These recordings are in different groups.")
+        }
+    }
+
+    func showGroup(_ id: UUID) {
+        isSelectionMode = false
+        selectedRecordingIds.removeAll()
+        requestInspectorSelection(.group(id))
+    }
+
+    func addToGroup(_ groupID: UUID, _ ids: [UUID]) {
+        guard let previous = batchStorage.batches.first(where: { $0.id == groupID })?.recordingIDs else { return }
+        do {
+            try batchStorage.addToRecordingGroup(ids, groupID: groupID)
+            showGroup(groupID)
+            flash = RecordingsFlash(text: String(localized: "Added \(ids.count) recordings to the group."), undo: {
+                // Takes out only what this step added: a later change to the group stays, and a
+                // recording deleted since then does not come back.
+                let added = Set(ids).subtracting(previous)
+                guard let current = batchStorage.batches.first(where: { $0.id == groupID })?.recordingIDs else { return }
+                do { try batchStorage.replaceRecordingIDs(current.filter { !added.contains($0) }, in: groupID) } catch {
+                    operationErrorMessage = String(localized: "The group could not be saved.")
+                }
+            })
+        } catch {
+            operationErrorMessage = String(localized: "The group could not be saved.")
+        }
+    }
+
+    /// Returns the name the group has after the edit. An empty name keeps the old one.
+    func renameGroup(_ group: TranscriptionBatch, to name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != group.name else { return group.name }
+        do {
+            try batchStorage.update(batchID: group.id, name: trimmed, description: group.description)
+            return trimmed
+        } catch {
+            operationErrorMessage = String(localized: "The group could not be saved.")
+            return group.name
+        }
+    }
+
     func groupSelected() {
         let members = selectedRecordings
-        guard members.count > 1 else { return }
-        // A recording sits in one group at most; moving it silently would change another group.
-        let grouped = Set(batchStorage.batches.filter { $0.isRecordingGroup == true }.flatMap(\.recordingIDs))
-        if let taken = members.first(where: { grouped.contains($0.id) }) {
-            operationErrorMessage = String(localized: "“\(taken.displayTitle)” is already in a group. Ungroup it first.")
-            return
-        }
-        let name = members.compactMap(\.calendarMeeting?.title).first ?? members[0].displayTitle
+        guard members.count > 1, groupAction == .create else { return }
         do {
-            let group = try batchStorage.createRecordingGroup(name: name, recordingIDs: members.map(\.id))
-            isSelectionMode = false
-            selectedRecordingIds.removeAll()
-            requestInspectorSelection(.group(group.id))
+            let group = try batchStorage.createRecordingGroup(name: RecordingsGroupName.defaultName(for: members),
+                                                              recordingIDs: members.map(\.id))
+            titleFocusGroupID = group.id
+            showGroup(group.id)
             flash = RecordingsFlash(text: String(localized: "Grouped \(members.count) recordings."), undo: {
                 do { try batchStorage.ungroup(batchID: group.id) } catch {
                     operationErrorMessage = String(localized: "The group could not be removed.")
@@ -237,7 +309,7 @@ extension RecordingsLibraryView {
     func ungroup(_ group: TranscriptionBatch) {
         do {
             try batchStorage.ungroup(batchID: group.id)
-            requestInspectorSelection(nil)
+            if inspectorSelection == .group(group.id) { requestInspectorSelection(nil) }
             flash = RecordingsFlash(text: String(localized: "Ungrouped. The recordings are kept."), undo: {
                 try? batchStorage.restoreGroup(group)
             })
@@ -346,6 +418,8 @@ extension RecordingsLibraryView {
                 title: batch.name,
                 subtitle: String(localized: "\(members.count) recordings, \(Duration.seconds(members.reduce(0) { $0 + $1.durationSeconds }).formatted(.time(pattern: .hourMinuteSecond))) in total"),
                 onClose: { requestInspectorSelection(nil) },
+                onRename: { renameGroup(batch, to: $0) },
+                focusesTitle: titleFocusGroupID == batch.id,
                 menu: {
                     Button("Ungroup, keep recordings") { ungroup(batch) }
                         .accessibilityIdentifier("recordings.group.ungroup")
@@ -384,6 +458,7 @@ extension RecordingsLibraryView {
                 Text("The recordings stay as they are. Ungroup at any time; nothing is lost.")
                     .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary).padding(.top, DS.Space.md)
             }
+            .id(batch.id)
         }
     }
 }

@@ -11,6 +11,10 @@ struct RecordingRowView: View {
     var isSelected = false
     var onToggleSelection: (() -> Void)?
     var isOpenInDetail = false
+    /// "Part 2" under its group row in the List; the row then shows no type badge.
+    var partTitle: String?
+    /// The group this recording is in, shown in a searched or filtered List.
+    var groupName: String?
 
     @State private var playbackService = AudioPlaybackService.shared
     @State private var queueService = RecordingQueueService.shared
@@ -77,7 +81,7 @@ struct RecordingRowView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(.primary)
                     .lineLimit(1)
-                typeBadge
+                if partTitle == nil { typeBadge }
                 if recording.recoverySource != nil {
                     recoveredBadge
                 }
@@ -96,6 +100,12 @@ struct RecordingRowView: View {
             }
             if let meeting = recording.calendarMeeting {
                 calendarLine(meeting)
+            }
+            if let groupName {
+                Text("Group: \(groupName)")
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
             }
             if let queueProgress {
                 progressLine(queueProgress)
@@ -329,7 +339,7 @@ struct RecordingRowView: View {
         }
     }
 
-    private var rowTitle: String { Self.title(for: recording) }
+    private var rowTitle: String { partTitle ?? Self.title(for: recording) }
 
     /// The recording's own name (the person's title, the linked meeting, the imported file);
     /// otherwise its type and the time it was recorded.
@@ -381,8 +391,10 @@ struct RecordingRowView: View {
             : .secondary
     }
 
-    private var formattedDuration: String {
-        let total = Int(recording.effectiveDurationSeconds)
+    private var formattedDuration: String { Self.durationText(recording.effectiveDurationSeconds) }
+
+    static func durationText(_ seconds: Double) -> String {
+        let total = Int(seconds)
         let h = total / 3600
         let m = (total % 3600) / 60
         let s = total % 60
@@ -390,25 +402,27 @@ struct RecordingRowView: View {
         return String(format: "%d:%02d", m, s)
     }
 
-    private var relativeDay: String {
+    private var relativeDay: String { Self.dayText(recording.createdAt) }
+
+    static func dayText(_ date: Date) -> String {
         let cal = Calendar.current
         let now = Date()
-        if cal.isDateInToday(recording.createdAt) {
+        if cal.isDateInToday(date) {
             let f = DateFormatter()
             f.dateFormat = "HH:mm"
-            return "Today, \(f.string(from: recording.createdAt))"
+            return "Today, \(f.string(from: date))"
         }
-        if cal.isDateInYesterday(recording.createdAt) { return "Yesterday" }
-        let daysAgo = cal.dateComponents([.day], from: recording.createdAt, to: now).day ?? 0
+        if cal.isDateInYesterday(date) { return "Yesterday" }
+        let daysAgo = cal.dateComponents([.day], from: date, to: now).day ?? 0
         if daysAgo < 7 {
             let f = DateFormatter()
             f.dateFormat = "EEE"
-            return f.string(from: recording.createdAt)
+            return f.string(from: date)
         }
         let f = DateFormatter()
         f.dateStyle = .short
         f.timeStyle = .none
-        return f.string(from: recording.createdAt)
+        return f.string(from: date)
     }
 }
 

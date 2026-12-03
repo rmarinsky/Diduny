@@ -14,6 +14,7 @@ final class PermissionPromptTests: XCTestCase {
         system.accessibilityTrusted = { false }
         system.promptAccessibility = { self.systemPrompts += 1 }
         system.requestInputMonitoring = { self.systemPrompts += 1; return inputMonitoringGranted }
+        system.requestScreenRecording = { self.systemPrompts += 1; return false }
         system.openSettings = { self.openedSettings.append($0) }
         system.runAlert = { _ in self.alerts += 1; return true }
         return PermissionManager(system: system)
@@ -60,5 +61,32 @@ final class PermissionPromptTests: XCTestCase {
 
         XCTAssertTrue(makeManager(inputMonitoringGranted: true).requestInputMonitoringAccess(defaults: defaults))
         XCTAssertTrue(openedSettings.isEmpty)
+    }
+
+    // MARK: Screen Recording row in Settings > General
+
+    func testScreenRecordingRowIsHiddenWhenGranted() {
+        XCTAssertEqual(GeneralSettingsActions.screenRecordingRow(granted: true, asked: false), .hidden)
+        XCTAssertEqual(GeneralSettingsActions.screenRecordingRow(granted: true, asked: true), .hidden)
+    }
+
+    func testScreenRecordingRowAllowsFirstThenOpensSystemSettings() {
+        XCTAssertEqual(GeneralSettingsActions.screenRecordingRow(granted: false, asked: false), .allow)
+        XCTAssertEqual(GeneralSettingsActions.screenRecordingRow(granted: false, asked: true), .openSettings)
+    }
+
+    func testScreenRecordingShowsOneWindowPerPress() async throws {
+        let name = "PermissionPromptTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let manager = makeManager()
+
+        await manager.requestScreenRecordingAccess(defaults: defaults)
+        XCTAssertEqual([alerts, systemPrompts, openedSettings.count], [0, 1, 0])
+        XCTAssertTrue(defaults.bool(forKey: PermissionManager.screenRecordingAskedKey))
+
+        await manager.requestScreenRecordingAccess(defaults: defaults)
+        XCTAssertEqual([alerts, systemPrompts], [0, 1])
+        XCTAssertEqual(openedSettings.map(\.absoluteString), ["x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"])
     }
 }

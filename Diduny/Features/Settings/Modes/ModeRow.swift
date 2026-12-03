@@ -3,6 +3,7 @@ import KeyboardShortcuts
 import SwiftUI
 
 /// Modes grid columns (design-spec 7.11, D11): 150 / 1.1 fr / 1 fr / 162 / 26, gap 10.
+/// Mode rows have no 162 column: their keys are in the "Start" line under the row.
 enum ModesGrid {
     static let modeColumn: CGFloat = 150
     static let shortcutColumn: CGFloat = 162
@@ -15,14 +16,16 @@ enum ModesGrid {
     static let cellMinHeight: CGFloat = 30
 
     /// Engine and second-choice widths for the content width (1.1 : 1 of what is left).
-    static func flexibleWidths(total: CGFloat) -> (engine: CGFloat, second: CGFloat) {
-        let rest = max(total - modeColumn - shortcutColumn - DS.Size.expander - gap * 4, 0)
+    static func flexibleWidths(total: CGFloat, hasShortcutColumn: Bool = true) -> (engine: CGFloat, second: CGFloat) {
+        let shortcut = hasShortcutColumn ? shortcutColumn + gap : 0
+        let rest = max(total - modeColumn - shortcut - DS.Size.expander - gap * 3, 0)
         let engine = rest * engineShare / (engineShare + 1)
         return (engine, rest - engine)
     }
 }
 
-/// One mode row (design-spec 4.11): name, engine field with caption, second choice, shortcut, expander.
+/// One mode row (design-spec 4.11): name, engine field with caption, second choice, expander, and under
+/// them the "Start" line. A click on the row opens its options, as the expander does.
 struct ModeRow<Second: View>: View {
     let job: STTJob
     let title: String
@@ -34,9 +37,34 @@ struct ModeRow<Second: View>: View {
     var fixedShortcut: String?
     @ViewBuilder var second: () -> Second
 
+    @State private var isHovered = false
+    /// Bumped when a shortcut changes in an options row or in the table below.
+    @State private var refresh = 0
+
     private var id: String { "modes.\(job.rawValue)" }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: ModesGrid.rowPadding) {
+            columns
+            startLine
+                .font(DS.Font.meta)
+                .foregroundStyle(DS.Palette.secondary)
+                .lineLimit(1)
+                .padding(.leading, ModesGrid.detailIndent)
+        }
+        .padding(.vertical, ModesGrid.rowPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { model.toggleExpander(job) }
+        .onHover { isHovered = $0 }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
+            refresh += 1
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("modes.row.\(job.rawValue)")
+    }
+
+    private var columns: some View {
         HStack(alignment: .top, spacing: ModesGrid.gap) {
             HStack(spacing: DS.Space.sm) {
                 Image(systemName: symbol)
@@ -76,23 +104,16 @@ struct ModeRow<Second: View>: View {
             }
             .frame(width: widths.second, alignment: .leading)
 
-            shortcutCell
-                .frame(width: ModesGrid.shortcutColumn, alignment: .leading)
-                .frame(minHeight: ModesGrid.cellMinHeight)
-
             if job == .file {
                 Color.clear.frame(width: DS.Size.expander, height: DS.Size.expander)
             } else {
-                ExpanderButton(isExpanded: model.expandedJob == job, accessibilityLabel: "\(title) options") {
+                ExpanderButton(isExpanded: model.expandedJob == job, accessibilityLabel: "\(title) options", isHighlighted: isHovered) {
                     model.toggleExpander(job)
                 }
                 .padding(.top, 2)
                 .accessibilityIdentifier("\(id).expand")
             }
         }
-        .padding(.vertical, ModesGrid.rowPadding)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("modes.row.\(job.rawValue)")
     }
 
     @ViewBuilder private var engineField: some View {
@@ -111,17 +132,54 @@ struct ModeRow<Second: View>: View {
         }
     }
 
-    @ViewBuilder private var shortcutCell: some View {
-        if let fixedShortcut {
-            ShortcutField(shortcut: fixedShortcut, rowLabel: title)
-                .disabled(true)
-                .accessibilityIdentifier("\(id).shortcut")
-        } else if let shortcut {
-            ModeShortcutRecorder(name: shortcut, rowLabel: title)
-                // The keys take their full width; the 162 column fits the widest cell (build-vs-prototype).
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityIdentifier("\(id).shortcut")
+    /// "Start: [keys]". Dictation and Translation show the quick key (`ModeStartLine`); their long
+    /// shortcut is set in the options. The meeting modes keep the recorder here.
+    @ViewBuilder private var startLine: some View {
+        HStack(spacing: DS.Space.sm) {
+            if job == .dictation || job == .dictationTranslation {
+                quickStart
+            } else {
+                Text("Start:")
+                if let fixedShortcut {
+                    ShortcutField(shortcut: fixedShortcut, rowLabel: title)
+                        .disabled(true)
+                        .accessibilityIdentifier("\(id).shortcut")
+                } else if let shortcut {
+                    ModeShortcutRecorder(name: shortcut, rowLabel: title)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .accessibilityIdentifier("\(id).shortcut")
+                }
+            }
         }
+    }
+
+    private var quickStart: some View {
+        let _ = refresh
+        let store = SettingsShortcutsStore()
+        let parts = ModeStartLine.parts(
+            pushToTalk: model.pushToTalk(for: job),
+            shortcut: shortcut.flatMap { KeyboardShortcuts.getShortcut(for: $0)?.description },
+            send: ModeStartLine.sendKeys(
+                store.keys(for: .forceSubmit), pressCount: store.pressCount(for: .forceSubmit), enabled: store.isEnabled(.forceSubmit)
+            )
+        )
+        return HStack(spacing: DS.Space.sm) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                switch part {
+                case .start: Text("Start:")
+                // In a narrow window the words are cut, not the keys.
+                case let .key(keys): ShortcutField(shortcut: keys, rowLabel: title).layoutPriority(1)
+                case .setShortcut: ShortcutField(shortcut: nil, rowLabel: title).layoutPriority(1)
+                case .orHold: Text("or hold")
+                case .hold: Text("hold")
+                case .stopSameKey: Text("· Stop: same key")
+                case .stopRelease: Text("· Stop: release")
+                case .send: Text("· Send:")
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("\(id).shortcut")
     }
 }
 
@@ -130,6 +188,7 @@ struct ModeRow<Second: View>: View {
 struct ModeShortcutRecorder: View {
     let name: KeyboardShortcuts.Name
     let rowLabel: String
+    var onChange: () -> Void = {}
 
     @State private var isRecording = false
     @State private var refresh = 0
@@ -138,8 +197,15 @@ struct ModeShortcutRecorder: View {
         let _ = refresh
         ShortcutField(shortcut: KeyboardShortcuts.getShortcut(for: name)?.description, rowLabel: rowLabel, isRecording: isRecording)
             .overlay {
-                RecorderOverlay(name: name, isRecording: $isRecording) { refresh += 1 }
-                    .accessibilityHidden(true)
+                RecorderOverlay(name: name, isRecording: $isRecording) {
+                    refresh += 1
+                    onChange()
+                }
+                .accessibilityHidden(true)
+            }
+            // The same shortcut can be set in another field of the page.
+            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
+                refresh += 1
             }
     }
 
