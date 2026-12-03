@@ -259,7 +259,11 @@ extension RecordingsLibraryView {
             try batchStorage.addToRecordingGroup(ids, groupID: groupID)
             showGroup(groupID)
             flash = RecordingsFlash(text: String(localized: "Added \(ids.count) recordings to the group."), undo: {
-                do { try batchStorage.replaceRecordingIDs(previous, in: groupID) } catch {
+                // Takes out only what this step added: a later change to the group stays, and a
+                // recording deleted since then does not come back.
+                let added = Set(ids).subtracting(previous)
+                guard let current = batchStorage.batches.first(where: { $0.id == groupID })?.recordingIDs else { return }
+                do { try batchStorage.replaceRecordingIDs(current.filter { !added.contains($0) }, in: groupID) } catch {
                     operationErrorMessage = String(localized: "The group could not be saved.")
                 }
             })

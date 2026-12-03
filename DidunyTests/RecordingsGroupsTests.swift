@@ -123,7 +123,7 @@ struct RecordingsGroupsTests {
     /// "Transcribe again", "Translate", "Copy" and "Save…" fit the narrowest inspector: in one line,
     /// or in two when the labels are long (Ukrainian).
     @Test(arguments: ["en", "uk"]) func fourResultButtonsFitTheNarrowestInspector(_ language: String) {
-        let view = RecordingResultView(recording: voice(12, 49), onTranscribeAgain: {}, onSave: {}, onError: { _ in })
+        let view = RecordingResultView(recording: voice(12, 49), onTranscribeAgain: {}, onSave: { _ in }, onError: { _ in })
             .environment(\.locale, Locale(identifier: language))
         // 16 pt of inspector padding on each side.
         let room = RecordingsPageLayout.inspectorWidth(windowWidth: 1000) - 32

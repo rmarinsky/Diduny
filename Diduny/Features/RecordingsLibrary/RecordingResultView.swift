@@ -31,7 +31,8 @@ struct RecordingResultView: View {
     let recording: Recording
     let onTranscribeAgain: () -> Void
     /// The same export as "Save transcript as TXT…" in the More menu.
-    let onSave: () -> Void
+    /// Gets the text of the version on screen, as Copy does.
+    let onSave: (String) -> Void
     let onError: (String) -> Void
 
     @State private var tab: String = Self.originalTab
@@ -127,7 +128,7 @@ struct RecordingResultView: View {
             if let shown { ClipboardService.shared.copy(text: shown.displayText, behavior: recording.type.clipboardCopyBehavior) }
         }
         .accessibilityIdentifier("recordings.result.copy")
-        Button("Save…", action: onSave)
+        Button("Save…") { if let shown { onSave(shown.displayText) } }
             .accessibilityIdentifier("recordings.result.save")
         if translatingTo != nil { ProgressView().controlSize(.small) }
     }

@@ -280,8 +280,8 @@ struct RecordingDetailView: View {
         .accessibilityIdentifier("recordings.detail.more")
     }
 
-    private func saveTranscript() {
-        if let text = currentRecording.displayTranscriptText {
+    private func saveTranscript(_ shown: String? = nil) {
+        if let text = shown ?? currentRecording.displayTranscriptText {
             exportText(text, title: String(localized: "Save Transcript"),
                        defaultFileName: "\(currentRecording.displayTitle).txt")
         }
@@ -404,7 +404,7 @@ struct RecordingDetailView: View {
             RecordingResultView(
                 recording: recording,
                 onTranscribeAgain: { showsChooserAgain = true },
-                onSave: { saveTranscript() },
+                onSave: { saveTranscript($0) },
                 onError: { operationErrorMessage = $0 }
             )
             .disabled(trimEditor != nil)
