@@ -298,7 +298,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ])
         Task { await FeatureUsageCounter.shared.flush() }
         Task {
-            guard AuthService.shared.isLoggedIn else { return }
+            // Signed out: no Keychain read at launch.
+            guard AuthService.hasStoredSession, AuthService.shared.isLoggedIn else { return }
             await AnalyticsService.shared.refresh()
             let os = ProcessInfo.processInfo.operatingSystemVersion
             await AnalyticsService.shared.recordLaunch(
