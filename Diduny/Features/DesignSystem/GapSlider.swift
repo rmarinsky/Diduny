@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The app's only slider (docs: ~/.claude/skills/product-designer/references/sliders.md).
@@ -66,21 +67,24 @@ struct GapSlider<Value: BinaryFloatingPoint>: View where Value.Stride: BinaryFlo
             }
             // Leading: the ZStack is only as wide as its widest part, and the parts are placed from x 0.
             .frame(width: proxy.size.width, height: metrics.handle, alignment: .leading)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
+            // An AppKit view takes the drag: the main window moves by its background, and a SwiftUI
+            // drag gesture does not stop that.
+            .overlay {
+                GapSliderDragSurface(
+                    onChanged: { x in
                         if !dragging {
                             dragging = true
                             onEditingChanged(true)
                         }
-                        set(fraction: GapSliderGeometry.fraction(at: drag.location.x, width: proxy.size.width, metrics: metrics))
-                    }
-                    .onEnded { _ in
+                        set(fraction: GapSliderGeometry.fraction(at: x, width: proxy.size.width, metrics: metrics))
+                    },
+                    onEnded: {
                         dragging = false
                         onEditingChanged(false)
                     }
-            )
+                )
+                .allowsHitTesting(isEnabled)
+            }
         }
         .frame(height: metrics.handle)
         .opacity(isEnabled ? 1 : 0.4)
@@ -127,6 +131,30 @@ struct GapSlider<Value: BinaryFloatingPoint>: View where Value.Stride: BinaryFlo
             next = base + (((next - base) / Double(step)).rounded() * Double(step))
         }
         value = Value(min(Double(range.upperBound), max(Double(range.lowerBound), next)))
+    }
+}
+
+/// Takes the pointer for `GapSlider` and reports its x. `mouseDownCanMoveWindow` is false, so a drag
+/// on the slider does not move a window that is movable by its background.
+struct GapSliderDragSurface: NSViewRepresentable {
+    let onChanged: (CGFloat) -> Void
+    let onEnded: () -> Void
+
+    func makeNSView(context _: Context) -> Surface { Surface() }
+
+    func updateNSView(_ view: Surface, context _: Context) {
+        view.onChanged = onChanged
+        view.onEnded = onEnded
+    }
+
+    final class Surface: NSView {
+        var onChanged: (CGFloat) -> Void = { _ in }
+        var onEnded: () -> Void = {}
+
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func mouseDown(with event: NSEvent) { onChanged(convert(event.locationInWindow, from: nil).x) }
+        override func mouseDragged(with event: NSEvent) { onChanged(convert(event.locationInWindow, from: nil).x) }
+        override func mouseUp(with _: NSEvent) { onEnded() }
     }
 }
 
