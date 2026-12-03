@@ -48,7 +48,7 @@ struct AccountSignInView: View {
                         caption: browser.map { "Opens in \($0.name). Diduny comes back to the front when you finish." },
                         kind: .button
                     ) {
-                        BrowserMenu(title: "Change browser", browser: $browser)
+                        BrowserMenu(title: "Change browser", browser: $browser, showsChoice: true)
                         GoogleButton(title: "Continue with Google", action: signInWithGoogle)
                             .accessibilityIdentifier("account.google")
                     }

@@ -44,16 +44,19 @@ struct BrowserMenu: View {
     @Binding var browser: BrowserApp?
     var onPick: (BrowserApp) -> Void = { _ in }
     var copyLink: URL?
+    /// The button shows the chosen browser's name; `title` is used when there is none.
+    var showsChoice = false
 
     var body: some View {
-        Menu(title) {
+        Menu {
             ForEach(BrowserApp.installed) { app in
-                Button {
+                // A toggle in a menu draws the checkmark itself, which leaves the image for the app icon.
+                Toggle(isOn: Binding(get: { app == browser }, set: { _ in
                     BrowserApp.setPreferred(app)
                     browser = app
                     onPick(app)
-                } label: {
-                    if app == browser { Label(app.name, systemImage: "checkmark") } else { Text(app.name) }
+                })) {
+                    Label { Text(verbatim: app.name) } icon: { Image(nsImage: app.icon) }
                 }
             }
             if let copyLink {
@@ -62,6 +65,13 @@ struct BrowserMenu: View {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(copyLink.absoluteString, forType: .string)
                 }
+            }
+        } label: {
+            if showsChoice, let browser {
+                Label { Text(verbatim: browser.name) } icon: { Image(nsImage: browser.icon) }
+                    .labelStyle(.titleAndIcon)
+            } else {
+                Text(title)
             }
         }
         .fixedSize()
@@ -125,7 +135,7 @@ struct SignInMethodsSection: View {
                     kind: .button,
                     showsHairline: false
                 ) {
-                    BrowserMenu(title: "Change browser", browser: $browser)
+                    BrowserMenu(title: "Change browser", browser: $browser, showsChoice: true)
                     GoogleButton(title: "Link Google") { run { try await authService.linkGoogle(browser: browser) } }
                         .accessibilityIdentifier("account.linkGoogle")
                 }

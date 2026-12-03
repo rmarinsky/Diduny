@@ -27,6 +27,12 @@ struct BrowserApp: Identifiable, Equatable {
     let url: URL
     var id: URL { url }
     var name: String { url.deletingPathExtension().lastPathComponent }
+    /// The app's own icon, at menu size.
+    var icon: NSImage {
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        icon.size = NSSize(width: 16, height: 16)
+        return icon
+    }
 
     private static let preferredKey = "googleSignIn.browserPath"
     private static let probe = URL(string: "https://accounts.google.com")!
