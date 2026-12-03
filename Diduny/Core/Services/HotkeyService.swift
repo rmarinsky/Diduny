@@ -13,7 +13,7 @@ extension KeyboardShortcuts.Name {
     /// No default: translation starts with the Right Shift hold or double tap (Modes).
     static let toggleTranslation = Self("toggleTranslation")
     static let addMeetingChapter = Self("addMeetingChapter", default: .init(.b, modifiers: [.command, .option]))
-    static let toggleHistoryPalette = Self("toggleHistoryPalette", default: .init(.v, modifiers: [.command, .shift]))
+    static let toggleHistoryPalette = Self("toggleHistoryPalette", default: .init(.h, modifiers: [.command, .option]))
     static let forceSubmit = Self("forceSubmit", default: .init(.return, modifiers: [.command]))
     static let translateSelectedText = Self("translateSelectedText", default: .init(.t, modifiers: [.command, .option]))
     /// Translate in place as a key chord (ADR-0012 D8). No default: unset until the user records one.

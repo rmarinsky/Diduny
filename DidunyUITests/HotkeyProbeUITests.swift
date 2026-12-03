@@ -5,7 +5,7 @@ import XCTest
 /// runs, so this now guards that answer; if it fails, the hotkey cases fall
 /// back to the bridge (test-plan section 3.2).
 ///
-/// Oracle: the Clipboard history hotkey (default ⇧⌘V) opens the clipboard history window.
+/// Oracle: the Clipboard history hotkey (default ⌥⌘H) opens the clipboard history window.
 /// It needs no account, microphone or model.
 /// Each run also records `T5-HK-00 <run> reached=<true|false>` as an activity,
 /// a text attachment and a log line.
@@ -26,7 +26,7 @@ final class HotkeyProbeUITests: DidunyUITestCase {
     }
 
     private func pressHistoryHotkey(on target: XCUIElement) {
-        target.typeKey("v", modifierFlags: [.command, .shift])
+        target.typeKey("h", modifierFlags: [.command, .option])
     }
 
     private func oracleAppeared() -> Bool {

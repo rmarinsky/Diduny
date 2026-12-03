@@ -244,7 +244,7 @@ struct ShortcutsSettingsView: View {
 private final class FakePreviewShortcutsStore: ShortcutsSettingsStore {
     func keys(for row: ShortcutRow) -> String? {
         ["escapeCancel": "Esc", "forceSubmit": "⌘↩", "addMeetingChapter": "⌥⌘B", "translateSelectedText": "⌥⌘T",
-         "inplaceTranslation": "⌥⌘", "toggleHistoryPalette": "⇧⌘V"][row.identifierName]
+         "inplaceTranslation": "⌥⌘", "toggleHistoryPalette": "⌥⌘H"][row.identifierName]
     }
 
     func pressCount(for row: ShortcutRow) -> Int { row == .cancelRecording || row == .inplaceTranslation ? 2 : 1 }

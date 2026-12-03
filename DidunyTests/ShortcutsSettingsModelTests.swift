@@ -165,7 +165,7 @@ struct ShortcutsSettingsModelTests {
 final class FakeShortcutsSettingsStore: ShortcutsSettingsStore {
     var keysByRow: [ShortcutRow: String] = [
         .cancelRecording: "Esc", .forceSubmit: "⌘↩", .addMeetingChapter: "⌥⌘B",
-        .translateSelectedText: "⌥⌘T", .inplaceTranslation: "⌥⌘", .historyPalette: "⇧⌘V",
+        .translateSelectedText: "⌥⌘T", .inplaceTranslation: "⌥⌘", .historyPalette: "⌥⌘H",
     ]
     var counts: [ShortcutRow: Int] = [
         .cancelRecording: 2, .forceSubmit: 1, .addMeetingChapter: 1,
