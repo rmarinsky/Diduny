@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using Diduny.Win.Core.Tests.TestSupport;
 
 namespace Diduny.Win.Core.Tests.Infrastructure;
 
@@ -7,7 +8,7 @@ public sealed class LocalizationParityTests
 {
     private static Dictionary<string, string> Load(string language)
     {
-        var path = Path.Combine(Path.GetDirectoryName(ClientIdentityTests.SharedPath("x"))!, "..", "windows", "src", "Diduny.Win", "Strings", language, "Resources.resw");
+        var path = Path.Combine(Path.GetDirectoryName(SharedFiles.Path("x"))!, "..", "windows", "src", "Diduny.Win", "Strings", language, "Resources.resw");
         return XDocument.Load(path).Root!.Elements("data")
             .ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
     }
