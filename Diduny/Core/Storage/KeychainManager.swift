@@ -42,6 +42,10 @@ final class KeychainManager: AuthTokenStore, @unchecked Sendable {
     }
 
     func read(key: String) -> String? {
+        if case let .found(value) = lookup(key: key) { value } else { nil }
+    }
+
+    func lookup(key: String) -> StoredValue {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceName,
@@ -52,8 +56,11 @@ final class KeychainManager: AuthTokenStore, @unchecked Sendable {
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        if status == errSecItemNotFound { return .missing }
+        guard status == errSecSuccess, let data = result as? Data, let value = String(data: data, encoding: .utf8) else {
+            return .unreadable
+        }
+        return .found(value)
     }
 
     func delete(key: String) {

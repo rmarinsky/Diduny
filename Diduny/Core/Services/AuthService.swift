@@ -6,6 +6,19 @@ protocol AuthTokenStore: Sendable {
     func save(key: String, value: String) throws
     func read(key: String) -> String?
     func delete(key: String)
+    /// Like `read`, but tells a missing item from one the store refused to give.
+    func lookup(key: String) -> StoredValue
+    /// A read was refused, so "no session" is not known to be true.
+    var readFailed: Bool { get }
+}
+
+enum StoredValue: Equatable {
+    case found(String), missing, unreadable
+}
+
+extension AuthTokenStore {
+    func lookup(key: String) -> StoredValue { read(key: key).map(StoredValue.found) ?? .missing }
+    var readFailed: Bool { false }
 }
 
 @Observable
@@ -24,10 +37,8 @@ final class AuthService {
 
     #if DEBUG || TEST_BUILD
         /// Forgets the signed-in session without a network call (UI test reset).
-        nonisolated static func removeStoredSession(tokenStore: any AuthTokenStore = KeychainManager.shared) {
-            for key in [Keys.accessToken, Keys.refreshToken, Keys.accessTokenExpiresAt, Keys.userEmail, Keys.userId, Keys.googleAccount] {
-                tokenStore.delete(key: key)
-            }
+        nonisolated static func removeStoredSession(store: SessionKeychainStore = .shared) {
+            store.removeAll()
             UserDefaults.standard.removeObject(forKey: Keys.sessionPresent)
         }
     #endif
@@ -105,7 +116,7 @@ final class AuthService {
     init(
         baseURL: String? = nil,
         session: URLSession = .shared,
-        tokenStore: any AuthTokenStore = KeychainManager.shared,
+        tokenStore: any AuthTokenStore = SessionKeychainStore.shared,
         now: @escaping @Sendable () -> Date = { Date() },
         migrateLegacySession: Bool = true,
         makeGoogleSession: @escaping @MainActor (String) async throws -> any GoogleAuthorizing = {
@@ -121,7 +132,9 @@ final class AuthService {
             && tokenStore.read(key: Keys.refreshToken) != nil
             && tokenStore.read(key: Keys.accessTokenExpiresAt).flatMap(Int64.init) != nil
         authState = hasCompleteSession ? .loggedIn : .loggedOut
-        if !hasCompleteSession {
+        // A refused read ("Deny") is not a missing session: keep it for the next launch.
+        let keepsUnreadSession = !hasCompleteSession && tokenStore.readFailed
+        if !hasCompleteSession, !keepsUnreadSession {
             tokenStore.delete(key: Keys.accessToken)
             tokenStore.delete(key: Keys.refreshToken)
             tokenStore.delete(key: Keys.accessTokenExpiresAt)
@@ -129,7 +142,7 @@ final class AuthService {
             tokenStore.delete(key: Keys.userId)
             tokenStore.delete(key: Keys.googleAccount)
         }
-        UserDefaults.standard.set(authState == .loggedIn, forKey: Keys.sessionPresent)
+        if !keepsUnreadSession { UserDefaults.standard.set(authState == .loggedIn, forKey: Keys.sessionPresent) }
         userEmail = tokenStore.read(key: Keys.userEmail)
         userId = tokenStore.read(key: Keys.userId)
         googleAccount = tokenStore.read(key: Keys.googleAccount)
@@ -309,7 +322,9 @@ final class AuthService {
         switch response.statusCode {
         case 200 ... 299: try completeSignIn(data, email: nil)
         case 403: throw AuthError.serverError(String(localized: "Google can't confirm this address. Use an email code."))
-        default: throw GoogleSignInError.failed
+        default:
+            Log.network.error("Google sign-in: server answered \(response.statusCode, privacy: .public)")
+            throw GoogleSignInError.failed
         }
     }
 
@@ -321,7 +336,9 @@ final class AuthService {
         switch response.statusCode {
         case 200 ... 299: setGoogleAccount(from: try JSONDecoder().decode(UserResponse.self, from: data).user)
         case 409: throw AuthError.serverError(String(localized: "This Google account is used by another Diduny account."))
-        default: throw GoogleSignInError.failed
+        default:
+            Log.network.error("Google link: server answered \(response.statusCode, privacy: .public)")
+            throw GoogleSignInError.failed
         }
     }
 

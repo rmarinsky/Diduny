@@ -4,10 +4,27 @@ import AVFAudio
 import CoreGraphics
 import Foundation
 
+/// What the permission flow asks of macOS. Tests replace it.
+struct PermissionSystem {
+    var accessibilityTrusted: () -> Bool = { AXIsProcessTrusted() }
+    var promptAccessibility: () -> Void = {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        AXIsProcessTrustedWithOptions(options)
+    }
+    var requestInputMonitoring: () -> Bool = { CGRequestListenEventAccess() }
+    var openSettings: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    var runAlert: (NSAlert) -> Bool = { $0.runModal() == .alertFirstButtonReturn }
+}
+
 /// Manages all permission requests for the app
 @MainActor
 final class PermissionManager {
     static let shared = PermissionManager()
+    static let inputMonitoringAskedKey = "_diduny_input_monitoring_asked"
+
+    private let system: PermissionSystem
+    /// macOS shows its Accessibility prompt once per launch.
+    private var askedForAccessibility = false
 
     // MARK: - Permission Status
 
@@ -23,7 +40,8 @@ final class PermissionManager {
 
     private(set) var status = PermissionStatus()
 
-    private init() {
+    init(system: PermissionSystem = PermissionSystem()) {
+        self.system = system
         NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
             object: nil,
@@ -75,7 +93,7 @@ final class PermissionManager {
             return true
 
         case .undetermined:
-            guard showPermissionGate(for: .microphone, mode: .request, context: context) else {
+            guard !context.showsRequestGate || showPermissionGate(for: .microphone, mode: .request, context: context) else {
                 return false
             }
             Log.app.info("Requesting microphone permission...")
@@ -97,12 +115,26 @@ final class PermissionManager {
     }
 
     func checkAccessibilityPermission() -> Bool {
-        AXIsProcessTrusted()
+        system.accessibilityTrusted()
     }
 
     func requestAccessibilityPermission() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        AXIsProcessTrustedWithOptions(options)
+        askedForAccessibility = true
+        system.promptAccessibility()
+    }
+
+    /// macOS asks for Input Monitoring once. System Settings opens only on a later request,
+    /// so it does not come up together with the system prompt.
+    @discardableResult
+    func requestInputMonitoringAccess(defaults: UserDefaults = .standard) -> Bool {
+        if system.requestInputMonitoring() { return true }
+        if defaults.bool(forKey: Self.inputMonitoringAskedKey),
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
+        {
+            system.openSettings(url)
+        }
+        defaults.set(true, forKey: Self.inputMonitoringAskedKey)
+        return false
     }
 
     /// Truly passive screen-recording check. Does NOT trigger the system permission dialog
@@ -149,7 +181,7 @@ final class PermissionManager {
             return true
         }
 
-        guard showPermissionGate(for: .screenRecording, mode: .request, context: context) else {
+        guard !context.showsRequestGate || showPermissionGate(for: .screenRecording, mode: .request, context: context) else {
             return false
         }
 
@@ -169,19 +201,17 @@ final class PermissionManager {
             return true
         }
 
-        guard showPermissionGate(for: .accessibility, mode: .request, context: context) else {
+        guard !context.showsRequestGate || showPermissionGate(for: .accessibility, mode: .request, context: context) else {
             return false
         }
 
-        requestAccessibilityPermission()
-        try? await Task.sleep(for: .seconds(1))
-        await refreshStatus()
-
-        if status.accessibility {
-            return true
+        // The system prompt has its own "Open System Settings" button. Once it was shown,
+        // only System Settings can turn the switch on. The status refreshes when Diduny is active again.
+        if askedForAccessibility {
+            openSystemSettingsForPermission(.accessibility)
+        } else {
+            requestAccessibilityPermission()
         }
-
-        showSettingsGate(for: .accessibility, context: context)
         return checkAccessibilityPermission()
     }
 
@@ -240,7 +270,7 @@ final class PermissionManager {
         alert.addButton(withTitle: String(localized: "Not Now"))
 
         NSApp.activate(ignoringOtherApps: true)
-        return alert.runModal() == .alertFirstButtonReturn
+        return system.runAlert(alert)
     }
 
     private func showSettingsGate(for type: PermissionType, context: PermissionRequestContext) {
@@ -260,7 +290,7 @@ final class PermissionManager {
         }
 
         if let urlString, let url = URL(string: urlString) {
-            NSWorkspace.shared.open(url)
+            system.openSettings(url)
         }
     }
 }
@@ -336,6 +366,9 @@ enum PermissionRequestContext {
     case autoPaste
     case settings
     case general
+
+    /// The user pressed "Allow" in Diduny: the explanation alert before the system prompt is skipped.
+    var showsRequestGate: Bool { self != .settings }
 
     func blockedAction(for type: PermissionType) -> String {
         switch self {

@@ -69,11 +69,7 @@ struct OverviewLaunchCard: View {
                 }
                 // Not part of allPermissionsGranted: Convert's key tap is gated by Accessibility.
                 status("Input Monitoring", features: "Convert (⇧⌥ twice), shortcuts", icon: "keyboard", granted: inputMonitoringGranted) {
-                    if !CGRequestListenEventAccess(),
-                       let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
-                    {
-                        NSWorkspace.shared.open(url)
-                    }
+                    PermissionManager.shared.requestInputMonitoringAccess()
                     await refreshPermissions()
                 }
                 status("Screen Recording", features: "Meeting audio", icon: "rectangle.on.rectangle", granted: screenRecordingGranted) {
@@ -125,7 +121,7 @@ struct OverviewLaunchCard: View {
     }
 
     private func allow(_ type: PermissionType) async {
-        _ = await PermissionManager.shared.ensurePermission(type, context: .general)
+        _ = await PermissionManager.shared.ensurePermission(type, context: .settings)
         await refreshPermissions()
     }
 

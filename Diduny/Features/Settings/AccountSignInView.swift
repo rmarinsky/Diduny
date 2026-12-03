@@ -48,7 +48,7 @@ struct AccountSignInView: View {
                         caption: browser.map { "Opens in \($0.name). Diduny comes back to the front when you finish." },
                         kind: .button
                     ) {
-                        BrowserMenu(title: "Change browser", browser: $browser)
+                        BrowserMenu(title: "Change browser", browser: $browser, showsChoice: true)
                         GoogleButton(title: "Continue with Google", action: signInWithGoogle)
                             .accessibilityIdentifier("account.google")
                     }
@@ -92,7 +92,9 @@ struct AccountSignInView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(DS.Palette.accent)
                         .disabled(otpCode.count != 6 || isLoading)
-
+                }
+                // Their own line: five controls in one row leave the text no width in onboarding.
+                HStack(spacing: DS.Space.md) {
                     Button(opensGmail ? LocalizedStringKey("Open Gmail") : LocalizedStringKey("Open Mail"), action: openMail)
                         .buttonStyle(.bordered)
 
@@ -103,6 +105,7 @@ struct AccountSignInView: View {
                     Button("Change email", action: cancelOtp)
                         .buttonStyle(.bordered)
                 }
+                .padding(.vertical, 9)
 
             case .loggedIn:
                 HStack(spacing: DS.Space.md) {
