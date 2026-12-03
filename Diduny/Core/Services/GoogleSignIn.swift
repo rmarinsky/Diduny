@@ -106,7 +106,7 @@ final class GoogleAuthorizationSession: GoogleAuthorizing {
                     if let port = listener.port?.rawValue { continuation.resume(returning: port) }
                     else { continuation.resume(throwing: GoogleSignInError.failed) }
                 case let .failed(error):
-                    Log.network.error("Google sign-in: listener failed: \(String(describing: error), privacy: .public)")
+                    Log.network.error("Google sign-in: listener failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
                     listener.stateUpdateHandler = nil
                     continuation.resume(throwing: GoogleSignInError.failed)
                 case .cancelled:

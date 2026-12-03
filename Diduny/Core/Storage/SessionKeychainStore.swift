@@ -47,8 +47,23 @@ final class SessionKeychainStore: AuthTokenStore, @unchecked Sendable {
             var all = loaded()
             guard !unreadable, all.removeValue(forKey: key) != nil else { return }
             values = all
-            if all.isEmpty { backing.delete(key: Self.item) } else { try? backing.save(key: Self.item, value: Self.encode(all)) }
+            if all.isEmpty { removeItems() } else { try? backing.save(key: Self.item, value: Self.encode(all)) }
         }
+    }
+
+    /// Removes the session without reading it first (UI test reset).
+    func removeAll() {
+        lock.withLock {
+            removeItems()
+            values = [:]
+            unreadable = false
+        }
+    }
+
+    /// The old items too: they are still there when the move into `item` failed.
+    private func removeItems() {
+        backing.delete(key: Self.item)
+        Self.legacyKeys.forEach(backing.delete(key:))
     }
 
     private func loaded() -> [String: String] {

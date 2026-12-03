@@ -5,7 +5,7 @@
     "highlights": [
       "Sign in with Google works again: the browser opens, and the \"Change browser\" button shows the browser you picked, with its icon.",
       "The sign-in step in onboarding fits the window again: the email code field and its buttons no longer push the page out of view.",
-      "Diduny reads the Keychain only after you sign in and keeps the session in one item, so macOS asks for it once at most."
+      "Diduny reads the Keychain only after you sign in and keeps the session in one item instead of six."
     ]
   },
   "uk": {
@@ -13,7 +13,7 @@
     "highlights": [
       "Вхід через Google знову працює: браузер відкривається, а кнопка «Змінити браузер» показує обраний браузер з іконкою.",
       "Крок входу в онбордингу знову вміщається у вікно: поле для коду з email і кнопки більше не виштовхують сторінку за межі.",
-      "Diduny читає Keychain лише після входу і тримає сесію в одному записі, тож macOS питає про нього щонайбільше раз."
+      "Diduny читає Keychain лише після входу і тримає сесію в одному записі замість шести."
     ]
   }
 }

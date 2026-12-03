@@ -44,6 +44,22 @@ final class SessionKeychainStoreTests: XCTestCase {
         XCTAssertEqual(backing.lookups, 0)
     }
 
+    func testResetRemovesEveryItemWithoutReadingAndBeforeSignIn() {
+        let backing = CountingStore(values: legacy.merging([SessionKeychainStore.item: "{}"]) { $1 })
+        SessionKeychainStore(backing: backing) { false }.removeAll()
+        XCTAssertTrue(backing.values.isEmpty)
+        XCTAssertEqual(backing.lookups, 0)
+    }
+
+    func testSignOutRemovesOldItemsThatWereNotMoved() {
+        let backing = CountingStore(values: legacy, failsSaving: true)
+        let store = SessionKeychainStore(backing: backing)
+        XCTAssertEqual(store.read(key: "auth_access_token"), "access")
+
+        legacy.keys.forEach(store.delete(key:))
+        XCTAssertTrue(backing.values.isEmpty)
+    }
+
     func testANewSessionIsSavedAndRemoved() throws {
         let backing = CountingStore()
         let store = SessionKeychainStore(backing: backing)
@@ -82,12 +98,18 @@ private final class CountingStore: AuthTokenStore, @unchecked Sendable {
     var lookups = 0
     private let unreadable: Set<String>
 
-    init(values: [String: String] = [:], unreadable: Set<String> = []) {
+    private let failsSaving: Bool
+
+    init(values: [String: String] = [:], unreadable: Set<String> = [], failsSaving: Bool = false) {
         self.values = values
         self.unreadable = unreadable
+        self.failsSaving = failsSaving
     }
 
-    func save(key: String, value: String) throws { values[key] = value }
+    func save(key: String, value: String) throws {
+        if failsSaving { throw CocoaError(.fileWriteUnknown) }
+        values[key] = value
+    }
     func read(key: String) -> String? { if case let .found(value) = lookup(key: key) { value } else { nil } }
     func delete(key: String) { values[key] = nil }
     func lookup(key: String) -> StoredValue {

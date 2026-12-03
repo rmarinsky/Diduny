@@ -37,10 +37,8 @@ final class AuthService {
 
     #if DEBUG || TEST_BUILD
         /// Forgets the signed-in session without a network call (UI test reset).
-        nonisolated static func removeStoredSession(tokenStore: any AuthTokenStore = SessionKeychainStore.shared) {
-            for key in [Keys.accessToken, Keys.refreshToken, Keys.accessTokenExpiresAt, Keys.userEmail, Keys.userId, Keys.googleAccount] {
-                tokenStore.delete(key: key)
-            }
+        nonisolated static func removeStoredSession(store: SessionKeychainStore = .shared) {
+            store.removeAll()
             UserDefaults.standard.removeObject(forKey: Keys.sessionPresent)
         }
     #endif
