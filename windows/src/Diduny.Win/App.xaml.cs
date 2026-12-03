@@ -18,6 +18,13 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // Dev and test builds: --main-demo shows the main window on fakes, with no tray, hook or dictation.
+        if (Core.Settings.AppChannelExtensions.AllowsEndpointOverride(AppInfo.Channel) && Main.MainWindowDemo.IsRequested(launchArgs))
+        {
+            Main.MainWindowDemo.Show(launchArgs);
+            return;
+        }
+
         host = new AppHost(instance, launchArgs);
         host.Start();
     }

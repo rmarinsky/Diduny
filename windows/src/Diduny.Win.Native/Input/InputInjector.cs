@@ -53,6 +53,27 @@ public static unsafe class InputInjector
         return true;
     }
 
+    /// <summary>
+    /// Force submit (DECISIONS v4, OPEN-QUESTION Q1): Enter down, 12 ms, Enter up, with the marker. Port of
+    /// ClipboardService.sendShortcut for ⌘↩, which on Windows sends Enter (Ctrl+Enter only for allow-listed apps).
+    /// </summary>
+    public static bool SendEnter()
+    {
+        var scan = PInvoke.MapVirtualKey(VirtualKeys.Return, MAP_VIRTUAL_KEY_TYPE.MAPVK_VK_TO_VSC);
+        uint sent = 0;
+        try
+        {
+            sent += Send([Key(VirtualKeys.Return, scan, up: false, extended: false)]);
+            Thread.Sleep(ShortcutKeyHold);
+        }
+        finally
+        {
+            sent += Send([Key(VirtualKeys.Return, scan, up: true, extended: false)]);
+        }
+
+        return sent == 2;
+    }
+
     internal static INPUT Key(uint vk, uint scan, bool up, bool extended)
     {
         var flags = up ? KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP : 0;

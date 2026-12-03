@@ -836,4 +836,72 @@
     <value>Новий запис</value>
     <comment>Spec 04 5.5 button</comment>
   </data>
+  <data name="Dictation_MicrophoneAccessRequired" xml:space="preserve">
+    <value>Потрібен доступ до мікрофона</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_NoMicrophone" xml:space="preserve">
+    <value>Мікрофон не знайдено. Під’єднайте мікрофон.</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_StopCurrentRecordingFirst" xml:space="preserve">
+    <value>Спершу зупиніть поточний запис</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_NoSpeechDetected" xml:space="preserve">
+    <value>Мовлення не виявлено. Запис скасовано.</value>
+    <comment>Spec 01 1.3 info, 2.5 s</comment>
+  </data>
+  <data name="Dictation_EscapeProgressOne" xml:space="preserve">
+    <value>Натисніть {0} ще 1 раз, щоб скасувати</value>
+    <comment>Spec 01 1.3 Esc progress. {0} = key name</comment>
+  </data>
+  <data name="Dictation_EscapeProgressMany" xml:space="preserve">
+    <value>Натисніть {0} ще {1} рази, щоб скасувати</value>
+    <comment>Spec 01 1.3 Esc progress. {0} = key name, {1} = count</comment>
+  </data>
+  <data name="Dictation_CancelledAndSaved" xml:space="preserve">
+    <value>Запис скасовано і збережено</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_Cancelled" xml:space="preserve">
+    <value>Запис скасовано</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_CloudLimitNoLocalModel" xml:space="preserve">
+    <value>Хмарний ліміт вичерпано. Завантажте локальну модель у налаштуваннях, щоб продовжити.</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_MicrophoneDisconnected" xml:space="preserve">
+    <value>Мікрофон від’єднано</value>
+    <comment>Spec 01 1.3 info, 2.0 s</comment>
+  </data>
+  <data name="Dictation_MicrophoneFallback" xml:space="preserve">
+    <value>Вибраний мікрофон недоступний. Використовую {0}</value>
+    <comment>Spec 01 1.3 warning line. {0} = device name</comment>
+  </data>
+  <data name="Dictation_SignInRequired" xml:space="preserve">
+    <value>Увійдіть, щоб користуватися Diduny Cloud.</value>
+    <comment>Spec 01 2.1: start refused while signed out (cloud only in v1)</comment>
+  </data>
+  <data name="Dictation_AudioDeviceError" xml:space="preserve">
+    <value>Можливо, проблема з аудіопристроєм. Спробуйте ще раз або виберіть інший мікрофон.</value>
+    <comment>Spec 01 2.1 start error</comment>
+  </data>
+  <data name="Dictation_NetworkError" xml:space="preserve">
+    <value>Помилка мережі</value>
+    <comment>Transcription error</comment>
+  </data>
+  <data name="Dictation_ApiError" xml:space="preserve">
+    <value>Помилка API: {0}</value>
+    <comment>Transcription error. {0} = HTTP status code</comment>
+  </data>
+  <data name="Dictation_InvalidResponse" xml:space="preserve">
+    <value>Неправильна відповідь сервера</value>
+    <comment>Transcription error</comment>
+  </data>
+  <data name="Dictation_TranscriptionFailed" xml:space="preserve">
+    <value>Не вдалося транскрибувати</value>
+    <comment>Transcription error, any other</comment>
+  </data>
 </root>

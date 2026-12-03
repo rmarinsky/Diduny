@@ -1,0 +1,128 @@
+using Diduny.Win.Core.Realtime;
+
+namespace Diduny.Win.Core.Dictation;
+
+/// <summary>
+/// The edge panel surface of a dictation (spec 04 sections 5.3-5.6). The app's adapter localizes the messages
+/// (resource key + arguments) and calls the panel. Called on the UI thread.
+/// </summary>
+public interface IDictationPanel
+{
+    /// <summary>Processing: "Starting" before the recorder runs, the progress row after Stop (the panel tells them apart).</summary>
+    void ShowProcessing();
+
+    void ShowRecording();
+
+    void ShowLiveText(string finalText, string provisionalText);
+
+    void SetLevel(float level);
+
+    void SetReconnecting(bool reconnecting);
+
+    /// <summary>The outcome card. <paramref name="pasted"/> false = "Copied" (stays until closed).</summary>
+    void ShowSuccess(string text, bool pasted);
+
+    void ShowError(DictationMessage message);
+
+    /// <summary>Home with the sign-in notice (a start while signed out).</summary>
+    void ShowSignInNotice();
+
+    void ShowInfo(DictationMessage message);
+
+    /// <summary>The Windows toast (the "Press Ctrl+V" elevated-paste message, spec 01 section 3.4).</summary>
+    void ShowToast(DictationMessage message);
+
+    /// <summary>The fallback device name on the warning line; null hides it. Never log the name.</summary>
+    void SetMicFallbackWarning(string? deviceName);
+
+    /// <summary>Back to the idle tab.</summary>
+    void SetIdle();
+
+    void PlayCompletionSound();
+}
+
+/// <summary>Remembers the last <see cref="DeliveryOutcome"/>, so the outcome card can say "Pasted" or "Copied".</summary>
+public sealed class TrackingDelivery(IDictationDelivery inner) : IDictationDelivery
+{
+    public DeliveryOutcome? LastOutcome { get; private set; }
+
+    public int? ForegroundProcessId() => inner.ForegroundProcessId();
+
+    public async Task<DeliveryOutcome> CopyAndPasteAsync(string text, bool paste, int? targetProcessId, CancellationToken cancellationToken)
+    {
+        LastOutcome = null;
+        var outcome = await inner.CopyAndPasteAsync(text, paste, targetProcessId, cancellationToken);
+        LastOutcome = outcome;
+        return outcome;
+    }
+
+    public Task SendSubmitKeyAsync(int? targetProcessId, CancellationToken cancellationToken) =>
+        inner.SendSubmitKeyAsync(targetProcessId, cancellationToken);
+}
+
+// Port of: the voice part of AppDelegate.handleRecordingStateChange and the DictationOverlayController calls of
+// AppDelegate+Recording (show live, show processing, success → outcome, error → message, info, warning line).
+/// <summary>
+/// <see cref="IDictationFeedback"/> over the edge panel. Success and error hold their own time on the panel (the
+/// controller's 1.5 s / 2.0 s reset to idle does not close the panel again, so a "Copied" card stays); only an idle
+/// that follows recording or processing (cancel, no speech, a cancelled start) folds the panel.
+/// </summary>
+public sealed class DictationPanelPresenter(IDictationPanel panel, Func<DeliveryOutcome?> lastDelivery) : IDictationFeedback
+{
+    private DictationState previous = DictationState.Idle;
+
+    public void ShowState(DictationState state, DictationMessage? error, string? resultText)
+    {
+        var before = previous;
+        previous = state;
+        switch (state)
+        {
+            case DictationState.Processing:
+                panel.ShowProcessing();
+                break;
+            case DictationState.Recording:
+                panel.ShowRecording();
+                break;
+            case DictationState.Success:
+                panel.ShowSuccess(resultText ?? string.Empty, pasted: lastDelivery() == DeliveryOutcome.Pasted);
+                break;
+            case DictationState.Error when error?.Key == DictationMessageKeys.SignInRequired:
+                panel.ShowSignInNotice();
+                break;
+            case DictationState.Error:
+                panel.ShowError(error ?? new DictationMessage(DictationMessageKeys.TranscriptionFailed));
+                break;
+            case DictationState.Idle when before is DictationState.Recording or DictationState.Processing:
+                panel.SetIdle();
+                break;
+            default:
+                break;
+        }
+    }
+
+    public void ShowLiveText(string finalText, string provisionalText) => panel.ShowLiveText(finalText, provisionalText);
+
+    public void ShowLevel(float level) => panel.SetLevel(level);
+
+    public void ShowConnectionStatus(RealtimeConnectionStatus status) =>
+        panel.SetReconnecting(status is RealtimeConnectionStatus.ReconnectingStatus);
+
+    public void ShowInfo(DictationMessage message)
+    {
+        if (message.Key == DictationMessageKeys.PasteElevated)
+        {
+            panel.ShowToast(message);
+        }
+        else
+        {
+            panel.ShowInfo(message);
+        }
+    }
+
+    public void ShowWarning(DictationMessage? message) =>
+        panel.SetMicFallbackWarning(message is { Key: DictationMessageKeys.MicrophoneFallback } fallback
+            ? (fallback.Arguments.Count > 0 ? fallback.Arguments[0].ToString() : null) ?? string.Empty
+            : null);
+
+    public void PlayCompletionSound() => panel.PlayCompletionSound();
+}

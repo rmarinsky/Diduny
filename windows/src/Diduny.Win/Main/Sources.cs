@@ -35,33 +35,6 @@ public interface IRecordingsSource
     Task DiscardAsync(Guid id);
 }
 
-/// <summary>Result of an email sign-in call (spec 07 sections 3 and 4.1).</summary>
-public enum AccountCallResult
-{
-    Ok,
-
-    /// <summary>The address is not valid (checked before the call too).</summary>
-    InvalidEmail,
-
-    /// <summary>verify-otp answered 401: wrong or expired code.</summary>
-    WrongCode,
-
-    /// <summary>429: too many attempts.</summary>
-    TooManyAttempts,
-
-    /// <summary>Any other failure: network, 5xx, other 4xx.</summary>
-    Failed,
-}
-
-/// <summary>GET /api/v1/usage/me (spec 07 section 9.1). Unlimited = isUnlimited or isWhitelisted.</summary>
-public sealed record CloudUsage(double UsedHours, double? LimitHours, bool Unlimited)
-{
-    /// <summary>Spec 07 section 9.1: the free limit fallback.</summary>
-    public const double FreeLimitHours = 2;
-
-    public double EffectiveLimitHours => LimitHours ?? FreeLimitHours;
-}
-
 /// <summary>The signed-in session as the Account page shows it (spec 05 section 5, spec 07 section 4).</summary>
 public interface IAccountSource
 {
