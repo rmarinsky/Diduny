@@ -4,14 +4,16 @@
     "headline": "Sign in with Telegram",
     "highlights": [
       "Sign in with Telegram: the Diduny bot sends a code, you type it in, and you're in. No email needed to start.",
-      "Accounts created through Telegram add an email before the first payment, for receipts and to get back in if Telegram is lost."
+      "Accounts created through Telegram add an email before the first payment, for receipts and to get back in if Telegram is lost.",
+      "Notifications in Telegram: the bot tells you when cloud hours run low or run out, a payment fails, or a subscription ends, plus big news. Turn each one on or off in Settings → Account."
     ]
   },
   "uk": {
     "headline": "Вхід через Telegram",
     "highlights": [
       "Входьте через Telegram: бот Diduny надсилає код, ви його вводите, і готово. Email на старті не потрібен.",
-      "Акаунти, створені через Telegram, додають email перед першою оплатою: для чеків і щоб повернути доступ, якщо зникне Telegram."
+      "Акаунти, створені через Telegram, додають email перед першою оплатою: для чеків і щоб повернути доступ, якщо зникне Telegram.",
+      "Сповіщення в Telegram: бот пише, коли хмарні години закінчуються чи закінчились, оплата не пройшла або підписка завершується, а також про великі новини. Кожне вмикається окремо в Settings → Account."
     ]
   }
 }
