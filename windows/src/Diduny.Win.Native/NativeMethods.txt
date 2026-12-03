@@ -127,3 +127,6 @@ SetThreadExecutionState
 DEVICE_STATE
 STGM
 IMMNotificationClient
+// Recycle Bin (spec 05 section 3.6, OPEN-QUESTIONS Q12)
+SHFileOperation
+FILEOPERATION_FLAGS

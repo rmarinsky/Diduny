@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Gestures;
 using Diduny.Win.Core.Logging;
 
@@ -174,6 +175,75 @@ public sealed class SettingsStore
         set => Set(Keys.InplaceTranslationEnabled, value);
     }
 
+    public bool PlaySoundOnCompletion
+    {
+        get => GetBool(Keys.PlaySoundOnCompletion) ?? true;
+        set => Set(Keys.PlaySoundOnCompletion, value);
+    }
+
+    /// <summary>Windows stores it and the app writes the HKCU Run value (spec 08 section 9).</summary>
+    public bool LaunchAtLogin
+    {
+        get => GetBool(Keys.LaunchAtLogin) ?? false;
+        set => Set(Keys.LaunchAtLogin, value);
+    }
+
+    public MessageFormattingMode MessageFormattingMode
+    {
+        get => MessageFormatting.ParseMode(GetString(Keys.MessageFormattingMode));
+        set => Set(Keys.MessageFormattingMode, value.SettingsName());
+    }
+
+    /// <summary>Preferred microphone (the MMDevice id). Null = System Default.</summary>
+    public string? PreferredDeviceUid
+    {
+        get => GetString(Keys.PreferredDeviceUid);
+        set => Set(Keys.PreferredDeviceUid, string.IsNullOrEmpty(value) ? null : value);
+    }
+
+    /// <summary>Port of: SettingsStorage.showLiveTranscriptModal ("Open the panel when a recording starts"); default true.</summary>
+    public bool ShowLiveTranscriptModal
+    {
+        get => GetBool(Keys.ShowLiveTranscriptModal) ?? true;
+        set => Set(Keys.ShowLiveTranscriptModal, value);
+    }
+
+    public HistoryRetentionPolicy DictationTranslationHistoryRetentionPolicy
+    {
+        get => HistoryRetentionPolicyExtensions.ParseRetention(GetString(Keys.DictationTranslationHistoryRetentionPolicy));
+        set => Set(Keys.DictationTranslationHistoryRetentionPolicy, value.SettingsName());
+    }
+
+    public HistoryRetentionPolicy MeetingHistoryRetentionPolicy
+    {
+        get => HistoryRetentionPolicyExtensions.ParseRetention(GetString(Keys.MeetingHistoryRetentionPolicy));
+        set => Set(Keys.MeetingHistoryRetentionPolicy, value.SettingsName());
+    }
+
+    /// <summary>The stored proxy URL override (spec 07 section 1). Only dev and test builds read it; see <see cref="ProxyBaseUrl"/>.</summary>
+    public string? ProxyBaseUrlOverride
+    {
+        get => GetString(Keys.ProxyBaseUrl);
+        set => Set(Keys.ProxyBaseUrl, string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    }
+
+    /// <summary>
+    /// The proxy base URL for this channel: a valid http(s) override in dev and test builds, else the channel default.
+    /// A trailing slash is trimmed (spec 07 section 1).
+    /// </summary>
+    public Uri ProxyBaseUrl(AppChannel channel)
+    {
+        if (channel.AllowsEndpointOverride()
+            && ProxyBaseUrlOverride is string text
+            && Uri.TryCreate(text.TrimEnd('/'), UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        {
+            return uri;
+        }
+
+        return channel.DefaultProxyBaseUrl();
+    }
+
     public string? EdgePanelDockEdge
     {
         get => GetString(Keys.EdgePanelDockEdge);
@@ -324,6 +394,14 @@ public sealed class SettingsStore
         public const string EdgePanelDockOffset = "edgePanelDockOffset";
         public const string EdgePanelDockMonitor = "edgePanelDockMonitor";
         public const string CloseToTrayToastShown = "closeToTrayToastShown";
+        public const string PlaySoundOnCompletion = "playSoundOnCompletion";
+        public const string LaunchAtLogin = "launchAtLogin";
+        public const string MessageFormattingMode = "messageFormattingMode";
+        public const string PreferredDeviceUid = "preferredDeviceUID";
+        public const string ShowLiveTranscriptModal = "showLiveTranscriptModal";
+        public const string DictationTranslationHistoryRetentionPolicy = "dictationTranslationHistoryRetentionPolicy";
+        public const string MeetingHistoryRetentionPolicy = "meetingHistoryRetentionPolicy";
+        public const string ProxyBaseUrl = "proxyBaseURL";
         public const string AuthSessionPresent = "_diduny_auth_session_present";
     }
 }

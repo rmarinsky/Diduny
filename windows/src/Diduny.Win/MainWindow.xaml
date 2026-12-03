@@ -2,15 +2,70 @@
 <Window
     x:Class="Diduny.Win.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Background="{ThemeResource WindowBrush}">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{StaticResource SidebarWidth}" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <!-- The sidebar is the drag region on the left (spec 05 section 1.1). P1 fills it. -->
-        <Border x:Name="Sidebar" Background="{ThemeResource SidebarBrush}" />
-        <TextBlock x:Name="Placeholder" Grid.Column="1" Margin="{StaticResource PagePadding}"
-                   Foreground="{ThemeResource SecondaryTextBrush}" FontSize="{StaticResource BodyFontSize}" />
-    </Grid>
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation">
+    <!-- Spec 05 section 1: sidebar (DS.Layout.sidebarWidth) | 1 px line | page. The content runs under the title bar;
+         a transparent strip at the top is the drag region, the caption buttons sit on the right. -->
+    <UserControl x:Name="RootView" FontFamily="{StaticResource AppFontFamily}">
+        <Grid Background="{ThemeResource WindowBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource SidebarWidth}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="Sidebar" Background="{ThemeResource SidebarBrush}" BorderBrush="{ThemeResource LineBrush}" BorderThickness="0,0,1,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="32" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Brand: 30 x 30 tile (radius iconTile, tintSoft, mic in accent), "Diduny", PRO badge. -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="9" Margin="12,2,12,10">
+                    <Border Width="30" Height="30" CornerRadius="{StaticResource IconTileRadius}" Background="{ThemeResource TintBrush}">
+                        <FontIcon Glyph="&#xF12E;" FontSize="14" Foreground="{ThemeResource AccentBrush}" FontFamily="{ThemeResource SymbolThemeFontFamily}" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="1">
+                        <TextBlock x:Name="BrandName" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" LineHeight="16" />
+                        <Border x:Name="ProBadge" Visibility="Collapsed" HorizontalAlignment="Left" CornerRadius="7" Padding="5,0,5,1"
+                                Background="{ThemeResource ProBadgeBgBrush}">
+                            <TextBlock x:Name="ProBadgeText" FontSize="9" FontWeight="SemiBold" Foreground="{ThemeResource ProBadgeTextBrush}" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                    <StackPanel x:Name="SidebarRows" Margin="12,0,12,12" Spacing="3" />
+                </ScrollViewer>
+
+                <Button x:Name="StartRecordingButton" Grid.Row="3" Margin="12,0,12,12" Style="{StaticResource SidebarFooterButtonStyle}"
+                        automation:AutomationProperties.AutomationId="Start Recording" Click="OnStartRecordingClick">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xF12E;" FontSize="13" FontFamily="{ThemeResource SymbolThemeFontFamily}" Margin="0,0,9,0" />
+                        <TextBlock x:Name="StartRecordingText" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="StartRecordingShortcut" Grid.Column="2" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" Opacity="0.9" />
+                    </Grid>
+                </Button>
+            </Grid>
+
+            <!-- The page: each page brings its own scroller and padding. Row 0 is the title bar zone. -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="32" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <ContentControl x:Name="PageHost" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsTabStop="False" />
+            </Grid>
+
+            <!-- Drag region over the whole top strip; nothing interactive lives in it. -->
+            <Border x:Name="TitleBarDragRegion" Grid.ColumnSpan="2" Height="32" VerticalAlignment="Top" Background="Transparent" />
+        </Grid>
+    </UserControl>
 </Window>

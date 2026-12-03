@@ -44,5 +44,7 @@
 
   <ItemGroup>
     <Content Include="Assets\*.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Inter (SIL OFL 1.1, see Inter-LICENSE.txt): the brand font (DECISIONS 11, spec 06 section 4). -->
+    <Content Include="Assets\Fonts\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
