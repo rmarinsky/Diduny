@@ -119,3 +119,11 @@ NIN_SELECT
 GetSystemMetricsForDpi
 GetDpiForSystem
 PostMessage
+// Microphone
+PKEY_Device_FriendlyName
+IPropertyStore
+PropVariantClear
+SetThreadExecutionState
+DEVICE_STATE
+STGM
+IMMNotificationClient

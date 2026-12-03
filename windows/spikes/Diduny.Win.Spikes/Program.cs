@@ -13,6 +13,8 @@ using Diduny.Win.Native.Clipboard;
 //   paste "<text>" <delayMs>   after the delay, copy (excluded from history) and Ctrl+V into the window in front
 //   fg                         print the process name of the window in front
 //   clipboard                  print the clipboard text length and which exclusion formats are present
+//   mic <seconds> <out.wav> [deviceId]   record the microphone as 16 kHz mono s16le; prints duration and peak level
+//   mics                       print how many capture devices are active (names are private)
 //   integrity <pid>            print the integrity level of a process and whether SendInput may reach it
 Log.AddSink(new ConsoleSink());
 var command = args.Length > 0 ? args[0] : "help";
@@ -30,6 +32,29 @@ switch (command)
             var s = capture.Stop();
             Console.WriteLine($"rate={s.SampleRate} channels={s.Channels} packets={s.Packets} audioFrames={s.AudioFrames} silenceFrames={s.SilenceFramesFilled} discontinuities={s.Discontinuities} clockAnomalies={s.ClockAnomalies}");
             Console.WriteLine($"wall={s.WallSeconds:0.000}s file={s.FileSeconds:0.000}s diff={(s.FileSeconds - s.WallSeconds) * 1000:0.0}ms");
+            break;
+        }
+    case "mics":
+        Console.WriteLine($"capture devices={MicCapture.ListDevices().Count}");
+        break;
+    case "mic":
+        {
+            var seconds = double.Parse(args[1], CultureInfo.InvariantCulture);
+            using var writer = new Diduny.Win.Core.Audio.Pcm16WavWriter(args[2]);
+            using var mic = new MicCapture(args.Length > 3 ? args[3] : null);
+            float peak = 0;
+            long buffers = 0;
+            mic.Pcm16 += pcm =>
+            {
+                writer.Write(pcm);
+                buffers++;
+            };
+            mic.Level += level => peak = Math.Max(peak, level);
+            var started = Stopwatch.StartNew();
+            mic.Start();
+            Thread.Sleep(TimeSpan.FromSeconds(seconds));
+            mic.Stop(TimeSpan.FromMilliseconds(100));
+            Console.WriteLine($"wall={started.Elapsed.TotalSeconds:0.000}s file={writer.DurationSeconds:0.000}s buffers={buffers} peakLevel={peak:0.00} fallback={mic.UsedFallback}");
             break;
         }
     case "paste":
