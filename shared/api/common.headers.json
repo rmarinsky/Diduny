@@ -1,0 +1,21 @@
+{
+  "macos": {
+    "X-App-Version": "2.18.0",
+    "X-App-Build": "418",
+    "X-App-Channel": "release",
+    "X-OS-Version": "15.3.1",
+    "X-App-Arch": "arm64",
+    "X-Request-Id": "5d0f8c1e-3b7a-4e2c-9a61-0c2f4b8d7e10",
+    "Authorization": "Bearer <access-token>"
+  },
+  "windows": {
+    "X-App-Version": "1.0.0",
+    "X-App-Build": "112",
+    "X-App-Channel": "release",
+    "X-OS-Version": "10.0.26100",
+    "X-App-Arch": "x86_64",
+    "X-App-Platform": "windows",
+    "X-Request-Id": "a1c3e5f7-2b4d-4f6a-8c0e-1d3f5a7b9c2e",
+    "Authorization": "Bearer <access-token>"
+  }
+}

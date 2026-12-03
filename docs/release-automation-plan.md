@@ -1,5 +1,7 @@
 # Release Automation Plan
 
+> **Status:** Historical (2026-05). Implemented in #32 (a741e65) with changes: the appcast is on the `gh-pages` branch, not Pages via Actions; the version comes from the git tag (`scripts/next-version.sh`), not `MARKETING_VERSION` in project.yml (a placeholder now); `prepare-release.yml` pushes the tag and dispatches `release.yml`. `scripts/release/bump_version.sh` was never added. Current process: "Release process" in [CLAUDE.md](../CLAUDE.md).
+
 ## Current problem
 
 - `release.yml` builds and publishes GitHub Release correctly.

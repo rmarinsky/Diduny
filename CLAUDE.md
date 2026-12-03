@@ -6,39 +6,39 @@
 
 - **Platform:** macOS 14.0+ (Sonoma)
 - **Language:** Swift / SwiftUI
-- **App Type:** Menu bar app (LSUIElement = YES, no dock icon)
-- **Transcription:** Proxy-only (all cloud API calls routed through proxy)
+- **App Type:** Menu bar app (LSUIElement). It shows a Dock icon only while its main window is open, a meeting records, onboarding runs or an update prompt shows.
+- **Transcription:** cloud through the Diduny proxy; on-device engines (Apple, Parakeet, Whisper); optional own ElevenLabs key (direct to ElevenLabs)
 - **Distribution:** notarized DMG via GitHub Releases + Sparkle auto-update (see Release process)
 
 ## Key Architecture
 
 ### Entry Point & Orchestration
 - `DidunyApp.swift` - SwiftUI app entry point
-- `AppDelegate.swift` - Main orchestrator: menu bar, hotkey handling, recording flow
-- `AppState.swift` - Shared observable state (recordingState, selectedDevice, etc.)
+- `AppDelegate.swift` - Main orchestrator; recording flow in `AppDelegate+Recording.swift`, hotkeys in `AppDelegate+Hotkeys.swift`
+- `AppState.swift` - Shared observable state (recording states, preferredDeviceUID, etc.)
 
 ### Recording Flow
 1. User triggers via:
    - Hotkey (⌘⌥D)
-   - Left-click menu bar icon
-   - Push-to-talk key (Right Option by default)
-2. `AppDelegate.toggleRecording()` → `startRecording()` or `stopRecording()`
+   - Menu bar icon → Dictation (a click on the icon opens the menu)
+   - Push-to-talk key (Right Option: hold, or tap twice)
+2. `toggleRecording()` (`AppDelegate+Recording.swift`) starts (idle), stops (recording) or cancels (processing)
 3. `AudioRecorderService` captures audio to WAV
-4. `CloudTranscriptionService.transcribe()` sends to proxy API
+4. The realtime stream text is used when present; if not, the routed engine transcribes the file (own engine, Whisper, or `CloudTranscriptionService` HTTP)
 5. `ClipboardService` copies result and optionally pastes
 
 ### Push-to-Talk Mode
-- Hold key to record, release to stop and transcribe
-- Options: Caps Lock (keyCode 57), Right Shift (60), Right Option (61)
-- Default: Right Option
-- Uses `NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged)`
+- Hold the key to record, release to stop and transcribe; or tap it twice to toggle
+- Options: Caps Lock, or left/right Shift, Option, Command, Control (`PushToTalkKey`)
+- Dictation default: Right Option (hold starts after 1 s, or tap twice). Voice translation default: Right Shift tapped twice
+- Uses global and local `.flagsChanged` monitors (`KeyEventSource`)
 
-### Meeting Recording (macOS 13.0+)
+### Meeting Recording
 - Records system audio for meetings (Zoom, Meet, Teams, etc.)
 - Uses ScreenCaptureKit for system audio capture
 - Supports long recordings (1+ hour)
-- Trigger: ⌘⌥M or Menu → Record Meeting
-- Audio sources: System Only or System + Microphone
+- Trigger: ⌘⌥M or menu → Meeting
+- Audio sources: System Audio Only or System + Microphone
 - Requires Screen Recording permission
 
 ### Services (Diduny/Core/Services/)
@@ -50,9 +50,9 @@
 | `CloudRealtimeService` | Proxy-based realtime WebSocket transcription |
 | `WhisperTranscriptionService` | Local on-device transcription using whisper.cpp |
 | `ClipboardService` | Copy to clipboard, simulate Cmd+V paste |
-| `HotkeyService` | Global hotkey registration using Carbon |
-| `PushToTalkService` | Monitor modifier keys (Caps Lock/Right Shift/Right Option) for push-to-talk |
-| `SystemAudioCaptureService` | Capture system audio using ScreenCaptureKit (macOS 13+) |
+| `HotkeyService` | Shortcut names and defaults; registration through the KeyboardShortcuts package (`KeyEventSource`) |
+| `PushToTalkService` | Monitor modifier keys for push-to-talk |
+| `SystemAudioCaptureService` | Capture system audio using ScreenCaptureKit |
 | `MeetingRecorderService` | Orchestrate meeting recording with system audio capture |
 
 ### Whisper Local Transcription (Diduny/Core/Whisper/)
@@ -68,50 +68,53 @@
 - `TranscriptionProvider` enum: `.cloud` (default) or `.local`
 - `AppDelegate.activeTranscriptionService` routes to the correct service
 - Provider-specific validation at recording start (proxy config vs downloaded model)
-- All cloud API calls go through proxy (no direct API connections)
-- Translation with Whisper falls back to plain transcription (Whisper only translates TO English)
+- Diduny cloud calls go through the proxy; only an own ElevenLabs key calls ElevenLabs directly
+- Whisper translates only into English itself; for other targets Diduny translates the text
 
 ### Cloud Proxy Integration
-- **Proxy URL:** Configured in settings (proxyBaseURL)
-- **Auth:** X-Proxy-Token header
+- **Proxy URL:** `SettingsStorage.proxyBaseURL` (built-in default; editable in Account only in DEV builds)
+- **Auth:** `Authorization: Bearer` session token through `AuthService.performWithAuth` (refreshes and retries on 401)
 - **Transcription:** POST /api/v1/transcriptions (multipart)
 - **Realtime:** WebSocket /api/v1/realtime
-- **Translation:** GET /api/v1/translations
+- **Translation:** POST /api/v1/translations (JSON)
 - **Config:** GET /api/v1/config
+- Also: /api/v1/jobs (meeting jobs), /api/v1/auth/*, /api/v1/usage/me, /api/v1/billing/*
 
 ### Storage (Diduny/Core/Storage/)
-- `KeychainManager` - Keychain accessibility check utility
+- `KeychainManager` - generic Keychain store; `SessionKeychainStore` - auth session in one Keychain item
 - `SettingsStorage` - UserDefaults for preferences (audio quality, hotkey, auto-paste, proxy config, etc.)
 
 ### UI (Diduny/Features/)
-- `SettingsView` - TabView with General, Transcription tabs
-- `TranscriptionSettingsView` - Provider selection, proxy config, Whisper models
-- `MeetingSettingsView` - Meeting audio source selection
-- `RecordingIndicatorView` - Floating pill showing recording/processing status
+- `Main/MainWindowView` - one window with a sidebar of `MainSection` pages: Overview, Recordings, Notes, Clipboard, Vocabulary; settings pages General, Modes & shortcuts, Languages, Mistyping, Meetings, Engines, Account, About. "Settings…" opens this window
+- `Settings/` - the settings pages (for example `ModesSettingsView`, `OfflineModelsSettingsView`, `ProvidersSettingsView`, `MeetingSettingsView`)
+- `DictationOverlay/` (floating live panel) and `Notch/` - live recording surface, chosen in General → "Show the recording in"
+- `MenuBar/MenuBarContentView.swift` - status item menu (`StatusMenuBuilder`)
 
 ## State Machine
 ```
 RecordingState: idle → recording → processing → success/error → idle
-MeetingRecordingState: idle → recording → processing → success/error → idle
 ```
+One `RecordingState` enum is used for dictation, voice translation, meeting and meeting translation (`AppState`).
 
 ## Key Files to Edit
 
 | Task | Files |
 |------|-------|
 | Change transcription logic | `CloudTranscriptionService.swift`, `WhisperTranscriptionService.swift` |
-| Modify recording behavior | `AudioRecorderService.swift`, `AppDelegate.swift` |
+| Modify recording behavior | `AudioRecorderService.swift`, `AppDelegate+Recording.swift` |
 | Add settings | `SettingsStorage.swift`, relevant settings view |
-| Change hotkey | `HotkeyService.swift`, `GeneralSettingsView.swift` |
-| Modify menu bar | `AppDelegate.setupMenu()` |
+| Change hotkey | `HotkeyService.swift` (names, defaults), `Settings/Shortcuts/ShortcutsSettingsView.swift` |
+| Modify menu bar | `Features/MenuBar/MenuBarContentView.swift` (`StatusMenuBuilder.items()`) |
 | Add whisper models | `WhisperModelManager.swift` (availableModels catalog) |
-| Change transcription provider UI | `TranscriptionSettingsView.swift` |
+| Change engine and model UI | `ModesSettingsView.swift`, `OfflineModelsSettingsView.swift`, `ProvidersSettingsView.swift` |
 
 ## Default Shortcuts
-- **Transcribe:** ⌘⌥D (Cmd+Opt+D)
-- **Translate:** ⌘⌥/ (Cmd+Opt+/)
-- **Meeting:** ⌘⌥M (Cmd+Opt+M)
-- **Push-to-Talk (Transcribe):** Right Option key
+- **Dictation:** ⌘⌥D; push-to-talk Right Option (hold, or tap twice)
+- **Voice translation:** no chord; Right Shift tapped twice
+- **Meeting:** ⌘⌥M; meeting translation ⌘⌥⇧M; meeting chapter ⌘⌥B
+- **Translate selected text:** ⌘⌥T (window); translate in place: ⌥⌘ tapped twice
+- **History palette:** ⌘⌥H
+- **Force submit:** ⌘↩
 
 ## Build Configurations
 
@@ -125,8 +128,8 @@ The project has three build configurations with different app names and bundle I
 
 ### Development Build (Xcode)
 ```bash
-# Generate project first
-./generate_project.sh
+# Generate project first (from the repo root)
+./scripts/generate_project.sh
 open Diduny.xcodeproj
 
 # In Xcode: Select "Diduny DEV" scheme → Run
@@ -204,6 +207,8 @@ installs. Then merge a `release:patch` PR that repairs the problem.
 - Screen Recording (for meeting audio capture via ScreenCaptureKit)
 - Accessibility (for auto-paste Cmd+V simulation)
 - Network (for proxy API)
+- Calendars (upcoming meetings)
+- Speech Recognition (Apple engine)
 
 ## Logging
 App uses `Log.<category>` (`os.Logger`, `Diduny/Core/Utilities/Logger.swift`), never `NSLog()`.

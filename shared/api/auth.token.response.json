@@ -1,0 +1,12 @@
+{
+  "accessToken": "test-access-token-not-real",
+  "accessTokenExpiresAt": 1764755400000,
+  "refreshToken": "test-refresh-token-not-real",
+  "user": {
+    "id": "usr_7f3c2a91",
+    "email": "olena.test@example.com",
+    "name": "Olena Test",
+    "pictureUrl": null,
+    "googleEmail": null
+  }
+}

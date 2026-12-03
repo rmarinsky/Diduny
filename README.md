@@ -20,12 +20,12 @@
 
 ## Features
 
-- **Voice Dictation** — Press hotkey, speak, release, text appears
-- **Menu Bar App** — Lives in your menu bar, no dock icon
+- **Voice Dictation** — Press the hotkey (or hold push-to-talk), speak, stop — text appears
+- **Menu Bar App** — Lives in your menu bar; a Dock icon shows only while its window is open or a meeting records
 - **Global Hotkey** — Default: `Cmd+Opt+D`
-- **Push-to-Talk** — Hold Right Shift, Right Option, or Caps Lock
+- **Push-to-Talk** — Hold or tap twice Right Option (dictation); tap Right Shift twice (voice translation); keys configurable
 - **Meeting Recording** — Capture system audio from Zoom, Meet, etc. (`Cmd+Opt+M`)
-- **Text Translation** — Translate selected text between languages (`Cmd+Opt+/`)
+- **Text Translation** — Translate selected text between languages (`Cmd+Opt+T`)
 - **Real-time Transcription** — Live streaming transcription via WebSocket
 - **Local Whisper** — On-device transcription with whisper.cpp (Metal GPU)
 - **Auto-Paste** — Transcribed text automatically pastes to active app
@@ -51,7 +51,7 @@ cd Diduny
 ### 2. Generate Xcode Project
 
 ```bash
-./generate_project.sh
+./scripts/generate_project.sh
 ```
 
 This installs XcodeGen (if needed) and generates `Diduny.xcodeproj`.
@@ -84,7 +84,7 @@ The app will request these permissions:
 ### 2. Sign In
 
 1. Click the menu bar icon → **Settings** → **Account**
-2. Enter your email and sign in with the OTP code
+2. Sign in with Google, Telegram or an email code
 3. The app connects to the proxy server for cloud transcription
 
 ## Usage
@@ -93,16 +93,17 @@ The app will request these permissions:
 
 | Action | Method |
 |--------|--------|
-| Start/Stop Recording | Click menu bar icon |
+| Start/Stop Recording | Menu bar icon → **Dictation** |
 | Start/Stop Recording | Press `Cmd+Opt+D` |
-| Push-to-Talk | Hold `Right Shift` or `Right Option` |
+| Push-to-Talk | Hold `Right Option` (after 1 s), or tap it twice |
 
 ### Translation
 
 | Action | Method |
 |--------|--------|
-| Translate selected text | Double-press `Cmd+C` |
-| Open translation window | Press `Cmd+Opt+/` |
+| Voice translation | Tap `Right Shift` twice |
+| Translate selected text in place | Tap `Opt+Cmd` twice |
+| Open translation window | Press `Cmd+Opt+T` |
 
 ### Meeting Recording
 
@@ -116,13 +117,14 @@ Records system audio (Zoom, Google Meet, Teams, etc.) and transcribes when stopp
 
 Access via menu bar icon → **Settings**:
 
-- **General** — Launch at login, menu bar icon style
-- **Shortcuts** — Global hotkeys, recording mode, push-to-talk keys
-- **Audio** — Microphone selection, audio quality
-- **Dictation** — Transcription provider (cloud/local), language, Whisper models
-- **Translation** — Favorite languages
-- **Meetings** — Audio source (system only / system + mic)
-- **Account** — Sign in, proxy server configuration, usage stats
+- **General** — App language, launch at login, microphone, auto-paste, sounds, where the recording shows
+- **Modes & shortcuts** — Engines per mode, global hotkeys, push-to-talk keys
+- **Languages** — Recording and translation languages, favorites
+- **Mistyping** — Wrong-layout fixes while typing, typing test
+- **Meetings** — Calendar, audio source and levels (Audio)
+- **Engines** — Local models, providers, benchmark
+- **Account** — Sign in, plan and usage
+- **About Diduny** — Version and updates
 
 ## Troubleshooting
 
