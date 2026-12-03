@@ -65,6 +65,8 @@ struct AccountSettingsView: View {
 
             if authService.isLoggedIn { TelegramSettingsSection(authService: authService) }
 
+            if authService.isLoggedIn { NotificationsSettingsSection(authService: authService) }
+
             BillingSettingsSection(isLoggedIn: authService.isLoggedIn)
 
             cloudUsageSection
@@ -73,7 +75,7 @@ struct AccountSettingsView: View {
 
             if authService.isLoggedIn { AnalyticsSettingsSection() }
         }
-        .task(id: authService.userEmail) {
+        .task(id: authService.accountID) {
             if authService.isLoggedIn { await AnalyticsService.shared.refreshIfStale() }
             else { AnalyticsService.shared.reset() }
         }

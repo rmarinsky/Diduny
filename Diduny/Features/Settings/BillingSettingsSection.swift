@@ -105,6 +105,22 @@ struct BillingSettingsSection: View {
                 ) {}
             }
 
+            // Settings → Account also offers "Add an email": once either adds it, say so here.
+            if billing.needsEmail {
+                if AuthService.shared.userEmail == nil {
+                    AddEmailRow(
+                        authService: .shared,
+                        reason: "Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram.",
+                        identifierPrefix: "billing"
+                    )
+                } else {
+                    Label("Email added. Choose a plan again to pay.", systemImage: "checkmark.circle")
+                        .font(DS.Font.meta).foregroundStyle(DS.Palette.ok)
+                        .padding(.vertical, 9)
+                        .accessibilityIdentifier("billing.emailAdded")
+                }
+            }
+
             if let error = billing.errorMessage {
                 Label(error, systemImage: "exclamationmark.circle")
                     .font(DS.Font.meta).foregroundStyle(DS.Palette.secondary).textSelection(.enabled)

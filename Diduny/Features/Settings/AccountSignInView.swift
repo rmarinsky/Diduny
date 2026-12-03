@@ -4,6 +4,7 @@ struct AccountSignInView: View {
     private enum Field {
         case email
         case otp
+        case telegramCode
     }
 
     @State private var email = ""
@@ -11,6 +12,9 @@ struct AccountSignInView: View {
     @State private var errorMessage: String?
     @State private var isLoading = false
     @State private var browser = BrowserApp.preferred
+    /// A Telegram sign-in waiting for the code the bot sent.
+    @State private var telegramLogin: AuthService.MessengerSignIn?
+    @State private var telegramCode = ""
     @FocusState private var focusedField: Field?
 
     private let authService: AuthService
@@ -33,6 +37,8 @@ struct AccountSignInView: View {
                     .foregroundStyle(DS.Palette.secondary)
                     .padding(.vertical, 9)
                 }
+
+                telegramRow
 
                 if authService.isWaitingForGoogle {
                     GoogleWaitingRow(authService: authService, browser: $browser)
@@ -105,7 +111,9 @@ struct AccountSignInView: View {
                         if let name = authService.googleAccount?.name {
                             Text(name).font(DS.Font.body).foregroundStyle(DS.Palette.text)
                         }
-                        Text(authService.userEmail ?? String(localized: "Logged in"))
+                        Text(authService.userEmail
+                            ?? authService.telegramLink?.username.map { "@\($0)" }
+                            ?? String(localized: "Signed in with Telegram"))
                             .font(authService.googleAccount?.name == nil ? DS.Font.body : DS.Font.meta)
                             .foregroundStyle(authService.googleAccount?.name == nil ? DS.Palette.text : DS.Palette.secondary)
                         Text("Credentials are stored in the macOS Keychain.")
@@ -140,12 +148,108 @@ struct AccountSignInView: View {
         }
         .onAppear(perform: focusCurrentField)
         .onChange(of: authService.authState) { _, _ in
+            // A sign-in by email or Google ends a pending Telegram one.
+            telegramLogin = nil
+            telegramCode = ""
             focusCurrentField()
+        }
+        .onChange(of: telegramLogin) { _, _ in
+            focusCurrentField()
+        }
+        .onChange(of: telegramCode) { _, value in
+            let digits = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
+            if digits != value { telegramCode = digits }
+            if digits.count == 6 { verifyTelegram() }
         }
         .onChange(of: otpCode) { _, value in
             let digits = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
             if digits != value { otpCode = digits }
             if digits.count == 6 { verifyOtp() }
+        }
+    }
+
+    /// Telegram first: the bot sends a code, typed here. Google and email stay below.
+    @ViewBuilder
+    private var telegramRow: some View {
+        if let login = telegramLogin {
+            SettingsLineRow(
+                title: "Enter the code from Telegram",
+                caption: "The Diduny bot sends 6 digits after you press Start. Diduny checks the code when you type the sixth digit.",
+                kind: .button
+            ) {
+                TextField("6-digit code", text: $telegramCode)
+                    .textFieldStyle(.roundedBorder)
+                    .textContentType(.oneTimeCode)
+                    .focused($focusedField, equals: .telegramCode)
+                    .autocorrectionDisabled()
+                    .frame(width: 140)
+                    .accessibilityLabel("Code from Telegram")
+                    .accessibilityIdentifier("account.telegramCode")
+                Button("Open Telegram again") { NSWorkspace.shared.open(login.url) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("account.telegramReopen")
+                Button("Cancel") {
+                    telegramLogin = nil
+                    telegramCode = ""
+                    errorMessage = nil
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("account.telegramCancel")
+            }
+        } else {
+            SettingsLineRow(
+                title: "Sign in with Telegram",
+                caption: "Opens the Diduny bot in Telegram. Press Start, and it sends you a code. The bot also turns voice messages into text.",
+                kind: .button
+            ) {
+                Button(action: startTelegram) {
+                    Label("Continue with Telegram", systemImage: "paperplane.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color(red: 0.11, green: 0.52, blue: 0.78))
+                .disabled(isLoading)
+                .accessibilityIdentifier("account.telegram")
+            }
+        }
+    }
+
+    private func startTelegram() {
+        guard !isLoading else { return }
+        isLoading = true
+        errorMessage = nil
+        Task {
+            do {
+                let login = try await authService.messengerSignInStart(channel: "telegram")
+                telegramLogin = login
+                telegramCode = ""
+                NSWorkspace.shared.open(login.url)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+            isLoading = false
+        }
+    }
+
+    private func verifyTelegram() {
+        guard !isLoading, let login = telegramLogin, telegramCode.count == 6 else { return }
+        isLoading = true
+        errorMessage = nil
+        Task {
+            do {
+                try await authService.messengerSignInVerify(loginId: login.loginId, code: telegramCode)
+                telegramLogin = nil
+                telegramCode = ""
+                if authService === AuthService.shared { await AnalyticsService.shared.refresh() }
+            } catch MessengerSignInError.expired {
+                // Start again: back to the Telegram button.
+                errorMessage = MessengerSignInError.expired.localizedDescription
+                telegramLogin = nil
+                telegramCode = ""
+            } catch {
+                errorMessage = error.localizedDescription
+                telegramCode = ""
+            }
+            isLoading = false
         }
     }
 
@@ -237,7 +341,7 @@ struct AccountSignInView: View {
     }
 
     private func focusCurrentField() {
-        focusedField = authService.authState == .otpSent ? .otp : .email
+        focusedField = authService.authState == .otpSent ? .otp : telegramLogin != nil ? .telegramCode : .email
     }
 }
 

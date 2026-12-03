@@ -4,6 +4,20 @@ import Testing
 
 @MainActor
 struct BillingServiceTests {
+    @Test("A checkout for an account without email asks for one instead of failing")
+    func checkoutNeedsEmail() async {
+        let service = BillingService(baseURL: { "https://proxy.example" }) { request in
+            (Data(#"{"error":"email_required"}"#.utf8), HTTPURLResponse(url: request.url!, statusCode: 409, httpVersion: nil, headerFields: nil)!)
+        }
+        #expect(await service.checkout(.monthly) == nil)
+        #expect(service.needsEmail)
+        #expect(service.errorMessage == nil)
+        service.emailAdded()
+        #expect(!service.needsEmail)
+        _ = await service.checkout(.monthly)
+        #expect(service.needsEmail, "A new refusal asks again")
+    }
+
     @Test("Annual comparison still purchases Support monthly from either action")
     func normalizedSupportSelection() throws {
         let state = try JSONDecoder().decode(BillingState.self, from: Data(#"{"plan":"free","status":"free","cancelAtPeriodEnd":false,"plans":[]}"#.utf8))
