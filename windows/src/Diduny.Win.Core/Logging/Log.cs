@@ -19,6 +19,7 @@ public static class Log
     public static readonly Logger Audio = new("audio");
     public static readonly Logger Clipboard = new("clipboard");
     public static readonly Logger Network = new("network");
+    public static readonly Logger Transcription = new("transcription");
     public static readonly Logger Update = new("update");
     public static readonly Logger Ui = new("ui");
 
