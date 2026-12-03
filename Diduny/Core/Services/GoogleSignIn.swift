@@ -1,6 +1,7 @@
 import AppKit
 import CryptoKit
 import Network
+import os
 
 /// What the backend needs to finish Google sign-in: the code from the loopback redirect and its PKCE verifier.
 struct GoogleGrant: Equatable, Sendable {
@@ -98,12 +99,18 @@ final class GoogleAuthorizationSession: GoogleAuthorizing {
                     listener.stateUpdateHandler = nil
                     if let port = listener.port?.rawValue { continuation.resume(returning: port) }
                     else { continuation.resume(throwing: GoogleSignInError.failed) }
-                case .failed, .cancelled:
+                case let .failed(error):
+                    Log.network.error("Google sign-in: listener failed: \(String(describing: error), privacy: .public)")
+                    listener.stateUpdateHandler = nil
+                    continuation.resume(throwing: GoogleSignInError.failed)
+                case .cancelled:
                     listener.stateUpdateHandler = nil
                     continuation.resume(throwing: GoogleSignInError.failed)
                 default: break
                 }
             }
+            // A listener with no connection handler does not start (EINVAL). The session sets the real one.
+            listener.newConnectionHandler = { $0.cancel() }
             listener.start(queue: .main)
         }
         return GoogleAuthorizationSession(listener: listener, port: port, clientID: clientID)

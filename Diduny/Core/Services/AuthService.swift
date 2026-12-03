@@ -309,7 +309,9 @@ final class AuthService {
         switch response.statusCode {
         case 200 ... 299: try completeSignIn(data, email: nil)
         case 403: throw AuthError.serverError(String(localized: "Google can't confirm this address. Use an email code."))
-        default: throw GoogleSignInError.failed
+        default:
+            Log.network.error("Google sign-in: server answered \(response.statusCode, privacy: .public)")
+            throw GoogleSignInError.failed
         }
     }
 
@@ -321,7 +323,9 @@ final class AuthService {
         switch response.statusCode {
         case 200 ... 299: setGoogleAccount(from: try JSONDecoder().decode(UserResponse.self, from: data).user)
         case 409: throw AuthError.serverError(String(localized: "This Google account is used by another Diduny account."))
-        default: throw GoogleSignInError.failed
+        default:
+            Log.network.error("Google link: server answered \(response.statusCode, privacy: .public)")
+            throw GoogleSignInError.failed
         }
     }
 
