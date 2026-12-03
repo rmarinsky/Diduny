@@ -397,6 +397,7 @@ Gestures:
 - pl-PL layout, AltGr+a → «ą» types, no recording starts.
 - de-DE layout, AltGr+q → «@» types, no recording starts.
 - de-DE layout, hold AltGr alone 1.2 s, speak, release → text pastes.
+- de-DE layout, hold AltGr 1.2 s (dictation starts), then press q → the dictation is cancelled with no paste and no row text, and «@» types.
 - Hold Right Alt, press "a" during the first second, release → no recording.
 
 Paste targets:

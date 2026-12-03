@@ -82,7 +82,7 @@
       "onByDefault": true,
       "activeOnlyWhile": null,
       "macSource": "Diduny/Core/Typing/TypingConvertMonitor.swift (threshold 0.4, pressCount 2); Diduny/Core/Storage/SettingsStorage+Typing.swift (convertEnabled default on, pair default Option+Shift)",
-      "notes": "Same tap rules as translateInPlace. If Windows uses Ctrl+Shift to switch layouts (HKCU\\Keyboard Layout\\Toggle; a missing value means the Windows default), each tap can switch the layout. The hook saves the foreground window's layout at the first tap; after the double tap it swallows the second switch and restores the saved layout (WM_INPUTLANGCHANGEREQUEST to the foreground window), so the layout ends where it started. The Papuga engine takes this gesture over in P8."
+      "notes": "Same tap rules as translateInPlace. If Windows uses Ctrl+Shift to switch layouts (HKCU\\Keyboard Layout\\Toggle; a missing value means the Windows default), each tap can switch the layout. The hook swallows the second switch. Convert then sets the foreground layout to the converted text's layout itself (WM_INPUTLANGCHANGEREQUEST), checks it after 150 ms with GetKeyboardLayout, retries once, and shows the hint 'Layout not switched' if the window rejected the change. The Papuga engine takes this gesture over in P8."
     },
     {
       "id": "cancel",

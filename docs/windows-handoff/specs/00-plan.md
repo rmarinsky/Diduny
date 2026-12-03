@@ -14,7 +14,7 @@ Feature ids are the ids of the Mac feature inventory. The specs 01-09 describe e
 
 **Goal.** Prove the four hard unknowns before feature work, on a thin installable app.
 
-1. One `WH_KEYBOARD_LL` hook on its own thread. It matches physical scancodes. It recognises the v4 gestures (Right Alt hold and double tap, Right Shift double tap, Left Ctrl + Left Alt double tap, Ctrl+Shift double tap, Esc x3) and the Left Ctrl + Left Alt chords. It drops the synthetic Left Ctrl of AltGr (scancode 0x21D). It sends a menu-mask key after Alt gestures. It observes Esc and never swallows it. When Windows uses Ctrl+Shift to switch layouts, it swallows the second switch and restores the layout saved at the first tap. A key after a started Right Alt hold cancels that dictation (AltGr typing).
+1. One `WH_KEYBOARD_LL` hook on its own thread. It matches physical scancodes. It recognises the v4 gestures (Right Alt hold and double tap, Right Shift double tap, Left Ctrl + Left Alt double tap, Ctrl+Shift double tap, Esc x3) and the Left Ctrl + Left Alt chords. It drops the synthetic Left Ctrl of AltGr (scancode 0x21D). It sends a menu-mask key after Alt gestures. It observes Esc and never swallows it. When Windows uses Ctrl+Shift to switch layouts, it swallows the second switch; Convert then sets the end layout itself and checks it (spec 02 §1.C). A key after a started Right Alt hold cancels that dictation with no paste (slow AltGr typing).
 2. A no-activate topmost edge tab that docks and snaps across monitors and DPI.
 3. A loopback spike: full-system loopback on Windows 11 and Windows 10, as on the Mac (Diduny's own sounds are not excluded, see the parity rules in DECISIONS.md).
 4. A paste spike: `SendInput` Ctrl+V. The text stays on the clipboard, excluded from clipboard history, as on the Mac. A copy-only fallback for elevated windows.
@@ -25,7 +25,7 @@ Also the shell: tray icon, main window, single instance, `diduny://` URL scheme,
 
 **Exit check** (on en-US, uk-UA, uk-UA Enhanced, pl-PL Programmers and de-DE):
 
-- Gesture script → AltGr+U types ґ, AltGr+M types µ, AltGr+S types ś; none of them starts dictation.
+- Gesture script → AltGr+U types ґ, AltGr+M types µ, AltGr+S types ś, each pressed within 1 s of AltGr; none of them starts dictation. AltGr held over 1 s, then a letter → the started dictation is cancelled with no paste, and the letter types.
 - Right Alt held 1 s → `onKeyDown` fires; released → `onKeyUp` fires. Right Alt tapped twice within 300 ms → hands-free toggle fires.
 - Right Shift tapped twice → translation toggle fires. Right Shift + letter → no gesture, the capital is typed.
 - Left Ctrl + Left Alt tapped twice → translate-in-place fires. Notepad, Excel and Word show no menu focus and no KeyTips after it.
@@ -70,7 +70,7 @@ Also the shell: tray icon, main window, single instance, `diduny://` URL scheme,
 - Pair uk-en, Right Shift twice, speak, Right Shift twice → English pasted into Gmail in Chrome; a translation row in Recordings.
 - Select a Ukrainian sentence in Chrome, Word and Telegram, press Ctrl+Alt+T → the window shows the English result.
 - Select a Ukrainian sentence in Notepad, tap Left Ctrl + Left Alt twice → the selection becomes English.
-- Select `ghbdsn` in Chrome, Word and Cursor, tap Ctrl+Shift twice → `привіт`; again → `ghbdsn`. Layout unchanged after both.
+- Select `ghbdsn` in Chrome, Word and Cursor, tap Ctrl+Shift twice → `привіт`; again → `ghbdsn`. With Windows set to switch layouts on Ctrl+Shift, the layout ends on the converted layout, not one step further; in an app that rejects the change, the hint "Layout not switched" shows.
 - Clipboard → byte-identical after translate in place and after the layout swap (restore after 400 ms and 500 ms).
 - Rebind dictation to another key → works at once. A duplicate shows a warning. A system shortcut is refused. Switching an action off keeps its keys.
 - Add Word to the pass-through list → Ctrl+Alt+T in Word does Word's own action and Diduny does nothing.
@@ -89,6 +89,7 @@ Also the shell: tray icon, main window, single instance, `diduny://` URL scheme,
 - Windows 11, 65-minute Teams or Zoom call, System + Microphone → transcript holds both sides; a clap marker shows under 50 ms drift between channels at the end.
 - Sleep at minute 30, wake → the meeting ended at sleep; the row is marked for recovery; Process now gives the audio up to the sleep (length within 2 s of the time before sleep).
 - Kill the process at minute 40 → relaunch shows a Recovered row; Process now gives a transcript.
+- Play a Diduny sound (start tick) during the call → it is in the recorded system channel (full-system loopback, as on the Mac).
 - Windows 10 22H2, 10-minute call through whole-system loopback → transcript is saved.
 - Meeting row → plays and copies in Recordings.
 

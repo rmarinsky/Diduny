@@ -93,7 +93,7 @@ Recordings list (row of a recovered meeting): status "Needs Processing" («По�
 
 Same key rules as spec 01 §1.4 (Esc, 3 presses, 1.5 s window, hint 1.5 s). Effect:
 
-- Keep audio on: stop capture, stitch the chunks, finalize the library row with status `unprocessed` and the audio, remove the in-progress folder. If stitching skipped a chunk, or the save fails, mark the row `needsRecovery` and keep the folder.
+- Keep audio on: stop capture, stitch the chunks. If stitching skipped a chunk, mark the row `needsRecovery`, keep the folder and stop here. Else finalize the library row with status `unprocessed` and the audio, and remove the in-progress folder. If the save fails, mark the row `needsRecovery` and keep the folder.
 - Keep audio off: stop capture, delete the in-progress folder and the live row.
 
 ### 1.6 Stop after silence
@@ -175,7 +175,7 @@ Source: `stopMeetingRecording`.
 9. Compress to FLAC. Finalize the library row with the FLAC, duration, end time, status `processing`. If that fails, mark the row `needsRecovery` and keep the folder.
 10. Attach `tracks.wav` to the row (compressed alongside).
 11. Decide the plan (`MeetingStopPlan.plan`, port 1:1). For v1 (Diduny Cloud only):
-    - keep the live text when it is accepted: not empty, and either the `finished` signal arrived, or the meeting is shorter than **30 s**, or the trimmed text has at least **120** characters (`shouldAcceptRealtimeTranscript`); and no audio was lost: every reconnect succeeded and the pre-connect buffer never dropped frames [Windows rule: the Mac does not check this];
+    - keep the live text when it is accepted: not empty, and either the `finished` signal arrived, or the meeting is shorter than **30 s**, or the trimmed text has at least **120** characters (`shouldAcceptRealtimeTranscript`); and the live session had no disconnect at all and the pre-connect buffer never dropped frames (a reconnect does not prove the frames sent before the drop reached the server) [Windows rule: the Mac does not check this];
     - else queue the whole recording for cloud transcription with speaker labels (action `transcribeDiarize`), with the live text saved as the fall-back text;
     - Record only → queue the whole recording.
 12. Kept live text with speakers → render as timed segments (no cleanup, which would drop speakers). Without speakers → `POST /api/v1/transcriptions/clean`.
@@ -218,7 +218,7 @@ The meeting does NOT continue after wake. This is the Mac behaviour. Keep it in 
 
 Launch after a crash or a killed process:
 
-1. For each folder under `InProgressRecordings\`: if a row exists and already holds playable audio, delete the folder. If the row is `recording` or `needsRecovery`, make it `needsRecovery`. If no row exists, create one from the manifest (type, start, end = `lastWriteAt`), status `needsRecovery`.
+1. For each folder under `InProgressRecordings\`: if a row exists, is not `needsRecovery` and already holds playable audio, delete the folder. Never delete the folder of a `needsRecovery` row. If the row is `recording` or `needsRecovery`, make it `needsRecovery`. If no row exists, create one from the manifest (type, start, end = `lastWriteAt`), status `needsRecovery`.
 2. The user picks in Recordings: "Recover audio" (save only), "Recover and transcribe now", or "Discard…".
 
 Recover (`MeetingRecoveryService.resolve`, port 1:1):
