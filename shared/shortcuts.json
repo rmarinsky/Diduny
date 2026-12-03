@@ -1,0 +1,205 @@
+{
+  "version": 4,
+  "source": "docs/windows-handoff/DECISIONS.md, 'Shortcuts v4'. Timings come from the Mac code at the paths in 'macSource'.",
+  "rules": [
+    "Every shortcut can be rebound. Defaults only.",
+    "No keymap audit against other apps. Exclude only system shortcuts: Win+*, Alt+Tab, Ctrl+Alt+Del, Win+Space, Win+H, the Game Bar Win+Alt chords, and the language-switch pair.",
+    "Match keys by physical scancode in one WH_KEYBOARD_LL hook on its own thread. The hook callback only posts work; it never blocks.",
+    "A gesture is modifier keys only: pressed and released with no other key in between. Any other key down cancels the gesture and passes through.",
+    "Drop the synthetic Left Ctrl that AltGr sends (scancode 0x21D) before any gesture or chord logic sees it.",
+    "When a gesture uses Alt, send a menu-mask key so Alt does not open menus or KeyTips.",
+    "Ctrl+Alt+letter chords match physical Left Ctrl + Left Alt only, so AltGr+letter still types its character.",
+    "Timing windows are measured key-down to key-down unless 'notes' says otherwise."
+  ],
+  "actions": [
+    {
+      "id": "dictation",
+      "label": { "en": "Dictation", "uk": "Диктування" },
+      "mac": { "type": "gesture", "keys": ["RightOption"], "hold": true, "taps": 2 },
+      "windows": {
+        "type": "gesture",
+        "keys": ["RightAlt"],
+        "hold": true,
+        "holdStartDelayMs": 1000,
+        "holdStartDelayRangeMs": [500, 2000],
+        "taps": 2,
+        "tapsRange": [2, 3],
+        "tapWindowMs": 300,
+        "startCooldownMs": 500
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": null,
+      "macSource": "Diduny/Core/Services/PushToTalkService.swift (toggleTapThreshold 0.3, startCooldown 0.5, hold delay clamp 0.5-2.0); Diduny/Core/Storage/SettingsStorage.swift applyNewUserDefaultsIfMissing (hold on, toggle on, 2 taps, 1.0 s delay)",
+      "notes": "Hold to talk: recording starts after the hold delay and stops on release. A release before the delay does nothing. Tap twice for hands-free; tap twice again to stop. Fires only when Right Alt goes down and up with no other key in between, so AltGr+letter still types. The hook drops the synthetic Left Ctrl of AltGr (scancode 0x21D). On layouts without AltGr, Right Alt is plain Alt: send the menu-mask key so a lone press does not focus the menu bar."
+    },
+    {
+      "id": "voiceTranslation",
+      "label": { "en": "Instant voice translation", "uk": "Миттєвий голосовий переклад" },
+      "mac": { "type": "gesture", "keys": ["RightShift"], "hold": false, "taps": 2 },
+      "windows": {
+        "type": "gesture",
+        "keys": ["RightShift"],
+        "hold": false,
+        "taps": 2,
+        "tapsRange": [2, 3],
+        "tapWindowMs": 300,
+        "startCooldownMs": 500
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": null,
+      "macSource": "Diduny/Core/Services/PushToTalkService.swift; SettingsStorage.swift (translation key Right Shift, hold off, toggle on, 2 taps)",
+      "notes": "Toggle only: tap twice to start, tap twice to stop. No hold on Windows: an 8-second Shift hold opens the Filter Keys prompt. Shift+letter (a capital) is another key in between, so it cancels the gesture."
+    },
+    {
+      "id": "translateInPlace",
+      "label": { "en": "Translate in place", "uk": "Перекласти на місці" },
+      "mac": { "type": "gesture", "keys": ["Option", "Command"], "hold": false, "taps": 2 },
+      "windows": {
+        "type": "gesture",
+        "keys": ["LeftCtrl", "LeftAlt"],
+        "hold": false,
+        "taps": 2,
+        "tapsRange": [2, 3],
+        "tapWindowMs": 350
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": null,
+      "macSource": "Diduny/Core/Services/InplaceTranslationGesture.swift (defaultThreshold 0.35, pressCount 2, clamp 2-3); SettingsStorage.swift inplaceTranslationEnabled (default on)",
+      "notes": "A tap is both keys down, then both up. Partial states are ignored. Each press must start less than 350 ms after the previous press started. Any other key or modifier cancels. AltGr is ignored (its synthetic Left Ctrl is dropped). Send a menu-mask key so Alt does not open menus or KeyTips. Replaces the selection with its translation."
+    },
+    {
+      "id": "swapSelectionLayout",
+      "label": { "en": "Swap the layout of the selection", "uk": "Змінити розкладку виділеного" },
+      "mac": { "type": "gesture", "keys": ["Option", "Shift"], "hold": false, "taps": 2 },
+      "windows": {
+        "type": "gesture",
+        "keys": ["Ctrl", "Shift"],
+        "hold": false,
+        "taps": 2,
+        "tapsRange": [2, 3],
+        "tapWindowMs": 400
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": null,
+      "macSource": "Diduny/Core/Typing/TypingConvertMonitor.swift (threshold 0.4, pressCount 2); Diduny/Core/Storage/SettingsStorage+Typing.swift (convertEnabled default on, pair default Option+Shift)",
+      "notes": "Same tap rules as translateInPlace. If Windows uses Ctrl+Shift to switch layouts (HKCU\\Keyboard Layout\\Toggle; a missing value means the Windows default), each tap can switch the layout. The hook swallows the second switch so the layout ends where it started. The Papuga engine takes this gesture over in P8."
+    },
+    {
+      "id": "cancel",
+      "label": { "en": "Cancel", "uk": "Скасувати" },
+      "mac": { "type": "gesture", "keys": ["Escape"], "hold": false, "taps": 3 },
+      "windows": {
+        "type": "gesture",
+        "keys": ["Escape"],
+        "hold": false,
+        "taps": 3,
+        "tapsRange": [1, 3],
+        "tapWindowMs": 1500
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": "recording",
+      "macSource": "Diduny/Core/Services/EscapeCancelService.swift (pressThreshold 1.5, inclusive); SettingsStorage.swift escapeCancelPressCount (default 3), escapeCancelSaveAudio (default on)",
+      "notes": "Observed, never swallowed: the app in front still gets every Esc. Each press must come within 1500 ms of the previous press (<=). Intermediate presses play a tick and show how many presses are left. 'Keep the audio when cancelled' is on by default."
+    },
+    {
+      "id": "meeting",
+      "label": { "en": "Meeting", "uk": "Зустріч" },
+      "mac": { "type": "chord", "keys": ["Command", "Option", "M"] },
+      "windows": {
+        "type": "chord",
+        "keys": ["LeftCtrl", "LeftAlt", "M"],
+        "presses": 1,
+        "pressesRange": [1, 3],
+        "pressWindowMs": 350
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": null,
+      "macSource": "Diduny/Core/Services/HotkeyService.swift (toggleMeetingRecording); Diduny/Core/Services/ShortcutPressTracker.swift PressCounter.hotkeyWindow 0.35",
+      "notes": "Matched through the hook on physical Left Ctrl + Left Alt, so AltGr+M still types µ on de-DE. The hook swallows the M of a match."
+    },
+    {
+      "id": "translateSelectedText",
+      "label": { "en": "Translate selected text", "uk": "Перекласти виділений текст" },
+      "mac": { "type": "chord", "keys": ["Command", "Option", "T"] },
+      "windows": {
+        "type": "chord",
+        "keys": ["LeftCtrl", "LeftAlt", "T"],
+        "presses": 1,
+        "pressesRange": [1, 3],
+        "pressWindowMs": 350
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": null,
+      "macSource": "Diduny/Core/Services/HotkeyService.swift (translateSelectedText); SettingsStorage+Shortcuts.swift translateSelectedTextHotkeyEnabled (default on)",
+      "notes": "DECISIONS says Ctrl+Alt+T. Matching it on physical Left Ctrl + Left Alt, as for Meeting, is an inference: confirm with Roman. Opens the translation window (backend POST /api/v1/translations)."
+    },
+    {
+      "id": "meetingTranslation",
+      "label": { "en": "Meeting translation", "uk": "Переклад зустрічі" },
+      "mac": { "type": "chord", "keys": ["Shift", "Option", "Command", "M"] },
+      "windows": null,
+      "onByDefault": false,
+      "activeOnlyWhile": null,
+      "macSource": "Diduny/Core/Services/HotkeyService.swift (toggleMeetingTranslation)",
+      "notes": "No default on Windows. Start it from the panel tile. Long chords are not used. The user can record a shortcut."
+    },
+    {
+      "id": "addChapter",
+      "label": { "en": "Add chapter", "uk": "Додати розділ" },
+      "mac": { "type": "chord", "keys": ["Command", "Option", "B"] },
+      "windows": {
+        "type": "chord",
+        "keys": ["LeftCtrl", "LeftAlt", "B"],
+        "presses": 1,
+        "pressesRange": [1, 3],
+        "pressWindowMs": 350
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": "meetingRecording",
+      "macSource": "Diduny/Core/Services/HotkeyService.swift (addMeetingChapter); SettingsStorage+Shortcuts.swift addMeetingChapterHotkeyEnabled (default on)",
+      "notes": "Armed only while a meeting records. At all other times the keys pass through unchanged. Physical left-key matching is an inference, as for translateSelectedText."
+    },
+    {
+      "id": "historyPalette",
+      "label": { "en": "History palette", "uk": "Палітра історії" },
+      "mac": { "type": "chord", "keys": ["Command", "Option", "H"] },
+      "windows": {
+        "type": "chord",
+        "keys": ["LeftCtrl", "LeftAlt", "H"],
+        "presses": 1,
+        "pressesRange": [1, 3],
+        "pressWindowMs": 350
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": null,
+      "macSource": "Diduny/Core/Services/HotkeyService.swift (toggleHistoryPalette); SettingsStorage+Shortcuts.swift historyPaletteHotkeyEnabled (default on)",
+      "notes": "Physical left-key matching is an inference, as for translateSelectedText."
+    },
+    {
+      "id": "forceSubmit",
+      "label": { "en": "Force submit", "uk": "Примусово надіслати" },
+      "mac": { "type": "chord", "keys": ["Command", "Return"] },
+      "windows": {
+        "type": "chord",
+        "keys": ["Ctrl", "Enter"],
+        "presses": 1,
+        "pressesRange": [1, 3],
+        "pressWindowMs": 350
+      },
+      "onByDefault": true,
+      "activeOnlyWhile": "recording",
+      "macSource": "Diduny/Core/Services/ForceSubmitService.swift (ForceSubmitPolicy.shouldSubmit; registered only while recording); SettingsStorage.swift forceSubmitEnabled (default on)",
+      "notes": "Armed only while a dictation or translation records. Submit happens only when auto-paste is on, there is text, and the paste succeeded. After the paste it sends Enter. It sends Ctrl+Enter only to apps on an allow-list: in other apps Ctrl+Enter does other things (Outlook sends the mail, Word inserts a page break)."
+    },
+    {
+      "id": "undoLayoutFix",
+      "label": { "en": "Undo the last layout fix", "uk": "Скасувати останнє виправлення розкладки" },
+      "mac": null,
+      "windows": null,
+      "onByDefault": false,
+      "activeOnlyWhile": "typingFixesOn",
+      "macSource": "Diduny/Core/Services/HotkeyService.swift (undoLayoutFix, no default)",
+      "notes": "No default on the Mac or on Windows. The user records one. Ships with Papuga in P8."
+    }
+  ]
+}

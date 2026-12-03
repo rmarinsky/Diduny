@@ -1,0 +1,10 @@
+{
+  "mode": "transcribe",
+  "enable_speaker_diarization": true,
+  "language_hints": ["uk", "en"],
+  "language_hints_strict": true,
+  "user_context": {
+    "text": "Meeting: Weekly sync",
+    "terms": ["Taras Example", "Iryna Example"]
+  }
+}

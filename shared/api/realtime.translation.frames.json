@@ -1,0 +1,42 @@
+{
+  "description": "One voice translation (two-way uk <-> en) over WSS /api/v1/realtime. Same format as realtime.dictation.frames.json.",
+  "upgrade": {
+    "url": "wss://diduny-ears-proxy.fly.dev/api/v1/realtime",
+    "headers": "see common.headers.json; Authorization: Bearer <access-token>",
+    "status": 101
+  },
+  "frames": [
+    { "dir": "client", "kind": "text", "json": {
+        "audio_format": "s16le",
+        "sample_rate": 16000,
+        "num_channels": 1,
+        "enable_speaker_diarization": false,
+        "language_hints": ["en", "uk"],
+        "language_hints_strict": true,
+        "translation": { "type": "two_way", "language_a": "en", "language_b": "uk" },
+        "user_context": { "translation_terms": [ { "source": "застосунок", "target": "app" } ] }
+    } },
+    { "dir": "server", "kind": "text", "json": { "type": "proxy_ready" } },
+    { "dir": "client", "kind": "binary", "bytes": 3200 },
+    { "dir": "client", "kind": "binary", "bytes": 3200 },
+    { "dir": "server", "kind": "text", "json": { "tokens": [
+        { "text": "Відкрий", "is_final": true, "start_ms": 200, "end_ms": 640, "language": "uk", "translation_status": "original" },
+        { "text": " застосунок.", "is_final": true, "start_ms": 680, "end_ms": 1300, "language": "uk", "translation_status": "original" }
+    ] } },
+    { "dir": "server", "kind": "text", "json": { "tokens": [
+        { "text": "Open", "is_final": true, "language": "en", "source_language": "uk", "translation_status": "translation" },
+        { "text": " the app.", "is_final": true, "language": "en", "source_language": "uk", "translation_status": "translation" },
+        { "text": "<end>", "is_final": true }
+    ] } },
+    { "dir": "client", "kind": "text", "json": { "type": "finalize" } },
+    { "dir": "client", "kind": "text", "text": "" },
+    { "dir": "server", "kind": "text", "json": { "tokens": [ { "text": "<fin>", "is_final": true } ], "finished": true } }
+  ],
+  "expected": {
+    "original_text": "Відкрий застосунок.",
+    "translated_text": "Open the app.",
+    "text_to_paste": "Open the app.",
+    "translation_token_start_ms_backfill": 200,
+    "note": "Translated tokens have no start_ms/end_ms. Take the start of the original utterance before them. Here 'finished' comes in the same frame as tokens."
+  }
+}

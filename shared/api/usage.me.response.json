@@ -1,0 +1,10 @@
+{
+  "isWhitelisted": false,
+  "isUnlimited": false,
+  "usedHours": 0.5,
+  "limitHours": 2.0,
+  "remainingHours": 1.5,
+  "usedMs": 1800000,
+  "limitMs": 7200000,
+  "remainingMs": 5400000
+}

@@ -1,0 +1,76 @@
+[
+  {
+    "id": "6B1E2C4A-9D3F-4E8B-A1C2-3D4E5F607182",
+    "createdAt": "2026-12-03T09:41:07Z",
+    "endedAt": "2026-12-03T09:41:19Z",
+    "type": "voice",
+    "audioFileName": "6B1E2C4A-9D3F-4E8B-A1C2-3D4E5F607182.flac",
+    "durationSeconds": 12.4,
+    "fileSizeBytes": 198432,
+    "status": "transcribed",
+    "transcriptionText": "Привіт, це тестовий запис.",
+    "processedAt": "2026-12-03T09:41:21Z",
+    "sourceDevice": {
+      "uid": "{0.0.1.00000000}.{a1b2c3d4-0000-0000-0000-000000000001}",
+      "name": "Microphone (Test USB Mic)",
+      "transportType": "usb",
+      "sampleRate": 48000,
+      "channelCount": 1,
+      "wasDefaultRoute": true
+    },
+    "generatedTranscriptProvenance": { "provider": "diduny-cloud" }
+  },
+  {
+    "id": "0F9A8B7C-6D5E-4F3A-B2C1-D0E9F8A7B6C5",
+    "createdAt": "2026-12-03T10:00:00Z",
+    "endedAt": "2026-12-03T10:31:42Z",
+    "type": "meeting",
+    "audioFileName": "0F9A8B7C-6D5E-4F3A-B2C1-D0E9F8A7B6C5.flac",
+    "durationSeconds": 1902.0,
+    "fileSizeBytes": 31457280,
+    "status": "transcribed",
+    "transcriptionText": "Добрий день. Привіт.",
+    "processedAt": "2026-12-03T10:34:55Z",
+    "chapters": [
+      {
+        "id": "C1A2B3C4-D5E6-4F70-8192-A3B4C5D6E7F8",
+        "timestampSeconds": 600.0,
+        "label": "Budget",
+        "createdAt": "2026-12-03T10:10:00Z"
+      }
+    ],
+    "generatedTranscriptProvenance": { "provider": "diduny-cloud" },
+    "transcriptSegments": [
+      { "startMilliseconds": 0, "endMilliseconds": 1400, "speaker": "1", "text": "Добрий день." },
+      { "startMilliseconds": 1900, "endMilliseconds": 2500, "speaker": "2", "text": "Привіт." }
+    ],
+    "title": "Weekly sync",
+    "transcriptHistory": [
+      {
+        "id": "9E8D7C6B-5A49-4382-9170-6F5E4D3C2B1A",
+        "createdAt": "2026-12-03T10:34:55Z",
+        "kind": "cloud",
+        "provider": "diduny-cloud",
+        "text": "Добрий день. Привіт.",
+        "segments": [
+          { "startMilliseconds": 0, "endMilliseconds": 1400, "speaker": "1", "text": "Добрий день." },
+          { "startMilliseconds": 1900, "endMilliseconds": 2500, "speaker": "2", "text": "Привіт." }
+        ],
+        "provenance": { "provider": "diduny-cloud" }
+      }
+    ],
+    "project": "Diduny",
+    "tags": ["planning"],
+    "speakerNames": { "Speaker 1": "Olena Test" }
+  },
+  {
+    "id": "A7B8C9D0-E1F2-4A3B-8C4D-5E6F7A8B9C0D",
+    "createdAt": "2026-12-03T11:00:00Z",
+    "endedAt": "2026-12-03T11:12:05Z",
+    "type": "meeting",
+    "audioFileName": "",
+    "durationSeconds": 725.0,
+    "fileSizeBytes": 0,
+    "status": "needsRecovery"
+  }
+]

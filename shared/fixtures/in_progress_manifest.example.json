@@ -1,0 +1,35 @@
+{
+  "audioConfig" : {
+    "bitDepth" : 16,
+    "channels" : 1,
+    "sampleRate" : 16000
+  },
+  "chunks" : [
+    {
+      "byteCount" : 9600044,
+      "closedAt" : "2026-12-03T11:05:00Z",
+      "durationSeconds" : 300,
+      "filename" : "chunk_001.wav",
+      "index" : 1
+    },
+    {
+      "byteCount" : 9600044,
+      "closedAt" : "2026-12-03T11:10:00Z",
+      "durationSeconds" : 300,
+      "filename" : "chunk_002.wav",
+      "index" : 2
+    },
+    {
+      "byteCount" : 0,
+      "durationSeconds" : 0,
+      "filename" : "chunk_003.wav",
+      "index" : 3
+    }
+  ],
+  "id" : "A7B8C9D0-E1F2-4A3B-8C4D-5E6F7A8B9C0D",
+  "lastWriteAt" : "2026-12-03T11:10:00Z",
+  "recordingInterruptedBySleep" : false,
+  "schemaVersion" : 1,
+  "startedAt" : "2026-12-03T11:00:00Z",
+  "type" : "meeting"
+}
