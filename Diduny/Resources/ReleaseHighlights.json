@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Sign in with Telegram",
+    "headline": "Sign-in fixes",
     "highlights": [
-      "Sign in with Telegram: the Diduny bot sends a code, you type it in, and you're in. No email needed to start.",
-      "Accounts created through Telegram add an email before the first payment, for receipts and to get back in if Telegram is lost.",
-      "Notifications in Telegram: the bot tells you when cloud hours run low or run out, a payment fails, or a subscription ends, plus big news. Turn each one on or off in Settings → Account."
+      "Sign in with Google works again: the browser opens, and the \"Change browser\" button shows the browser you picked, with its icon.",
+      "The sign-in step in onboarding fits the window again: the email code field and its buttons no longer push the page out of view.",
+      "Diduny reads the Keychain only after you sign in and keeps the session in one item, so macOS asks for it once at most."
     ]
   },
   "uk": {
-    "headline": "Вхід через Telegram",
+    "headline": "Виправлення входу",
     "highlights": [
-      "Входьте через Telegram: бот Diduny надсилає код, ви його вводите, і готово. Email на старті не потрібен.",
-      "Акаунти, створені через Telegram, додають email перед першою оплатою: для чеків і щоб повернути доступ, якщо зникне Telegram.",
-      "Сповіщення в Telegram: бот пише, коли хмарні години закінчуються чи закінчились, оплата не пройшла або підписка завершується, а також про великі новини. Кожне вмикається окремо в Settings → Account."
+      "Вхід через Google знову працює: браузер відкривається, а кнопка «Змінити браузер» показує обраний браузер з іконкою.",
+      "Крок входу в онбордингу знову вміщається у вікно: поле для коду з email і кнопки більше не виштовхують сторінку за межі.",
+      "Diduny читає Keychain лише після входу і тримає сесію в одному записі, тож macOS питає про нього щонайбільше раз."
     ]
   }
 }
