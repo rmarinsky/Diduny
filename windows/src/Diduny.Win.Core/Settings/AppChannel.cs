@@ -44,6 +44,27 @@ public sealed class AppPaths(string root)
 
     public string LogsDirectory => Path.Combine(Root, "Logs");
 
+    // Library files (spec 08 section 2).
+    public string RecordingsDirectory => Path.Combine(Root, "Recordings");
+
+    public string InProgressRecordingsDirectory => Path.Combine(Root, "InProgressRecordings");
+
+    public string RecoveryAudioDirectory => Path.Combine(Root, "RecoveryAudio");
+
+    public string RecordingsMetadataFile => Path.Combine(Root, "recordings_metadata.json");
+
+    public string UsageStatsArchiveFile => Path.Combine(Root, "usage_stats_archive.json");
+
+    public string DeleteRecoveryJournalFile => Path.Combine(Root, "recordings_delete_recovery.json");
+
+    public string DeleteCleanupJournalFile => Path.Combine(Root, "recordings_delete_cleanup.json");
+
+    public string DeleteCommitJournalFile => Path.Combine(Root, "recordings_delete_commit.json");
+
+    public string ProcessingQueueFile => Path.Combine(Root, "processing_queue.json");
+
+    public string RecoveryStateFile => Path.Combine(Root, "recovery_state.json");
+
     public static AppPaths ForChannel(AppChannel channel) => new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         channel.DataFolderName()));

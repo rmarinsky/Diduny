@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Diduny.Win.Core.Gestures;
+using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 
 namespace Diduny.Win.Core.Settings;
@@ -207,6 +208,23 @@ public sealed class SettingsStore
         set => Set(Keys.AuthSessionPresent, value);
     }
 
+    /// <summary>Spec 08 section 3.5. Missing or unknown reads as <c>forever</c>.</summary>
+    public HistoryRetentionPolicy DictationTranslationHistoryRetentionPolicy
+    {
+        get => HistoryRetentionPolicyExtensions.ParseRawValue(GetString(Keys.DictationTranslationHistoryRetentionPolicy));
+        set => Set(Keys.DictationTranslationHistoryRetentionPolicy, value.RawValue());
+    }
+
+    public HistoryRetentionPolicy MeetingHistoryRetentionPolicy
+    {
+        get => HistoryRetentionPolicyExtensions.ParseRawValue(GetString(Keys.MeetingHistoryRetentionPolicy));
+        set => Set(Keys.MeetingHistoryRetentionPolicy, value.RawValue());
+    }
+
+    // Port of: SettingsStorage.historyRetentionPolicy(for:) (Diduny/Core/Storage/SettingsStorage.swift)
+    public HistoryRetentionPolicy HistoryRetentionPolicyFor(RecordingType type) =>
+        type.IsMeetingLike() ? MeetingHistoryRetentionPolicy : DictationTranslationHistoryRetentionPolicy;
+
     // Port of: SettingsStorage tap-count getters: missing or 0 reads as 3, the rest clamps to 2...3.
     private static int ValidTapCount(int? stored) => stored is int v && v != 0 ? Math.Clamp(v, 2, 3) : 3;
 
@@ -325,5 +343,7 @@ public sealed class SettingsStore
         public const string EdgePanelDockMonitor = "edgePanelDockMonitor";
         public const string CloseToTrayToastShown = "closeToTrayToastShown";
         public const string AuthSessionPresent = "_diduny_auth_session_present";
+        public const string DictationTranslationHistoryRetentionPolicy = "dictationTranslationHistoryRetentionPolicy";
+        public const string MeetingHistoryRetentionPolicy = "meetingHistoryRetentionPolicy";
     }
 }

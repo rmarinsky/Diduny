@@ -21,6 +21,19 @@ public interface IDelayScheduler
     IScheduledWork Schedule(double delaySeconds, Action work);
 }
 
+/// <summary>Wall-clock time for stored dates (library rows, retention). Injectable so tests control "now".</summary>
+public interface IWallClock
+{
+    DateTimeOffset UtcNow { get; }
+}
+
+public sealed class SystemWallClock : IWallClock
+{
+    public static readonly SystemWallClock Instance = new();
+
+    public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+}
+
 /// <summary>Production clock: <see cref="Environment.TickCount64"/> in seconds (the same base as hook event times).</summary>
 public sealed class SystemClock : IMonotonicClock
 {

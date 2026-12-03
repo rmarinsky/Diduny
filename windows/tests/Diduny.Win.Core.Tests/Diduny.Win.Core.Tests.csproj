@@ -20,6 +20,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\..\shared\fixtures\*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Diduny.Win.Core\Diduny.Win.Core.csproj" />
   </ItemGroup>
 </Project>
