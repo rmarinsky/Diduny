@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Diduny.Win.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{ThemeResource WindowBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{StaticResource SidebarWidth}" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <!-- The sidebar is the drag region on the left (spec 05 section 1.1). P1 fills it. -->
+        <Border x:Name="Sidebar" Background="{ThemeResource SidebarBrush}" />
+        <TextBlock x:Name="Placeholder" Grid.Column="1" Margin="{StaticResource PagePadding}"
+                   Foreground="{ThemeResource SecondaryTextBrush}" FontSize="{StaticResource BodyFontSize}" />
+    </Grid>
+</Window>

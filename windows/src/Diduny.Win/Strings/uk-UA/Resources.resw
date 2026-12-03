@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Diduny</value>
+    <comment>Window title, Alt+Tab, Narrator (spec 05 section 1.1)</comment>
+  </data>
+  <data name="Tray_Dictation" xml:space="preserve">
+    <value>&amp;Диктування</value>
+    <comment>Tray menu, idle (spec 05 section 2.3). UK access keys [unverified]</comment>
+  </data>
+  <data name="Tray_StopDictation" xml:space="preserve">
+    <value>Зупинити &amp;диктування</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingDictation" xml:space="preserve">
+    <value>Обробка &amp;диктування…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_Translation" xml:space="preserve">
+    <value>&amp;Переклад {0}</value>
+    <comment>Tray menu, idle; {0} = target language code in upper case</comment>
+  </data>
+  <data name="Tray_StopTranslation" xml:space="preserve">
+    <value>Зупинити &amp;переклад</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingTranslation" xml:space="preserve">
+    <value>Обробка &amp;перекладу…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_Meeting" xml:space="preserve">
+    <value>&amp;Зустріч</value>
+    <comment>Tray menu, idle</comment>
+  </data>
+  <data name="Tray_StopMeeting" xml:space="preserve">
+    <value>Зупинити &amp;зустріч</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingMeeting" xml:space="preserve">
+    <value>Обробка &amp;зустрічі…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_OpenDiduny" xml:space="preserve">
+    <value>&amp;Відкрити Diduny</value>
+    <comment>Tray menu</comment>
+  </data>
+  <data name="Tray_Recordings" xml:space="preserve">
+    <value>З&amp;аписи</value>
+    <comment>Tray menu</comment>
+  </data>
+  <data name="Tray_CheckForUpdates" xml:space="preserve">
+    <value>Перевірити &amp;оновлення…</value>
+    <comment>Tray menu (Velopack)</comment>
+  </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>&amp;Налаштування…</value>
+    <comment>Tray menu, opens general</comment>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Ви&amp;йти</value>
+    <comment>Tray menu; Mac Quit [new]</comment>
+  </data>
+  <data name="Hint_Dictation" xml:space="preserve">
+    <value>Правий Alt ×2</value>
+    <comment>Shortcut hint after a tab (OPEN-QUESTION Q7)</comment>
+  </data>
+  <data name="Hint_Translation" xml:space="preserve">
+    <value>Правий Shift ×2</value>
+    <comment>Shortcut hint after a tab</comment>
+  </data>
+  <data name="Hint_Meeting" xml:space="preserve">
+    <value>Ctrl+Alt+M</value>
+    <comment>Shortcut hint after a tab</comment>
+  </data>
+  <data name="Tooltip_Idle" xml:space="preserve">
+    <value>Diduny</value>
+    <comment>Tray tooltip (spec 05 section 2.1)</comment>
+  </data>
+  <data name="Tooltip_Listening" xml:space="preserve">
+    <value>Diduny: слухаю</value>
+    <comment>Tray tooltip, dictation recording</comment>
+  </data>
+  <data name="Tooltip_Translating" xml:space="preserve">
+    <value>Diduny: переклад</value>
+    <comment>Tray tooltip, translation recording [new]</comment>
+  </data>
+  <data name="Tooltip_Meeting" xml:space="preserve">
+    <value>Diduny: запис зустрічі</value>
+    <comment>Tray tooltip</comment>
+  </data>
+  <data name="Tooltip_Processing" xml:space="preserve">
+    <value>Diduny: обробка</value>
+    <comment>Tray tooltip</comment>
+  </data>
+  <data name="Toast_CloseToTray" xml:space="preserve">
+    <value>Diduny далі працює. Відкрийте або закрийте його через значок у треї.</value>
+    <comment>Toast once after the first close (spec 05 section 6.2)</comment>
+  </data>
+  <data name="Toast_PasteElevated" xml:space="preserve">
+    <value>Скопійовано. Натисніть Ctrl+V: ця програма працює від імені адміністратора.</value>
+    <comment>Toast, 4 s (spec 01 section 1.3)</comment>
+  </data>
+  <data name="EdgeTab_Name" xml:space="preserve">
+    <value>Відкрити швидкі дії Diduny</value>
+    <comment>Edge tab accessibility name, idle (spec 04 section 4)</comment>
+  </data>
+  <data name="EdgeTab_NameLive" xml:space="preserve">
+    <value>Показати панель поточного запису</value>
+    <comment>Edge tab accessibility name, live minimized</comment>
+  </data>
+  <data name="EdgeTab_TooltipLive" xml:space="preserve">
+    <value>Натисніть, щоб повернути транскрипцію наживо</value>
+    <comment>Edge tab tooltip, live minimized</comment>
+  </data>
+  <data name="Update_None" xml:space="preserve">
+    <value>Diduny оновлено до останньої версії.</value>
+    <comment>[new] Velopack check result</comment>
+  </data>
+  <data name="Update_Ready" xml:space="preserve">
+    <value>Оновлення готове. Diduny перезапуститься, щоб його встановити.</value>
+    <comment>[new] Velopack (spec 05 section 6.4: update ready)</comment>
+  </data>
+  <data name="Update_NotInstalled" xml:space="preserve">
+    <value>Оновлення працюють лише у встановленому застосунку.</value>
+    <comment>[new] Velopack: dev run from the build folder</comment>
+  </data>
+  <data name="Main_Placeholder" xml:space="preserve">
+    <value>Diduny для Windows. Головне вікно буде у P1.</value>
+    <comment>P0 placeholder [new]</comment>
+  </data>
+</root>
