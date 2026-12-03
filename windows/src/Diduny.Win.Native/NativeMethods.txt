@@ -110,6 +110,15 @@ AUDCLNT_STREAMFLAGS_LOOPBACK
 AUDCLNT_STREAMFLAGS_EVENTCALLBACK
 _AUDCLNT_BUFFERFLAGS
 HWND_TOPMOST
+// Edge panel (WinUI window with no-activate styles)
+GetWindowLongPtr
+SetWindowLongPtr
+SetWindowSubclass
+DefSubclassProc
+RemoveWindowSubclass
+DwmSetWindowAttribute
+DWMWINDOWATTRIBUTE
+DWM_WINDOW_CORNER_PREFERENCE
 IDC_ARROW
 MA_NOACTIVATE
 TrackMouseEvent

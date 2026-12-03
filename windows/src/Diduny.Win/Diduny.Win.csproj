@@ -44,5 +44,7 @@
 
   <ItemGroup>
     <Content Include="Assets\*.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The app logo of the edge panel logo badge (spec 04 sections 5.5 and 6.1), from the Mac AppIcon set. -->
+    <Content Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
