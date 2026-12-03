@@ -30,6 +30,8 @@ enum TranslationDestinationText {
 struct RecordingResultView: View {
     let recording: Recording
     let onTranscribeAgain: () -> Void
+    /// The same export as "Save transcript as TXT…" in the More menu.
+    let onSave: () -> Void
     let onError: (String) -> Void
 
     @State private var tab: String = Self.originalTab
@@ -45,15 +47,16 @@ struct RecordingResultView: View {
         let translation = versions.translations.first { $0.targetLanguageCode == tab }
         let shown = translation ?? versions.originals.first { $0.id == viewedVersionID } ?? current
         VStack(alignment: .leading, spacing: DS.Space.sm) {
-            HStack(spacing: 6) {
-                Button("Transcribe again", action: onTranscribeAgain)
-                    .accessibilityIdentifier("recordings.result.again")
-                translateMenu(versions)
-                Button("Copy") {
-                    if let shown { ClipboardService.shared.copy(text: shown.displayText, behavior: recording.type.clipboardCopyBehavior) }
+            // Four buttons in one line; in the 400 pt inspector the Ukrainian labels take two lines.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    runActions(versions)
+                    textActions(shown)
                 }
-                .accessibilityIdentifier("recordings.result.copy")
-                if translatingTo != nil { ProgressView().controlSize(.small) }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) { runActions(versions) }
+                    HStack(spacing: 6) { textActions(shown) }
+                }
             }
             .controlSize(.small)
 
@@ -109,6 +112,24 @@ struct RecordingResultView: View {
                     .accessibilityIdentifier("recordings.result.text")
             }
         }
+    }
+
+    @ViewBuilder
+    private func runActions(_ versions: RecordingVersions) -> some View {
+        Button("Transcribe again", action: onTranscribeAgain)
+            .accessibilityIdentifier("recordings.result.again")
+        translateMenu(versions)
+    }
+
+    @ViewBuilder
+    private func textActions(_ shown: TranscriptVersion?) -> some View {
+        Button("Copy") {
+            if let shown { ClipboardService.shared.copy(text: shown.displayText, behavior: recording.type.clipboardCopyBehavior) }
+        }
+        .accessibilityIdentifier("recordings.result.copy")
+        Button("Save…", action: onSave)
+            .accessibilityIdentifier("recordings.result.save")
+        if translatingTo != nil { ProgressView().controlSize(.small) }
     }
 
     private func previousList(_ versions: RecordingVersions, shown: TranscriptVersion) -> some View {

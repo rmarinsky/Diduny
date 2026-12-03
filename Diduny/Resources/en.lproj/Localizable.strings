@@ -2094,6 +2094,12 @@
 "%lld voice notes" = "%lld voice notes";
 "%lld more, all of them are in the inspector" = "%lld more, all of them are in the inspector";
 "Part %lld" = "Part %lld";
+"%lld parts, %@ in total" = "%lld parts, %@ in total";
+"Show parts" = "Show parts";
+"Hide parts" = "Hide parts";
+"Select all parts" = "Select all parts";
+"Deselect all parts" = "Deselect all parts";
+"Group: %@" = "Group: %@";
 "Attach to %@" = "Attach to %@";
 "Calendar event: %@" = "Calendar event: %@";
 "Needs recovery" = "Needs recovery";
@@ -2124,6 +2130,14 @@
 "Detached from %@." = "Detached from %@.";
 "Group" = "Group";
 "Create group" = "Create group";
+"Show group" = "Show group";
+"Add to group" = "Add to group";
+"Ungroup" = "Ungroup";
+"Group name" = "Group name";
+"Already in the group “%@”." = "Already in the group “%@”.";
+"Some are already in the group “%@”. The others will be added to it." = "Some are already in the group “%@”. The others will be added to it.";
+"These recordings are in different groups." = "These recordings are in different groups.";
+"Added %lld recordings to the group." = "Added %lld recordings to the group.";
 "Group: one item on the day. The recordings stay as they are, and you can ungroup at any time." = "Group: one item on the day. The recordings stay as they are, and you can ungroup at any time.";
 "Grouped %lld recordings." = "Grouped %lld recordings.";
 "Ungrouped. The recordings are kept." = "Ungrouped. The recordings are kept.";
@@ -2212,6 +2226,7 @@
 "Edit description" = "Edit description";
 "Add description" = "Add description";
 "Save transcript as TXT…" = "Save transcript as TXT…";
+"Save…" = "Save…";
 "Detach from event" = "Detach from event";
 "Delete recording…" = "Delete recording…";
 "Click to rename" = "Click to rename";
@@ -2230,7 +2245,6 @@
 "Recover and transcribe now" = "Recover and transcribe now";
 "Delete “%@”?" = "Delete “%@”?";
 "The recordings were deleted, but the empty group could not be removed." = "The recordings were deleted, but the empty group could not be removed.";
-"“%@” is already in a group. Ungroup it first." = "“%@” is already in a group. Ungroup it first.";
 
 /* Stop animation: meeting end */
 "Meeting stopped" = "Meeting stopped";

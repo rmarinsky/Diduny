@@ -5,15 +5,23 @@ struct RecordingsInspectorShell<Menu: View, Content: View>: View {
     let title: String
     let subtitle: String?
     let onClose: () -> Void
+    /// Set for a group: the title is a field. Gets the typed name, returns the name now saved.
+    let onRename: ((String) -> String)?
+    let focusesTitle: Bool
     @ViewBuilder var menu: () -> Menu
     @ViewBuilder var content: () -> Content
+    @State private var draft = ""
+    @FocusState private var titleFocused: Bool
 
     init(title: String, subtitle: String?, onClose: @escaping () -> Void,
+         onRename: ((String) -> String)? = nil, focusesTitle: Bool = false,
          @ViewBuilder menu: @escaping () -> Menu, @ViewBuilder content: @escaping () -> Content)
     {
         self.title = title
         self.subtitle = subtitle
         self.onClose = onClose
+        self.onRename = onRename
+        self.focusesTitle = focusesTitle
         self.menu = menu
         self.content = content
     }
@@ -22,10 +30,26 @@ struct RecordingsInspectorShell<Menu: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .top, spacing: DS.Space.sm) {
-                    Text(title)
-                        .font(.system(size: 15, weight: .semibold))
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let onRename {
+                        TextField("Group name", text: $draft)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 15, weight: .semibold))
+                            .focused($titleFocused)
+                            .onSubmit { draft = onRename(draft) }
+                            .onChange(of: titleFocused) { _, focused in if !focused { draft = onRename(draft) } }
+                            .onAppear {
+                                draft = title
+                                if focusesTitle { titleFocused = true }
+                            }
+                            .onChange(of: title) { _, title in draft = title }
+                            .help("Click to rename")
+                            .accessibilityIdentifier("recordings.group.name")
+                    } else {
+                        Text(title)
+                            .font(.system(size: 15, weight: .semibold))
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     if Menu.self != EmptyView.self {
                         SwiftUI.Menu { menu() } label: { Text("More") }
                             .menuStyle(.borderlessButton)

@@ -57,7 +57,7 @@ struct RecordingsLibraryView: View {
     @State private var searchText = ""
     @State private var searchIndex: [UUID: String] = [:]
     @State var segment: RecordingsSegment = .all
-    @State var presentation: RecordingsPresentation = .calendar
+    @State var presentation = SettingsStorage.shared.recordingsPresentation
     @ObservedObject private var browserCalendar = BrowserCalendarConnection.shared
     /// Has Translation, YouTube and Batches, kept in the filter menu.
     @State var listFilter: RecordingTypeFilter?
@@ -77,6 +77,11 @@ struct RecordingsLibraryView: View {
     @State var dayEvents: [CalendarMeeting] = []
     /// After a drag-detach the inspector puts the caret in the title.
     @State private var titleFocusRecordingID: UUID?
+    /// After "Create group" the group inspector puts the caret in the name.
+    @State var titleFocusGroupID: UUID?
+    /// Groups whose parts are shown in the List.
+    @State private var expandedGroups: Set<UUID> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dayCache = RecordingsDayCache()
     @State private var daysWithRecordings: Set<Date> = []
 
@@ -221,6 +226,7 @@ struct RecordingsLibraryView: View {
             openRequestedRecordingIfAvailable()
             openRequestedBatchComposerIfAvailable()
         }
+        .onChange(of: presentation) { SettingsStorage.shared.recordingsPresentation = presentation }
         .onChange(of: selectedDay) { refreshDay() }
         .onChange(of: zoom) { refreshDay() }
         .onChange(of: searchText) { refreshDay() }
@@ -308,6 +314,7 @@ struct RecordingsLibraryView: View {
         } else if storage.libraryRecordings.isEmpty, dayEvents.isEmpty {
             emptyState
         } else if showsList {
+            if let flash { RecordingsFlashRow(flash: flash) { self.flash = nil } }
             if matchingRecordings.isEmpty { noResultsState } else { recordingsCard }
         } else {
             if let flash { RecordingsFlashRow(flash: flash) { self.flash = nil } }
@@ -507,7 +514,7 @@ struct RecordingsLibraryView: View {
 
     // MARK: - Lists
 
-    func recordingRow(_ recording: Recording) -> some View {
+    func recordingRow(_ recording: Recording, partTitle: String? = nil, groupName: String? = nil) -> some View {
         RecordingRowView(
             recording: recording,
             onOpen: {
@@ -528,7 +535,9 @@ struct RecordingsLibraryView: View {
             isSelectionMode: isSelectionMode,
             isSelected: selectedRecordingIds.contains(recording.id),
             onToggleSelection: { toggleSelection(recording.id) },
-            isOpenInDetail: inspectorSelection?.marksRow(recording.id, isSelectionMode: isSelectionMode) ?? false
+            isOpenInDetail: inspectorSelection?.marksRow(recording.id, isSelectionMode: isSelectionMode) ?? false,
+            partTitle: partTitle,
+            groupName: groupName
         )
         .contextMenu { recordingContextMenu(for: recording) }
     }
@@ -536,10 +545,18 @@ struct RecordingsLibraryView: View {
     private var recordingsCard: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                let recordings = matchingRecordings
-                ForEach(Array(recordings.enumerated()), id: \.element.id) { index, recording in
-                    recordingRow(recording)
-                    if index < recordings.count - 1 {
+                // Search and filters keep every match as its own row; otherwise a group is one row.
+                let rows = RecordingsListRow.rows(
+                    recordings: matchingRecordings, groups: recordingGroups,
+                    flat: !searchText.isEmpty || listFilter != nil || segment != .all || !selectedCalendarIDs.isEmpty)
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    switch row {
+                    case let .recording(recording, groupName):
+                        recordingRow(recording, groupName: groupName)
+                    case let .group(group, parts):
+                        groupRows(group, parts)
+                    }
+                    if index < rows.count - 1 {
                         Divider()
                             .padding(.horizontal, 16)
                     }
@@ -552,6 +569,34 @@ struct RecordingsLibraryView: View {
             RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
                 .strokeBorder(DS.Palette.cardBorder, lineWidth: 1)
         )
+    }
+
+    @ViewBuilder
+    private func groupRows(_ group: RecordingsDayGroupInput, _ parts: [Recording]) -> some View {
+        let partIDs = Set(parts.map(\.id))
+        let isExpanded = expandedGroups.contains(group.id)
+        RecordingGroupRowView(
+            name: group.name,
+            parts: parts,
+            isExpanded: isExpanded,
+            onToggleExpanded: {
+                withAnimation(reduceMotion ? nil : DS.Motion.easeOut(0.18)) {
+                    if isExpanded { expandedGroups.remove(group.id) } else { expandedGroups.insert(group.id) }
+                }
+            },
+            onOpen: {
+                if isSelectionMode { toggleSelection(of: partIDs) } else { requestInspectorSelection(.group(group.id)) }
+            },
+            isOpenInDetail: !isSelectionMode && inspectorSelection == .group(group.id),
+            selectedCount: isSelectionMode ? selectedRecordingIds.intersection(partIDs).count : nil,
+            onToggleSelection: { toggleSelection(of: partIDs) }
+        )
+        if isExpanded {
+            ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
+                Divider().padding(.leading, 44).padding(.trailing, 16)
+                recordingRow(part, partTitle: String(localized: "Part \(index + 1)")).padding(.leading, 28)
+            }
+        }
     }
 
     private var batchesCard: some View {
