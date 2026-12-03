@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
+using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Core.Tests.TestSupport;
-using static Diduny.Win.Core.Tests.Infrastructure.ClientIdentityTests;
 
 namespace Diduny.Win.Core.Tests.Realtime;
 
@@ -81,7 +81,7 @@ public sealed class RealtimeSessionContractTests
 
     private static async Task<PlayedSession> Play(string fixtureName, RealtimeSessionOptions options, RealtimeFinalizeProfile profile)
     {
-        var fixture = JsonNode.Parse(await File.ReadAllTextAsync(SharedPath("api", fixtureName), TestContext.Current.CancellationToken))!;
+        var fixture = JsonNode.Parse(await File.ReadAllTextAsync(SharedFiles.Path("api", fixtureName), TestContext.Current.CancellationToken))!;
         var frames = fixture["frames"]!.AsArray();
         var socket = new FakeRealtimeSocket(holdUpgrade: true);
         var harness = new RealtimeHarness(new FakeSocketFactory(socket));
