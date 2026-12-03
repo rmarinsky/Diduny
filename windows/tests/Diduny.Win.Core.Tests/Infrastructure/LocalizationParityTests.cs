@@ -30,9 +30,12 @@ public sealed class LocalizationParityTests
         foreach (var (key, value) in en)
         {
             Assert.Equal(value.Contains("{0}", StringComparison.Ordinal), uk[key].Contains("{0}", StringComparison.Ordinal));
-            Assert.Equal(value.Count(c => c == '&'), uk[key].Count(c => c == '&'));
+            // An access key is "&" before a letter; "Modes & shortcuts" has a plain ampersand.
+            Assert.Equal(AccessKeys(value), AccessKeys(uk[key]));
         }
     }
+
+    private static int AccessKeys(string value) => System.Text.RegularExpressions.Regex.Count(value, @"&(?=\S)");
 
     [Fact]
     public void Ukrainian_tray_access_keys_are_unique()

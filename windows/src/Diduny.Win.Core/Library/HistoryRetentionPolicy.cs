@@ -16,6 +16,9 @@ public enum HistoryRetentionPolicy
 
 public static class HistoryRetentionPolicyExtensions
 {
+    /// <summary>The order of the Mac picker (<c>HistoryRetentionPolicy.allCases</c>).</summary>
+    public static IReadOnlyList<HistoryRetentionPolicy> All { get; } = Enum.GetValues<HistoryRetentionPolicy>();
+
     public static bool SavesNewRecordings(this HistoryRetentionPolicy policy) => policy != HistoryRetentionPolicy.Never;
 
     public static string RawValue(this HistoryRetentionPolicy policy) => JsonNamingPolicy.CamelCase.ConvertName(policy.ToString());

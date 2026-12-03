@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
+using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Gestures;
+using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Settings;
 
 namespace Diduny.Win.Core.Tests.Infrastructure;
@@ -100,5 +102,73 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(new Uri("https://diduny-ears-proxy.fly.dev"), AppChannel.Release.DefaultProxyBaseUrl());
         Assert.False(AppChannel.Release.AllowsEndpointOverride());
         Assert.True(AppChannel.Test.AllowsEndpointOverride());
+    }
+
+    [Fact]
+    public void General_page_keys_have_the_spec_defaults()
+    {
+        var settings = SettingsStore.Load(FilePath);
+        Assert.True(settings.AutoPaste);
+        Assert.True(settings.PlaySoundOnCompletion);
+        Assert.False(settings.LaunchAtLogin);
+        Assert.Equal(MessageFormattingMode.Chat, settings.MessageFormattingMode);
+        Assert.Null(settings.PreferredDeviceUid);
+        Assert.True(settings.ShowLiveTranscriptModal);
+        Assert.Equal(HistoryRetentionPolicy.Forever, settings.DictationTranslationHistoryRetentionPolicy);
+        Assert.Equal(HistoryRetentionPolicy.Forever, settings.MeetingHistoryRetentionPolicy);
+    }
+
+    [Fact]
+    public void General_page_keys_use_the_Mac_names_and_values()
+    {
+        var settings = SettingsStore.Load(FilePath);
+        settings.PlaySoundOnCompletion = false;
+        settings.LaunchAtLogin = true;
+        settings.MessageFormattingMode = MessageFormattingMode.Normal;
+        settings.PreferredDeviceUid = "{0.0.1.00000000}.{abc}";
+        settings.DictationTranslationHistoryRetentionPolicy = HistoryRetentionPolicy.Days30;
+        settings.MeetingHistoryRetentionPolicy = HistoryRetentionPolicy.Never;
+        settings.ShowLiveTranscriptModal = false;
+
+        var json = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
+        Assert.False((bool?)json["playSoundOnCompletion"]);
+        Assert.True((bool?)json["launchAtLogin"]);
+        Assert.Equal("normal", (string?)json["messageFormattingMode"]);
+        Assert.Equal("{0.0.1.00000000}.{abc}", (string?)json["preferredDeviceUID"]);
+        Assert.Equal("days30", (string?)json["dictationTranslationHistoryRetentionPolicy"]);
+        Assert.Equal("never", (string?)json["meetingHistoryRetentionPolicy"]);
+        Assert.False((bool?)json["showLiveTranscriptModal"]);
+
+        settings.PreferredDeviceUid = "";
+        Assert.False(JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject().ContainsKey("preferredDeviceUID"));
+    }
+
+    [Theory]
+    [InlineData("never", HistoryRetentionPolicy.Never)]
+    [InlineData("days7", HistoryRetentionPolicy.Days7)]
+    [InlineData("days90", HistoryRetentionPolicy.Days90)]
+    [InlineData("year1", HistoryRetentionPolicy.Year1)]
+    [InlineData("weekly", HistoryRetentionPolicy.Forever)]
+    [InlineData(null, HistoryRetentionPolicy.Forever)]
+    public void Retention_values_round_trip(string? value, HistoryRetentionPolicy expected)
+    {
+        Assert.Equal(expected, HistoryRetentionPolicyExtensions.ParseRawValue(value));
+        Assert.Equal(expected, HistoryRetentionPolicyExtensions.ParseRawValue(expected.RawValue()));
+        Assert.Equal(6, HistoryRetentionPolicyExtensions.All.Count);
+    }
+
+    [Fact]
+    public void Proxy_url_override_applies_only_to_dev_and_test_builds()
+    {
+        var settings = SettingsStore.Load(FilePath);
+        Assert.Equal(AppChannel.Test.DefaultProxyBaseUrl(), settings.ProxyBaseUrl(AppChannel.Test));
+        settings.ProxyBaseUrlOverride = " http://127.0.0.1:9/ ";
+        Assert.Equal("http://127.0.0.1:9/", settings.ProxyBaseUrl(AppChannel.Test).ToString());
+        Assert.Equal("http://127.0.0.1:9/", settings.ProxyBaseUrl(AppChannel.Dev).ToString());
+        Assert.Equal(AppChannel.Release.DefaultProxyBaseUrl(), settings.ProxyBaseUrl(AppChannel.Release));
+        settings.ProxyBaseUrlOverride = "not a url";
+        Assert.Equal(AppChannel.Test.DefaultProxyBaseUrl(), settings.ProxyBaseUrl(AppChannel.Test));
+        settings.ProxyBaseUrlOverride = "  ";
+        Assert.Null(settings.ProxyBaseUrlOverride);
     }
 }

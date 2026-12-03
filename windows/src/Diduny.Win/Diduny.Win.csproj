@@ -46,5 +46,7 @@
     <Content Include="Assets\*.ico" CopyToOutputDirectory="PreserveNewest" />
     <!-- The app logo of the edge panel logo badge (spec 04 sections 5.5 and 6.1), from the Mac AppIcon set. -->
     <Content Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Inter (SIL OFL 1.1, see Inter-LICENSE.txt): the brand font (DECISIONS 11, spec 06 section 4). -->
+    <Content Include="Assets\Fonts\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

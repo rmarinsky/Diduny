@@ -1,0 +1,73 @@
+using Diduny.Win.Core.Settings;
+using Diduny.Win.Services;
+using Microsoft.UI.Xaml;
+
+namespace Diduny.Win.Main;
+
+/// <summary>
+/// Dev-only harness: the main window on the in-memory fakes, for screenshots and manual checks. The host calls
+/// <see cref="Show"/> when it starts with <c>--main-demo</c>, instead of its normal start. Settings go to a throw-away
+/// folder, so the user's settings.json is not touched. Arguments:
+/// <list type="bullet">
+/// <item><c>--theme=light|dark</c> (default: follow Windows)</item>
+/// <item><c>--lang=en|uk</c> (default: the system language)</item>
+/// <item><c>--section=recordings|general|account</c> (default: recordings)</item>
+/// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c></item>
+/// </list>
+/// </summary>
+public static class MainWindowDemo
+{
+    public const string Flag = "--main-demo";
+
+    public static bool IsRequested(IEnumerable<string> args) => args.Contains(Flag);
+
+    public static MainWindow Show(string[] args)
+    {
+        string? Value(string name) => args.FirstOrDefault(a => a.StartsWith(name + "=", StringComparison.Ordinal))?[(name.Length + 1)..];
+
+        var folder = Path.Combine(Path.GetTempPath(), "diduny-main-demo");
+        Directory.CreateDirectory(folder);
+        var settingsPath = Path.Combine(folder, "settings.json");
+        File.Delete(settingsPath);
+        // Dev only: a crash of the demo leaves its stack in the demo folder (no user data is involved).
+        Application.Current.UnhandledException += (_, e) => File.WriteAllText(Path.Combine(folder, "crash.txt"), e.Exception.ToString());
+        var settings = SettingsStore.Load(settingsPath);
+        settings.AppLanguage = Value("--lang") ?? "system";
+        var strings = new Localizer(settings.AppLanguage);
+
+        var services = new MainWindowServices
+        {
+            Strings = strings,
+            Settings = settings,
+            Channel = AppChannel.Dev,
+            Recordings = new FakeRecordingsSource(folder, empty: args.Contains("--empty")),
+            Account = new FakeAccountSource(signedIn: !args.Contains("--signed-out")),
+            Microphones = new FakeMicrophoneList(),
+            MicrophonePermission = new FakeMicrophonePermission(args.Contains("--mic-denied") ? false : true),
+            Startup = new FakeStartupRegistration(),
+            Clipboard = new NativeTextClipboard(),
+        };
+
+        var window = new MainWindow(strings);
+        window.Theme = Value("--theme") switch
+        {
+            "light" => ElementTheme.Light,
+            "dark" => ElementTheme.Dark,
+            _ => ElementTheme.Default,
+        };
+        window.UsePages(services);
+        window.ShowsProBadge = true;
+        window.ShowSection(Value("--section") switch
+        {
+            "general" => MainSection.General,
+            "account" => MainSection.Account,
+            _ => MainSection.Recordings,
+        });
+        window.StartRecordingRequested += () => Core.Logging.Log.Ui.Info($"demo: start recording");
+        // The demo exits on Close instead of hiding to the tray (it has no tray).
+        window.IsExiting = true;
+        window.Closed += (_, _) => Application.Current.Exit();
+        window.ShowAndActivate();
+        return window;
+    }
+}

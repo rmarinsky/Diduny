@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Diduny.Win.Main.Pages.GeneralPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="using:Diduny.Win.Main.Controls"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    automation:AutomationProperties.AutomationId="section.general">
+    <!-- Spec 05 section 5, General (GeneralSettingsView.swift), P1 rows. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+        <StackPanel Padding="24,18,24,24" MaxWidth="888" HorizontalAlignment="Stretch">
+            <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitleTextStyle}" automation:AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock x:Name="PageSubtitle" Style="{StaticResource PageSubtitleTextStyle}" Margin="0,4,0,8" />
+
+            <c:SettingsRow x:Name="LanguageRow">
+                <ComboBox x:Name="LanguagePicker" MinWidth="180" SelectionChanged="OnLanguageChanged" automation:AutomationProperties.AutomationId="general.appLanguage" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="LaunchRow">
+                <ToggleSwitch x:Name="LaunchSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnLaunchToggled" />
+            </c:SettingsRow>
+
+            <TextBlock x:Name="MicrophoneHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
+            <c:SettingsRow x:Name="InputRow">
+                <ComboBox x:Name="InputPicker" MinWidth="200" MaxWidth="280" SelectionChanged="OnInputChanged" automation:AutomationProperties.AutomationId="general.input" />
+            </c:SettingsRow>
+
+            <TextBlock x:Name="AfterHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
+            <c:SettingsRow x:Name="PasteRow">
+                <ToggleSwitch x:Name="PasteSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnPasteToggled" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="SoundRow">
+                <ToggleSwitch x:Name="SoundSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnSoundToggled" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="StyleRow">
+                <c:SegmentedControl x:Name="StylePicker" />
+            </c:SettingsRow>
+
+            <TextBlock x:Name="WhileHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
+            <c:SettingsRow x:Name="PanelRow">
+                <ToggleSwitch x:Name="PanelSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnPanelToggled" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="CancelRow">
+                <ComboBox x:Name="EscPicker" MinWidth="120" SelectionChanged="OnEscChanged" automation:AutomationProperties.AutomationId="general.escapeCancel" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="KeepAudioRow">
+                <ToggleSwitch x:Name="KeepAudioSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnKeepAudioToggled" />
+            </c:SettingsRow>
+
+            <TextBlock x:Name="PermissionsHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
+            <c:SettingsRow x:Name="MicAccessRow">
+                <TextBlock x:Name="MicAllowedText" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource OkBrush}" />
+                <Button x:Name="MicSettingsButton" Style="{StaticResource ChipButtonStyle}" Click="OnOpenMicSettings" automation:AutomationProperties.AutomationId="general.microphoneAccess" />
+            </c:SettingsRow>
+
+            <TextBlock x:Name="HistoryHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
+            <c:SettingsRow x:Name="KeepDictationRow">
+                <ComboBox x:Name="KeepDictationPicker" MinWidth="140" SelectionChanged="OnKeepDictationChanged" automation:AutomationProperties.AutomationId="general.keepDictation" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="KeepMeetingsRow">
+                <ComboBox x:Name="KeepMeetingsPicker" MinWidth="140" SelectionChanged="OnKeepMeetingsChanged" automation:AutomationProperties.AutomationId="general.keepMeetings" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="ExpiredRow" ShowsHairline="False">
+                <Button x:Name="DeleteNowButton" Style="{StaticResource ChipButtonStyle}" Click="OnDeleteNow" automation:AutomationProperties.AutomationId="general.deleteExpired" />
+            </c:SettingsRow>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
