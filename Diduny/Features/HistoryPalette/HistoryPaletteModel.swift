@@ -1,0 +1,63 @@
+import Foundation
+import Observation
+
+/// The clipboard history window: search, the selected row and what a pick does.
+@MainActor
+@Observable
+final class HistoryPaletteModel {
+    @ObservationIgnored private let service: ClipboardHistoryService
+    @ObservationIgnored private let settings: SettingsStorage
+    /// Called after a picked entry is on the clipboard: the window closes and pastes.
+    @ObservationIgnored var onPicked: () -> Void = {}
+
+    /// A new search starts from the first row.
+    var query = "" { didSet { selectedID = nil } }
+    private var selectedID: UUID?
+
+    init(service: ClipboardHistoryService = .shared, settings: SettingsStorage = .shared) {
+        self.service = service
+        self.settings = settings
+    }
+
+    /// "Keep the clipboard for" is "Never": nothing new is kept.
+    var isOff: Bool { settings.clipboardRetention == .never }
+
+    /// Rows in sight at once, as in the menu bar list; the rest scrolls.
+    var visibleRows: Int { max(1, settings.clipboardMenuVisibleRows) }
+
+    /// Newest first; the search reads the text and the source line, as on the Clipboard page.
+    var entries: [ClipboardEntry] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return service.store.entries }
+        return service.store.entries.filter { ClipboardPageModel.searchText(for: $0).contains(needle) }
+    }
+
+    /// The selected row; the first one until Up or Down moves it.
+    var selected: ClipboardEntry? {
+        let entries = entries
+        return entries.first { $0.id == selectedID } ?? entries.first
+    }
+
+    func thumbnailURL(for entry: ClipboardEntry) -> URL? {
+        service.store.thumbnailURL(for: entry)
+    }
+
+    /// Down is +1, Up is -1; stops at both ends.
+    func moveSelection(by delta: Int) {
+        let entries = entries
+        guard !entries.isEmpty else { return }
+        let index = entries.firstIndex { $0.id == selectedID } ?? 0
+        selectedID = entries[min(max(index + delta, 0), entries.count - 1)].id
+    }
+
+    /// Return: the selected row.
+    func pickSelected() {
+        if let selected { pick(selected) }
+    }
+
+    /// Puts the entry on the clipboard, adding no entry. Files that are all gone: nothing happens.
+    func pick(_ entry: ClipboardEntry) {
+        guard service.copyToPasteboard(entry) else { return }
+        onPicked()
+    }
+}

@@ -537,7 +537,6 @@
 "No speech detected" = "No speech detected";
 "No supported browser sessions were found. Open a browser once, then try again." = "No supported browser sessions were found. Open a browser once, then try again.";
 "No transcription yet" = "No transcription yet";
-"No transcriptions yet" = "No transcriptions yet";
 "No upcoming meetings" = "No upcoming meetings";
 "No upcoming timed events in the selected calendars." = "No upcoming timed events in the selected calendars.";
 "None" = "None";
@@ -729,7 +728,6 @@
 "Screen recording permission required for meeting capture" = "Screen recording permission required for meeting capture";
 "Search batches" = "Search batches";
 "Search languages" = "Search languages";
-"Search transcriptions..." = "Search transcriptions...";
 "Search transcripts" = "Search transcripts";
 "See all ›" = "See all ›";
 "See the original price of a pending checkout and clear guidance when payment or renewal needs attention." = "See the original price of a pending checkout and clear guidance when payment or renewal needs attention.";
@@ -751,6 +749,7 @@
 "Set up later" = "Set up later";
 "Settings" = "Settings";
 "Share usage statistics" = "Share usage statistics";
+"Shortcut" = "Shortcut";
 "Shortcuts" = "Shortcuts";
 "Show a full-screen reminder" = "Show a full-screen reminder";
 "Show a reminder pop-up" = "Show a reminder pop-up";
@@ -1926,7 +1925,10 @@
 "Replace between" = "Replace between";
 "Works both ways: the direction follows the language of the selected text." = "Works both ways: the direction follows the language of the selected text.";
 "App" = "App";
-"History palette" = "History palette";
+"Clipboard history" = "Clipboard history";
+"Opens a window with what you copied. Pick an item to paste it." = "Opens a window with what you copied. Pick an item to paste it.";
+"Other shortcuts" = "Other shortcuts";
+"Presses" = "Presses";
 "Undo the last layout fix" = "Undo the last layout fix";
 "No keys by default. Click the field and press the keys you want." = "No keys by default. Click the field and press the keys you want.";
 "Switch layout of selected text" = "Switch layout of selected text";
@@ -2534,6 +2536,7 @@
 "Show All %lld Items" = "Show All %lld Items";
 "Nothing copied yet" = "Nothing copied yet";
 "Clipboard history is off" = "Clipboard history is off";
+"Turn on in Settings" = "Turn on in Settings";
 "%lld files: %@" = "%lld files: %@";
 "Moved or deleted" = "Moved or deleted";
 "Items shown in the menu bar list" = "Items shown in the menu bar list";

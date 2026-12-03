@@ -7,6 +7,8 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
 
     private var panel: NSPanel?
     private var eventMonitor: Any?
+    /// The app that was frontmost when the window opened; a pick is pasted there.
+    private var previousApp: NSRunningApplication?
 
     override private init() {
         super.init()
@@ -22,23 +24,26 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
 
     func showWindow() {
         KeyboardFocusRing.shared.hide()
+        previousApp = NSWorkspace.shared.frontmostApplication
         if let panel {
             panel.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
         }
 
-        let view = HistoryPaletteView()
+        let model = HistoryPaletteModel()
+        model.onPicked = { [weak self] in self?.closeAndPaste() }
+        let view = HistoryPaletteView(model: model)
         let hostingView = NSHostingView(rootView: view.focusRingOnlyAfterTab())
 
         let panel = FocusRingPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 360),
+            contentRect: NSRect(origin: .zero, size: hostingView.fittingSize),
             styleMask: [.titled, .closable, .hudWindow, .utilityWindow, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
 
-        panel.title = String(localized: "History")
+        panel.title = String(localized: "Clipboard history")
         panel.contentView = hostingView
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
@@ -55,13 +60,32 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
         panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
-        // Close on Escape key
+        // Close on Escape key; Up and Down move the selection
         eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 { // Escape
                 self?.closeWindow()
                 return nil
             }
+            if event.window === panel, event.keyCode == 125 || event.keyCode == 126 { // Down, Up
+                model.moveSelection(by: event.keyCode == 125 ? 1 : -1)
+                return nil
+            }
             return event
+        }
+    }
+
+    /// The picked entry is on the clipboard: gives the focus back and pastes. Without the
+    /// Accessibility permission the paste throws and the entry stays copied.
+    private func closeAndPaste() {
+        let target = previousApp
+        closeWindow()
+        guard let target else { return }
+        target.activate()
+        Task {
+            for _ in 0 ..< 20 where NSWorkspace.shared.frontmostApplication?.processIdentifier != target.processIdentifier {
+                try? await Task.sleep(for: .milliseconds(25))
+            }
+            try? await ClipboardService.shared.paste(expectedProcessIdentifier: target.processIdentifier)
         }
     }
 

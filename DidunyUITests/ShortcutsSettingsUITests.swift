@@ -28,7 +28,7 @@ final class ShortcutsSettingsUITests: DidunyUITestCase {
         let defaults = [
             "escapeCancel": "Escape", "forceSubmit": "Command Return", "addMeetingChapter": "Option Command B",
             "translateSelectedText": "Option Command T", "inplaceTranslation": "Option Command",
-            "toggleHistoryPalette": "Option Command H",
+            "toggleHistoryPalette": "Shift Command V",
         ]
         for (row, value) in defaults {
             waitForElement(element("shortcuts.\(row).keys"), toMatch: "value == '\(value)'")
@@ -89,20 +89,20 @@ final class ShortcutsSettingsUITests: DidunyUITestCase {
         app.typeKey("h", modifierFlags: [.control, .option])
         waitForElement(keys, toMatch: "value == 'Control Option H'")
 
-        let palette = app.windows["History"]
-        app.typeKey("h", modifierFlags: [.command, .option])
-        XCTAssertFalse(palette.waitForExistence(timeout: 2), "old ⌥⌘H must be unmatched")
+        let palette = app.windows["Clipboard history"]
+        app.typeKey("v", modifierFlags: [.command, .shift])
+        XCTAssertFalse(palette.waitForExistence(timeout: 2), "old ⇧⌘V must be unmatched")
         app.typeKey("h", modifierFlags: [.control, .option])
         waitForElement(palette, "new ⌃⌥H did not open the history palette")
     }
 
-    /// T5-HP-20 real-key twin: ⌥⌘H opens, then hides the palette.
+    /// T5-HP-20 real-key twin: ⇧⌘V opens, then hides the palette.
     func test_HP20_historyPaletteToggles_realKeys() {
         openShortcuts()
-        let palette = app.windows["History"]
-        app.typeKey("h", modifierFlags: [.command, .option])
+        let palette = app.windows["Clipboard history"]
+        app.typeKey("v", modifierFlags: [.command, .shift])
         waitForElement(palette)
-        app.typeKey("h", modifierFlags: [.command, .option])
+        app.typeKey("v", modifierFlags: [.command, .shift])
         waitForDisappearance(palette)
     }
 }

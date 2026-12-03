@@ -5,7 +5,7 @@ import XCTest
 /// runs, so this now guards that answer; if it fails, the hotkey cases fall
 /// back to the bridge (test-plan section 3.2).
 ///
-/// Oracle: the History hotkey (default ⌥⌘H) opens the history palette window.
+/// Oracle: the Clipboard history hotkey (default ⇧⌘V) opens the clipboard history window.
 /// It needs no account, microphone or model.
 /// Each run also records `T5-HK-00 <run> reached=<true|false>` as an activity,
 /// a text attachment and a log line.
@@ -22,15 +22,15 @@ final class HotkeyProbeUITests: DidunyUITestCase {
     private func launchOnOverview() {
         launchApp(freshInstall: true, onboardingCompleted: true)
         waitForElement(section("overview"), "Main window did not open on Overview")
-        XCTAssertFalse(app.windows["History"].exists, "The palette must not show before the hotkey is sent")
+        XCTAssertFalse(app.windows["Clipboard history"].exists, "The palette must not show before the hotkey is sent")
     }
 
     private func pressHistoryHotkey(on target: XCUIElement) {
-        target.typeKey("h", modifierFlags: [.command, .option])
+        target.typeKey("v", modifierFlags: [.command, .shift])
     }
 
     private func oracleAppeared() -> Bool {
-        app.windows["History"].waitForExistence(timeout: Self.oracleTimeout)
+        app.windows["Clipboard history"].waitForExistence(timeout: Self.oracleTimeout)
     }
 
     /// Records the result, then fails if the hotkey did not reach the app.
