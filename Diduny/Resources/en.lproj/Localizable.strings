@@ -2709,3 +2709,10 @@
 "Three days before a cancelled subscription ends." = "Three days before a cancelled subscription ends.";
 "Big updates, every few weeks at most." = "Big updates, every few weeks at most.";
 "Couldn't update notifications. Try again." = "Couldn't update notifications. Try again.";
+
+/* Account sign-in card */
+"Live text, translation and 2 free cloud hours each month. Local models work without an account." = "Live text, translation and 2 free cloud hours each month. Local models work without an account.";
+"Continue with email" = "Continue with email";
+"Google opens in" = "Google opens in";
+"The Diduny bot sends you a code. It also turns voice messages into text." = "The Diduny bot sends you a code. It also turns voice messages into text.";
+"Developer" = "Developer";

@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Account > Telegram: link a Telegram account to the Diduny bot, which answers
-/// voice messages sent or forwarded to it with their text. Hidden while the
+/// The Telegram row of Account > Sign-in methods: link a Telegram account to the Diduny bot,
+/// which answers voice messages sent or forwarded to it with their text. Hidden while the
 /// server has no bot.
 struct TelegramSettingsSection: View {
     let authService: AuthService
@@ -14,13 +14,11 @@ struct TelegramSettingsSection: View {
         // section is empty until the first read.
         VStack(spacing: 0) {
             if let link = authService.telegramLink {
-                GeneralGroup(heading: "Telegram") {
                     if link.linked {
                         SettingsLineRow(
                             title: "Telegram bot",
                             caption: linkedCaption(username: link.username),
-                            kind: .button,
-                            showsHairline: false
+                            kind: .button
                         ) {
                             Button("Disconnect") { run { try await authService.unlinkTelegram() } }
                                 .buttonStyle(.bordered)
@@ -31,8 +29,7 @@ struct TelegramSettingsSection: View {
                         SettingsLineRow(
                             title: "Telegram bot",
                             caption: "Send or forward voice messages to the Diduny bot and get their text back. Uses your cloud hours.",
-                            kind: .button,
-                            showsHairline: false
+                            kind: .button
                         ) {
                             if isWorking { ProgressView().controlSize(.small) }
                             Button("Connect Telegram") {
@@ -46,7 +43,6 @@ struct TelegramSettingsSection: View {
                     if let errorMessage {
                         Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.vertical, 9)
                     }
-                }
             }
         }
         .task { await authService.refreshTelegramLink() }

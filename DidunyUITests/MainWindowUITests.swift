@@ -31,7 +31,7 @@ final class MainWindowUITests: DidunyUITestCase {
             ("Meetings", nil, "meetings", { $0.staticTexts["Calendars"] }),
             ("Engines", nil, "models", { $0.descendants(matching: .any)["models.table"] }),
             ("Engines", "models.compare", "providers", { $0.staticTexts["In Diduny"] }),
-            ("Account", nil, "account", { $0.textFields["account.email"] }),
+            ("Account", nil, "account", { $0.buttons["account.telegram"] }),
             ("About Diduny", nil, "about", { $0.staticTexts["Author"] }),
             ("Engines", "models.benchmark", "benchmark", { $0.staticTexts["Benchmark"] }),
             ("Mistyping", nil, "typing", { $0.staticTexts["Apps where fixes are off"] }),

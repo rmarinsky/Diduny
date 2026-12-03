@@ -15,17 +15,21 @@ struct AccountSignInView: View {
     /// A Telegram sign-in waiting for the code the bot sent.
     @State private var telegramLogin: AuthService.MessengerSignIn?
     @State private var telegramCode = ""
+    @State private var showsEmailField = false
     @FocusState private var focusedField: Field?
 
     private let authService: AuthService
+    /// Settings shows "Sign in" over the buttons; onboarding has its own heading.
+    private let showsHeading: Bool
 
     @MainActor
-    init(authService: AuthService = .shared) {
+    init(authService: AuthService = .shared, showsHeading: Bool = false) {
         self.authService = authService
+        self.showsHeading = showsHeading
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: DS.Space.sm) {
             switch authService.authState {
             case .loggedOut:
                 if authService.showsMigrationNotice {
@@ -35,55 +39,30 @@ struct AccountSignInView: View {
                     )
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Palette.secondary)
-                    .padding(.vertical, 9)
                 }
 
-                telegramRow
-
-                if authService.isWaitingForGoogle {
-                    GoogleWaitingRow(authService: authService, browser: $browser)
+                // One step at a time: a pending sign-in hides the other ways until it ends.
+                if let login = telegramLogin {
+                    telegramCodeStep(login)
+                } else if authService.isWaitingForGoogle {
+                    googleWaitingStep
                 } else {
-                    SettingsLineRow(
-                        title: "Sign in with Google",
-                        caption: browser.map { "Opens in \($0.name). Diduny comes back to the front when you finish." },
-                        kind: .button
-                    ) {
-                        BrowserMenu(title: "Change browser", browser: $browser, showsChoice: true)
-                        GoogleButton(title: "Continue with Google", action: signInWithGoogle)
-                            .accessibilityIdentifier("account.google")
-                    }
-                }
-
-                SettingsLineRow(title: "Or use an email code", kind: .button) {
-                    TextField("Your email address", text: $email)
-                        .textFieldStyle(.roundedBorder)
-                        .textContentType(.emailAddress)
-                        .focused($focusedField, equals: .email)
-                        .onSubmit(sendOtp)
-                        .frame(width: 200)
-                        .accessibilityLabel("Email address")
-                        .accessibilityIdentifier("account.email")
-
-                    Button("Send Code", action: sendOtp)
-                        .buttonStyle(.borderedProminent)
-                        .tint(DS.Palette.accent)
-                        .accessibilityIdentifier("account.sendCode")
-                        .disabled(!AuthService.isValidEmail(email) || isLoading)
+                    methods
                 }
 
             case .otpSent:
-                SettingsLineRow(
-                    title: "Enter the code sent to \(authService.pendingOtpEmail ?? email).",
-                    caption: "Check your inbox and spam folder. Diduny checks the code when you type the sixth digit.",
-                    kind: .button
-                ) {
+                stepText(
+                    "Enter the code sent to \(authService.pendingOtpEmail ?? email).",
+                    "Check your inbox and spam folder. Diduny checks the code when you type the sixth digit."
+                )
+                HStack(spacing: DS.Space.sm) {
                     TextField("Enter 6-digit code", text: $otpCode)
                         .textFieldStyle(.roundedBorder)
                         .textContentType(.oneTimeCode)
                         .focused($focusedField, equals: .otp)
                         .onSubmit(verifyOtp)
                         .autocorrectionDisabled()
-                        .frame(width: 140)
+                        .frame(width: 170)
                         .accessibilityLabel("One-time code")
                         .accessibilityIdentifier("account.otp")
 
@@ -93,35 +72,30 @@ struct AccountSignInView: View {
                         .tint(DS.Palette.accent)
                         .disabled(otpCode.count != 6 || isLoading)
                 }
-                // Their own line: five controls in one row leave the text no width in onboarding.
-                HStack(spacing: DS.Space.md) {
+                HStack(spacing: DS.Space.lg) {
                     Button(opensGmail ? LocalizedStringKey("Open Gmail") : LocalizedStringKey("Open Mail"), action: openMail)
-                        .buttonStyle(.bordered)
-
                     Button("Resend Code", action: resendOtp)
-                        .buttonStyle(.bordered)
                         .disabled(isLoading)
-
                     Button("Change email", action: cancelOtp)
-                        .buttonStyle(.bordered)
                 }
-                .padding(.vertical, 9)
+                .buttonStyle(.link)
+                .font(DS.Font.meta)
 
             case .loggedIn:
                 HStack(spacing: DS.Space.md) {
-                    AccountAvatar(account: authService.googleAccount, email: authService.userEmail)
+                    AccountAvatar(account: authService.googleAccount, email: authService.userEmail ?? handle, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        if let name = authService.googleAccount?.name {
-                            Text(name).font(DS.Font.body).foregroundStyle(DS.Palette.text)
-                        }
-                        Text(authService.userEmail
-                            ?? authService.telegramLink?.username.map { "@\($0)" }
+                        Text(authService.googleAccount?.name
+                            ?? authService.userEmail
+                            ?? handle
                             ?? String(localized: "Signed in with Telegram"))
-                            .font(authService.googleAccount?.name == nil ? DS.Font.body : DS.Font.meta)
-                            .foregroundStyle(authService.googleAccount?.name == nil ? DS.Palette.text : DS.Palette.secondary)
-                        Text("Credentials are stored in the macOS Keychain.")
-                            .font(DS.Font.meta)
-                            .foregroundStyle(DS.Palette.secondary)
+                            .font(DS.Font.headline)
+                            .foregroundStyle(DS.Palette.text)
+                        if authService.googleAccount?.name != nil, let detail = authService.userEmail ?? handle {
+                            Text(verbatim: detail)
+                                .font(DS.Font.meta)
+                                .foregroundStyle(DS.Palette.secondary)
+                        }
                     }
                     Spacer(minLength: 0)
                     Button("Sign Out", role: .destructive) {
@@ -129,7 +103,6 @@ struct AccountSignInView: View {
                     }
                     .buttonStyle(.bordered)
                 }
-                .padding(.vertical, 9)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("account.signedIn")
             }
@@ -137,7 +110,6 @@ struct AccountSignInView: View {
             if isLoading {
                 ProgressView()
                     .controlSize(.small)
-                    .padding(.vertical, 9)
                     .accessibilityLabel("Signing in")
             }
 
@@ -145,7 +117,7 @@ struct AccountSignInView: View {
                 Text(errorMessage)
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Palette.no)
-                    .padding(.vertical, 9)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("account.error")
             }
         }
@@ -171,49 +143,144 @@ struct AccountSignInView: View {
         }
     }
 
-    /// Telegram first: the bot sends a code, typed here. Google and email stay below.
+    private var handle: String? {
+        authService.telegramLink?.username.map { "@\($0)" }
+    }
+
+    /// Three equal buttons, like a sign-in sheet. Email shows its field after a click.
     @ViewBuilder
-    private var telegramRow: some View {
-        if let login = telegramLogin {
-            SettingsLineRow(
-                title: "Enter the code from Telegram",
-                caption: "The Diduny bot sends 6 digits after you press Start. Diduny checks the code when you type the sixth digit.",
-                kind: .button
-            ) {
-                TextField("6-digit code", text: $telegramCode)
-                    .textFieldStyle(.roundedBorder)
-                    .textContentType(.oneTimeCode)
-                    .focused($focusedField, equals: .telegramCode)
-                    .autocorrectionDisabled()
-                    .frame(width: 140)
-                    .accessibilityLabel("Code from Telegram")
-                    .accessibilityIdentifier("account.telegramCode")
-                Button("Open Telegram again") { NSWorkspace.shared.open(login.url) }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("account.telegramReopen")
-                Button("Cancel") {
-                    telegramLogin = nil
-                    telegramCode = ""
-                    errorMessage = nil
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("account.telegramCancel")
-            }
-        } else {
-            SettingsLineRow(
-                title: "Sign in with Telegram",
-                caption: "Opens the Diduny bot in Telegram. Press Start, and it sends you a code. The bot also turns voice messages into text.",
-                kind: .button
-            ) {
-                Button(action: startTelegram) {
-                    Label("Continue with Telegram", systemImage: "paperplane.fill")
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Color(red: 0.11, green: 0.52, blue: 0.78))
-                .disabled(isLoading)
-                .accessibilityIdentifier("account.telegram")
-            }
+    private var methods: some View {
+        if showsHeading {
+            Text("Sign in")
+                .font(DS.Font.groupHeading)
+                .foregroundStyle(DS.Palette.text)
+                .accessibilityAddTraits(.isHeader)
+            Text("Live text, translation and 2 free cloud hours each month. Local models work without an account.")
+                .font(DS.Font.meta)
+                .foregroundStyle(DS.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, DS.Space.xs)
         }
+
+        Button(action: startTelegram) {
+            Label("Continue with Telegram", systemImage: "paperplane.fill")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .tint(Color(red: 0.11, green: 0.52, blue: 0.78))
+        .disabled(isLoading)
+        .accessibilityIdentifier("account.telegram")
+
+        GoogleButton(title: "Continue with Google", fullWidth: true, action: signInWithGoogle)
+            .controlSize(.large)
+            .accessibilityIdentifier("account.google")
+        if browser != nil {
+            HStack(spacing: DS.Space.xs) {
+                Text("Google opens in")
+                BrowserMenu(title: "Change browser", browser: $browser, showsChoice: true)
+                    .menuStyle(.borderlessButton)
+            }
+            .font(DS.Font.meta)
+            .foregroundStyle(DS.Palette.secondary)
+            .frame(maxWidth: .infinity)
+        }
+
+        if showsEmailField {
+            HStack(spacing: DS.Space.sm) {
+                TextField("Your email address", text: $email)
+                    .textFieldStyle(.roundedBorder)
+                    .textContentType(.emailAddress)
+                    .focused($focusedField, equals: .email)
+                    .onSubmit(sendOtp)
+                    .accessibilityLabel("Email address")
+                    .accessibilityIdentifier("account.email")
+
+                Button("Send Code", action: sendOtp)
+                    .buttonStyle(.borderedProminent)
+                    .tint(DS.Palette.accent)
+                    .accessibilityIdentifier("account.sendCode")
+                    .disabled(!AuthService.isValidEmail(email) || isLoading)
+            }
+            .controlSize(.large)
+        } else {
+            Button {
+                showsEmailField = true
+                focusedField = .email
+            } label: {
+                Text("Continue with email").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .accessibilityIdentifier("account.emailOpen")
+        }
+
+        Text("The Diduny bot sends you a code. It also turns voice messages into text.")
+            .font(DS.Font.meta)
+            .foregroundStyle(DS.Palette.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, DS.Space.xs)
+    }
+
+    @ViewBuilder
+    private func telegramCodeStep(_ login: AuthService.MessengerSignIn) -> some View {
+        stepText(
+            "Enter the code from Telegram",
+            "The Diduny bot sends 6 digits after you press Start. Diduny checks the code when you type the sixth digit."
+        )
+        TextField("6-digit code", text: $telegramCode)
+            .textFieldStyle(.roundedBorder)
+            .textContentType(.oneTimeCode)
+            .focused($focusedField, equals: .telegramCode)
+            .autocorrectionDisabled()
+            .frame(width: 170)
+            .accessibilityLabel("Code from Telegram")
+            .accessibilityIdentifier("account.telegramCode")
+        HStack(spacing: DS.Space.lg) {
+            Button("Open Telegram again") { NSWorkspace.shared.open(login.url) }
+                .accessibilityIdentifier("account.telegramReopen")
+            Button("Cancel") {
+                telegramLogin = nil
+                telegramCode = ""
+                errorMessage = nil
+            }
+            .accessibilityIdentifier("account.telegramCancel")
+        }
+        .buttonStyle(.link)
+        .font(DS.Font.meta)
+    }
+
+    @ViewBuilder
+    private var googleWaitingStep: some View {
+        HStack(spacing: DS.Space.sm) {
+            ProgressView().controlSize(.small).accessibilityLabel("Waiting for Google")
+            Text(browser.map { "Finish in \($0.name)" } ?? "Finish in your browser")
+                .font(DS.Font.headline)
+                .foregroundStyle(DS.Palette.text)
+        }
+        Text("Google is open in a new tab. Diduny comes back to the front when you finish.")
+            .font(DS.Font.meta)
+            .foregroundStyle(DS.Palette.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: DS.Space.sm) {
+            BrowserMenu(
+                title: "Open in another browser",
+                browser: $browser,
+                onPick: authService.reopenGoogle(in:),
+                copyLink: authService.googleAuthorizationURL
+            )
+            Button("Cancel", action: authService.cancelGoogle)
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("account.googleCancel")
+        }
+    }
+
+    private func stepText(_ title: LocalizedStringKey, _ caption: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(DS.Font.headline).foregroundStyle(DS.Palette.text)
+            Text(caption).font(DS.Font.meta).foregroundStyle(DS.Palette.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func startTelegram() {

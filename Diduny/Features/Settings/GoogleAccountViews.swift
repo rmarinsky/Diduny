@@ -25,6 +25,7 @@ struct AccountAvatar: View {
 /// A neutral button with Google's "G", as Google's sign-in branding asks.
 struct GoogleButton: View {
     let title: LocalizedStringKey
+    var fullWidth = false
     let action: () -> Void
 
     var body: some View {
@@ -33,6 +34,7 @@ struct GoogleButton: View {
                 Image("GoogleG").resizable().frame(width: 14, height: 14).accessibilityHidden(true)
                 Text(title)
             }
+            .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .buttonStyle(.bordered)
     }
@@ -104,7 +106,7 @@ struct GoogleWaitingRow: View {
     }
 }
 
-/// Account > Sign-in methods: the email code always works; Google can be linked and unlinked.
+/// Account > Sign-in methods: the Telegram bot, Google (link and unlink) and the email code.
 struct SignInMethodsSection: View {
     let authService: AuthService
     @State private var browser = BrowserApp.preferred
@@ -112,16 +114,9 @@ struct SignInMethodsSection: View {
 
     var body: some View {
         GeneralGroup(heading: "Sign-in methods") {
-            if authService.userEmail != nil {
-                SettingsLineRow(title: "Email code", caption: authService.userEmail.map { "A code sent to \($0)." }) {
-                    Text("On").font(DS.Font.body).foregroundStyle(DS.Palette.ok)
-                }
-            } else {
-                // An account made through Telegram has no email until it adds one.
-                AddEmailRow(authService: authService, reason: "No email yet. You add one before your first payment; it also lets you back in if you lose Telegram.")
-            }
+            TelegramSettingsSection(authService: authService)
             if let google = authService.googleAccount {
-                SettingsLineRow(title: "Google", caption: "\(google.email). Sign in with one click.", kind: .button, showsHairline: false) {
+                SettingsLineRow(title: "Google", caption: "\(google.email). Sign in with one click.", kind: .button) {
                     Button("Unlink") { run { try await authService.unlinkGoogle() } }
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("account.unlinkGoogle")
@@ -132,13 +127,20 @@ struct SignInMethodsSection: View {
                 SettingsLineRow(
                     title: "Google",
                     caption: browser.map { "Sign in with one click, and show your name and photo here. Opens in \($0.name)." },
-                    kind: .button,
-                    showsHairline: false
+                    kind: .button
                 ) {
                     BrowserMenu(title: "Change browser", browser: $browser, showsChoice: true)
                     GoogleButton(title: "Link Google") { run { try await authService.linkGoogle(browser: browser) } }
                         .accessibilityIdentifier("account.linkGoogle")
                 }
+            }
+            if authService.userEmail != nil {
+                SettingsLineRow(title: "Email code", caption: authService.userEmail.map { "A code sent to \($0)." }, showsHairline: false) {
+                    Text("On").font(DS.Font.body).foregroundStyle(DS.Palette.ok)
+                }
+            } else {
+                // An account made through Telegram has no email until it adds one.
+                AddEmailRow(authService: authService, reason: "No email yet. You add one before your first payment; it also lets you back in if you lose Telegram.")
             }
             if let errorMessage {
                 Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.vertical, 9)

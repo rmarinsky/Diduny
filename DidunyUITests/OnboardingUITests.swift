@@ -10,6 +10,12 @@ final class OnboardingUITests: DidunyUITestCase {
     private var progress: XCUIElement { onboardingWindow.descendants(matching: .any)["onboarding.progress"] }
     private var emailField: XCUIElement { onboardingWindow.textFields["account.email"] }
 
+    /// The email field shows after "Continue with email".
+    private func openEmail() -> XCUIElement {
+        waitForElement(onboardingWindow.buttons["account.emailOpen"]).click()
+        return waitForElement(emailField)
+    }
+
     private func heading(_ title: String) -> XCUIElement {
         text(title, identifier: "onboarding.heading", in: onboardingWindow)
     }
@@ -39,7 +45,7 @@ final class OnboardingUITests: DidunyUITestCase {
         launchApp()
         openSignIn()
 
-        waitForElement(emailField)
+        waitForElement(onboardingWindow.buttons["account.telegram"])
         XCTAssertEqual(primaryButton.label, "Continue")
         XCTAssertFalse(primaryButton.isEnabled, "Continue must stay disabled until the user signs in")
         XCTAssertTrue(onboardingWindow.buttons["onboarding.back"].exists)
@@ -61,7 +67,7 @@ final class OnboardingUITests: DidunyUITestCase {
     func test_sendCodeIsEnabledOnlyForAValidEmail() {
         launchApp()
         openSignIn()
-        let email = waitForElement(emailField)
+        let email = openEmail()
         let sendCode = onboardingWindow.buttons["account.sendCode"]
         XCTAssertFalse(sendCode.isEnabled, "Empty email must not be sendable")
 
@@ -79,7 +85,7 @@ final class OnboardingUITests: DidunyUITestCase {
     func test_sendCodeShowsErrorWhenServerIsUnreachable() {
         launchApp()
         openSignIn()
-        let email = waitForElement(emailField)
+        let email = openEmail()
         email.click()
         email.typeText("tester@example.com")
         waitForElement(email, toMatch: "value == 'tester@example.com'")

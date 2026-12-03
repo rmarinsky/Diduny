@@ -2709,3 +2709,10 @@
 "Three days before a cancelled subscription ends." = "За три дні до кінця скасованої підписки.";
 "Big updates, every few weeks at most." = "Великі оновлення, не частіше ніж раз на кілька тижнів.";
 "Couldn't update notifications. Try again." = "Не вдалося оновити сповіщення. Спробуйте ще раз.";
+
+/* Account sign-in card */
+"Live text, translation and 2 free cloud hours each month. Local models work without an account." = "Текст наживо, переклад і 2 безкоштовні хмарні години щомісяця. Локальні моделі працюють без акаунта.";
+"Continue with email" = "Продовжити з email";
+"Google opens in" = "Google відкриється в";
+"The Diduny bot sends you a code. It also turns voice messages into text." = "Бот Diduny надішле вам код. Він також перетворює голосові повідомлення на текст.";
+"Developer" = "Розробка";
