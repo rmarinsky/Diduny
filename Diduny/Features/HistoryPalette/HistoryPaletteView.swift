@@ -5,6 +5,7 @@ struct HistoryPaletteView: View {
 
     @Bindable var model: HistoryPaletteModel
     @State private var listVisible = false
+    @FocusState private var searchFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -19,7 +20,13 @@ struct HistoryPaletteView: View {
                 TextField("Search the clipboard", text: $model.query, prompt: Text("Search text and apps"))
                     .textFieldStyle(.plain)
                     .font(DS.Font.body)
+                    .focused($searchFocused)
                     .onSubmit { model.pickSelected() }
+                    // The panel is kept between openings, so the field takes the keys each time it becomes key.
+                    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+                        searchFocused = true
+                    }
+                    .onAppear { searchFocused = true }
                 if !model.query.isEmpty {
                     Button {
                         model.query = ""
