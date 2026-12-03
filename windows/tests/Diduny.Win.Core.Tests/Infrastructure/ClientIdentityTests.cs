@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Settings;
+using Diduny.Win.Core.Tests.TestSupport;
 
 namespace Diduny.Win.Core.Tests.Infrastructure;
 
@@ -11,7 +12,7 @@ public sealed class ClientIdentityTests
     [Fact]
     public async Task Every_request_carries_the_windows_identity_headers_of_the_fixture()
     {
-        var fixture = JsonNode.Parse(File.ReadAllText(SharedPath("api", "common.headers.json")))!["windows"]!.AsObject();
+        var fixture = JsonNode.Parse(File.ReadAllText(SharedFiles.Path("api", "common.headers.json")))!["windows"]!.AsObject();
         var identity = new ClientIdentity(
             (string)fixture["X-App-Version"]!,
             (string)fixture["X-App-Build"]!,
@@ -46,17 +47,6 @@ public sealed class ClientIdentityTests
         Assert.Equal("x86_64", ClientIdentity.ArchName(Architecture.X64));
         Assert.Equal("arm64", ClientIdentity.ArchName(Architecture.Arm64));
         Assert.Equal("10.0.26100", ClientIdentity.OsVersionText(new Version(10, 0, 26100, 0)));
-    }
-
-    internal static string SharedPath(params string[] parts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "shared")))
-        {
-            dir = dir.Parent;
-        }
-
-        return Path.Combine([dir!.FullName, "shared", .. parts]);
     }
 
     private sealed class CaptureHandler : HttpMessageHandler
