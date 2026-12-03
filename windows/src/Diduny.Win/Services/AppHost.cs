@@ -51,6 +51,7 @@ public sealed class AppHost : IDisposable
     private KeyboardHook? hook;
     private bool notificationsRegistered;
     private bool restartingForUpdate;
+    private bool updateWaitingForIdle;
 
     public AppHost(SingleInstance instance, string[] args)
     {
@@ -96,7 +97,14 @@ public sealed class AppHost : IDisposable
                 () => restartingForUpdate,
                 ShowToast,
                 () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
-            dictation.Controller.StateChanged += _ => UpdateTray();
+            dictation.Controller.StateChanged += state =>
+            {
+                UpdateTray();
+                if (state == DictationState.Idle && updateWaitingForIdle)
+                {
+                    dispatcher.TryEnqueue(ApplyUpdateWhenIdle);
+                }
+            };
             _ = dictation.StartAsync();
         }
 
@@ -335,13 +343,30 @@ public sealed class AppHost : IDisposable
                 ShowToast(strings["Update_None"]);
                 break;
             case UpdateCheckResult.Ready:
-                // OPEN-QUESTION: the Mac installs a critical update only when it does not record or transcribe; the
-                // P1 update check is manual, so it applies at once (a running dictation is cancelled on exit).
-                restartingForUpdate = true;
+                // As on the Mac: the update installs only when the app does not record or transcribe.
                 ShowToast(strings["Update_Ready"]);
-                Exit(applyUpdate: true);
+                updateWaitingForIdle = true;
+                ApplyUpdateWhenIdle();
                 break;
         }
+    }
+
+    private void ApplyUpdateWhenIdle()
+    {
+        if (!updateWaitingForIdle || restartingForUpdate)
+        {
+            return;
+        }
+
+        if (DictationState != DictationState.Idle)
+        {
+            Log.App.Info($"update waits state={DictationState}");
+            return;
+        }
+
+        updateWaitingForIdle = false;
+        restartingForUpdate = true;
+        Exit(applyUpdate: true);
     }
 
     private void RegisterNotifications()
