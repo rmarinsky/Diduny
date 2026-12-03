@@ -433,3 +433,53 @@ final class ModesViewModel {
         set { write { source.meetingTranslationShowOriginal = newValue } }
     }
 }
+
+/// The "Start" line of a Dictation or Translation row: the quick key first, the long shortcut when the
+/// quick key is off, then how to stop and how to send. Pure, so it is tested without the view.
+enum ModeStartLine {
+    enum Part: Equatable {
+        /// "Start:"
+        case start
+        /// Keys in a shortcut field: "2× Right Option", "⌥⌘D".
+        case key(String)
+        /// The "Set shortcut" placeholder: nothing starts the mode.
+        case setShortcut
+        /// "or hold", after a key that is tapped.
+        case orHold
+        /// "hold", before a key that is only held.
+        case hold
+        /// "· Stop: same key"
+        case stopSameKey
+        /// "· Stop: release"
+        case stopRelease
+        /// "· Send:", before the "Stop, paste and send" keys.
+        case send
+    }
+
+    /// - Parameters:
+    ///   - shortcut: The mode's long shortcut ("⌥⌘D"); nil when none is set.
+    ///   - send: `sendKeys`; nil leaves the send part out.
+    static func parts(pushToTalk: ModePushToTalk, shortcut: String?, send: String?) -> [Part] {
+        var parts: [Part] = [.start]
+        let hasKey = pushToTalk.key != .none
+        if hasKey, pushToTalk.toggleEnabled {
+            parts.append(.key("\(pushToTalk.tapCount)× \(pushToTalk.key.displayName)"))
+            if pushToTalk.holdEnabled { parts.append(.orHold) }
+            parts.append(.stopSameKey)
+        } else if hasKey, pushToTalk.holdEnabled {
+            parts += [.hold, .key(pushToTalk.key.displayName), .stopRelease]
+        } else if let shortcut {
+            parts += [.key(shortcut), .stopSameKey]
+        } else {
+            return parts + [.setShortcut]
+        }
+        if let send { parts += [.send, .key(send)] }
+        return parts
+    }
+
+    /// "Stop, paste and send" as the line shows it: "⌘↩", or "2× ⌘↩". Nil when it is off or has no keys.
+    static func sendKeys(_ keys: String?, pressCount: Int, enabled: Bool) -> String? {
+        guard enabled, let keys else { return nil }
+        return pressCount > 1 ? "\(pressCount)× \(keys)" : keys
+    }
+}

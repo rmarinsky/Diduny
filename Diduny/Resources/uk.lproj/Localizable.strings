@@ -751,7 +751,6 @@
 "Set up later" = "Налаштувати пізніше";
 "Settings" = "Налаштування";
 "Share usage statistics" = "Надсилати статистику використання";
-"Shortcut" = "Скорочення";
 "Shortcuts" = "Клавіатурні скорочення";
 "Show a full-screen reminder" = "Показувати повноекранне нагадування";
 "Show a reminder pop-up" = "Показувати спливне нагадування";
@@ -1728,6 +1727,7 @@
 "Yes" = "Так";
 "No" = "Ні";
 "Press keys..." = "Натисніть клавіші...";
+"Set shortcut" = "Задати шорткат";
 "%@ shortcut" = "Комбінація: %@";
 "Press count" = "Кількість натискань";
 "Floating panel" = "Плавуча панель";
@@ -1835,6 +1835,13 @@
 "Tap to start and stop" = "Натискання для старту й зупинки";
 "Hold to record" = "Утримувати для запису";
 "Hold for" = "Утримувати";
+"Additional shortcut" = "Додатковий шорткат";
+"Start:" = "Запуск:";
+"or hold" = "або утримати";
+"hold" = "утримати";
+"· Stop: same key" = "· Стоп: так само";
+"· Stop: release" = "· Стоп: відпустити";
+"· Send:" = "· Надіслати:";
 "How long you hold the key before recording starts." = "Скільки тримати клавішу, перш ніж почнеться запис.";
 "Local engine" = "Локальний рушій";
 "Live text made on this Mac." = "Живий текст створюється на цьому Mac.";

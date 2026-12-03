@@ -27,6 +27,9 @@ struct ShortcutsSettingsView: View {
                 Rectangle().fill(DS.Palette.line).frame(height: 1)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
+            model.reload()
+        }
     }
 
     // MARK: - Rows

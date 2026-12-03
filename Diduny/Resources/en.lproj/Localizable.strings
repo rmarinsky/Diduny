@@ -751,7 +751,6 @@
 "Set up later" = "Set up later";
 "Settings" = "Settings";
 "Share usage statistics" = "Share usage statistics";
-"Shortcut" = "Shortcut";
 "Shortcuts" = "Shortcuts";
 "Show a full-screen reminder" = "Show a full-screen reminder";
 "Show a reminder pop-up" = "Show a reminder pop-up";
@@ -1728,6 +1727,7 @@
 "Yes" = "Yes";
 "No" = "No";
 "Press keys..." = "Press keys...";
+"Set shortcut" = "Set shortcut";
 "%@ shortcut" = "%@ shortcut";
 "Press count" = "Press count";
 "Floating panel" = "Floating panel";
@@ -1835,6 +1835,13 @@
 "Tap to start and stop" = "Tap to start and stop";
 "Hold to record" = "Hold to record";
 "Hold for" = "Hold for";
+"Additional shortcut" = "Additional shortcut";
+"Start:" = "Start:";
+"or hold" = "or hold";
+"hold" = "hold";
+"· Stop: same key" = "· Stop: same key";
+"· Stop: release" = "· Stop: release";
+"· Send:" = "· Send:";
 "How long you hold the key before recording starts." = "How long you hold the key before recording starts.";
 "Local engine" = "Local engine";
 "Live text made on this Mac." = "Live text made on this Mac.";

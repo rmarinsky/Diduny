@@ -6,7 +6,7 @@ import SwiftUI
 /// only: the screen lays the invisible recorder (ADR-0012 D8, WP-15) over it and passes
 /// `isRecording`. `.disabled(true)` draws it at 0.6 (Open Settings ⌘,).
 struct ShortcutField: View {
-    /// Display string; nil draws an empty field.
+    /// Display string; nil draws the "Set shortcut" placeholder.
     let shortcut: String?
     /// Already localized row label, for "<row label> shortcut".
     let rowLabel: String
@@ -21,8 +21,10 @@ struct ShortcutField: View {
         Group {
             if isRecording {
                 Text("Press keys...")
+            } else if let shortcut {
+                Text(verbatim: shortcut)
             } else {
-                Text(verbatim: shortcut ?? "")
+                Text("Set shortcut").font(DS.Font.callout).foregroundStyle(DS.Palette.secondary)
             }
         }
         .font(DS.Font.shortcutField)
