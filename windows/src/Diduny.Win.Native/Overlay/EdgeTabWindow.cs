@@ -86,6 +86,31 @@ public sealed unsafe class EdgeTabWindow : IDisposable
 
     public bool IsHidden => hidden;
 
+    /// <summary>Work area of the docked monitor, physical pixels.</summary>
+    public PixelRect WorkArea => workRect;
+
+    /// <summary>DPI / 96 of the docked monitor.</summary>
+    public double Scale => scale;
+
+    /// <summary>The frame of an expanded panel of (w, h) epx at the tab's dock (spec 04 section 3.2).</summary>
+    public PixelRect PanelFrame(double widthEpx, double heightEpx)
+    {
+        ResolveMonitor(dock);
+        var h = Math.Min(DockGeometry.Px(heightEpx, scale), workRect.Height);
+        return DockGeometry.Frame(dock, DockGeometry.Px(widthEpx, scale), h, workRect, scale);
+    }
+
+    /// <summary>Hides the tab at once while the expanded panel shows. No auto-hide and no edge reveal until
+    /// <see cref="Show"/>.</summary>
+    public void Conceal()
+    {
+        PInvoke.KillTimer(hwnd, AutoHideTimer);
+        PInvoke.KillTimer(hwnd, FadeTimer);
+        PInvoke.KillTimer(hwnd, RevealTimer);
+        hovering = false;
+        PInvoke.ShowWindow(hwnd, SHOW_WINDOW_CMD.SW_HIDE);
+    }
+
     /// <summary>The live-minimized look: the red dot replaces the grip; hover does nothing.</summary>
     public bool Live
     {

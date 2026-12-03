@@ -132,4 +132,168 @@
     <value>Diduny for Windows. The main window comes in P1.</value>
     <comment>P0 placeholder [new]</comment>
   </data>
+  <data name="Panel_Recordings" xml:space="preserve">
+    <value>Recordings</value>
+    <comment>Spec 04 5.2 header link</comment>
+  </data>
+  <data name="Panel_Settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Spec 04 5.2 header link</comment>
+  </data>
+  <data name="Panel_HideQuickActions" xml:space="preserve">
+    <value>Hide quick actions</value>
+    <comment>Spec 04 5.2 close tooltip</comment>
+  </data>
+  <data name="Panel_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Spec 04 5.1 icon button name</comment>
+  </data>
+  <data name="Panel_Engine" xml:space="preserve">
+    <value>Engine</value>
+    <comment>Spec 04 5.2 field label</comment>
+  </data>
+  <data name="Panel_EngineDidunyCloud" xml:space="preserve">
+    <value>Diduny Cloud</value>
+    <comment>Engine product name</comment>
+  </data>
+  <data name="Panel_SignInNotice" xml:space="preserve">
+    <value>Sign in to use Diduny Cloud.</value>
+    <comment>Spec 04 5.2 sign-in notice</comment>
+  </data>
+  <data name="Panel_SignIn" xml:space="preserve">
+    <value>Sign in</value>
+    <comment>Spec 04 5.2 sign-in button</comment>
+  </data>
+  <data name="Panel_TileTranscribe" xml:space="preserve">
+    <value>Transcribe</value>
+    <comment>Spec 04 5.2 tile</comment>
+  </data>
+  <data name="Panel_TileTranscribeCaption" xml:space="preserve">
+    <value>Voice → text</value>
+    <comment>Spec 04 5.2 tile caption</comment>
+  </data>
+  <data name="Panel_HomeName" xml:space="preserve">
+    <value>Diduny quick actions</value>
+    <comment>[new] Narrator name of the home panel</comment>
+  </data>
+  <data name="Live_TitleDictation" xml:space="preserve">
+    <value>Dictating</value>
+    <comment>Spec 04 5.4 title</comment>
+  </data>
+  <data name="Live_StatusRecordingLive" xml:space="preserve">
+    <value>Recording live</value>
+    <comment>Spec 04 5.4 status</comment>
+  </data>
+  <data name="Live_StatusReconnecting" xml:space="preserve">
+    <value>Reconnecting</value>
+    <comment>Spec 04 5.4 status</comment>
+  </data>
+  <data name="Live_StatusProcessing" xml:space="preserve">
+    <value>Processing...</value>
+    <comment>Spec 01 1.3 processing</comment>
+  </data>
+  <data name="Live_StatusComplete" xml:space="preserve">
+    <value>Complete</value>
+    <comment>Spec 04 5.4 status after paste</comment>
+  </data>
+  <data name="Live_Minimize" xml:space="preserve">
+    <value>Hide recording panel</value>
+    <comment>Spec 04 5.1 minimize name</comment>
+  </data>
+  <data name="Live_MinimizeTooltip" xml:space="preserve">
+    <value>Hide to edge tab</value>
+    <comment>Spec 04 5.4 minimize tooltip</comment>
+  </data>
+  <data name="Live_Output" xml:space="preserve">
+    <value>Output</value>
+    <comment>Spec 04 5.4.1 field label</comment>
+  </data>
+  <data name="Live_Original" xml:space="preserve">
+    <value>Original</value>
+    <comment>Spec 04 5.4.1 output value</comment>
+  </data>
+  <data name="Live_Caption" xml:space="preserve">
+    <value>Text as you speak</value>
+    <comment>Mac EngineCaptions dictation caption</comment>
+  </data>
+  <data name="Live_Listening" xml:space="preserve">
+    <value>Listening…</value>
+    <comment>Spec 04 5.4.1 empty transcript</comment>
+  </data>
+  <data name="Live_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Spec 04 5.1 copy button</comment>
+  </data>
+  <data name="Live_Copied" xml:space="preserve">
+    <value>Copied</value>
+    <comment>Spec 04 5.1 copy button after copy</comment>
+  </data>
+  <data name="Live_CopyTooltip" xml:space="preserve">
+    <value>Copy transcript</value>
+    <comment>Mac live panel copy help</comment>
+  </data>
+  <data name="Live_Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Spec 04 5.1 stop button</comment>
+  </data>
+  <data name="Live_CancelHint" xml:space="preserve">
+    <value>Cancel: {0}</value>
+    <comment>Spec 04 5.1 cancel hint, {0} = Esc ×3</comment>
+  </data>
+  <data name="Live_CancelKeys" xml:space="preserve">
+    <value>Esc ×3</value>
+    <comment>Cancel gesture (shared/shortcuts.json cancel)</comment>
+  </data>
+  <data name="Live_StopKeycap" xml:space="preserve">
+    <value>R-Alt ×2</value>
+    <comment>OPEN-QUESTION spec 04 Q5: keycap text of the dictation gesture</comment>
+  </data>
+  <data name="Live_StopHelp" xml:space="preserve">
+    <value>Stop and process recording. {0} also stops. {1} cancels</value>
+    <comment>Spec 04 5.4.1 Stop accessibility hint</comment>
+  </data>
+  <data name="Live_AudioLevel" xml:space="preserve">
+    <value>Audio level</value>
+    <comment>Spec 04 5.1 waveform name</comment>
+  </data>
+  <data name="Live_Finishing" xml:space="preserve">
+    <value>Finishing the last words...</value>
+    <comment>Spec 04 5.4 progress line</comment>
+  </data>
+  <data name="Live_StoppingIn" xml:space="preserve">
+    <value>Stopping in {0}s</value>
+    <comment>Spec 01 1.3 silence countdown</comment>
+  </data>
+  <data name="Live_EscProgressOne" xml:space="preserve">
+    <value>Press {0} 1 more time to cancel</value>
+    <comment>Spec 01 1.3 Esc progress</comment>
+  </data>
+  <data name="Live_EscProgressMany" xml:space="preserve">
+    <value>Press {0} {1} more times to cancel</value>
+    <comment>Spec 01 1.3 Esc progress</comment>
+  </data>
+  <data name="Live_EscKey" xml:space="preserve">
+    <value>Esc</value>
+    <comment>Cancel key name</comment>
+  </data>
+  <data name="Live_MicFallback" xml:space="preserve">
+    <value>Selected microphone unavailable. Using {0}</value>
+    <comment>Spec 01 1.3 mic fallback warning line</comment>
+  </data>
+  <data name="Outcome_DictatedPasted" xml:space="preserve">
+    <value>Dictated and pasted</value>
+    <comment>Spec 04 5.5 title</comment>
+  </data>
+  <data name="Outcome_Copied" xml:space="preserve">
+    <value>Copied</value>
+    <comment>Spec 04 5.5 title, not pasted</comment>
+  </data>
+  <data name="Outcome_Subtitle" xml:space="preserve">
+    <value>{0} s · also in Recordings</value>
+    <comment>Spec 04 5.5 subtitle</comment>
+  </data>
+  <data name="Outcome_NewRecording" xml:space="preserve">
+    <value>New recording</value>
+    <comment>Spec 04 5.5 button</comment>
+  </data>
 </root>
