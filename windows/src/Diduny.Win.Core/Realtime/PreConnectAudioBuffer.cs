@@ -23,6 +23,23 @@ public sealed class PreConnectAudioBuffer(int maxBytes = PreConnectAudioBuffer.D
 
     public int Count => chunks.Count;
 
+    /// <summary>All held chunks, joined (Swift <c>data</c>; the no-speech gate scans it).</summary>
+    public byte[] Data
+    {
+        get
+        {
+            var data = new byte[TotalBytes];
+            var offset = 0;
+            foreach (var chunk in chunks)
+            {
+                chunk.CopyTo(data, offset);
+                offset += chunk.Length;
+            }
+
+            return data;
+        }
+    }
+
     public void Append(byte[] data)
     {
         chunks.Enqueue(data);
