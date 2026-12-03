@@ -392,12 +392,12 @@ Gestures:
 - Tap Right Alt twice 0.5 s apart → nothing starts.
 - en-US layout, tap Right Alt once in Notepad → the menu bar does not get focus (menu-mask key works).
 - en-US layout, tap Right Alt twice in Word → KeyTips do not appear.
-- uk-UA layout, AltGr+г in Notepad → «ґ» types, no recording starts. [unverified: uk-UA AltGr map]
-- uk-UA Enhanced layout, AltGr+ї key → the layout's AltGr character types, no recording starts. [unverified: which AltGr characters uk-UA Enhanced has; pick one from the layout map.]
-- pl-PL layout, AltGr+a → «ą» types, no recording starts.
-- de-DE layout, AltGr+q → «@» types, no recording starts.
+- uk-UA layout, AltGr+г in Notepad → «ґ» types, no recording starts (letter pressed within 1 s of AltGr). [unverified: uk-UA AltGr map]
+- uk-UA Enhanced layout, AltGr+ї key → the layout's AltGr character types, no recording starts (letter pressed within 1 s of AltGr). [unverified: which AltGr characters uk-UA Enhanced has; pick one from the layout map.]
+- pl-PL layout, AltGr+a → «ą» types, no recording starts (letter pressed within 1 s of AltGr).
+- de-DE layout, AltGr+q → «@» types, no recording starts (letter pressed within 1 s of AltGr).
 - de-DE layout, hold AltGr alone 1.2 s, speak, release → text pastes.
-- de-DE layout, hold AltGr 1.2 s (dictation starts), then press q → the dictation is cancelled with no paste and no row text, and «@» types.
+- de-DE layout, hold AltGr 1.2 s (dictation starts), then press q → the dictation is cancelled with no paste, its audio is deleted (no row, no file), and «@» types.
 - Hold Right Alt, press "a" during the first second, release → no recording.
 
 Paste targets:

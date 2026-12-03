@@ -25,11 +25,11 @@ Also the shell: tray icon, main window, single instance, `diduny://` URL scheme,
 
 **Exit check** (on en-US, uk-UA, uk-UA Enhanced, pl-PL Programmers and de-DE):
 
-- Gesture script → AltGr+U types ґ, AltGr+M types µ, AltGr+S types ś, each pressed within 1 s of AltGr; none of them starts dictation. AltGr held over 1 s, then a letter → the started dictation is cancelled with no paste, and the letter types.
+- Gesture script → AltGr+U types ґ, AltGr+M types µ, AltGr+S types ś, each pressed within 1 s of AltGr; none of them starts dictation. AltGr held over 1 s, then a letter → the started dictation is cancelled with no paste, its audio is deleted (no row, no file), and the letter types.
 - Right Alt held 1 s → `onKeyDown` fires; released → `onKeyUp` fires. Right Alt tapped twice within 300 ms → hands-free toggle fires.
 - Right Shift tapped twice → translation toggle fires. Right Shift + letter → no gesture, the capital is typed.
 - Left Ctrl + Left Alt tapped twice → translate-in-place fires. Notepad, Excel and Word show no menu focus and no KeyTips after it.
-- Ctrl+Shift tapped twice with the Ctrl+Shift layout switch on → the active layout is the same before and after.
+- Ctrl+Shift tapped twice with the Ctrl+Shift layout switch on (P0 has no Convert yet) → the gesture fires once and the second switch is swallowed, so the layout moved at most one step. From P2, Convert sets the end layout (P2 check).
 - Ctrl+Alt+M on de-DE through physical Left Ctrl + Left Alt → meeting fires, Notepad gets no character. AltGr+M → µ.
 - Esc x3 while a fake recording runs → cancel fires, and Notepad got all three Esc.
 - System shortcuts (Win+*, Alt+Tab, Ctrl+Alt+Del, Win+Space, Win+H, Game Bar Win+Alt chords, the language-switch pair) → all still work with the hook on.
