@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Diduny
 
@@ -776,6 +777,21 @@ final class AuthServiceTests: XCTestCase {
             XCTAssertEqual(error.localizedDescription, "This Google account is used by another Diduny account.")
         }
         XCTAssertNil(service.googleAccount)
+    }
+
+    /// Onboarding shows the sign-in card in a 620 pt column. The code row's five controls once left the
+    /// text no width, and the caption grew thousands of points tall (the page looked empty).
+    @MainActor
+    func testEmailCodeRowFitsTheOnboardingColumn() async throws {
+        let service = makeService { request in Self.response(for: request, body: "{}") }
+        try await service.sendOtp(email: "demo@example.com")
+        XCTAssertEqual(service.authState, .otpSent)
+
+        let host = NSHostingView(rootView: AccountSignInView(authService: service)
+            .padding(18)
+            .environment(\.locale, Locale(identifier: "uk"))
+            .frame(width: 620))
+        XCTAssertLessThan(host.fittingSize.height, 200)
     }
 
     @MainActor
