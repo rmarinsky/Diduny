@@ -836,4 +836,72 @@
     <value>New recording</value>
     <comment>Spec 04 5.5 button</comment>
   </data>
+  <data name="Dictation_MicrophoneAccessRequired" xml:space="preserve">
+    <value>Microphone access required</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_NoMicrophone" xml:space="preserve">
+    <value>No microphone found. Please connect a microphone.</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_StopCurrentRecordingFirst" xml:space="preserve">
+    <value>Stop current recording first</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_NoSpeechDetected" xml:space="preserve">
+    <value>No speech detected. Recording cancelled.</value>
+    <comment>Spec 01 1.3 info, 2.5 s</comment>
+  </data>
+  <data name="Dictation_EscapeProgressOne" xml:space="preserve">
+    <value>Press {0} 1 more time to cancel</value>
+    <comment>Spec 01 1.3 Esc progress. {0} = key name</comment>
+  </data>
+  <data name="Dictation_EscapeProgressMany" xml:space="preserve">
+    <value>Press {0} {1} more times to cancel</value>
+    <comment>Spec 01 1.3 Esc progress. {0} = key name, {1} = count</comment>
+  </data>
+  <data name="Dictation_CancelledAndSaved" xml:space="preserve">
+    <value>Recording cancelled and saved</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_Cancelled" xml:space="preserve">
+    <value>Recording cancelled</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_CloudLimitNoLocalModel" xml:space="preserve">
+    <value>Cloud limit reached. Download a local model in Settings to continue.</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_MicrophoneDisconnected" xml:space="preserve">
+    <value>Microphone disconnected</value>
+    <comment>Spec 01 1.3 info, 2.0 s</comment>
+  </data>
+  <data name="Dictation_MicrophoneFallback" xml:space="preserve">
+    <value>Selected microphone unavailable. Using {0}</value>
+    <comment>Spec 01 1.3 warning line. {0} = device name</comment>
+  </data>
+  <data name="Dictation_SignInRequired" xml:space="preserve">
+    <value>Sign in to use Diduny Cloud.</value>
+    <comment>Spec 01 2.1: start refused while signed out (cloud only in v1)</comment>
+  </data>
+  <data name="Dictation_AudioDeviceError" xml:space="preserve">
+    <value>This may indicate an audio device issue. Please try again or select a different microphone.</value>
+    <comment>Spec 01 2.1 start error</comment>
+  </data>
+  <data name="Dictation_NetworkError" xml:space="preserve">
+    <value>Network error</value>
+    <comment>Transcription error</comment>
+  </data>
+  <data name="Dictation_ApiError" xml:space="preserve">
+    <value>API error: {0}</value>
+    <comment>Transcription error. {0} = HTTP status code</comment>
+  </data>
+  <data name="Dictation_InvalidResponse" xml:space="preserve">
+    <value>Invalid response from server</value>
+    <comment>Transcription error</comment>
+  </data>
+  <data name="Dictation_TranscriptionFailed" xml:space="preserve">
+    <value>Transcription failed</value>
+    <comment>Transcription error, any other</comment>
+  </data>
 </root>

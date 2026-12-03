@@ -1,7 +1,10 @@
 using Diduny.Win.Core.Billing;
+using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Gestures;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Settings;
+using Diduny.Win.EdgePanel;
+using Diduny.Win.Main;
 using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Overlay;
 using Diduny.Win.Native.Shell;
@@ -13,15 +16,13 @@ using Microsoft.Windows.AppNotifications.Builder;
 namespace Diduny.Win.Services;
 
 /// <summary>
-/// Connects the shell (main window, tray, edge tab, toasts, updates) to Core and Native. No business logic.
-/// P0: gestures only log and drive a fake recording state, so the P0 checks (Esc x3 during a recording,
-/// Ctrl+Alt+B only during a meeting) can run before P1 adds real dictation.
+/// Connects the shell (main window, tray, edge tab and panel, toasts, updates) to Core and Native. No business logic.
+/// P1: the dictation (<see cref="DictationComposition"/>) runs the Right Alt gestures, the Transcribe tile, the tray
+/// item and the sidebar button. The other gestures only log until their phase ships (P2 translation, P3 meeting).
 /// </summary>
 public sealed class AppHost : IDisposable
 {
     private const uint CmdDictation = 1;
-    private const uint CmdTranslation = 2;
-    private const uint CmdMeeting = 3;
     private const uint CmdOpen = 10;
     private const uint CmdRecordings = 11;
     private const uint CmdUpdates = 20;
@@ -29,6 +30,7 @@ public sealed class AppHost : IDisposable
     private const uint CmdExit = 22;
 
     private readonly SingleInstance instance;
+    private readonly string[] args;
     private readonly bool startInBackground;
     private readonly bool checkUpdatesOnStart;
     private readonly string? launchLink;
@@ -42,15 +44,18 @@ public sealed class AppHost : IDisposable
     private MainWindow? mainWindow;
     private TrayIcon? tray;
     private EdgeTabWindow? edgeTab;
+    private EdgePanelController? panel;
+    private IDisposable? panelDemo;
+    private DictationComposition? dictation;
+    private NativeMicrophoneList? microphones;
     private KeyboardHook? hook;
     private bool notificationsRegistered;
-
-    // P0 fake state (P1 replaces it with the recording state machine).
-    private FakeMode mode = FakeMode.Idle;
+    private bool restartingForUpdate;
 
     public AppHost(SingleInstance instance, string[] args)
     {
         this.instance = instance;
+        this.args = args;
         startInBackground = args.Contains("--background");
         // Dev and test builds only: the P0 update check runs without the tray menu (windows/docs/p0-checklist.md).
         checkUpdatesOnStart = AppInfo.Channel.AllowsEndpointOverride() && args.Contains("--check-for-updates");
@@ -64,22 +69,61 @@ public sealed class AppHost : IDisposable
         updates = new UpdateService(AppInfo.Channel);
     }
 
-    private enum FakeMode
-    {
-        Idle,
-        Dictation,
-        Translation,
-        Meeting,
-    }
+    private DictationState DictationState => dictation?.Controller.State ?? DictationState.Idle;
 
     public void Start()
     {
         Log.App.Info($"start version={Log.Public(AppInfo.Version)} channel={AppInfo.Channel} language={Log.Public(strings.Language)} os={Log.Public(Environment.OSVersion.Version)}");
 
         RegisterNotifications();
+        StartEdgeTab();
+
+        // Dev and test builds: --panel-demo drives the panel with scripted data instead of the dictation.
+        var demo = AppInfo.Channel.AllowsEndpointOverride() && EdgePanelDemo.IsRequested(args);
+        if (demo)
+        {
+            panelDemo = EdgePanelDemo.Run(args, panel!);
+        }
+        else
+        {
+            dictation = new DictationComposition(
+                dispatcher,
+                paths,
+                settings,
+                strings,
+                panel!,
+                () => hook,
+                () => restartingForUpdate,
+                ShowToast,
+                () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
+            dictation.Controller.StateChanged += _ => UpdateTray();
+            _ = dictation.StartAsync();
+        }
 
         mainWindow = new MainWindow(strings);
         mainWindow.HiddenToTray += OnHiddenToTray;
+        if (dictation is not null)
+        {
+            microphones = new NativeMicrophoneList();
+            mainWindow.UsePages(new MainWindowServices
+            {
+                Strings = strings,
+                Settings = settings,
+                Channel = AppInfo.Channel,
+                Recordings = dictation.Recordings,
+                Account = dictation.Account,
+                Microphones = microphones,
+            });
+            mainWindow.StartRecordingRequested += () => dictation.Toggle();
+            mainWindow.Activated += (_, e) =>
+            {
+                if (e.WindowActivationState != WindowActivationState.Deactivated)
+                {
+                    microphones.Refresh();
+                }
+            };
+        }
+
         if (!startInBackground)
         {
             mainWindow.ShowAndActivate();
@@ -91,7 +135,6 @@ public sealed class AppHost : IDisposable
         tray.Command += OnTrayCommand;
         UpdateTray();
 
-        StartEdgeTab();
         StartKeyboardHook();
 
         RegisterUrlScheme();
@@ -132,53 +175,14 @@ public sealed class AppHost : IDisposable
     private void OnGesture(GestureEvent gesture)
     {
         Log.Input.Info($"gesture fired id={gesture.Kind} a={gesture.A} b={gesture.B} flag={gesture.Flag}");
-        switch (gesture.Kind)
-        {
-            case GestureKind.DictationHoldStart:
-                SetMode(FakeMode.Dictation);
-                break;
-            case GestureKind.DictationHoldStop:
-            case GestureKind.DictationHoldAbort:
-                SetMode(FakeMode.Idle);
-                break;
-            case GestureKind.DictationToggle:
-                SetMode(mode == FakeMode.Dictation ? FakeMode.Idle : FakeMode.Dictation);
-                break;
-            case GestureKind.VoiceTranslationToggle:
-                SetMode(mode == FakeMode.Translation ? FakeMode.Idle : FakeMode.Translation);
-                break;
-            case GestureKind.Meeting:
-                SetMode(mode == FakeMode.Meeting ? FakeMode.Idle : FakeMode.Meeting);
-                break;
-            case GestureKind.Cancel:
-                SetMode(FakeMode.Idle);
-                hook?.Invoke(() => hook.Engine.ResetHandsFreeMode());
-                break;
-        }
-    }
-
-    private void SetMode(FakeMode next)
-    {
-        if (mode == next)
+        if (dictation?.HandleGesture(gesture) == true)
         {
             return;
         }
 
-        mode = next;
-        var recording = next is FakeMode.Dictation or FakeMode.Translation;
-        var meeting = next == FakeMode.Meeting;
-        hook?.Invoke(() =>
-        {
-            hook.Engine.SetRecording(recording);
-            hook.Engine.SetMeetingRecording(meeting);
-        });
-        if (edgeTab is not null)
-        {
-            edgeTab.Live = next != FakeMode.Idle;
-        }
-
-        Log.App.Info($"fake recording state={next}");
-        UpdateTray();
+        // Voice translation (P2), translate in place and the selection actions (P2), meeting and chapters (P3) and
+        // the history palette (P5) are not shipped yet: the gesture is only logged.
+        Log.Input.Info($"gesture not handled in this phase id={gesture.Kind}");
     }
 
     private void StartEdgeTab()
@@ -187,26 +191,32 @@ public sealed class AppHost : IDisposable
             ? new Dock(edge, offset)
             : null;
         edgeTab = new EdgeTabWindow(saved, settings.EdgePanelDockMonitor, strings["EdgeTab_Name"]);
-        edgeTab.HoverEntered += () => Log.Ui.Info($"edge tab hover (P1 opens home)");
-        edgeTab.Clicked += () => Log.Ui.Info($"edge tab click (P1 opens home)");
         edgeTab.DockChanged += (dock, monitor) =>
         {
             settings.EdgePanelDockEdge = DockGeometry.EdgeName(dock.Edge);
             settings.EdgePanelDockOffset = Math.Round(dock.Offset, 1);
             settings.EdgePanelDockMonitor = monitor;
         };
+        panel = new EdgePanelController(edgeTab, strings);
+        panel.SignInRequested += () => ShowSection(MainSection.Account);
+        panel.OpenMainWindowRequested += page => ShowSection(page == EdgePanelPage.Recordings ? MainSection.Recordings : MainSection.General);
         edgeTab.Show();
     }
 
     private IReadOnlyList<TrayMenuItem> BuildTrayMenu()
     {
         string WithHint(string text, string hintKey) => $"{text}\t{strings[hintKey]}";
-        var busy = mode != FakeMode.Idle;
+        var dictationKey = DictationState switch
+        {
+            DictationState.Recording => "Tray_StopDictation",
+            DictationState.Processing => "Tray_ProcessingDictation",
+            _ => "Tray_Dictation",
+        };
+
+        // P1 lists only the shipped mode; Translation (P2) and Meeting (P3) come back with their features.
         return
         [
-            new(CmdDictation, WithHint(strings[mode == FakeMode.Dictation ? "Tray_StopDictation" : "Tray_Dictation"], "Hint_Dictation"), !busy || mode == FakeMode.Dictation),
-            new(CmdTranslation, WithHint(mode == FakeMode.Translation ? strings["Tray_StopTranslation"] : strings.Format("Tray_Translation", VoiceTranslationTarget()), "Hint_Translation"), !busy || mode == FakeMode.Translation),
-            new(CmdMeeting, WithHint(strings[mode == FakeMode.Meeting ? "Tray_StopMeeting" : "Tray_Meeting"], "Hint_Meeting"), !busy || mode == FakeMode.Meeting),
+            new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null),
             TrayMenuItem.Separator,
             new(CmdOpen, strings["Tray_OpenDiduny"]),
             new(CmdRecordings, strings["Tray_Recordings"]),
@@ -217,26 +227,21 @@ public sealed class AppHost : IDisposable
         ];
     }
 
-    /// <summary>Spec 08 section 9: voiceTranslationTargetLanguage, default the first target ("uk" for the uk-en pair).</summary>
-    private string VoiceTranslationTarget() => (settings.GetString("voiceTranslationTargetLanguage") ?? "uk").ToUpperInvariant();
-
     private void OnTrayCommand(uint command)
     {
         switch (command)
         {
             case CmdDictation:
-                OnGesture(new GestureEvent(GestureKind.DictationToggle));
-                break;
-            case CmdTranslation:
-                OnGesture(new GestureEvent(GestureKind.VoiceTranslationToggle));
-                break;
-            case CmdMeeting:
-                OnGesture(new GestureEvent(GestureKind.Meeting));
+                dictation?.Toggle();
                 break;
             case CmdOpen:
-            case CmdRecordings:
-            case CmdSettings:
                 ShowMainWindow();
+                break;
+            case CmdRecordings:
+                ShowSection(MainSection.Recordings);
+                break;
+            case CmdSettings:
+                ShowSection(MainSection.General);
                 break;
             case CmdUpdates:
                 _ = CheckForUpdatesAsync();
@@ -249,18 +254,23 @@ public sealed class AppHost : IDisposable
 
     private void UpdateTray()
     {
-        var tooltip = mode switch
+        var tooltip = DictationState switch
         {
-            FakeMode.Dictation => strings["Tooltip_Listening"],
-            FakeMode.Translation => strings["Tooltip_Translating"],
-            FakeMode.Meeting => strings["Tooltip_Meeting"],
+            DictationState.Recording => strings["Tooltip_Listening"],
+            DictationState.Processing => strings["Tooltip_Processing"],
             _ => strings["Tooltip_Idle"],
         };
-        // P0 ships only the idle brand mark; the state icons are P1 (spec 05 section 2.1).
+        // Only the idle brand mark ships so far; the state icons follow (spec 05 section 2.1).
         tray?.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "tray-idle.ico"), tooltip);
     }
 
     private void ShowMainWindow() => mainWindow?.ShowAndActivate();
+
+    private void ShowSection(MainSection section)
+    {
+        mainWindow?.ShowSection(section);
+        ShowMainWindow();
+    }
 
     /// <summary>A second launch or a diduny:// link. Port of: AppDelegate.application(_:open:).</summary>
     private void OnActivated(string? link)
@@ -325,6 +335,9 @@ public sealed class AppHost : IDisposable
                 ShowToast(strings["Update_None"]);
                 break;
             case UpdateCheckResult.Ready:
+                // OPEN-QUESTION: the Mac installs a critical update only when it does not record or transcribe; the
+                // P1 update check is manual, so it applies at once (a running dictation is cancelled on exit).
+                restartingForUpdate = true;
                 ShowToast(strings["Update_Ready"]);
                 Exit(applyUpdate: true);
                 break;
@@ -383,6 +396,12 @@ public sealed class AppHost : IDisposable
     {
         hook?.Dispose();
         hook = null;
+        dictation?.Dispose();
+        dictation = null;
+        panelDemo?.Dispose();
+        panelDemo = null;
+        panel?.Dispose();
+        panel = null;
         edgeTab?.Dispose();
         edgeTab = null;
         tray?.Dispose();
