@@ -75,8 +75,11 @@ The engine decisions also have unit tests: `tests/Diduny.Win.Native.Tests/Keyboa
 | Explorer restart (`TaskbarCreated`) → icon comes back | Code path in place; manual |
 | Second launch → first instance shows its hidden window; second exits | pass (one process; main window hidden → visible) |
 | Close the main window (WM_CLOSE) → window hidden, process keeps running; `closeToTrayToastShown` set once | pass. Toast look: manual |
-| `diduny://` URL scheme | open: no route spec (question to Roman) |
-| Tray left click | open: OPEN-QUESTIONS Q11 says a flyout, and no spec describes the flyout. P0 opens the main window |
+| `diduny://billing?...` with the app running → the second process hands the link over the pipe and exits; log `deep link route=billing product=Pro interval=Yearly mode=OneTime` | pass |
+| `diduny://billing` with the app closed → app starts and routes the link | pass |
+| `diduny://billing/evil` → ignored; only the route name is logged | pass |
+| Scheme registered in `HKCU\Software\Classes\diduny` on launch (release builds always; dev and test builds only when no working registration exists) | pass |
+| Tray left click → main window (spec 05 §2.2; Q11's flyout has no spec, marked `// OPEN-QUESTION Q11`) | pass |
 
 ## 6. Logs, EN/UK, settings, secrets
 

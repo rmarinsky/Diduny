@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Billing;
 using Diduny.Win.Services;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -16,8 +17,8 @@ public static class Program
         using var instance = SingleInstance.Acquire(AppInfo.Channel);
         if (!instance.IsFirst)
         {
-            // Another Diduny runs for this channel: ask it to show its window, then exit.
-            instance.SignalFirst();
+            // Another Diduny runs for this channel: hand it the diduny:// link (or ask it to show its window), then exit.
+            instance.SignalFirst(DeepLink.Find(args));
             return 0;
         }
 

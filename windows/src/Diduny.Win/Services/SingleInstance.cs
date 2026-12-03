@@ -1,42 +1,85 @@
+using System.IO.Pipes;
+using System.Text;
+using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Settings;
 
 namespace Diduny.Win.Services;
 
-/// <summary>One running Diduny per channel and user session: a named mutex, and a named event that asks the first
-/// instance to show its main window.</summary>
+/// <summary>
+/// One running Diduny per channel and user session: a named mutex, and a named pipe (current user only) on which a
+/// second launch sends its <c>diduny://</c> link, or an empty line to just show the main window.
+/// </summary>
 public sealed class SingleInstance : IDisposable
 {
     private readonly Mutex mutex;
-    private readonly EventWaitHandle activate;
-    private RegisteredWaitHandle? registration;
+    private readonly string pipeName;
+    private readonly CancellationTokenSource stop = new();
 
     private SingleInstance(AppChannel channel)
     {
-        var name = $@"Local\Diduny-{channel.HeaderValue()}";
-        mutex = new Mutex(initiallyOwned: true, name + "-instance", out var createdNew);
+        var name = $"Diduny-{channel.HeaderValue()}";
+        mutex = new Mutex(initiallyOwned: true, $@"Local\{name}-instance", out var createdNew);
         IsFirst = createdNew;
-        activate = new EventWaitHandle(false, EventResetMode.AutoReset, name + "-activate");
+        pipeName = $"{name}-{Environment.UserName}-activate";
     }
 
     public bool IsFirst { get; }
 
     public static SingleInstance Acquire(AppChannel channel) => new(channel);
 
-    public void SignalFirst() => activate.Set();
+    /// <summary>Second launch: hands the link (or nothing) to the first instance. Gives up after 3 s.</summary>
+    public void SignalFirst(string? link)
+    {
+        try
+        {
+            using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            client.Connect(3000);
+            var bytes = Encoding.UTF8.GetBytes((link ?? string.Empty) + "\n");
+            client.Write(bytes);
+            client.Flush();
+        }
+        catch (Exception ex) when (ex is TimeoutException or IOException)
+        {
+            Log.App.Warning($"single instance signal failed {Log.Error(ex)}");
+        }
+    }
 
-    /// <summary>Calls <paramref name="onActivate"/> (on a pool thread) each time a second launch signals.</summary>
-    public void Listen(Action onActivate) =>
-        registration = ThreadPool.RegisterWaitForSingleObject(activate, (_, _) => onActivate(), null, Timeout.Infinite, executeOnlyOnce: false);
+    /// <summary>Calls <paramref name="onActivate"/> on a pool thread with the link (null for a plain launch).</summary>
+    public void Listen(Action<string?> onActivate) => _ = Task.Run(() => ListenAsync(onActivate));
+
+    private async Task ListenAsync(Action<string?> onActivate)
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            try
+            {
+                await using var server = new NamedPipeServerStream(
+                    pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await server.WaitForConnectionAsync(stop.Token);
+                using var reader = new StreamReader(server, Encoding.UTF8);
+                var line = await reader.ReadLineAsync(stop.Token);
+                onActivate(string.IsNullOrEmpty(line) ? null : line);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (IOException ex)
+            {
+                Log.App.Warning($"single instance pipe failed {Log.Error(ex)}");
+            }
+        }
+    }
 
     public void Dispose()
     {
-        registration?.Unregister(null);
-        activate.Dispose();
+        stop.Cancel();
         if (IsFirst)
         {
             mutex.ReleaseMutex();
         }
 
         mutex.Dispose();
+        stop.Dispose();
     }
 }

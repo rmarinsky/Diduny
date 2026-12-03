@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Billing;
 using Diduny.Win.Core.Gestures;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Settings;
@@ -30,6 +31,7 @@ public sealed class AppHost : IDisposable
     private readonly SingleInstance instance;
     private readonly bool startInBackground;
     private readonly bool checkUpdatesOnStart;
+    private readonly string? launchLink;
     private readonly DispatcherQueue dispatcher;
     private readonly AppPaths paths;
     private readonly FileLogSink logSink;
@@ -52,6 +54,7 @@ public sealed class AppHost : IDisposable
         startInBackground = args.Contains("--background");
         // Dev and test builds only: the P0 update check runs without the tray menu (windows/docs/p0-checklist.md).
         checkUpdatesOnStart = AppInfo.Channel.AllowsEndpointOverride() && args.Contains("--check-for-updates");
+        launchLink = DeepLink.Find(args);
         dispatcher = DispatcherQueue.GetForCurrentThread();
         paths = AppPaths.ForChannel(AppInfo.Channel);
         logSink = new FileLogSink(paths.LogsDirectory);
@@ -83,6 +86,7 @@ public sealed class AppHost : IDisposable
         }
 
         tray = new TrayIcon(AppInfo.TrayIconId) { BuildMenu = BuildTrayMenu };
+        // OPEN-QUESTION Q11: Q11 says a flyout, but no spec describes it; spec 05 section 2.2 opens the main window.
         tray.Selected += ShowMainWindow;
         tray.Command += OnTrayCommand;
         UpdateTray();
@@ -90,7 +94,12 @@ public sealed class AppHost : IDisposable
         StartEdgeTab();
         StartKeyboardHook();
 
-        instance.Listen(() => dispatcher.TryEnqueue(ShowMainWindow));
+        RegisterUrlScheme();
+        instance.Listen(link => dispatcher.TryEnqueue(() => OnActivated(link)));
+        if (launchLink is not null)
+        {
+            OnActivated(launchLink);
+        }
 
         if (checkUpdatesOnStart)
         {
@@ -252,6 +261,46 @@ public sealed class AppHost : IDisposable
     }
 
     private void ShowMainWindow() => mainWindow?.ShowAndActivate();
+
+    /// <summary>A second launch or a diduny:// link. Port of: AppDelegate.application(_:open:).</summary>
+    private void OnActivated(string? link)
+    {
+        if (link is null)
+        {
+            ShowMainWindow();
+            return;
+        }
+
+        if (BillingSelection.Parse(link) is not { } selection)
+        {
+            Log.App.Info($"deep link ignored");
+            return;
+        }
+
+        // P4 (billing) selects this offer on Account; until then the link only opens the main window.
+        PendingBillingSelection = selection;
+        Log.App.Info($"deep link route=billing product={selection.Product} interval={selection.Interval} mode={selection.PaymentMode}");
+        ShowMainWindow();
+    }
+
+    /// <summary>The offer a diduny://billing link selected, for the Account page (P4).</summary>
+    public BillingSelection? PendingBillingSelection { get; private set; }
+
+    private static void RegisterUrlScheme()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (exe is not null && UrlScheme.Register(exe, takeOver: AppInfo.Channel == AppChannel.Release))
+            {
+                Log.App.Info($"url scheme registered");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.App.Warning($"url scheme registration failed {Log.Error(ex)}");
+        }
+    }
 
     private void OnHiddenToTray()
     {
