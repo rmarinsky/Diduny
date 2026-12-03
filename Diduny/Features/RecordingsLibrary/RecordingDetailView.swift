@@ -261,13 +261,8 @@ struct RecordingDetailView: View {
             Button(currentRecording.description?.isEmpty == false ? String(localized: "Edit description") : String(localized: "Add description")) {
                 isEditingDescription = true
             }
-            Button("Save transcript as TXT…") {
-                if let text = currentRecording.displayTranscriptText {
-                    exportText(text, title: String(localized: "Save Transcript"),
-                               defaultFileName: "\(currentRecording.displayTitle).txt")
-                }
-            }
-            .disabled(currentRecording.displayTranscriptText == nil)
+            Button("Save transcript as TXT…") { saveTranscript() }
+                .disabled(currentRecording.displayTranscriptText == nil)
             if currentRecording.calendarMeeting != nil, let calendarActions {
                 Button("Detach from event") { calendarActions.detach() }
             }
@@ -283,6 +278,13 @@ struct RecordingDetailView: View {
         .fixedSize()
         .font(DS.Font.caption)
         .accessibilityIdentifier("recordings.detail.more")
+    }
+
+    private func saveTranscript() {
+        if let text = currentRecording.displayTranscriptText {
+            exportText(text, title: String(localized: "Save Transcript"),
+                       defaultFileName: "\(currentRecording.displayTitle).txt")
+        }
     }
 
     private func saveTitle() {
@@ -402,6 +404,7 @@ struct RecordingDetailView: View {
             RecordingResultView(
                 recording: recording,
                 onTranscribeAgain: { showsChooserAgain = true },
+                onSave: { saveTranscript() },
                 onError: { operationErrorMessage = $0 }
             )
             .disabled(trimEditor != nil)

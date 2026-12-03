@@ -262,6 +262,17 @@ final class TranscriptionBatchStorage {
         return group
     }
 
+    /// Adds recordings to a group made with "Group". Only that group's membership changes; a recording
+    /// that is already in another group stays there.
+    func addToRecordingGroup(_ recordingIDs: [UUID], groupID: UUID) throws {
+        guard let index = batches.firstIndex(where: { $0.id == groupID && $0.isRecordingGroup == true }) else {
+            throw StorageError.batchNotFound
+        }
+        let taken = Set(batches.filter { $0.isRecordingGroup == true && $0.id != groupID }.flatMap(\.recordingIDs))
+        let ids = unique(batches[index].recordingIDs + recordingIDs.filter { !taken.contains($0) })
+        try mutateAndSave { batches[index].recordingIDs = ids }
+    }
+
     /// Removes only the group entry. Never deletes a recording, never touches other batches, never removes files
     /// (unlike `delete(batchID:)` and `RecordingsLibraryStorage.deleteBatch`).
     func ungroup(batchID: UUID) throws {

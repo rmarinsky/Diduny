@@ -965,7 +965,7 @@
 "Version %@ (%@)" = "Версія %@ (%@)";
 "View All" = "Переглянути всі";
 "Virtual" = "Віртуальний";
-"Voice" = "Голос";
+"Voice" = "Диктовка";
 "Voice note — %@" = "Голосова нотатка - %@";
 "Voice notes" = "Голосові нотатки";
 "Voice translation target: English" = "Мова голосового перекладу: англійська";
@@ -2102,6 +2102,12 @@
 "%lld voice notes" = "Голосових нотаток: %lld";
 "%lld more, all of them are in the inspector" = "Ще %lld, усі в інспекторі";
 "Part %lld" = "Частина %lld";
+"%lld parts, %@ in total" = "Частин: %lld, разом %@";
+"Show parts" = "Показати частини";
+"Hide parts" = "Сховати частини";
+"Select all parts" = "Вибрати всі частини";
+"Deselect all parts" = "Зняти вибір з усіх частин";
+"Group: %@" = "Група: %@";
 "Attach to %@" = "Привʼязати до %@";
 "Calendar event: %@" = "Подія календаря: %@";
 "Needs recovery" = "Потрібне відновлення";
@@ -2132,6 +2138,14 @@
 "Detached from %@." = "Відвʼязано від %@.";
 "Group" = "Згрупувати";
 "Create group" = "Створити групу";
+"Show group" = "Показати групу";
+"Add to group" = "Додати до групи";
+"Ungroup" = "Розгрупувати";
+"Group name" = "Назва групи";
+"Already in the group “%@”." = "Уже в групі «%@».";
+"Some are already in the group “%@”. The others will be added to it." = "Деякі вже в групі «%@». Інші додамо до неї.";
+"These recordings are in different groups." = "Ці записи в різних групах.";
+"Added %lld recordings to the group." = "Додано до групи записів: %lld.";
 "Group: one item on the day. The recordings stay as they are, and you can ungroup at any time." = "Група: один елемент на дні. Записи лишаються як є, розгрупувати можна будь-коли.";
 "Grouped %lld recordings." = "Згруповано записів: %lld.";
 "Ungrouped. The recordings are kept." = "Розгруповано. Записи лишились.";
@@ -2220,6 +2234,7 @@
 "Edit description" = "Змінити опис";
 "Add description" = "Додати опис";
 "Save transcript as TXT…" = "Зберегти транскрипт як TXT…";
+"Save…" = "Зберегти…";
 "Detach from event" = "Відвʼязати від події";
 "Delete recording…" = "Видалити запис…";
 "Click to rename" = "Клікни, щоб перейменувати";
@@ -2238,7 +2253,6 @@
 "Recover and transcribe now" = "Відновити й одразу транскрибувати";
 "Delete “%@”?" = "Видалити «%@»?";
 "The recordings were deleted, but the empty group could not be removed." = "Записи видалено, але порожню групу не вдалося прибрати.";
-"“%@” is already in a group. Ungroup it first." = "«%@» уже в групі. Спершу розгрупуй її.";
 
 /* Stop animation: meeting end */
 "Meeting stopped" = "Зустріч зупинено";
