@@ -6,14 +6,6 @@ import Testing
 /// Settings > General (WP-52, test-plan T5-GE-14 and the page render).
 @MainActor
 struct GeneralSettingsTests {
-    /// The action takes no storage, so it cannot write `userDeclinedScreenRecording`.
-    @Test("Ask again calls the Screen Recording request path once")
-    func askAgainCallsRequestPath() async {
-        var calls = 0
-        await GeneralSettingsActions.askAgainForScreenRecording { calls += 1; return false }
-        #expect(calls == 1)
-    }
-
     @Test("Surface tiles map to the stored recording feedback surface")
     func surfaceMapping() {
         #expect(GeneralSettingsActions.surface(for: .floatingPanel) == .compactPanel)

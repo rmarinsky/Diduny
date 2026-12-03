@@ -101,6 +101,8 @@ struct ExpanderButton: View {
     let isExpanded: Bool
     /// "<mode> options".
     let accessibilityLabel: LocalizedStringKey
+    /// The pointer is over the row that this button opens: the fill shows as on hover.
+    var isHighlighted = false
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -114,7 +116,7 @@ struct ExpanderButton: View {
                 .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 .animation(reduceMotion ? nil : DS.Motion.easeOut(DS.Motion.m14Expander.duration), value: isExpanded)
                 .frame(width: DS.Size.expander, height: DS.Size.expander)
-                .background(isHovered ? DS.Palette.chip : Color.clear,
+                .background(isHovered || isHighlighted ? DS.Palette.chip : Color.clear,
                             in: RoundedRectangle(cornerRadius: DS.Radius.smallButton, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: DS.Radius.smallButton, style: .continuous))
         }

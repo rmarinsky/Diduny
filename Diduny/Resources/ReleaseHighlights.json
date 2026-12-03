@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Sign-in fixes",
+    "headline": "Clipboard history, groups in the list, clearer shortcuts",
     "highlights": [
-      "Sign in with Google works again: the browser opens, and the \"Change browser\" button shows the browser you picked, with its icon.",
-      "The sign-in step in onboarding fits the window again: the email code field and its buttons no longer push the page out of view.",
-      "Diduny reads the Keychain only after you sign in and keeps the session in one item instead of six."
+      "Clipboard history on ⌥⌘H: a window with what you copied. Pick an item and Diduny pastes it into the app you were in.",
+      "A group of recordings is one row in the List that opens into its parts. You can add recordings to a group and rename it, and the page remembers Calendar or List.",
+      "Each mode row says how to start it, stop it and send the text. Dragging a slider no longer moves the window, and Save sits next to Copy again."
     ]
   },
   "uk": {
-    "headline": "Виправлення входу",
+    "headline": "Історія буфера, групи у списку, зрозуміліші шорткати",
     "highlights": [
-      "Вхід через Google знову працює: браузер відкривається, а кнопка «Змінити браузер» показує обраний браузер з іконкою.",
-      "Крок входу в онбордингу знову вміщається у вікно: поле для коду з email і кнопки більше не виштовхують сторінку за межі.",
-      "Diduny читає Keychain лише після входу і тримає сесію в одному записі замість шести."
+      "Історія буфера на ⌥⌘H: вікно з тим, що ви копіювали. Виберіть запис, і Diduny вставить його в застосунок, де ви були.",
+      "Група записів у Списку — один рядок, що розгортається на частини. До групи можна додавати записи й перейменовувати її, а сторінка памʼятає вигляд: Календар чи Список.",
+      "Рядок кожного режиму пише, як його запустити, зупинити й надіслати текст. Повзунок більше не тягне вікно, а «Зберегти» знову поруч із «Копіювати»."
     ]
   }
 }

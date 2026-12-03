@@ -22,11 +22,31 @@ struct ShortcutsSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            header
             ForEach(Self.items) { item in
                 row(item)
                 Rectangle().fill(DS.Palette.line).frame(height: 1)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
+            model.reload()
+        }
+    }
+
+    /// Names the columns of the rows below; "Presses" is the 1× 2× 3× choice.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: ModesGrid.gap) {
+                Text("Other shortcuts")
+                    .frame(width: ModesGrid.modeColumn + ModesGrid.gap + widths.engine, alignment: .leading)
+                Text("Presses").frame(width: widths.second, alignment: .leading)
+                Text("Shortcut").frame(width: ModesGrid.shortcutColumn, alignment: .leading)
+            }
+            .font(DS.Font.captionStrong)
+            .foregroundStyle(DS.Palette.secondary)
+            Rectangle().fill(DS.Palette.line).frame(height: 1)
+        }
+        .padding(.top, DS.Space.lg)
     }
 
     // MARK: - Rows
@@ -193,7 +213,7 @@ struct ShortcutsSettingsView: View {
         case .addMeetingChapter: "Add a meeting chapter"
         case .translateSelectedText: "Translate selected text"
         case .inplaceTranslation: "Replace with translation"
-        case .historyPalette: "History palette"
+        case .historyPalette: "Clipboard history"
         case .undoLayoutFix: "Undo the last layout fix"
         }
     }
@@ -208,7 +228,8 @@ struct ShortcutsSettingsView: View {
         case .translateSelectedText: "Opens the translation window with the selection."
         case .inplaceTranslation: "Replaces the selected text with its translation. 1× is off for keys pressed together."
         case .undoLayoutFix: "Layout fix. No keys by default. Click the field and press the keys you want."
-        case .cancelRecording, .addMeetingChapter, .historyPalette: nil
+        case .historyPalette: "Opens a window with what you copied. Pick an item to paste it."
+        case .cancelRecording, .addMeetingChapter: nil
         }
     }
 }

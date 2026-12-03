@@ -1,53 +1,73 @@
-// Release "What's new" montage. Real app frames (release-demo/frames, captured from the Diduny DEV build
-// and Telegram Desktop) + camera moves, screen transitions and big UA/EN subtitles.
-// Preview: open release-demo/player.html. Render: python3 scripts/render_release_gif.py
+// Release "What's new" montage. Real app frames (release-demo/frames, captured from a demo build with
+// demo data only: seeded recordings, the sample clipboard history) + camera moves, screen transitions
+// and big UA/EN subtitles.
+// Preview: open release-demo/player.html. Render: python3 scripts/render_release_gif.py --fps 10
 //
 // Rects are [x, y, w, h] in the 1000×712 window space of the frames. "full" = whole window.
-// Private data (Telegram username, chat list, earlier messages, the code) is painted over in the frames
-// and masked again here.
-const SIGNED_IN_MASKS = [[300, 176, 110, 22], [260, 488, 76, 18]];
-const TG_MASKS = [[0, 25, 392, 687], [404, 60, 330, 435], [414, 543, 280, 15], [528, 572, 52, 18]];
+// The frames hold no private data, so nothing is masked.
+const PALETTE = [270, 95, 460, 420];   // the clipboard history window floats at [290, 112, 420, 488]
+const GROUP = [250, 125, 740, 330];    // the group row and its parts in the List
+const MODE_ROW = [405, 165, 540, 120]; // the Dictation row with its "how it starts" line
 window.SCENARIO = {
   title: "Diduny",
   scenes: [
     {
-      frame: "acc-signed-out", duration: 3800,
-      camera: [[0, "full"], [600, [240, 120, 760, 300]]],
-      highlight: { rect: [252, 172, 728, 56], at: 1300 },
-      tap: { x: 876, y: 201, at: 2900 },
-      uk: "Вхід через Telegram", en: "Sign in with Telegram",
-      uk2: "Settings → Account → Continue with Telegram", en2: "Settings → Account → Continue with Telegram",
+      frame: "list-collapsed", duration: 2000,
+      camera: [[0, "full"]],
+      keys: { keys: ["⌥", "⌘", "H"], at: 250 },
+      uk: "Історія буфера на ⌥⌘H", en: "Clipboard history on ⌥⌘H",
     },
     {
-      frame: "tg-code", duration: 3600, enter: "slide",
-      camera: [[0, "full"], [500, [392, 470, 390, 210]]],
-      masks: TG_MASKS,
-      highlight: { rect: [404, 536, 302, 132], at: 1200 },
-      uk: "Бот надсилає 6-значний код", en: "The bot sends a 6-digit code",
-      uk2: "Copy — і код у буфері", en2: "Tap Copy",
+      frame: "palette-a", duration: 2600, enter: "fade",
+      camera: [[0, "full"], [350, PALETTE]],
+      uk: "Вікно з тим, що ви копіювали", en: "A window with what you copied",
     },
     {
-      frame: "acc-code-entry", duration: 3000, enter: "slide",
-      camera: [[0, [240, 120, 760, 300]]],
-      highlight: { rect: [598, 187, 146, 31], at: 500 },
-      uk: "Вставте код — і ви в акаунті", en: "Paste the code and you're in",
+      frame: "palette-b", duration: 2800, enter: "fade",
+      camera: [[0, PALETTE]],
+      highlight: { rect: [295, 293, 410, 40], at: 300 },
+      tap: { x: 500, y: 313, at: 1700 },
+      uk: "Виберіть запис — Diduny вставить його", en: "Pick an item and Diduny pastes it",
     },
     {
-      frame: "acc-signed-in", duration: 3600, enter: "fade",
-      camera: [[0, "full"], [500, [240, 160, 760, 260]]],
-      masks: SIGNED_IN_MASKS,
-      highlight: { rect: [252, 306, 728, 58], at: 1100 },
-      uk: "Без email? Додайте його кодом", en: "No email? Add one with a code",
-      uk2: "для чеків і щоб повернути доступ", en2: "for receipts and to get back in",
+      frame: "list-collapsed", duration: 2800, enter: "fade",
+      camera: [[0, GROUP]],
+      highlight: { rect: [262, 192, 713, 56], at: 500 },
+      tap: { x: 286, y: 220, at: 2200 },
+      uk: "Група записів — один рядок у Списку", en: "A group of recordings is one row in the List",
     },
     {
-      frame: "acc-notifications", duration: 3800, enter: "fade",
-      camera: [[0, "full"], [500, [240, 270, 760, 300]]],
-      masks: [[260, 229, 76, 18]],
-      highlight: { rect: [252, 300, 728, 256], at: 1100 },
-      uk: "Сповіщення в Telegram", en: "Notifications in Telegram",
-      uk2: "години, оплата, підписка, новини", en2: "cloud hours, payments, subscription, news",
+      frame: "list-expanded", duration: 2800, enter: "fade",
+      camera: [[0, GROUP]],
+      highlight: { rect: [290, 249, 685, 170], at: 400 },
+      uk: "Розгортається на частини 1, 2, 3", en: "It opens into Part 1, 2, 3",
     },
-    { end: true, duration: 2400, uk: "Онови Diduny → Check for Updates…", en: "Update: Diduny → Check for Updates…" },
+    {
+      frame: "list-select", duration: 2600, enter: "fade",
+      camera: [[0, [606, 5, 394, 240]]],
+      highlight: { rect: [616, 205, 130, 24], at: 600 },
+      uk: "До групи можна додавати записи", en: "You can add recordings to a group",
+    },
+    {
+      frame: "modes", duration: 3400, enter: "fade",
+      camera: [[0, "full"], [600, MODE_ROW]],
+      highlight: { rect: [418, 238, 512, 32], at: 1100 },
+      uk: "Кожен режим пише, як його запустити", en: "Each mode row says how to start it",
+      uk2: "Запуск · Стоп · Надіслати", en2: "Start · Stop · Send",
+    },
+    {
+      frame: "modes-open", duration: 3000, enter: "fade",
+      camera: [[0, [410, 285, 580, 240]]],
+      highlight: { rect: [422, 482, 553, 30], at: 700 },
+      uk: "Довгий шорткат — у параметрах режиму", en: "The long shortcut is in the mode's options",
+      uk2: "«Додатковий шорткат»", en2: "“Additional shortcut”",
+    },
+    {
+      frame: "detail", duration: 2600, enter: "fade",
+      camera: [[0, [606, 120, 394, 150]]],
+      highlight: { rect: [616, 187, 164, 22], at: 600 },
+      uk: "«Зберегти…» знову поруч із «Копіювати»", en: "Save… sits next to Copy again",
+    },
+    { end: true, duration: 2000, uk: "Онови Diduny → Check for Updates…", en: "Update: Diduny → Check for Updates…" },
   ],
 };

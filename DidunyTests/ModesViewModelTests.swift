@@ -262,6 +262,41 @@ struct ModesViewModelTests {
         #expect(modes.expandedJob == .meeting)
     }
 
+    // MARK: Start line
+
+    private func ptt(_ key: PushToTalkKey = .rightOption, tap: Int? = nil, hold: Bool = false) -> ModePushToTalk {
+        ModePushToTalk(key: key, toggleEnabled: tap != nil, tapCount: tap ?? 2, holdEnabled: hold, holdDelaySeconds: 1)
+    }
+
+    @Test("Start line: the quick key comes first, with how to stop and send")
+    func startLineQuickKey() {
+        let name = PushToTalkKey.rightOption.displayName
+        #expect(ModeStartLine.parts(pushToTalk: ptt(tap: 2, hold: true), shortcut: "⌥⌘D", send: "⌘↩")
+            == [.start, .key("2× \(name)"), .orHold, .stopSameKey, .send, .key("⌘↩")])
+        #expect(ModeStartLine.parts(pushToTalk: ptt(tap: 3), shortcut: nil, send: nil)
+            == [.start, .key("3× \(name)"), .stopSameKey])
+        #expect(ModeStartLine.parts(pushToTalk: ptt(hold: true), shortcut: "⌥⌘D", send: "⌘↩")
+            == [.start, .hold, .key(name), .stopRelease, .send, .key("⌘↩")])
+    }
+
+    @Test("Start line: the long shortcut when the quick key is off, the placeholder when nothing is set")
+    func startLineFallback() {
+        #expect(ModeStartLine.parts(pushToTalk: ptt(), shortcut: "⌥⌘D", send: "⌘↩")
+            == [.start, .key("⌥⌘D"), .stopSameKey, .send, .key("⌘↩")])
+        // "Disabled" as the key turns the quick key off whatever the switches say.
+        #expect(ModeStartLine.parts(pushToTalk: ptt(.none, tap: 2, hold: true), shortcut: "⌥⌘D", send: nil)
+            == [.start, .key("⌥⌘D"), .stopSameKey])
+        #expect(ModeStartLine.parts(pushToTalk: ptt(), shortcut: nil, send: "⌘↩") == [.start, .setShortcut])
+    }
+
+    @Test("Start line: the send keys show the press count, and nothing when the shortcut is off or empty")
+    func startLineSendKeys() {
+        #expect(ModeStartLine.sendKeys("⌘↩", pressCount: 1, enabled: true) == "⌘↩")
+        #expect(ModeStartLine.sendKeys("⌘↩", pressCount: 2, enabled: true) == "2× ⌘↩")
+        #expect(ModeStartLine.sendKeys("⌘↩", pressCount: 1, enabled: false) == nil)
+        #expect(ModeStartLine.sendKeys(nil, pressCount: 1, enabled: true) == nil)
+    }
+
     @Test("T5-MD-11: Tap to start and stop writes the switch and the count")
     func tapSelection() throws {
         let source = FakeSource()

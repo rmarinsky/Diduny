@@ -72,11 +72,12 @@ struct ModesSettingsView: View {
     }
 
     private func grid(widths: (engine: CGFloat, second: CGFloat)) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header(widths: widths)
+        let modeWidths = ModesGrid.flexibleWidths(total: contentWidth, hasShortcutColumn: false)
+        return VStack(alignment: .leading, spacing: 0) {
+            header(widths: modeWidths)
             ForEach(ModesViewModel.jobs, id: \.self) { job in
                 VStack(alignment: .leading, spacing: 0) {
-                    row(job, widths: widths)
+                    row(job, widths: modeWidths)
                     if let bytes = model.notDownloadedBytes(for: job) {
                         WarningLine(
                             message: String(localized: "Parakeet V3 is not downloaded. Until it is, Whisper Large v3 Turbo makes the transcript."),
@@ -103,8 +104,6 @@ struct ModesSettingsView: View {
             HStack(spacing: ModesGrid.gap) {
                 Text("Mode").frame(width: ModesGrid.modeColumn, alignment: .leading)
                 Text("Engine").frame(width: widths.engine, alignment: .leading)
-                Color.clear.frame(width: widths.second, height: 1)
-                Text("Shortcut").frame(width: ModesGrid.shortcutColumn, alignment: .leading)
             }
             .font(DS.Font.captionStrong)
             .foregroundStyle(DS.Palette.secondary)

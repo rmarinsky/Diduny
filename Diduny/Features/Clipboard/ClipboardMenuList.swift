@@ -77,22 +77,25 @@ struct ClipboardMenuList: View {
     }
 }
 
-private struct ClipboardMenuRowView: View {
+struct ClipboardMenuRowView: View {
     let entry: ClipboardEntry
     let thumbnailURL: URL?
+    /// Set in the clipboard history window, where the keyboard selection is the highlight; nil follows the pointer.
+    let isSelected: Bool?
     let onPick: () -> Void
 
     private let row: ClipboardMenuRow
     @State private var isHovered = false
 
-    init(entry: ClipboardEntry, thumbnailURL: URL?, onPick: @escaping () -> Void) {
+    init(entry: ClipboardEntry, thumbnailURL: URL?, isSelected: Bool? = nil, onPick: @escaping () -> Void) {
         self.entry = entry
         self.thumbnailURL = thumbnailURL
+        self.isSelected = isSelected
         self.onPick = onPick
         row = ClipboardMenuRow(entry)
     }
 
-    private var isHighlighted: Bool { isHovered && row.isAvailable }
+    private var isHighlighted: Bool { (isSelected ?? isHovered) && row.isAvailable }
 
     var body: some View {
         Button(action: onPick) {

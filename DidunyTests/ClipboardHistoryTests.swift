@@ -743,4 +743,95 @@ final class ClipboardHistoryTests {
         #expect(ClipboardMenuList.size(count: 3, visibleRows: 10).height == 3 * ClipboardMenuList.rowHeight)
         #expect(ClipboardMenuList.size(count: 248, visibleRows: 10).height == 10 * ClipboardMenuList.rowHeight)
     }
+
+    // MARK: - Clipboard history window
+
+    /// Three copies, the newest first: "gamma" (Notes), "beta" (Ghostty), "alpha" (Ghostty).
+    private func makePalette() -> HistoryPaletteModel {
+        copyText("alpha")
+        now = now.addingTimeInterval(1)
+        copyText("beta")
+        now = now.addingTimeInterval(1)
+        frontmost = ClipboardSourceApp(name: "Notes", bundleID: "com.apple.Notes")
+        copyText("gamma")
+        return HistoryPaletteModel(service: service, settings: box.settings)
+    }
+
+    @Test("the window lists the history newest first; the search reads the text and the app")
+    func paletteFilters() {
+        let palette = makePalette()
+        #expect(palette.entries.map(\.text) == ["gamma", "beta", "alpha"])
+
+        palette.query = "  ALP "
+        #expect(palette.entries.map(\.text) == ["alpha"])
+        palette.query = "ghostty"
+        #expect(palette.entries.map(\.text) == ["beta", "alpha"])
+        palette.query = "nothing like this"
+        #expect(palette.entries.isEmpty)
+        #expect(palette.selected == nil)
+    }
+
+    @Test("Down and Up move the selection and stop at both ends; a new search selects the first row")
+    func paletteSelection() {
+        let palette = makePalette()
+        #expect(palette.selected?.text == "gamma")
+        palette.moveSelection(by: -1)
+        #expect(palette.selected?.text == "gamma")
+        palette.moveSelection(by: 1)
+        #expect(palette.selected?.text == "beta")
+        palette.moveSelection(by: 1)
+        palette.moveSelection(by: 1)
+        #expect(palette.selected?.text == "alpha")
+        palette.moveSelection(by: -1)
+        #expect(palette.selected?.text == "beta")
+
+        palette.query = "a"
+        #expect(palette.selected?.text == "gamma")
+    }
+
+    @Test("Return puts the selected entry on the clipboard, adds no entry and asks for the paste once")
+    func paletteReturnPicksSelected() {
+        let palette = makePalette()
+        var picks = 0
+        palette.onPicked = { picks += 1 }
+        palette.moveSelection(by: 1)
+
+        palette.pickSelected()
+        service.poll()
+
+        #expect(pasteboard.currentText == "beta")
+        #expect(picks == 1)
+        #expect(store.entries.map(\.text) == ["gamma", "beta", "alpha"])
+    }
+
+    @Test("Return with no row, or on files that are all gone, does nothing")
+    func paletteReturnWithoutEntry() throws {
+        let palette = makePalette()
+        var picks = 0
+        palette.onPicked = { picks += 1 }
+
+        palette.query = "nothing like this"
+        palette.pickSelected()
+        #expect(picks == 0)
+        #expect(pasteboard.currentText == "gamma")
+
+        palette.query = ""
+        let gone = try #require(store.addFiles([URL(fileURLWithPath: "/nonexistent/gone.txt")], app: frontmost, date: now.addingTimeInterval(1)))
+        palette.pick(gone)
+        #expect(picks == 0)
+        #expect(pasteboard.currentText == "gamma")
+    }
+
+    @Test("history off: the window says so and still lists what is kept; the row count follows the menu setting")
+    func paletteDisabledState() {
+        let palette = makePalette()
+        #expect(!palette.isOff)
+        #expect(palette.visibleRows == 10)
+
+        box.settings.clipboardRetention = .never
+        box.settings.clipboardMenuVisibleRows = 5
+        #expect(palette.isOff)
+        #expect(palette.visibleRows == 5)
+        #expect(palette.entries.count == 3)
+    }
 }

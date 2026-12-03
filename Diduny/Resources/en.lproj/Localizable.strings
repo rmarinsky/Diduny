@@ -537,7 +537,6 @@
 "No speech detected" = "No speech detected";
 "No supported browser sessions were found. Open a browser once, then try again." = "No supported browser sessions were found. Open a browser once, then try again.";
 "No transcription yet" = "No transcription yet";
-"No transcriptions yet" = "No transcriptions yet";
 "No upcoming meetings" = "No upcoming meetings";
 "No upcoming timed events in the selected calendars." = "No upcoming timed events in the selected calendars.";
 "None" = "None";
@@ -729,7 +728,6 @@
 "Screen recording permission required for meeting capture" = "Screen recording permission required for meeting capture";
 "Search batches" = "Search batches";
 "Search languages" = "Search languages";
-"Search transcriptions..." = "Search transcriptions...";
 "Search transcripts" = "Search transcripts";
 "See all ›" = "See all ›";
 "See the original price of a pending checkout and clear guidance when payment or renewal needs attention." = "See the original price of a pending checkout and clear guidance when payment or renewal needs attention.";
@@ -1728,6 +1726,7 @@
 "Yes" = "Yes";
 "No" = "No";
 "Press keys..." = "Press keys...";
+"Set shortcut" = "Set shortcut";
 "%@ shortcut" = "%@ shortcut";
 "Press count" = "Press count";
 "Floating panel" = "Floating panel";
@@ -1835,6 +1834,13 @@
 "Tap to start and stop" = "Tap to start and stop";
 "Hold to record" = "Hold to record";
 "Hold for" = "Hold for";
+"Additional shortcut" = "Additional shortcut";
+"Start:" = "Start:";
+"or hold" = "or hold";
+"hold" = "hold";
+"· Stop: same key" = "· Stop: same key";
+"· Stop: release" = "· Stop: release";
+"· Send:" = "· Send:";
 "How long you hold the key before recording starts." = "How long you hold the key before recording starts.";
 "Local engine" = "Local engine";
 "Live text made on this Mac." = "Live text made on this Mac.";
@@ -1864,8 +1870,9 @@
 "Setup guide" = "Setup guide";
 "Open" = "Open";
 "Permission to record system audio" = "Permission to record system audio";
-"Ask again" = "Ask again";
-"You said no to Screen Recording earlier. Meetings need it to record the other side." = "You said no to Screen Recording earlier. Meetings need it to record the other side.";
+"Permissions" = "Permissions";
+"Meetings need it to record the other side." = "Meetings need it to record the other side.";
+"Turned off in System Settings > Privacy & Security > Screen & System Audio Recording. Without it a meeting does not record the other side." = "Turned off in System Settings > Privacy & Security > Screen & System Audio Recording. Without it a meeting does not record the other side.";
 
 /* Panels redesign WP-53 */
 "The languages you speak and the ones you translate into." = "The languages you speak and the ones you translate into.";
@@ -1918,7 +1925,10 @@
 "Replace between" = "Replace between";
 "Works both ways: the direction follows the language of the selected text." = "Works both ways: the direction follows the language of the selected text.";
 "App" = "App";
-"History palette" = "History palette";
+"Clipboard history" = "Clipboard history";
+"Opens a window with what you copied. Pick an item to paste it." = "Opens a window with what you copied. Pick an item to paste it.";
+"Other shortcuts" = "Other shortcuts";
+"Presses" = "Presses";
 "Undo the last layout fix" = "Undo the last layout fix";
 "No keys by default. Click the field and press the keys you want." = "No keys by default. Click the field and press the keys you want.";
 "Switch layout of selected text" = "Switch layout of selected text";
@@ -2094,6 +2104,12 @@
 "%lld voice notes" = "%lld voice notes";
 "%lld more, all of them are in the inspector" = "%lld more, all of them are in the inspector";
 "Part %lld" = "Part %lld";
+"%lld parts, %@ in total" = "%lld parts, %@ in total";
+"Show parts" = "Show parts";
+"Hide parts" = "Hide parts";
+"Select all parts" = "Select all parts";
+"Deselect all parts" = "Deselect all parts";
+"Group: %@" = "Group: %@";
 "Attach to %@" = "Attach to %@";
 "Calendar event: %@" = "Calendar event: %@";
 "Needs recovery" = "Needs recovery";
@@ -2124,6 +2140,14 @@
 "Detached from %@." = "Detached from %@.";
 "Group" = "Group";
 "Create group" = "Create group";
+"Show group" = "Show group";
+"Add to group" = "Add to group";
+"Ungroup" = "Ungroup";
+"Group name" = "Group name";
+"Already in the group “%@”." = "Already in the group “%@”.";
+"Some are already in the group “%@”. The others will be added to it." = "Some are already in the group “%@”. The others will be added to it.";
+"These recordings are in different groups." = "These recordings are in different groups.";
+"Added %lld recordings to the group." = "Added %lld recordings to the group.";
 "Group: one item on the day. The recordings stay as they are, and you can ungroup at any time." = "Group: one item on the day. The recordings stay as they are, and you can ungroup at any time.";
 "Grouped %lld recordings." = "Grouped %lld recordings.";
 "Ungrouped. The recordings are kept." = "Ungrouped. The recordings are kept.";
@@ -2212,6 +2236,7 @@
 "Edit description" = "Edit description";
 "Add description" = "Add description";
 "Save transcript as TXT…" = "Save transcript as TXT…";
+"Save…" = "Save…";
 "Detach from event" = "Detach from event";
 "Delete recording…" = "Delete recording…";
 "Click to rename" = "Click to rename";
@@ -2230,7 +2255,6 @@
 "Recover and transcribe now" = "Recover and transcribe now";
 "Delete “%@”?" = "Delete “%@”?";
 "The recordings were deleted, but the empty group could not be removed." = "The recordings were deleted, but the empty group could not be removed.";
-"“%@” is already in a group. Ungroup it first." = "“%@” is already in a group. Ungroup it first.";
 
 /* Stop animation: meeting end */
 "Meeting stopped" = "Meeting stopped";
@@ -2512,6 +2536,7 @@
 "Show All %lld Items" = "Show All %lld Items";
 "Nothing copied yet" = "Nothing copied yet";
 "Clipboard history is off" = "Clipboard history is off";
+"Turn on in Settings" = "Turn on in Settings";
 "%lld files: %@" = "%lld files: %@";
 "Moved or deleted" = "Moved or deleted";
 "Items shown in the menu bar list" = "Items shown in the menu bar list";
