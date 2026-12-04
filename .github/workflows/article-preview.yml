@@ -1,0 +1,73 @@
+name: Article preview
+
+# Publishes ReleaseArticle.md with its GIFs as a blog-style page on gh-pages,
+# https://rmarinsky.github.io/Diduny/previews/pr-<number>/, and links it in the PR.
+# The page is removed when the PR closes.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main]
+    paths: [ReleaseArticle.md, release-article/**, scripts/release_highlights.py]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: article-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    # A fork's token cannot write gh-pages.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Render the preview
+        if: github.event.action != 'closed'
+        run: python3 scripts/release_highlights.py article-preview ReleaseArticle.md build/preview --label "PR #${PR}"
+
+      - name: Publish to gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages:gh-pages
+          git worktree add /tmp/ghpages gh-pages
+          cd /tmp/ghpages
+          rm -rf "previews/pr-${PR}"
+          if [ "${{ github.event.action }}" != "closed" ]; then
+            mkdir -p previews
+            cp -R "$GITHUB_WORKSPACE/build/preview" "previews/pr-${PR}"
+          fi
+          git add -A previews
+          if git diff --cached --quiet; then echo "Preview unchanged"; exit 0; fi
+          git commit -m "Article preview for PR #${PR}"
+          # The release workflow also writes gh-pages (appcast, release notes), so rebase and retry.
+          for attempt in 1 2 3 4 5; do
+            git push origin gh-pages && exit 0
+            git pull --rebase origin gh-pages
+          done
+          exit 1
+
+      - name: Link the preview in the PR
+        if: github.event.action != 'closed'
+        run: |
+          URL="https://rmarinsky.github.io/Diduny/previews/pr-${PR}/"
+          BODY="<!-- article-preview -->
+          📰 **Blog article preview:** ${URL}
+          (updates about a minute after each push; GitHub Pages can cache it for up to 10 minutes)"
+          ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --paginate \
+            -q '[.[] | select(.body | startswith("<!-- article-preview -->"))][0].id // empty')
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${ID}" -f body="$BODY" >/dev/null
+          else
+            gh pr comment "$PR" --body "$BODY"
+          fi

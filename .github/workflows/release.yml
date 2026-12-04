@@ -276,8 +276,12 @@ jobs:
           VERSION=${GITHUB_REF_NAME#v}
           DELTA_ASSETS=()
           if [ -n "${DELTA_PATH:-}" ]; then DELTA_ASSETS=("$DELTA_PATH"); fi
+          # The blog on rmarinsky.com.ua reads article.md and the GIFs it names from the release (hourly build).
           ARTICLE_ASSETS=()
-          if [ -f build/article.md ]; then ARTICLE_ASSETS=(build/article.md); fi
+          if [ -f build/article.md ]; then
+            ARTICLE_ASSETS=(build/article.md)
+            while IFS= read -r gif; do ARTICLE_ASSETS+=("$gif"); done < <(python3 scripts/release_highlights.py article-gifs ReleaseArticle.md)
+          fi
 
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" \
@@ -346,21 +350,14 @@ jobs:
           else
             git add appcast.xml "release-notes/${VERSION}.md"
             git commit -m "Publish release notes for ${GITHUB_REF_NAME}"
-            git push origin gh-pages
+            # Article previews also write gh-pages (other files), so rebase and retry if main moved.
+            for attempt in 1 2 3 4 5; do
+              git push origin gh-pages && break
+              if [ "$attempt" = 5 ]; then exit 1; fi
+              git pull --rebase origin gh-pages
+            done
             echo "Published ${GITHUB_REF_NAME} notes and Sparkle feed (gh-pages)"
           fi
-
-      - name: Rebuild the blog on rmarinsky.com.ua
-        env:
-          SITE_DISPATCH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
-        run: |
-          if [ ! -f build/article.md ]; then exit 0; fi
-          if [ -z "$SITE_DISPATCH_TOKEN" ]; then
-            echo "::warning::SITE_DISPATCH_TOKEN is not set; the blog shows this article after the next site deploy"
-            exit 0
-          fi
-          GH_TOKEN="$SITE_DISPATCH_TOKEN" gh api repos/rmarinsky/rmarinsky.com.ua/dispatches -f event_type=release-published
-          echo "Asked rmarinsky.com.ua to rebuild the blog"
 
       - name: Cleanup signing artifacts
         if: always()
