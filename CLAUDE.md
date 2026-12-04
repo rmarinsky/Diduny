@@ -179,6 +179,10 @@ To ship a release:
    run `python3 scripts/render_release_gif.py` → `Diduny/Resources/ReleaseDemo.gif`, and embed the GIF at
    the top of the PR description. CI requires both files to change (a `release:patch` PR may keep the previous GIF); the GIF ships in the
    app's What's New card and is attached to the GitHub Release as `whats-new.gif`.
+   A `release:minor` or `release:major` PR must also update `ReleaseArticle.md` (the blog article,
+   UK + EN). Write it with the `release-article` skill (Claude Opus 4.5). CI examines its format and that
+   its `versions` field ends with the next version. The release attaches it as `article.md`,
+   and the blog on rmarinsky.com.ua shows it.
    Use `release:skip` only if Roman explicitly requests skipping that PR's release.
    Draft status and lack of merge authorization do not justify `release:skip`.
 3. Merge the PR.

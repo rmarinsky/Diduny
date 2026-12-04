@@ -154,6 +154,46 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("uk must be an object", result.stderr)
 
+    ARTICLE = (
+        "=== UK ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\ntitle: Заголовок\nsummary: Підсумок.\n---\n\n"
+        "Вступ.\n\n## Історія буфера\n\nТекст.\n\n<!-- media: gif | v2.28.0 | ⌥⌘H -->\n\n## Виправлення\n\n- Фікс (2.27.1)\n"
+        "=== EN ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\ntitle: Title\nsummary: Summary.\n---\n\n"
+        "Lead.\n\n## Clipboard history\n\nText.\n\n<!-- media: screenshot | the window -->\n\n## Fixes\n\n- Fix (2.27.1)\n"
+    )
+
+    def validate_article(self, text, *arguments):
+        with tempfile.TemporaryDirectory() as directory:
+            article = Path(directory) / "ReleaseArticle.md"
+            article.write_text(text, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(SCRIPT), "validate-article", str(article), *arguments],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+            )
+
+    def test_validate_article_accepts_the_skill_format_for_its_version(self):
+        self.assertEqual(self.validate_article(self.ARTICLE).returncode, 0)
+        self.assertEqual(self.validate_article(self.ARTICLE, "--version", "2.28.0").returncode, 0)
+
+    def test_validate_article_rejects_an_article_for_another_version(self):
+        result = self.validate_article(self.ARTICLE, "--version", "2.29.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not an article for 2.29.0", result.stderr)
+
+    def test_validate_article_requires_a_media_slot_in_each_feature_section(self):
+        result = self.validate_article(self.ARTICLE.replace("<!-- media: screenshot | the window -->", ""))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("section 'Clipboard history' has no", result.stderr)
+
+    def test_validate_article_requires_both_languages(self):
+        result = self.validate_article(self.ARTICLE.split("=== EN ===")[0])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("'=== EN ===' part", result.stderr)
+
+    def test_repository_article_is_valid(self):
+        self.assertEqual(self.validate_article((ROOT / "ReleaseArticle.md").read_text(encoding="utf-8")).returncode, 0)
+
     def test_release_workflow_serializes_gh_pages_writers(self):
         workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(
             encoding="utf-8"

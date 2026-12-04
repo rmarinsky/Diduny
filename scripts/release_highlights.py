@@ -54,6 +54,40 @@ def render(arguments):
     output.write_text(render_markdown(payload), encoding="utf-8")
 
 
+ARTICLE_SECTIONS_WITHOUT_MEDIA = {"виправлення", "як оновитися", "fixes", "how to update"}
+
+
+def validate_article(arguments):
+    """Check the release-article skill format; with --version, check that the article is for that version."""
+    text = Path(arguments.input).read_text(encoding="utf-8")
+    match = re.search(r"^=== UK ===\n(.*?)^=== EN ===\n(.*)", text, re.S | re.M)
+    if match is None:
+        raise ValueError("the article must have an '=== UK ===' part and then an '=== EN ===' part")
+    for language, part in (("uk", match.group(1)), ("en", match.group(2))):
+        front = re.match(r"\s*---\n(.*?)\n---\n", part, re.S)
+        if front is None:
+            raise ValueError(f"{language}: the article must start with a --- front matter block")
+        fields = dict(re.findall(r"^(\w+):\s*(.*?)\s*$", front.group(1), re.M))
+        for name in ("product", "versions", "title", "summary"):
+            if not fields.get(name):
+                raise ValueError(f"{language}: front matter needs a non-empty {name}")
+        if len(fields["title"]) > 70:
+            raise ValueError(f"{language}: title is longer than 70 characters")
+        if len(fields["summary"]) > 160:
+            raise ValueError(f"{language}: summary is longer than 160 characters")
+        last = re.split(r"\s*[–-]\s*", fields["versions"])[-1]
+        if arguments.version and last != arguments.version:
+            raise ValueError(f"{language}: versions is '{fields['versions']}', not an article for {arguments.version}")
+        body = part[front.end():]
+        sections = re.split(r"^## ", body, flags=re.M)[1:]
+        for section in sections:
+            heading = section.splitlines()[0].strip()
+            if heading.lower() not in ARTICLE_SECTIONS_WITHOUT_MEDIA and "<!-- media:" not in section:
+                raise ValueError(f"{language}: section '{heading}' has no <!-- media: ... --> slot")
+        if not sections:
+            raise ValueError(f"{language}: the article has no ## sections")
+
+
 def set_text(parent, tag, value):
     element = parent.find(tag)
     if element is None:
@@ -149,6 +183,11 @@ def build_parser():
     validate = commands.add_parser("validate")
     validate.add_argument("input")
     validate.set_defaults(handler=lambda arguments: load_payload(arguments.input))
+
+    article = commands.add_parser("validate-article")
+    article.add_argument("input")
+    article.add_argument("--version", help="the article must end its versions range with this version")
+    article.set_defaults(handler=validate_article)
 
     render_command = commands.add_parser("render")
     render_command.add_argument("input")
