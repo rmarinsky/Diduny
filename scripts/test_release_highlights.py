@@ -212,6 +212,12 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("'=== EN ===' part", result.stderr)
 
+    def test_gif_names_cannot_leave_the_release_article_folder(self):
+        text = self.ARTICLE.replace("clipboard.gif", "../secret.gif")
+        result = self.run_on_article(text, "article-gifs", "ARTICLE")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("plain file name", result.stderr)
+
     def test_article_gifs_and_preview_show_the_named_gif(self):
         listed = self.run_on_article(self.ARTICLE, "article-gifs", "ARTICLE")
         self.assertTrue(listed.stdout.strip().endswith("release-article/clipboard.gif"))

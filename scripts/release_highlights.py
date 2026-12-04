@@ -56,6 +56,7 @@ def render(arguments):
 
 
 ARTICLE_SECTIONS_WITHOUT_MEDIA = {"виправлення", "як оновитися", "fixes", "how to update"}
+GIF_NAME = re.compile(r"[a-z0-9][a-z0-9.-]*\.gif")
 MEDIA_SLOT = re.compile(r"<!--\s*media:\s*(\w+)\s*\|\s*([^|]*?)\s*(?:\|\s*(.*?)\s*)?-->")
 
 
@@ -80,6 +81,10 @@ def article_gifs(path):
     folder = Path(path).parent / "release-article"
     names = {slot[1] for _, _, body in article_parts(path) for slot in MEDIA_SLOT.findall(body)
              if slot[0] == "gif" and slot[1].endswith(".gif")}
+    # The release uploads these files and the preview publishes them: plain names, no links out of the folder.
+    for name in names:
+        if not GIF_NAME.fullmatch(name) or (folder / name).is_symlink():
+            raise ValueError(f"GIF '{name}' must be a plain file name in release-article/ (a-z, 0-9, '-', '.')")
     return [folder / name for name in sorted(names)]
 
 
