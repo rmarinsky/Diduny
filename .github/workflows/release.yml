@@ -350,12 +350,7 @@ jobs:
           else
             git add appcast.xml "release-notes/${VERSION}.md"
             git commit -m "Publish release notes for ${GITHUB_REF_NAME}"
-            # Article previews also write gh-pages (other files), so rebase and retry if main moved.
-            for attempt in 1 2 3 4 5; do
-              git push origin gh-pages && break
-              if [ "$attempt" = 5 ]; then exit 1; fi
-              git pull --rebase origin gh-pages
-            done
+            git push origin gh-pages
             echo "Published ${GITHUB_REF_NAME} notes and Sparkle feed (gh-pages)"
           fi
 

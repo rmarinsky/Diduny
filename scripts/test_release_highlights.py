@@ -156,7 +156,7 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
 
     ARTICLE = (
         "=== UK ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\ntitle: Заголовок\nsummary: Підсумок.\n---\n\n"
-        "Вступ.\n\n## Історія буфера\n\nТекст **жирний**.\n\n<!-- media: gif | clipboard.gif | ⌥⌘H, вибір, вставка -->\n\n"
+        "Вступ.\n\n## Історія буфера\n\nТекст.\n\n<!-- media: gif | clipboard.gif | ⌥⌘H, вибір, вставка -->\n\n"
         "## Виправлення\n\n- Фікс (2.27.1)\n"
         "=== EN ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\ntitle: Title\nsummary: Summary.\n---\n\n"
         "Lead.\n\n## Clipboard history\n\nText.\n\n<!-- media: gif | clipboard.gif | ⌥⌘H, pick, paste -->\n\n## Fixes\n\n- Fix (2.27.1)\n"
@@ -170,13 +170,11 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
             for name in gifs:
                 (Path(directory) / "release-article" / name).write_bytes(b"GIF89a")
             result = subprocess.run(
-                [sys.executable, str(SCRIPT), *[str(article) if a == "ARTICLE" else a.replace("DIR", directory) for a in arguments]],
+                [sys.executable, str(SCRIPT), *[str(article) if a == "ARTICLE" else a for a in arguments]],
                 cwd=ROOT,
                 text=True,
                 capture_output=True,
             )
-            result.preview = (Path(directory) / "preview" / "index.html").read_text(encoding="utf-8") \
-                if (Path(directory) / "preview" / "index.html").exists() else ""
             return result
 
     def test_validate_article_accepts_the_skill_format_for_its_version(self):
@@ -218,14 +216,9 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("plain file name", result.stderr)
 
-    def test_article_gifs_and_preview_show_the_named_gif(self):
+    def test_article_gifs_lists_the_named_gif(self):
         listed = self.run_on_article(self.ARTICLE, "article-gifs", "ARTICLE")
         self.assertTrue(listed.stdout.strip().endswith("release-article/clipboard.gif"))
-        result = self.run_on_article(self.ARTICLE, "article-preview", "ARTICLE", "DIR/preview", "--label", "PR #1")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('<img class="media" src="clipboard.gif"', result.preview)
-        self.assertIn("<strong>жирний</strong>", result.preview)
-        self.assertIn("PR #1", result.preview)
 
     def test_repository_article_is_valid(self):
         self.assertEqual(self.run_on_article((ROOT / "ReleaseArticle.md").read_text(encoding="utf-8"), "validate-article", "ARTICLE").returncode, 0)

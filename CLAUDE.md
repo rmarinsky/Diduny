@@ -183,9 +183,10 @@ To ship a release:
    UK + EN). Write it with the `release-article` skill (Claude Opus 4.5). Each feature section shows
    an animated GIF from `release-article/<name>.gif` (render it with
    `python3 scripts/render_release_gif.py --out release-article/<name>.gif`). CI examines the format,
-   the GIF files, and that `versions` ends with the next version. CI also publishes a preview at
-   `https://rmarinsky.github.io/Diduny/previews/pr-<number>/` and links it in the PR. The release attaches
-   the article as `article.md` with its GIFs, and the blog on rmarinsky.com.ua shows it in one hour or less.
+   the GIF files, and that `versions` ends with the next version. The release attaches the article as
+   `article.md` with its GIFs. In one hour or less, rmarinsky.com.ua shows it as a draft
+   (`/blog/drafts/<slug>/`, not indexed) and opens a "Publish" PR assigned to Roman. Roman merges that PR
+   to publish the article.
    Use `release:skip` only if Roman explicitly requests skipping that PR's release.
    Draft status and lack of merge authorization do not justify `release:skip`.
 3. Merge the PR.
