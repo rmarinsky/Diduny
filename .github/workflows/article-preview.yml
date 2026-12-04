@@ -33,7 +33,8 @@ jobs:
 
       - name: Render the preview
         if: github.event.action != 'closed'
-        run: python3 scripts/release_highlights.py article-preview ReleaseArticle.md build/preview --label "PR #${PR}"
+        run: |
+          python3 scripts/release_highlights.py article-preview ReleaseArticle.md build/preview --label "PR #${PR}"
 
       - name: Publish to gh-pages
         run: |
