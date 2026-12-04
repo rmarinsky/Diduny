@@ -3,7 +3,7 @@
   "en": {
     "headline": "Clipboard history, groups in the list, clearer shortcuts",
     "highlights": [
-      "Clipboard history on ⌥⌘H: a window with what you copied. Pick an item and Diduny pastes it into the app you were in.",
+      "Clipboard history on ⌥⌘H: a window with what you copied. Move with ↑ and ↓, press Return, and Diduny pastes the item into the app you were in.",
       "A group of recordings is one row in the List that opens into its parts. You can add recordings to a group and rename it, and the page remembers Calendar or List.",
       "Each mode row says how to start it, stop it and send the text. Dragging a slider no longer moves the window, and Save sits next to Copy again."
     ]
@@ -11,7 +11,7 @@
   "uk": {
     "headline": "Історія буфера, групи у списку, зрозуміліші шорткати",
     "highlights": [
-      "Історія буфера на ⌥⌘H: вікно з тим, що ви копіювали. Виберіть запис, і Diduny вставить його в застосунок, де ви були.",
+      "Історія буфера на ⌥⌘H: вікно з тим, що ви копіювали. Виберіть запис стрілками ↑ і ↓, натисніть Return, і Diduny вставить його в застосунок, де ви були.",
       "Група записів у Списку — один рядок, що розгортається на частини. До групи можна додавати записи й перейменовувати її, а сторінка памʼятає вигляд: Календар чи Список.",
       "Рядок кожного режиму пише, як його запустити, зупинити й надіслати текст. Повзунок більше не тягне вікно, а «Зберегти» знову поруч із «Копіювати»."
     ]

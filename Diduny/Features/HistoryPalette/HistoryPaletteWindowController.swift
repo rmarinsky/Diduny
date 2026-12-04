@@ -60,7 +60,8 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
         panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
-        // Close on Escape key; Up and Down move the selection
+        // Close on Escape key; Up and Down move the selection; Return pastes it,
+        // also when the search field does not have the focus
         eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 { // Escape
                 self?.closeWindow()
@@ -68,6 +69,12 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
             }
             if event.window === panel, event.keyCode == 125 || event.keyCode == 126 { // Down, Up
                 model.moveSelection(by: event.keyCode == 125 ? 1 : -1)
+                return nil
+            }
+            if event.window === panel, event.keyCode == 36 || event.keyCode == 76, // Return, keypad Enter
+               (panel.firstResponder as? NSTextView)?.hasMarkedText() != true // Return ends an input method composition
+            {
+                model.pickSelected()
                 return nil
             }
             return event
@@ -85,7 +92,11 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
             for _ in 0 ..< 20 where NSWorkspace.shared.frontmostApplication?.processIdentifier != target.processIdentifier {
                 try? await Task.sleep(for: .milliseconds(25))
             }
-            try? await ClipboardService.shared.paste(expectedProcessIdentifier: target.processIdentifier)
+            do {
+                try await ClipboardService.shared.paste(expectedProcessIdentifier: target.processIdentifier)
+            } catch {
+                Log.app.warning("History palette: paste failed, the entry stays copied: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 
