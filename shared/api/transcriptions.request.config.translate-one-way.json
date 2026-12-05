@@ -1,0 +1,6 @@
+{
+  "mode": "translate",
+  "translation": { "type": "one_way", "target_language": "en" },
+  "language_hints": ["uk", "en"],
+  "language_hints_strict": true
+}

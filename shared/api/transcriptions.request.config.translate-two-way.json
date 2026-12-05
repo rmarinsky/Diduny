@@ -1,0 +1,10 @@
+{
+  "mode": "translate",
+  "translation": { "type": "two_way", "language_a": "en", "language_b": "uk" },
+  "language_hints": ["en", "uk"],
+  "language_hints_strict": true,
+  "user_context": {
+    "terms": ["Diduny"],
+    "translation_terms": [{ "source": "застосунок", "target": "app" }]
+  }
+}

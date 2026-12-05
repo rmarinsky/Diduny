@@ -1,0 +1,50 @@
+{
+  "description": "One dictation over WSS /api/v1/realtime. 'dir' is client or server. 'kind' is text or binary. A text frame has 'json' (sent as one line of JSON) or 'text' (sent as is). A binary frame has 'bytes' (length of raw s16le PCM, 16 kHz mono) instead of real audio.",
+  "upgrade": {
+    "url": "wss://diduny-ears-proxy.fly.dev/api/v1/realtime",
+    "headers": "see common.headers.json; Authorization: Bearer <access-token>",
+    "status": 101
+  },
+  "frames": [
+    { "dir": "client", "kind": "text", "json": {
+        "audio_format": "s16le",
+        "sample_rate": 16000,
+        "num_channels": 1,
+        "enable_speaker_diarization": false,
+        "language_hints": ["uk", "en"],
+        "language_hints_strict": true,
+        "cleanup": { "filler_words": ["е-е", "ем", "uh", "um"] },
+        "user_context": { "terms": ["Diduny"] }
+    } },
+    { "dir": "client", "kind": "binary", "bytes": 3200, "note": "audio captured before the socket was ready, sent after the config" },
+    { "dir": "server", "kind": "text", "json": { "type": "proxy_ready" } },
+    { "dir": "client", "kind": "binary", "bytes": 3200 },
+    { "dir": "client", "kind": "binary", "bytes": 3200 },
+    { "dir": "server", "kind": "text", "json": { "tokens": [
+        { "text": "Привіт", "is_final": false, "start_ms": 120, "end_ms": 480, "language": "uk" }
+    ] } },
+    { "dir": "client", "kind": "binary", "bytes": 3200 },
+    { "dir": "server", "kind": "text", "json": { "tokens": [
+        { "text": "Привіт,", "is_final": true, "start_ms": 120, "end_ms": 540, "language": "uk" },
+        { "text": " е-е", "is_final": true, "start_ms": 600, "end_ms": 820, "language": "uk" },
+        { "text": " це", "is_final": false, "start_ms": 900, "end_ms": 1010, "language": "uk" }
+    ] } },
+    { "dir": "client", "kind": "binary", "bytes": 3200 },
+    { "dir": "server", "kind": "text", "json": { "tokens": [
+        { "text": " це", "is_final": true, "start_ms": 900, "end_ms": 1010, "language": "uk" },
+        { "text": " тест.", "is_final": true, "start_ms": 1050, "end_ms": 1500, "language": "uk" },
+        { "text": "<end>", "is_final": true }
+    ] } },
+    { "dir": "client", "kind": "text", "json": { "type": "finalize" } },
+    { "dir": "client", "kind": "text", "text": "", "note": "end of stream: an EMPTY TEXT frame, never an empty binary frame" },
+    { "dir": "server", "kind": "text", "json": { "tokens": [ { "text": "<fin>", "is_final": true } ] } },
+    { "dir": "server", "kind": "text", "json": { "type": "cleaned", "text": "Привіт, це тест." } },
+    { "dir": "server", "kind": "text", "json": { "finished": true } }
+  ],
+  "expected": {
+    "final_text_from_tokens": "Привіт, е-е це тест.",
+    "text_to_paste": "Привіт, це тест.",
+    "segment_boundaries": ["endpoint", "finalize", "endpoint"],
+    "note": "<end> and <fin> are boundaries, not text. 'finished' also ends the segment. The cleaned text is used because the session had no reconnect."
+  }
+}

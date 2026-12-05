@@ -1,5 +1,7 @@
 # YouTube URL Transcription Plan
 
+> **Status:** Implemented in #55 (d7d473b). The bundled runtime is yt-dlp + QuickJS (`scripts/prepare-remote-media-runtime.sh`). Since then: cookies from a Brave, Chrome, Edge, Firefox, Safari or Zen profile (c166f4d), and the runtime runs in a sandbox (54ebfb5). Read "Chrome" below as "the selected browser profile". The menu item is "Add YouTube URLs".
+
 ## Outcome
 
 Diduny accepts one or many YouTube URLs, reuses the user's selected Google Chrome session, retrieves original-language captions and audio-only media, and feeds the audio into the existing batch transcription workflow. Source video bytes are never downloaded, uploaded, or retained.

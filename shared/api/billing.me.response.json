@@ -1,0 +1,17 @@
+{
+  "plan": "free",
+  "status": "inactive",
+  "billingInterval": null,
+  "activeUntil": null,
+  "renewsAt": null,
+  "cancelAtPeriodEnd": false,
+  "plans": [
+    { "billingInterval": "monthly", "amount": 5, "currency": "USD", "productName": "Diduny Pro", "paymentMode": "recurring", "product": "pro" },
+    { "billingInterval": "yearly", "amount": 50, "currency": "USD", "productName": "Diduny Pro", "paymentMode": "recurring", "product": "pro" }
+  ],
+  "pendingOrderReference": null,
+  "pendingBillingInterval": null,
+  "checkoutAvailable": true,
+  "pendingPlan": null,
+  "community": { "eligible": false, "url": null }
+}
