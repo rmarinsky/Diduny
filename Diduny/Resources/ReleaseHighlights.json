@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Clipboard history, groups in the list, clearer shortcuts",
+    "headline": "Pick the engine for files and YouTube",
     "highlights": [
-      "Clipboard history on ⌥⌘H: a window with what you copied. Move with ↑ and ↓, press Return, and Diduny pastes the item into the app you were in.",
-      "A group of recordings is one row in the List that opens into its parts. You can add recordings to a group and rename it, and the page remembers Calendar or List.",
-      "Each mode row says how to start it, stop it and send the text. Dragging a slider no longer moves the window, and Save sits next to Copy again."
+      "The New Transcription Batch window lists the engines on this Mac: Parakeet V3, each Whisper model you downloaded, and Apple Speech. Your pick applies to this batch.",
+      "With no model on this Mac, the window offers the download in place. When it finishes, you can create the batch.",
+      "After an engine error, a new batch works at once. You no longer need to restart Diduny."
     ]
   },
   "uk": {
-    "headline": "Історія буфера, групи у списку, зрозуміліші шорткати",
+    "headline": "Вибір рушія для файлів і YouTube",
     "highlights": [
-      "Історія буфера на ⌥⌘H: вікно з тим, що ви копіювали. Виберіть запис стрілками ↑ і ↓, натисніть Return, і Diduny вставить його в застосунок, де ви були.",
-      "Група записів у Списку — один рядок, що розгортається на частини. До групи можна додавати записи й перейменовувати її, а сторінка памʼятає вигляд: Календар чи Список.",
-      "Рядок кожного режиму пише, як його запустити, зупинити й надіслати текст. Повзунок більше не тягне вікно, а «Зберегти» знову поруч із «Копіювати»."
+      "У вікні «Новий пакет транскрипції» є список рушіїв на цьому Mac: Parakeet V3, кожна завантажена модель Whisper і Apple Speech. Вибір діє для цього пакета.",
+      "Якщо на Mac ще немає моделі, вікно пропонує завантажити її одразу. Коли завантаження завершиться, можна створити пакет.",
+      "Після помилки рушія новий пакет працює одразу. Перезапускати Diduny більше не треба."
     ]
   }
 }

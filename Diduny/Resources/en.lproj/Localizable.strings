@@ -2734,3 +2734,10 @@
 "Three days before a cancelled subscription ends." = "Three days before a cancelled subscription ends.";
 "Big updates, every few weeks at most." = "Big updates, every few weeks at most.";
 "Couldn't update notifications. Try again." = "Couldn't update notifications. Try again.";
+"ENGINE" = "ENGINE";
+"Download more models…" = "Download more models…";
+"Audio stays on this Mac. The default is in Settings › Modes." = "Audio stays on this Mac. The default is in Settings › Modes.";
+"No transcription model on this Mac yet." = "No transcription model on this Mac yet.";
+"Other models…" = "Other models…";
+"Downloading %@… You can create the batch when it finishes." = "Downloading %@… You can create the batch when it finishes.";
+"Download %@, %@" = "Download %@, %@";

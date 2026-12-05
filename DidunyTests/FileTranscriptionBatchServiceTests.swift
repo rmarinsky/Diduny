@@ -1151,23 +1151,78 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         try await waitUntil { !service.isProcessing }
     }
 
-    func test_beginBatchRejectsOverlapWhileFirstBatchIsPreflightBlocked() {
+    /// A user without a model got the error, downloaded the model, and could not create a batch until a restart.
+    func test_preflightRefusalCreatesNoBatchSoTheNextAttemptWorks() {
         let batchStore = BatchTestPersistence()
+        let transcriber = BatchTestTranscriber(preflightError: "Download a model first.")
         let service = FileTranscriptionBatchService(
             preparer: BatchTestPreparer(),
-            transcriber: BatchTestTranscriber(preflightError: "Offline"),
+            transcriber: transcriber,
             recordingStore: BatchTestRecordingStore(),
             batchPersistence: batchStore,
             settingsSnapshot: { .testValue },
             playCompletionSound: {}
         )
 
-        XCTAssertTrue(service.beginBatch(urls: [URL(fileURLWithPath: "/tmp/first.m4a")]))
-        let accepted = service.beginBatch(urls: [URL(fileURLWithPath: "/tmp/second.m4a")])
+        XCTAssertFalse(service.beginBatch(urls: [URL(fileURLWithPath: "/tmp/first.m4a")]))
+        XCTAssertEqual(service.batchError, "Download a model first.")
+        XCTAssertEqual(batchStore.createCount, 0)
+        XCTAssertTrue(service.items.isEmpty)
 
-        XCTAssertFalse(accepted)
+        transcriber.preflightErrorMessage = nil
+        XCTAssertTrue(service.beginBatch(urls: [URL(fileURLWithPath: "/tmp/second.m4a")]))
+        XCTAssertNil(service.batchError)
         XCTAssertEqual(batchStore.createCount, 1)
-        XCTAssertEqual(service.items.map(\.sourceURL.lastPathComponent), ["first.m4a"])
+        XCTAssertEqual(service.items.map(\.sourceURL.lastPathComponent), ["second.m4a"])
+    }
+
+    func test_beginBatchTranscribesWithTheEnginePickedInTheWindow() async throws {
+        let transcriber = BatchTestTranscriber()
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(),
+            transcriber: transcriber,
+            recordingStore: BatchTestRecordingStore(),
+            settingsSnapshot: { .testValue },
+            playCompletionSound: {}
+        )
+        let picked = FileTranscriptionSettingsSnapshot.snapshot(for: .whisper("ggml-small"), languageHints: ["uk"])
+
+        XCTAssertTrue(service.beginBatch(
+            urls: [URL(fileURLWithPath: "/tmp/first.m4a")],
+            remoteSources: [],
+            name: "",
+            description: "",
+            existingRecordingIDs: [],
+            settings: picked
+        ))
+        try await waitUntil { !service.isProcessing }
+
+        XCTAssertEqual(transcriber.receivedSettings.map(\.localModelName), ["ggml-small"])
+        XCTAssertEqual(transcriber.receivedSettings.map(\.provider), [.local])
+    }
+
+    func test_engineOptionsListOnlyWhatRunsOnThisMac() {
+        let options = FileTranscriptionSettingsSnapshot.availableOptions(
+            parakeetReady: false,
+            downloadedWhisper: ["ggml-large-v3-turbo", "ggml-small"],
+            appleSpeechReady: true
+        )
+
+        XCTAssertEqual(options, [.whisper("ggml-small"), .whisper("ggml-large-v3-turbo"), .appleSpeech])
+    }
+
+    func test_engineDefaultIsTheFilesEngineWhenDownloadedElseTheFirstOption() {
+        let parakeetDefault = FileTranscriptionSettingsSnapshot.snapshot(for: .parakeet, languageHints: [])
+
+        XCTAssertEqual(
+            FileTranscriptionSettingsSnapshot.defaultOption(for: parakeetDefault, in: [.whisper("ggml-small"), .parakeet]),
+            .parakeet
+        )
+        XCTAssertEqual(
+            FileTranscriptionSettingsSnapshot.defaultOption(for: parakeetDefault, in: [.whisper("ggml-small")]),
+            .whisper("ggml-small")
+        )
+        XCTAssertNil(FileTranscriptionSettingsSnapshot.defaultOption(for: parakeetDefault, in: []))
     }
 
     func test_remoteRetryReusesDownloadedAudioAfterPreparationFailure() async throws {
@@ -1427,11 +1482,13 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         try await waitUntil { !service.isProcessing }
     }
 
-    func test_resumeDoesNotReplaceAnotherBlockedPersistentBatch() {
+    /// A refused batch is no longer created, so the open batch here is one that is still running.
+    func test_resumeDoesNotReplaceAnotherOpenPersistentBatch() async throws {
         let persistence = BatchTestPersistence()
+        let transcriber = BatchTestTranscriber(waitsForRelease: true)
         let service = FileTranscriptionBatchService(
             preparer: BatchTestPreparer(),
-            transcriber: BatchTestTranscriber(preflightError: "Offline"),
+            transcriber: transcriber,
             recordingStore: BatchTestRecordingStore(),
             batchPersistence: persistence,
             settingsSnapshot: { .testValue },
@@ -1452,6 +1509,9 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         service.resume(batch: second)
 
         XCTAssertEqual(service.items.map(\.sourceURL.lastPathComponent), ["first.m4a"])
+        try await waitUntil { service.items.first?.status == .uploading }
+        transcriber.releaseAll()
+        try await waitUntil { !service.isProcessing }
     }
 
     func test_resumedTrimmedBatchTranscribesSelectedSamplesAndCleansTemporaryAudio() async throws {
@@ -2139,7 +2199,7 @@ private final class BatchTestTranscriber: FileTranscriptionBatchTranscribing {
     private var remainingFailures: Int
     private let failure: Error
     private let delay: Duration
-    private let preflightErrorMessage: String?
+    var preflightErrorMessage: String?
     private let progressUpdates: [JobProgressUpdate]
     private let waitsForRelease: Bool
     private let transcript: GeneratedTranscript?

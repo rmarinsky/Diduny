@@ -555,6 +555,11 @@ struct NewTranscriptionBatchPanel: View {
     @State private var showRecordingPicker = false
     @State private var selectedBrowserSessionID: String
     @State private var rightsAcknowledged: Bool
+    @State private var engine: FileTranscriptionSettingsSnapshot.EngineOption?
+    @State private var whisper = WhisperModelManager.shared
+    @State private var parakeet = ParakeetModelController.shared
+    private let filesDefault = FileTranscriptionSettingsSnapshot.current()
+    private let appleSpeechReady = AppleBenchmarkEngine().availability() == .ready
 
     init(
         recordings: [Recording],
@@ -580,7 +585,25 @@ struct NewTranscriptionBatchPanel: View {
     private var canCreate: Bool {
         let hasYouTubeURLs = !urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let hasSources = !files.isEmpty || hasYouTubeURLs || !selectedRecordingIDs.isEmpty
-        return hasSources && (!hasYouTubeURLs || canAuthorizeYouTube)
+        let needsEngine = !files.isEmpty || hasYouTubeURLs
+        return hasSources && (!hasYouTubeURLs || canAuthorizeYouTube) && (!needsEngine || selectedEngine != nil)
+    }
+
+    /// Read again on each draw, so a finished download appears in the menu at once.
+    private var engineOptions: [FileTranscriptionSettingsSnapshot.EngineOption] {
+        _ = parakeet.state
+        return FileTranscriptionSettingsSnapshot.availableOptions(
+            parakeetReady: ParakeetModelStore.isSupportedHardware && ParakeetModelStore.isDownloaded,
+            downloadedWhisper: whisper.downloadedModels,
+            appleSpeechReady: appleSpeechReady
+        )
+    }
+
+    /// The user's pick for this batch, else the Files engine from Settings › Modes, else the first option.
+    private var selectedEngine: FileTranscriptionSettingsSnapshot.EngineOption? {
+        let options = engineOptions
+        if let engine, options.contains(engine) { return engine }
+        return FileTranscriptionSettingsSnapshot.defaultOption(for: filesDefault, in: options)
     }
 
     private var canAuthorizeYouTube: Bool {
@@ -717,6 +740,8 @@ struct NewTranscriptionBatchPanel: View {
             .background(Color(.textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(.separatorColor)) }
 
+            engineSection
+
             if let validationError {
                 Text(validationError).font(.caption).foregroundStyle(.red)
             }
@@ -751,6 +776,81 @@ struct NewTranscriptionBatchPanel: View {
         .padding(.vertical, 7)
     }
 
+    private var engineSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("ENGINE")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            let options = engineOptions
+            if options.isEmpty {
+                noEngineBox
+            } else {
+                HStack {
+                    Picker("Engine", selection: Binding(get: { selectedEngine }, set: { engine = $0 })) {
+                        ForEach(options, id: \.self) { option in
+                            Text(Self.name(option)).tag(Optional(option))
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityIdentifier("batch.engine")
+                    Button("Download more models…") { MainWindowController.shared.showWindow(section: .models) }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                }
+                Text("Audio stays on this Mac. The default is in Settings › Modes.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Nothing can transcribe on this Mac yet: download the fast model here, or pick another in Settings.
+    private var noEngineBox: some View {
+        let useParakeet = ParakeetModelStore.isSupportedHardware
+        let turbo = WhisperModelManager.availableModels.first(where: \.isRecommended)
+        let title = useParakeet ? "Parakeet V3" : "Whisper \(turbo?.displayName ?? "")"
+        let bytes = useParakeet ? ParakeetProvider.downloadBytes : turbo?.sizeBytes ?? 0
+        let progress: Double? = if useParakeet {
+            if case let .downloading(value) = parakeet.state { value } else { nil }
+        } else if let turbo, whisper.isDownloading[turbo.name] == true {
+            whisper.downloadProgress[turbo.name] ?? 0
+        } else {
+            nil
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("No transcription model on this Mac yet.")
+            if let progress {
+                ProgressView(value: progress).progressViewStyle(.linear)
+                Text("Downloading \(title)… You can create the batch when it finishes.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack {
+                    Button("Download \(title), \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .decimal))") {
+                        if useParakeet { parakeet.download() } else if let turbo { whisper.downloadModel(turbo) }
+                    }
+                    .accessibilityIdentifier("batch.engine.download")
+                    Button("Other models…") { MainWindowController.shared.showWindow(section: .models) }
+                        .buttonStyle(.link)
+                }
+            }
+        }
+        .font(.callout)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color(.separatorColor)) }
+    }
+
+    static func name(_ option: FileTranscriptionSettingsSnapshot.EngineOption) -> String {
+        switch option {
+        case .parakeet: "Parakeet V3"
+        case let .whisper(model):
+            "Whisper \(WhisperModelManager.availableModels.first { $0.name == model }?.displayName ?? model)"
+        case .appleSpeech: "Apple Speech"
+        }
+    }
+
     private func removeURL(_ url: String) {
         urlText = urlLines.filter { $0 != url }.joined(separator: "\n")
     }
@@ -770,7 +870,13 @@ struct NewTranscriptionBatchPanel: View {
                 description: description,
                 existingRecordingIDs: recordings
                     .filter { selectedRecordingIDs.contains($0.id) }
-                    .map(\.id)
+                    .map(\.id),
+                settings: selectedEngine.map {
+                    FileTranscriptionSettingsSnapshot.snapshot(
+                        for: $0,
+                        languageHints: SettingsStorage.shared.speechLanguageHints
+                    )
+                }
             )
             guard accepted else {
                 validationError = batchService.batchError
