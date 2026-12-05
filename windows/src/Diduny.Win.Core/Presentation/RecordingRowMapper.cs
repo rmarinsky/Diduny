@@ -1,0 +1,53 @@
+using Diduny.Win.Core.Library;
+
+namespace Diduny.Win.Core.Presentation;
+
+/// <summary>A library <see cref="Recording"/> as one row of the Recordings list (spec 05 section 3, spec 08 section 3.1).</summary>
+public static class RecordingRowMapper
+{
+    /// <summary>Prefix of the resource keys that the dictation stores in <c>errorMessage</c> (DictationRecovery).
+    /// The app localizes such a value; any other value is shown as stored.</summary>
+    public const string MessageKeyPrefix = "Dictation_";
+
+    /// <param name="hasPlayableAudio">The audio file exists (<c>RecordingsLibraryStorage.HasPlayableAudio</c>).</param>
+    public static RecordingRowItem ToRow(Recording recording, bool hasPlayableAudio) => new(
+        recording.Id,
+        recording.CreatedAt,
+        recording.ResolvedEndedAt,
+        Kind(recording.Type),
+        Status(recording.Status),
+        recording.EffectiveDurationSeconds,
+        Title: recording.CustomTitle,
+        TranscriptText: recording.DisplayTranscriptText,
+        ErrorMessage: recording.ErrorMessage,
+        StatusDetail: recording.Status is ProcessingStatus.NeedsRecovery or ProcessingStatus.Recording ? recording.StatusDetail : null,
+        Recovered: recording.RecoverySource is not null,
+        HasPlayableAudio: hasPlayableAudio && recording.Status != ProcessingStatus.Recording);
+
+    /// <summary>Rows newest first.</summary>
+    public static IReadOnlyList<RecordingRowItem> ToRows(IEnumerable<Recording> recordings, Func<Recording, bool> hasPlayableAudio) =>
+        [.. recordings.OrderByDescending(r => r.CreatedAt).Select(r => ToRow(r, hasPlayableAudio(r)))];
+
+    public static bool IsMessageKey(string? value) => value is not null && value.StartsWith(MessageKeyPrefix, StringComparison.Ordinal);
+
+    public static RecordingRowKind Kind(RecordingType type) => type switch
+    {
+        RecordingType.Voice => RecordingRowKind.Voice,
+        RecordingType.Translation => RecordingRowKind.Translation,
+        RecordingType.Meeting => RecordingRowKind.Meeting,
+        RecordingType.MeetingTranslation => RecordingRowKind.MeetingTranslation,
+        _ => RecordingRowKind.FileTranscription,
+    };
+
+    public static RecordingRowStatus Status(ProcessingStatus status) => status switch
+    {
+        ProcessingStatus.Unprocessed => RecordingRowStatus.Unprocessed,
+        ProcessingStatus.Processing => RecordingRowStatus.Processing,
+        ProcessingStatus.Transcribed => RecordingRowStatus.Transcribed,
+        ProcessingStatus.Translated => RecordingRowStatus.Translated,
+        ProcessingStatus.Failed => RecordingRowStatus.Failed,
+        ProcessingStatus.PartiallyRecovered => RecordingRowStatus.PartiallyRecovered,
+        ProcessingStatus.Recording => RecordingRowStatus.Recording,
+        _ => RecordingRowStatus.NeedsRecovery,
+    };
+}

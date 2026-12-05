@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Diduny.Win.Main.Pages.RecordingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="using:Diduny.Win.Main.Pages"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    automation:AutomationProperties.AutomationId="section.recordings">
+    <!-- Spec 05 section 3 (v1: a simple list). Search, segments, Calendar view and the detail pane are later phases. -->
+    <Grid Padding="24,18,24,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitleTextStyle}" automation:AutomationProperties.HeadingLevel="Level1" />
+
+        <Border x:Name="ListCard" Grid.Row="1" Margin="0,16,0,24" VerticalAlignment="Top" MaxWidth="{StaticResource ColumnMaxWidth}"
+                HorizontalAlignment="Stretch" Background="{ThemeResource CardFillBrush}" BorderBrush="{ThemeResource CardBorderBrush}"
+                BorderThickness="1" CornerRadius="{StaticResource CardRadius}">
+            <ListView x:Name="List" SelectionMode="Single" IsItemClickEnabled="False" KeyDown="OnListKeyDown"
+                      ContainerContentChanging="OnContainerContentChanging" automation:AutomationProperties.AutomationId="recordings.list">
+                <ListView.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Light">
+                                <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#08000000" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#0D000000" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#FFFCEDF1" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#FFFCEDF1" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#FFFCEDF1" />
+                            </ResourceDictionary>
+                            <ResourceDictionary x:Key="Dark">
+                                <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#0AFFFFFF" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#10FFFFFF" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#FF3A2129" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#FF3A2129" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#FF3A2129" />
+                            </ResourceDictionary>
+                        </ResourceDictionary.ThemeDictionaries>
+                    </ResourceDictionary>
+                </ListView.Resources>
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="MinHeight" Value="0" />
+                        <Setter Property="CornerRadius" Value="0" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <pages:RecordingRowView />
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+
+        <!-- Empty state (spec 05 section 3.7): waveform circle, title, message with the current bindings. -->
+        <StackPanel x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" Margin="0,0,0,56"
+                    automation:AutomationProperties.AutomationId="recordings.empty">
+            <Grid Width="48" Height="48" HorizontalAlignment="Center" Margin="0,0,0,8">
+                <Ellipse Fill="{ThemeResource TintBrush}" Stroke="{ThemeResource TintBorderBrush}" StrokeThickness="1" />
+                <Ellipse Width="20" Height="20" Stroke="{ThemeResource AccentBrush}" StrokeThickness="1.6" />
+                <FontIcon Glyph="&#xF61F;" FontSize="11" Foreground="{ThemeResource AccentBrush}" FontFamily="{ThemeResource SymbolThemeFontFamily}" />
+            </Grid>
+            <TextBlock x:Name="EmptyTitle" HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />
+            <TextBlock x:Name="EmptyMessage" HorizontalAlignment="Center" TextAlignment="Center" FontSize="12" TextWrapping="Wrap" MaxWidth="520"
+                       Foreground="{ThemeResource SecondaryTextBrush}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

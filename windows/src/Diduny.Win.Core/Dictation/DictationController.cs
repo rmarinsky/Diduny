@@ -1,0 +1,1007 @@
+using Diduny.Win.Core.Library;
+using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Net;
+using Diduny.Win.Core.Realtime;
+using Diduny.Win.Core.Time;
+
+namespace Diduny.Win.Core.Dictation;
+
+/// <summary>Everything <see cref="DictationController"/> needs. Ports are in <c>DictationPorts.cs</c>.</summary>
+public sealed class DictationControllerDependencies
+{
+    public required IMicrophoneSource Microphone { get; init; }
+
+    public required IDictationDelivery Delivery { get; init; }
+
+    public required IDictationFeedback Feedback { get; init; }
+
+    public required IDictationKeyboardHooks Keyboard { get; init; }
+
+    public required IDictationHost Host { get; init; }
+
+    public required IDictationSettings Settings { get; init; }
+
+    public required IDictationCloud Cloud { get; init; }
+
+    public required RecordingsLibrary Library { get; init; }
+
+    public required RecoveryStateManager Recovery { get; init; }
+
+    /// <summary>Posts work to the controller's thread (the UI dispatcher). Events from the audio thread and the
+    /// socket come through it. Default: runs inline (tests).</summary>
+    public Action<Action> Post { get; init; } = action => action();
+
+    /// <summary>Drives the 100 ms live-text coalescer.</summary>
+    public required IDelayScheduler Scheduler { get; init; }
+
+    /// <summary>The 80 ms submit wait and the success/error auto-reset. Default: <see cref="Task.Delay(TimeSpan, CancellationToken)"/>.</summary>
+    public Func<TimeSpan, CancellationToken, Task> Delay { get; init; } = Task.Delay;
+
+    public IWallClock Clock { get; init; } = SystemWallClock.Instance;
+
+    /// <summary>The no-speech cancel threshold (480,000 bytes = 15 s).</summary>
+    public int NoSpeechGateBytes { get; init; } = PreConnectAudioBuffer.DefaultMaxBytes;
+}
+
+// Port of: the voice dictation flow of AppDelegate+Recording (Diduny/App/AppDelegate+Recording.swift):
+// toggleRecording/performToggleRecording, startRecordingIfIdle, stopRecordingIfRecording,
+// honorVoiceStopRequestedDuringStart, startRecording/beginVoiceRecording, stopRecording, cancelRecording,
+// deliverVoiceTranscript, submitAfterPasteIfRequested, setupVoiceRealtimeTranscriptionIfNeeded (cloud branch),
+// speechGatedAudioDelivery, stopVoiceRealtimeSession, startOptimisticRealtimeCleanup, cleanRealtimeResultText,
+// handleRecordingStateChange (success 1.5 s, error 2.0 s), stopActiveRecordingFromFeedback (voice part), and the
+// ForceSubmitService armed flag.
+// Not ported (P5, see spec 01 section 7): local Whisper and the "cloud limit → local model" fall-back, own engines
+// (Parakeet, ElevenLabs, Apple), the engine switch, output switching and spoken translation commands, the silence
+// auto-stop monitor, onboarding's forced first save (requireSavedSetupRecording), clipboard history entries,
+// analytics and diagnostics events.
+/// <summary>
+/// The dictation state machine of spec 01 section 2. Threading: call every public member on one thread with a
+/// single-threaded <see cref="SynchronizationContext"/> (the UI thread); the controller's awaits resume there.
+/// Port events from other threads come in through <see cref="DictationControllerDependencies.Post"/>.
+/// </summary>
+public sealed class DictationController
+{
+    /// <summary>Optimistic and final cleanup timeout on the realtime path.</summary>
+    public static readonly TimeSpan RealtimeCleanupTimeout = TimeSpan.FromSeconds(1.0);
+
+    public static readonly TimeSpan SuccessResetDelay = TimeSpan.FromSeconds(1.5);
+
+    public static readonly TimeSpan ErrorResetDelay = TimeSpan.FromSeconds(2.0);
+
+    private readonly DictationControllerDependencies deps;
+    // Read on the audio thread (AudioChunk); written on the controller's thread.
+    private volatile DictationCapturePipeline? pipeline;
+    private RealtimeLink? realtime;
+    private CancellationTokenSource? pipelineCts;
+    private CancellationTokenSource? autoResetCts;
+    private RecordingDeviceInfo? currentDevice;
+    private bool isStarting;
+    private bool microphoneRunning;
+    private bool keepAwakeHeld;
+    private bool forceSubmitActive;
+    private int stopGeneration;
+
+    public DictationController(DictationControllerDependencies dependencies)
+    {
+        deps = dependencies;
+        deps.Microphone.AudioChunk += chunk => pipeline?.Append(chunk);
+        deps.Microphone.LevelChanged += level => deps.Post(() =>
+        {
+            if (State == DictationState.Recording)
+            {
+                deps.Feedback.ShowLevel(level);
+            }
+        });
+        deps.Microphone.DeviceLost += () => deps.Post(() =>
+        {
+            if (State == DictationState.Recording)
+            {
+                Log.Audio.Warning($"Dictation: recording device lost");
+                deps.Feedback.ShowInfo(DictationMessages.MicrophoneDisconnected);
+            }
+        });
+    }
+
+    public event Action<DictationState>? StateChanged;
+
+    public DictationState State { get; private set; } = DictationState.Idle;
+
+    /// <summary>Set while recording; null before the recorder confirmed the start.</summary>
+    public DateTimeOffset? RecordingStartTime { get; private set; }
+
+    public string? LastTranscription { get; private set; }
+
+    /// <summary>A stop arrived while the start was in flight; it runs once the recording begins.</summary>
+    public bool StopRequestedDuringStart { get; private set; }
+
+    public bool IsForceSubmitArmed { get; private set; }
+
+    // MARK: - Entry points
+
+    /// <summary>Tile, tray, hands-free double tap: idle → start, recording → stop, processing → cancel.</summary>
+    public async Task ToggleAsync()
+    {
+        Log.App.Info($"Dictation toggle, state {Log.Public(State)}");
+        switch (State)
+        {
+            case DictationState.Idle:
+                await StartAsync();
+                break;
+            case DictationState.Recording:
+                await StopAsync();
+                break;
+            case DictationState.Processing:
+                await CancelAsync();
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Hold start (after the hold delay).</summary>
+    public async Task StartIfIdleAsync()
+    {
+        if (State != DictationState.Idle)
+        {
+            Log.App.Info($"StartIfIdle: not idle, ignoring");
+            return;
+        }
+
+        await StartAsync();
+    }
+
+    /// <summary>Hold release, Force submit, silence. A stop during the start is kept and runs after it.</summary>
+    public async Task StopIfRecordingAsync()
+    {
+        if (isStarting || (State == DictationState.Processing && RecordingStartTime is null))
+        {
+            Log.App.Info($"StopIfRecording: start in flight, stopping once recording begins");
+            StopRequestedDuringStart = true;
+            return;
+        }
+
+        if (State != DictationState.Recording)
+        {
+            Log.App.Info($"StopIfRecording: not recording, ignoring");
+            return;
+        }
+
+        await StopAsync();
+    }
+
+    /// <summary>The Stop button of the live panel: recording → stop; still starting → cancel.</summary>
+    public async Task StopFromPanelAsync()
+    {
+        if (State == DictationState.Recording)
+        {
+            await StopAsync();
+        }
+        else if (State == DictationState.Processing && RecordingStartTime is null)
+        {
+            await CancelAsync();
+        }
+    }
+
+    /// <summary>The last Esc press (Esc ×N). Cancels, then shows "Recording cancelled (and saved)".</summary>
+    public async Task CancelFromEscapeAsync(bool keepAudio)
+    {
+        await CancelAsync();
+        deps.Feedback.ShowInfo(DictationMessages.CancelledMessage(keepAudio));
+    }
+
+    /// <summary>An Esc press before the last one: the progress hint.</summary>
+    public void ShowEscapeProgress(int pressCount, int requiredPressCount, string keyName)
+    {
+        if (State == DictationState.Recording)
+        {
+            deps.Feedback.ShowInfo(DictationMessages.EscapeCancelRepeatHint(pressCount, requiredPressCount, keyName));
+        }
+    }
+
+    /// <summary>Ctrl+Enter while recording: arms the submit. False when Force submit is not active or already armed.</summary>
+    public bool ArmForceSubmit()
+    {
+        if (!forceSubmitActive || IsForceSubmitArmed)
+        {
+            return false;
+        }
+
+        IsForceSubmitArmed = true;
+        return true;
+    }
+
+    /// <summary>Ctrl+Enter: arm, then stop (Swift ForceSubmitService.trigger → stopRecordingIfRecording).</summary>
+    public async Task ForceSubmitAsync()
+    {
+        if (ArmForceSubmit())
+        {
+            await StopIfRecordingAsync();
+        }
+    }
+
+    /// <summary>Runs a stop that was requested while the start was still in flight.</summary>
+    public async Task<bool> HonorStopRequestedDuringStartAsync(Func<Task>? stop = null)
+    {
+        if (!StopRequestedDuringStart)
+        {
+            return false;
+        }
+
+        StopRequestedDuringStart = false;
+        await (stop ?? StopIfRecordingAsync)();
+        return true;
+    }
+
+    // MARK: - Start
+
+    private async Task StartAsync()
+    {
+        StopRequestedDuringStart = false;
+        isStarting = true;
+        try
+        {
+            await BeginRecordingAsync();
+        }
+        finally
+        {
+            isStarting = false;
+        }
+
+        await HonorStopRequestedDuringStartAsync();
+    }
+
+    private async Task BeginRecordingAsync()
+    {
+        Log.App.Info($"Dictation start: BEGIN");
+        if (deps.Host.IsRestartingForUpdate)
+        {
+            Log.App.Info($"Dictation start: restarting for an update");
+            return;
+        }
+
+        if (deps.Host.IsAnotherModeActive)
+        {
+            Log.App.Warning($"Dictation start: another recording mode is active");
+            deps.Feedback.ShowInfo(DictationMessages.StopCurrentRecordingFirst);
+            return;
+        }
+
+        deps.Cloud.PrefetchAccessToken();
+
+        // OPEN-QUESTION: v1 is cloud only. The Mac routes a signed-out user to the local engine and, without a model,
+        // shows "Sign in to use Diduny Cloud, or download a local model in Settings."; Windows refuses the start.
+        if (!deps.Cloud.IsSignedIn)
+        {
+            Log.App.Warning($"Dictation start: not signed in");
+            SetError(new DictationMessage(DictationMessageKeys.SignInRequired));
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        pipelineCts = cts;
+        BeginKeepAwake();
+        SetState(DictationState.Processing);
+
+        // The pipe and the realtime session exist BEFORE the recorder starts; the socket connects in the background.
+        RealtimeLink? link = null;
+        var capture = new DictationCapturePipeline(
+            deps.Recovery.MakeRecordingPath(),
+            chunk => link?.Session.SendAudio(chunk),
+            () => deps.Post(() => _ = HandleNoSpeechAsync()),
+            deps.NoSpeechGateBytes);
+        pipeline = capture;
+        link = StartRealtimeSession();
+
+        MicrophoneStartResult started;
+        try
+        {
+            started = await deps.Microphone.StartAsync(deps.Settings.PreferredDeviceUid, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled while the engine was starting; the canceller owns the state.
+            Log.App.Info($"Dictation start: cancelled during audio start");
+            await AbortStartAsync(capture);
+            return;
+        }
+        catch (Exception ex)
+        {
+            Log.App.Error($"Dictation start failed: {Log.Error(ex)}");
+            await AbortStartAsync(capture);
+            SetError(ex is MicrophoneAccessDeniedException or NoMicrophoneException
+                ? DictationMessages.ForError(ex)
+                : new DictationMessage(DictationMessageKeys.AudioDeviceError));
+            return;
+        }
+
+        microphoneRunning = true;
+        if (State != DictationState.Processing || pipeline != capture)
+        {
+            Log.App.Warning($"Dictation start: state changed during start, aborting");
+            deps.Microphone.Cancel();
+            microphoneRunning = false;
+            await AbortStartAsync(capture);
+            return;
+        }
+
+        currentDevice = started.Device;
+        if (started.UsedFallback)
+        {
+            Log.App.Warning($"Dictation start: preferred microphone unavailable, using a fallback");
+            deps.Feedback.ShowWarning(new DictationMessage(DictationMessageKeys.MicrophoneFallback, null, [started.Device.Name]));
+            if (started.FallbackIsSystemDefault)
+            {
+                deps.Settings.PreferredDeviceUid = null;
+            }
+        }
+
+        RecordingStartTime = deps.Clock.UtcNow;
+        SetState(DictationState.Recording);
+
+        deps.Keyboard.ActivateEscapeCancel();
+        IsForceSubmitArmed = false;
+        forceSubmitActive = true;
+        deps.Keyboard.ActivateForceSubmit();
+
+        deps.Recovery.SaveState(new RecoveryState
+        {
+            TempFilePath = capture.WavPath,
+            StartTime = deps.Clock.UtcNow,
+            RecordingType = RecoveryRecordingType.Voice,
+        });
+        Log.App.Info($"Dictation start: recording");
+    }
+
+    private async Task AbortStartAsync(DictationCapturePipeline capture)
+    {
+        if (pipeline == capture)
+        {
+            pipeline = null;
+        }
+
+        capture.Discard();
+        await StopRealtimeSessionAsync(finalize: false, microphoneTail: null);
+        EndKeepAwake();
+    }
+
+    // MARK: - Stop
+
+    private async Task StopAsync()
+    {
+        Log.App.Info($"Dictation stop: BEGIN");
+        // Paste only into the app that was in front when the person pressed Stop.
+        var pasteTarget = deps.Delivery.ForegroundProcessId();
+        DeactivateKeyboard(disarm: false);
+
+        var startTime = RecordingStartTime;
+        var stopTime = deps.Clock.UtcNow;
+        var generation = ++stopGeneration;
+        var cts = new CancellationTokenSource();
+        pipelineCts = cts;
+        var ct = cts.Token;
+        SetState(DictationState.Processing);
+
+        var capture = pipeline;
+        pipeline = null;
+        var sourceDevice = currentDevice;
+        var recordingId = Guid.NewGuid();
+        var duration = startTime is { } start ? Math.Max(0, (stopTime - start).TotalSeconds) : 0;
+
+        var microphoneStop = StopMicrophoneAsync();
+        var realtimeStop = StopRealtimeSessionAsync(finalize: true, microphoneTail: microphoneStop);
+        byte[]? audio = null;
+        try
+        {
+            await microphoneStop;
+            var samples = capture?.CloseAndRead() ?? [];
+            audio = DictationCapturePipeline.EncodeFlac(samples);
+            Log.App.Info($"Dictation stop: {samples.Length} samples captured");
+
+            var realtimeResult = await realtimeStop;
+            string cleaned;
+            if (realtimeResult.Text.Length > 0)
+            {
+                Log.App.Info($"Dictation stop: realtime text ({realtimeResult.Text.Length} chars)");
+                cleaned = await CleanRealtimeResultTextAsync(realtimeResult.Text, realtimeResult, ct);
+            }
+            else
+            {
+                // Swift CloudTranscriptionService.ensureSpeechDetected: no speech, no request.
+                if (!AudioSpeechDetector.HasSpeech(samples))
+                {
+                    throw new EmptyTranscriptionException();
+                }
+
+                var raw = await deps.Cloud.TranscribeAsync(audio, deps.Settings.FillerWords, deps.Settings.SpeechLanguageHints, ct);
+                Log.App.Info($"Dictation stop: HTTP transcription ({raw.Length} chars)");
+                // POST /transcriptions already removed stutters and filler words; only the local lexicon is left.
+                cleaned = deps.Cloud.LocalLexiconPostprocess(raw);
+            }
+
+            var commanded = SpokenCommandProcessor.Apply(cleaned);
+            var text = MessageFormatting.RequireNonempty(
+                MessageFormatting.PreparedMessageText(commanded, isMessage: true, deps.Settings.MessageFormattingMode));
+
+            if (!await DeliverTranscriptAsync(text, deps.Settings.AutoPaste, pasteTarget, ct))
+            {
+                return;
+            }
+
+            if (State != DictationState.Processing || generation != stopGeneration)
+            {
+                Log.App.Warning($"Dictation stop: state changed during processing, dropping result");
+                return;
+            }
+
+            await deps.Library.AddAsync(audio, new NewRecording
+            {
+                Id = recordingId,
+                Type = RecordingType.Voice,
+                DurationSeconds = duration,
+                TranscriptionText = text,
+                SourceDevice = sourceDevice,
+                CreatedAt = startTime,
+            });
+
+            LastTranscription = text;
+            deps.Feedback.ShowWarning(null);
+            RecordingStartTime = null;
+            SetState(DictationState.Success, resultText: text);
+            if (deps.Settings.PlaySoundOnCompletion)
+            {
+                deps.Feedback.PlayCompletionSound();
+            }
+
+            deps.Recovery.ClearState();
+            capture?.DeleteWav();
+            Log.App.Info($"Dictation stop: SUCCESS");
+        }
+        catch (OperationCanceledException)
+        {
+            await SettleAsync(realtimeStop);
+            Log.App.Info($"Dictation stop: cancelled");
+            if (generation == stopGeneration && State == DictationState.Processing)
+            {
+                RecordingStartTime = null;
+                SetState(DictationState.Idle);
+            }
+        }
+        catch (Exception ex) when (IsEmptyTranscription(ex))
+        {
+            await SettleAsync(realtimeStop);
+            deps.Recovery.ClearState();
+            capture?.DeleteWav();
+            if (generation != stopGeneration || State != DictationState.Processing)
+            {
+                return;
+            }
+
+            RecordingStartTime = null;
+            deps.Feedback.ShowWarning(null);
+            SetState(DictationState.Idle);
+            deps.Feedback.ShowInfo(DictationMessages.NoSpeechDetected);
+            Log.App.Info($"Dictation stop: empty recording cancelled without saving");
+        }
+        catch (Exception ex)
+        {
+            await SettleAsync(realtimeStop);
+            Log.App.Error($"Dictation stop: ERROR {Log.Error(ex)}");
+            // Local Whisper fall-back on a usage limit is P5; both branches save the audio with no text.
+            if (audio is not null)
+            {
+                await deps.Library.AddAsync(audio, new NewRecording
+                {
+                    Id = recordingId,
+                    Type = RecordingType.Voice,
+                    DurationSeconds = duration,
+                    SourceDevice = sourceDevice,
+                    CreatedAt = startTime,
+                });
+                deps.Recovery.ClearState();
+                capture?.DeleteWav();
+            }
+            else
+            {
+                // The recorder failed: the WAV and the recovery state stay for the next launch.
+                capture?.Close();
+            }
+
+            if (generation != stopGeneration || State != DictationState.Processing)
+            {
+                return;
+            }
+
+            deps.Feedback.ShowWarning(null);
+            RecordingStartTime = null;
+            SetError(DictationMessages.ForError(ex));
+        }
+        finally
+        {
+            // A cancel during processing already released it (and a later start may hold it again).
+            if (generation == stopGeneration)
+            {
+                EndKeepAwake();
+            }
+
+            Log.App.Info($"Dictation stop: END");
+        }
+    }
+
+    private async Task StopMicrophoneAsync()
+    {
+        if (!microphoneRunning)
+        {
+            return;
+        }
+
+        microphoneRunning = false;
+        await deps.Microphone.StopAsync();
+    }
+
+    private static bool IsEmptyTranscription(Exception ex) =>
+        ex is EmptyTranscriptionException or TranscriptionException { Error: TranscriptionError.EmptyTranscription } and not UsageLimitExceededException;
+
+    private static async Task SettleAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    /// <summary>Copies and (optionally) pastes a finished dictation, unless the user cancelled while it was
+    /// processing. True when delivered.</summary>
+    public async Task<bool> DeliverTranscriptAsync(string text, bool autoPaste, int? targetProcessId, CancellationToken cancellationToken)
+    {
+        if (State != DictationState.Processing || cancellationToken.IsCancellationRequested)
+        {
+            Log.App.Warning($"Dictation: state changed during processing, dropping result");
+            return false;
+        }
+
+        var outcome = await deps.Delivery.CopyAndPasteAsync(text, autoPaste, targetProcessId, cancellationToken);
+        Log.Clipboard.Info($"Dictation delivery: {Log.Public(outcome)}");
+        switch (outcome)
+        {
+            case DeliveryOutcome.Pasted:
+                await SubmitAfterPasteIfRequestedAsync(text.Length > 0, targetProcessId, cancellationToken);
+                break;
+            case DeliveryOutcome.CopiedOnlyElevated:
+                IsForceSubmitArmed = false;
+                deps.Feedback.ShowInfo(DictationMessages.PasteElevated);
+                break;
+            default:
+                IsForceSubmitArmed = false;
+                break;
+        }
+
+        return true;
+    }
+
+    /// <summary>Force submit: after a successful paste, waits 80 ms and sends the submit key. Consumes the armed flag.</summary>
+    private async Task SubmitAfterPasteIfRequestedAsync(bool hasText, int? targetProcessId, CancellationToken cancellationToken)
+    {
+        var armed = IsForceSubmitArmed;
+        IsForceSubmitArmed = false;
+        if (!ForceSubmitPolicy.ShouldSubmit(armed, deps.Settings.AutoPaste, hasText, pasteSucceeded: true))
+        {
+            return;
+        }
+
+        try
+        {
+            await deps.Delay(ForceSubmitPolicy.SubmitDelay, cancellationToken);
+            await deps.Delivery.SendSubmitKeyAsync(targetProcessId, cancellationToken);
+            Log.App.Info($"Force submit: key sent");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.App.Warning($"Force submit failed: {Log.Error(ex)}");
+        }
+    }
+
+    // MARK: - Cancel
+
+    /// <summary>Esc ×N, toggle while processing, the no-speech gate (<paramref name="forceDiscardAudio"/>).
+    /// Keeps the audio as a voice row with no text when "Keep the audio when cancelled" is on.</summary>
+    public async Task CancelAsync(bool forceDiscardAudio = false)
+    {
+        Log.App.Info($"Dictation cancel: BEGIN");
+        pipelineCts?.Cancel();
+        stopGeneration += 1;
+        StopRequestedDuringStart = false;
+        var startTime = RecordingStartTime;
+        var stopTime = deps.Clock.UtcNow;
+
+        await StopRealtimeSessionAsync(finalize: false, microphoneTail: null);
+        DeactivateKeyboard(disarm: true);
+
+        var capture = pipeline;
+        pipeline = null;
+        if (!forceDiscardAudio && deps.Settings.EscapeCancelSaveAudio && microphoneRunning && capture is not null)
+        {
+            try
+            {
+                var device = currentDevice;
+                await StopMicrophoneAsync();
+                var audio = DictationCapturePipeline.EncodeFlac(capture.CloseAndRead());
+                var duration = startTime is { } start ? Math.Max(0, (stopTime - start).TotalSeconds) : 0;
+                await deps.Library.AddAsync(audio, new NewRecording
+                {
+                    Type = RecordingType.Voice,
+                    DurationSeconds = duration,
+                    SourceDevice = device,
+                    CreatedAt = startTime,
+                });
+                Log.App.Info($"Dictation cancel: audio saved");
+            }
+            catch (Exception ex)
+            {
+                Log.App.Warning($"Dictation cancel: could not save the audio {Log.Error(ex)}");
+                deps.Microphone.Cancel();
+                microphoneRunning = false;
+            }
+
+            capture.Discard();
+        }
+        else
+        {
+            if (microphoneRunning)
+            {
+                deps.Microphone.Cancel();
+                microphoneRunning = false;
+            }
+
+            capture?.Discard();
+        }
+
+        EndKeepAwake();
+        deps.Recovery.ClearState();
+        deps.Keyboard.ResetHandsFreeMode();
+        RecordingStartTime = null;
+        deps.Feedback.ShowWarning(null);
+        SetState(DictationState.Idle);
+        Log.App.Info($"Dictation cancel: END");
+    }
+
+    private async Task HandleNoSpeechAsync()
+    {
+        if (State != DictationState.Recording)
+        {
+            return;
+        }
+
+        Log.App.Info($"Dictation: no speech in the first 15 s, cancelling");
+        await CancelAsync(forceDiscardAudio: true);
+        deps.Feedback.ShowInfo(DictationMessages.NoSpeechDetected);
+    }
+
+    private void DeactivateKeyboard(bool disarm)
+    {
+        deps.Keyboard.DeactivateEscapeCancel();
+        forceSubmitActive = false;
+        deps.Keyboard.DeactivateForceSubmit();
+        if (disarm)
+        {
+            IsForceSubmitArmed = false;
+        }
+    }
+
+    // MARK: - Realtime session
+
+    private RealtimeLink StartRealtimeSession()
+    {
+        var link = new RealtimeLink(deps.Cloud.CreateRealtimeSession());
+        link.Coalescer = new RealtimeTokenCoalescer(deps.Scheduler, events => deps.Post(() => ShowLiveText(link, events)));
+        link.TokensHandler = tokens =>
+        {
+            link.Accumulator.Process(tokens);
+            link.Coalescer.Add(tokens);
+        };
+        link.StatusHandler = status => deps.Post(() =>
+        {
+            if (link.Active && realtime == link)
+            {
+                deps.Feedback.ShowConnectionStatus(status);
+            }
+        });
+        link.Session.TokensReceived += link.TokensHandler;
+        link.Session.StatusChanged += link.StatusHandler;
+        realtime = link;
+        _ = ConnectRealtimeAsync(link);
+        return link;
+    }
+
+    private async Task ConnectRealtimeAsync(RealtimeLink link)
+    {
+        var hints = deps.Settings.SpeechLanguageHints;
+        var options = new RealtimeSessionOptions
+        {
+            LanguageHints = hints,
+            StrictLanguageHints = hints.Count > 0,
+            EnableSpeakerDiarization = false,
+            // Ask the proxy to push cleaned text with `finished`: saves the cleanup round trip.
+            CleanupFillerWords = deps.Settings.FillerWords,
+        };
+        try
+        {
+            await link.Session.ConnectAsync(options);
+            deps.Post(() =>
+            {
+                if (realtime == link && link.Active)
+                {
+                    link.Enabled = true;
+                    deps.Feedback.ShowConnectionStatus(RealtimeConnectionStatus.Connected);
+                }
+            });
+            Log.Transcription.Info($"Dictation RT connected");
+        }
+        catch (Exception ex)
+        {
+            Log.Transcription.Warning($"Dictation RT connection failed: {Log.Error(ex)}");
+            deps.Post(() =>
+            {
+                if (realtime != link || !link.Active)
+                {
+                    return;
+                }
+
+                pipeline?.DetachRealtime();
+                link.Enabled = false;
+                deps.Feedback.ShowConnectionStatus(RealtimeConnectionStatus.Failed(FailureReason(ex)));
+            });
+        }
+    }
+
+    private static RealtimeFailureReason FailureReason(Exception ex) => ex is RealtimeTranscriptionException realtimeError
+        ? realtimeError.Kind switch
+        {
+            RealtimeErrorKind.UsageLimitExceeded => RealtimeFailureReason.UsageLimit,
+            RealtimeErrorKind.UpgradeRequired => RealtimeFailureReason.UpgradeRequired,
+            RealtimeErrorKind.SessionExpired => RealtimeFailureReason.SessionExpired,
+            _ => RealtimeFailureReason.ProxyError,
+        }
+        : RealtimeFailureReason.ProxyError;
+
+    private void ShowLiveText(RealtimeLink link, IReadOnlyList<CoalescedTranscriptEvent> events)
+    {
+        if (!link.Active || State != DictationState.Recording)
+        {
+            return;
+        }
+
+        foreach (var item in events)
+        {
+            if (item is CoalescedTranscriptEvent.Tokens tokens)
+            {
+                link.Display.Process(tokens.Items);
+            }
+        }
+
+        deps.Feedback.ShowLiveText(link.Display.FinalText, link.Display.ProvisionalText);
+    }
+
+    // Port of: stopVoiceRealtimeSession(finalize:) (cloud branch).
+    private async Task<RealtimeSessionStopResult> StopRealtimeSessionAsync(bool finalize, Task? microphoneTail)
+    {
+        if (!finalize)
+        {
+            pipeline?.DetachRealtime();
+        }
+
+        var link = realtime;
+        realtime = null;
+        if (link is null)
+        {
+            return RealtimeSessionStopResult.Empty;
+        }
+
+        CancellationTokenSource? optimisticCts = null;
+        try
+        {
+            if (!link.Enabled)
+            {
+                // Stop beat the handshake: make sure a late proxy_ready does not leave a live session behind.
+                await link.Session.DisconnectAsync();
+                return RealtimeSessionStopResult.Empty;
+            }
+
+            var preFinalizeText = finalize ? link.Accumulator.BestText() : string.Empty;
+            Task<string>? optimisticCleanup = null;
+            if (finalize && !string.IsNullOrWhiteSpace(preFinalizeText))
+            {
+                optimisticCts = new CancellationTokenSource();
+                optimisticCleanup = deps.Cloud.CleanAsync(preFinalizeText, deps.Settings.FillerWords, RealtimeCleanupTimeout, optimisticCts.Token);
+            }
+
+            var finalizeResult = RealtimeFinalizeResult.Skipped;
+            if (finalize)
+            {
+                // Wait for the mic buffer that was filling at Stop, so the last words reach the socket.
+                if (microphoneTail is not null)
+                {
+                    await SettleAsync(microphoneTail);
+                }
+
+                finalizeResult = await link.Session.FinalizeAsync(RealtimeFinalizeProfile.DictationFast);
+            }
+
+            var serverCleanedText = finalize && finalizeResult.DidReceiveFinishedSignal ? link.Session.ServerCleanedText : null;
+            await link.Session.DisconnectAsync();
+
+            var text = link.Accumulator.BestText().Trim();
+            var preFinalizeTrimmed = preFinalizeText.Trim();
+            var textChanged = text != preFinalizeTrimmed;
+            string? optimisticCleaned = null;
+            if (serverCleanedText is null && optimisticCleanup is not null && !textChanged)
+            {
+                optimisticCleaned = await optimisticCleanup;
+            }
+            else
+            {
+                optimisticCts?.Cancel();
+            }
+
+            Log.Transcription.Info(
+                $"Dictation RT stop: finalizeProfile={Log.Public(finalizeResult.ProfileName)}, finished={finalizeResult.DidReceiveFinishedSignal}, timedOut={finalizeResult.TimedOut}, textChangedAfterFinalize={textChanged}, optimisticCleanupReused={optimisticCleaned is not null}, serverCleanedOnFinish={serverCleanedText is not null}");
+            return new RealtimeSessionStopResult(text, preFinalizeTrimmed, optimisticCleaned, finalizeResult)
+            {
+                ServerCleanedText = serverCleanedText,
+            };
+        }
+        finally
+        {
+            link.Active = false;
+            link.Session.TokensReceived -= link.TokensHandler;
+            link.Session.StatusChanged -= link.StatusHandler;
+            optimisticCts?.Dispose();
+        }
+    }
+
+    // Port of: cleanRealtimeResultText
+    private async Task<string> CleanRealtimeResultTextAsync(string rawText, RealtimeSessionStopResult realtimeResult, CancellationToken cancellationToken)
+    {
+        if (realtimeResult.ServerCleanedText is { } serverCleaned && !string.IsNullOrWhiteSpace(serverCleaned))
+        {
+            Log.App.Info($"Dictation: using cleaned text pushed with finish");
+            return deps.Cloud.LocalLexiconPostprocess(serverCleaned);
+        }
+
+        if (realtimeResult.OptimisticCleanedText is { } optimistic && !realtimeResult.TextChangedAfterFinalize)
+        {
+            Log.App.Info($"Dictation: reusing optimistic cleanup result");
+            return optimistic;
+        }
+
+        return await deps.Cloud.CleanAsync(rawText, deps.Settings.FillerWords, RealtimeCleanupTimeout, cancellationToken);
+    }
+
+    // MARK: - State
+
+    private void SetError(DictationMessage message)
+    {
+        RecordingStartTime = null;
+        SetState(DictationState.Error, error: message);
+    }
+
+    // Port of: handleRecordingStateChange (success → idle after 1.5 s, error → idle after 2.0 s).
+    private void SetState(DictationState state, DictationMessage? error = null, string? resultText = null)
+    {
+        autoResetCts?.Cancel();
+        autoResetCts = null;
+        State = state;
+        deps.Feedback.ShowState(state, error, resultText);
+        StateChanged?.Invoke(state);
+
+        var delay = state switch
+        {
+            DictationState.Success => SuccessResetDelay,
+            DictationState.Error => ErrorResetDelay,
+            _ => (TimeSpan?)null,
+        };
+        if (delay is { } wait)
+        {
+            var cts = new CancellationTokenSource();
+            autoResetCts = cts;
+            _ = AutoResetAsync(state, wait, cts.Token);
+        }
+    }
+
+    private async Task AutoResetAsync(DictationState from, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await deps.Delay(wait, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (!cancellationToken.IsCancellationRequested && State == from)
+        {
+            SetState(DictationState.Idle);
+        }
+    }
+
+    private void BeginKeepAwake()
+    {
+        if (!keepAwakeHeld)
+        {
+            keepAwakeHeld = true;
+            deps.Host.BeginKeepAwake();
+        }
+    }
+
+    private void EndKeepAwake()
+    {
+        if (keepAwakeHeld)
+        {
+            keepAwakeHeld = false;
+            deps.Host.EndKeepAwake();
+        }
+    }
+
+    private sealed class RealtimeLink(IDictationRealtimeSession session)
+    {
+        public IDictationRealtimeSession Session { get; } = session;
+
+        public RealtimeVoiceAccumulator Accumulator { get; } = new();
+
+        public LiveText Display { get; } = new();
+
+        public RealtimeTokenCoalescer Coalescer { get; set; } = null!;
+
+        public Action<IReadOnlyList<RealtimeToken>> TokensHandler { get; set; } = _ => { };
+
+        public Action<RealtimeConnectionStatus> StatusHandler { get; set; } = _ => { };
+
+        /// <summary>proxy_ready arrived (Swift voiceRealtimeSessionEnabled).</summary>
+        public bool Enabled { get; set; }
+
+        public bool Active { get; set; } = true;
+    }
+
+    /// <summary>The panel's copy of the text: final tokens append, non-final tokens are the latest snapshot.</summary>
+    private sealed class LiveText
+    {
+        public string FinalText { get; private set; } = string.Empty;
+
+        public string ProvisionalText { get; private set; } = string.Empty;
+
+        public void Process(IReadOnlyList<RealtimeToken> tokens)
+        {
+            var provisional = string.Empty;
+            var receivedFinal = false;
+            foreach (var token in tokens)
+            {
+                if (token.Text.Length == 0)
+                {
+                    continue;
+                }
+
+                if (token.IsFinal)
+                {
+                    FinalText += token.Text;
+                    receivedFinal = true;
+                }
+                else
+                {
+                    provisional += token.Text;
+                }
+            }
+
+            if (provisional.Length > 0)
+            {
+                ProvisionalText = provisional;
+            }
+            else if (receivedFinal)
+            {
+                ProvisionalText = string.Empty;
+            }
+        }
+    }
+}

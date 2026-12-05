@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edge panel contents (spec 04 sections 5.1-5.6): command home, live dictation panel, outcome card. One of the three
+     shows at a time; EdgePanelController picks it. Sizes, radii and colours are tokens from Themes/Tokens.xaml. -->
+<UserControl
+    x:Class="Diduny.Win.EdgePanel.EdgePanelView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource UiFontFamily}"
+    Width="{StaticResource PanelWidth}">
+    <UserControl.Resources>
+        <!-- A button with no system chrome: the look comes from the tokens, the hover from the style. -->
+        <Style x:Key="PlainButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                              Padding="{TemplateBinding Padding}">
+                            <Grid.BackgroundTransition>
+                                <BrushTransition Duration="0:0:0.15" />
+                            </Grid.BackgroundTransition>
+                            <ContentPresenter x:Name="Presenter" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver" />
+                                    <VisualState x:Name="Pressed" />
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Opacity" Value="0.5" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Command tile: card fill, tint on hover (M12, 150 ms). -->
+        <Style x:Key="TileButton" TargetType="Button" BasedOn="{StaticResource PlainButton}">
+            <Setter Property="Background" Value="{ThemeResource CardBrush}" />
+            <Setter Property="CornerRadius" Value="{StaticResource TileRadius}" />
+            <Setter Property="Padding" Value="10,9,10,9" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                              Padding="{TemplateBinding Padding}">
+                            <Grid.BackgroundTransition>
+                                <BrushTransition Duration="0:0:0.15" />
+                            </Grid.BackgroundTransition>
+                            <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource TintBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource TintBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Opacity" Value="0.5" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Header link: callout secondary, chip fill and text colour on hover (M13, instant). -->
+        <Style x:Key="HeaderLinkButton" TargetType="Button" BasedOn="{StaticResource PlainButton}">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Height" Value="{StaticResource HeaderLinkHeight}" />
+            <Setter Property="CornerRadius" Value="{StaticResource HeaderLinkRadius}" />
+            <Setter Property="Padding" Value="6,0,6,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Root" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                            <TextBlock x:Name="Label" Text="{TemplateBinding Content}" FontSize="{StaticResource CalloutFontSize}"
+                                       Foreground="{ThemeResource SecondaryTextBrush}" VerticalAlignment="Center" TextLineBounds="Tight" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource ChipBrush}" />
+                                            <Setter Target="Label.Foreground" Value="{ThemeResource TextBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource ChipBrush}" />
+                                            <Setter Target="Label.Foreground" Value="{ThemeResource TextBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Icon button 26 x 26, radius 7, chip fill, glyph secondary (hover text). -->
+        <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource PlainButton}">
+            <Setter Property="Width" Value="{StaticResource IconButtonSize}" />
+            <Setter Property="Height" Value="{StaticResource IconButtonSize}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Root" Background="{ThemeResource ChipBrush}" CornerRadius="{StaticResource IconButtonRadius}">
+                            <FontIcon x:Name="Glyph" Glyph="{TemplateBinding Content}" FontFamily="{StaticResource IconFontFamily}" FontSize="12"
+                                      FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Glyph.Foreground" Value="{ThemeResource TextBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Glyph.Foreground" Value="{ThemeResource TextBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Panel buttons, 38 high, radius 8, headline. -->
+        <Style x:Key="SecondaryPanelButton" TargetType="Button" BasedOn="{StaticResource PlainButton}">
+            <Setter Property="Background" Value="{ThemeResource ChipBrush}" />
+            <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+            <Setter Property="Height" Value="{StaticResource PanelButtonHeight}" />
+            <Setter Property="CornerRadius" Value="{StaticResource PanelButtonRadius}" />
+            <Setter Property="FontSize" Value="{StaticResource HeadlineFontSize}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="PrimaryPanelButton" TargetType="Button" BasedOn="{StaticResource SecondaryPanelButton}">
+            <Setter Property="Background" Value="{ThemeResource AccentFillBrush}" />
+            <Setter Property="Foreground" Value="{ThemeResource OnAccentBrush}" />
+        </Style>
+
+        <Style x:Key="HeadlineText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource HeadlineFontSize}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LineHeight" Value="20" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+        </Style>
+        <Style x:Key="CaptionText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+        </Style>
+        <Style x:Key="MetaText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource MetaFontSize}" />
+            <Setter Property="LineHeight" Value="17" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="FieldLabelText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FieldLabelFontSize}" />
+            <Setter Property="LineHeight" Value="15" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+        </Style>
+        <Style x:Key="IconGlyph" TargetType="FontIcon">
+            <Setter Property="FontFamily" Value="{StaticResource IconFontFamily}" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="Surface" x:FieldModifier="internal" BorderThickness="1" CornerRadius="{StaticResource WindowCornerRadius}" BorderBrush="{ThemeResource LineBrush}">
+        <!-- ===== Command home (commandPanel.home, spec 04 section 5.2) ===== -->
+        <StackPanel x:Name="Home" x:FieldModifier="internal" Padding="{StaticResource PanelPadding}" Spacing="{StaticResource PanelBlockGap}" Visibility="Collapsed"
+                    AutomationProperties.AutomationId="commandPanel.home">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="{StaticResource IconTileSize}" Height="{StaticResource IconTileSize}" CornerRadius="{StaticResource IconTileRadius}"
+                        Background="{ThemeResource AccentFillBrush}">
+                    <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE720;" FontSize="16" Foreground="{ThemeResource OnAccentBrush}" />
+                </Border>
+                <TextBlock x:Name="HomeTitle" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource HeadlineText}" VerticalAlignment="Center" />
+                <Button x:Name="RecordingsLink" x:FieldModifier="internal" Grid.Column="2" Style="{StaticResource HeaderLinkButton}" VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="commandPanel.recordings" />
+                <Button x:Name="SettingsLink" x:FieldModifier="internal" Grid.Column="3" Style="{StaticResource HeaderLinkButton}" VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="commandPanel.settings" />
+                <Button x:Name="HomeClose" x:FieldModifier="internal" Grid.Column="4" Style="{StaticResource IconButton}" Content="&#xE711;" VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="commandPanel.close" />
+            </Grid>
+
+            <!-- Fields row. P1: the Engine field is static (Diduny Cloud is the only engine) and "Translate into" is P2.
+                 OPEN-QUESTION: the Mac shows two interactive fields; P1 shows one static field at full width. -->
+            <Border x:Name="HomeEngineField" x:FieldModifier="internal" Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}"
+                    Background="{ThemeResource BoxBrush}" Padding="9,5,9,5" AutomationProperties.AutomationId="commandPanel.engine">
+                <StackPanel>
+                    <TextBlock x:Name="HomeEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                    <TextBlock x:Name="HomeEngineValue" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="17"
+                               LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <!-- Sign-in notice, signed out only (spec 04 section 5.2 item 3). -->
+            <Border x:Name="SignInNotice" x:FieldModifier="internal" Background="{ThemeResource TintBrush}" CornerRadius="{StaticResource NoticeRadius}" Padding="10,8,10,8"
+                    Visibility="Collapsed" AutomationProperties.AutomationId="commandPanel.signInNotice">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="SignInText" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                               Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button x:Name="SignInButton" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource PrimaryPanelButton}" Height="24" Padding="10,0,10,0"
+                            CornerRadius="6" FontSize="{StaticResource CalloutFontSize}" HorizontalAlignment="Right" HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center" AutomationProperties.AutomationId="commandPanel.signIn" />
+                </Grid>
+            </Border>
+
+            <!-- Tiles 2 x 2, gap 8. P1 ships only Transcribe; it keeps its Mac cell so later tiles do not move it.
+                 Translate (P2), Record meeting (P3) and Translate meeting (P6) come with their features. -->
+            <Grid ColumnSpacing="8" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="TranscribeTile" x:FieldModifier="internal" Style="{StaticResource TileButton}" AutomationProperties.AutomationId="commandPanel.tile.transcribe">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE720;" FontSize="16" Foreground="{ThemeResource AccentBrush}" />
+                        <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock x:Name="TranscribeTitle" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="19"
+                                       LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" MaxLines="2" />
+                            <TextBlock x:Name="TranscribeCaption" x:FieldModifier="internal" Style="{StaticResource CaptionText}" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </Grid>
+            <!-- Batch files & URLs link: P9. Update row: comes with the Velopack status UI (spec 04 section 5.2 item 6). -->
+        </StackPanel>
+
+        <!-- ===== Live panel, dictation (commandPanel.live / livePanel.dictation, spec 04 section 5.4) ===== -->
+        <Grid x:Name="Live" x:FieldModifier="internal" Padding="{StaticResource PanelPadding}" RowSpacing="{StaticResource PanelBlockGap}" Visibility="Collapsed"
+              AutomationProperties.AutomationId="livePanel.dictation">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid x:Name="LiveHeader" x:FieldModifier="internal" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="LiveIconTile" x:FieldModifier="internal" Width="{StaticResource IconTileSize}" Height="{StaticResource IconTileSize}"
+                        CornerRadius="{StaticResource IconTileRadius}" Background="{ThemeResource AccentFillBrush}">
+                    <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE720;" FontSize="16" Foreground="{ThemeResource OnAccentBrush}" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="LiveTitle" x:FieldModifier="internal" Style="{StaticResource HeadlineText}" AutomationProperties.AutomationId="livePanel.title" />
+                    <StackPanel Orientation="Horizontal" Spacing="5" AutomationProperties.AutomationId="livePanel.status"
+                                AutomationProperties.LiveSetting="Polite">
+                        <Ellipse x:Name="StatusDot" x:FieldModifier="internal" Width="{StaticResource StatusDotSize}" Height="{StaticResource StatusDotSize}"
+                                 Fill="{ThemeResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="StatusText" x:FieldModifier="internal" Style="{StaticResource CaptionText}" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock x:Name="TimerText" x:FieldModifier="internal" Grid.Column="2" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
+                           Typography.NumeralAlignment="Tabular" AutomationProperties.AutomationId="livePanel.timer" />
+                <Button x:Name="MinimizeButton" x:FieldModifier="internal" Grid.Column="3" Style="{StaticResource IconButton}" Content="&#xE738;" VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="livePanel.minimize" />
+            </Grid>
+
+            <StackPanel x:Name="LiveContent" x:FieldModifier="internal" Grid.Row="1" Spacing="{StaticResource PanelBlockGap}">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Waveform circle 38 on tint: five level bars while recording (M15), else the phase glyph. -->
+                    <Grid x:Name="Waveform" x:FieldModifier="internal" Width="{StaticResource WaveformCircleSize}" Height="{StaticResource WaveformCircleSize}"
+                          AutomationProperties.AutomationId="livePanel.waveform">
+                        <Ellipse Fill="{ThemeResource TintBrush}" />
+                        <StackPanel x:Name="Meter" x:FieldModifier="internal" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center" Height="18">
+                            <Rectangle x:Name="Bar0" x:FieldModifier="internal" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentBrush}" />
+                            <Rectangle x:Name="Bar1" x:FieldModifier="internal" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentBrush}" />
+                            <Rectangle x:Name="Bar2" x:FieldModifier="internal" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentBrush}" />
+                            <Rectangle x:Name="Bar3" x:FieldModifier="internal" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentBrush}" />
+                            <Rectangle x:Name="Bar4" x:FieldModifier="internal" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentBrush}" />
+                        </StackPanel>
+                        <FontIcon x:Name="PhaseGlyph" x:FieldModifier="internal" Style="{StaticResource IconGlyph}" Glyph="&#xE720;" FontSize="16" FontWeight="SemiBold"
+                                  Foreground="{ThemeResource AccentBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <!-- Output + Engine, 0.95 : 1.05, gap 6. Static in P1: no translation output (P2), one engine.
+                         OPEN-QUESTION: the Mac screenshot shows them as interactive pickers (tint, chevron). -->
+                    <Grid Grid.Column="1" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="0.95*" />
+                            <ColumnDefinition Width="1.05*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}"
+                                Padding="8,5,8,5" AutomationProperties.AutomationId="livePanel.output">
+                            <StackPanel>
+                                <TextBlock x:Name="OutputLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                                <TextBlock x:Name="OutputValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                           LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}"
+                                Background="{ThemeResource BoxBrush}" Padding="8,5,8,5" AutomationProperties.AutomationId="livePanel.engine">
+                            <StackPanel>
+                                <TextBlock x:Name="LiveEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                                <TextBlock x:Name="LiveEngineValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                           LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+                <TextBlock x:Name="LiveCaption" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.AutomationId="livePanel.caption" />
+                <!-- Transcript box 120: final text, then the provisional tail. -->
+                <Border Height="{StaticResource TranscriptDictationHeight}" CornerRadius="{StaticResource BoxRadius}" Background="{ThemeResource BoxBrush}">
+                    <ScrollViewer x:Name="TranscriptScroll" x:FieldModifier="internal" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
+                                  AutomationProperties.AutomationId="livePanel.transcript">
+                        <RichTextBlock x:Name="Transcript" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" LineHeight="19" LineStackingStrategy="BlockLineHeight"
+                                       Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="False">
+                            <Paragraph>
+                                <Run x:Name="FinalRun" x:FieldModifier="internal" /><Run x:Name="ProvisionalRun" x:FieldModifier="internal" />
+                            </Paragraph>
+                        </RichTextBlock>
+                    </ScrollViewer>
+                </Border>
+                <!-- Mic fallback warning line (spec 01 section 1.3), meta warn. -->
+                <TextBlock x:Name="MicNotice" x:FieldModifier="internal" Style="{StaticResource MetaText}" Foreground="{ThemeResource WarnBrush}" Visibility="Collapsed"
+                           AutomationProperties.AutomationId="livePanel.micNotice" />
+            </StackPanel>
+
+            <Grid x:Name="LiveControls" x:FieldModifier="internal" Grid.Row="2" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="1.2*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="LiveCopy" x:FieldModifier="internal" Style="{StaticResource SecondaryPanelButton}" AutomationProperties.AutomationId="livePanel.copy">
+                    <TextBlock x:Name="LiveCopyLabel" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <Button x:Name="StopButton" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource PrimaryPanelButton}" Padding="10,0,10,0"
+                        AutomationProperties.AutomationId="livePanel.stop">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="10" Height="10" CornerRadius="{StaticResource StopGlyphRadius}" Background="{ThemeResource OnAccentBrush}"
+                                VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="StopLabel" x:FieldModifier="internal" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                       LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource OnAccentBrush}" />
+                            <TextBlock x:Name="CancelHint" x:FieldModifier="internal" FontSize="{StaticResource FootnoteFontSize}" LineHeight="13" LineStackingStrategy="BlockLineHeight"
+                                       Foreground="{ThemeResource OnAccentBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border x:Name="StopKeycapBox" x:FieldModifier="internal" Grid.Column="2" Height="{StaticResource KeycapHeight}" CornerRadius="{StaticResource KeycapRadius}" BorderThickness="1"
+                                BorderBrush="{ThemeResource OnAccentBrush}" Padding="6,0,6,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="StopKeycap" x:FieldModifier="internal" FontSize="{StaticResource KeycapFontSize}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource OnAccentBrush}" Typography.NumeralAlignment="Tabular" />
+                        </Border>
+                    </Grid>
+                </Button>
+            </Grid>
+
+            <!-- Progress row after Stop (M3 instant swap, bar M16). -->
+            <StackPanel x:Name="ProgressRow" x:FieldModifier="internal" Grid.Row="2" Height="{StaticResource PanelButtonHeight}" Spacing="6" VerticalAlignment="Center"
+                        Visibility="Collapsed" AutomationProperties.AutomationId="livePanel.progress">
+                <TextBlock x:Name="ProgressLine" x:FieldModifier="internal" Style="{StaticResource MetaText}" Margin="0,6,0,0" TextWrapping="NoWrap" />
+                <Grid x:Name="ProgressTrack" x:FieldModifier="internal" Height="4" CornerRadius="{StaticResource ProgressBarRadius}" Background="{ThemeResource ChipBrush}">
+                    <Border x:Name="ProgressFill" x:FieldModifier="internal" CornerRadius="{StaticResource ProgressBarRadius}"
+                            Background="{ThemeResource AccentBrush}" />
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== Outcome card (commandPanel.outcome, spec 04 section 5.5), also the error and info card ===== -->
+        <StackPanel x:Name="Outcome" x:FieldModifier="internal" Padding="{StaticResource PanelPadding}" Spacing="{StaticResource PanelBlockGap}" Visibility="Collapsed"
+                    AutomationProperties.AutomationId="commandPanel.outcome">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!-- Logo badge: disc 28, tintBorder rim, logo 18/28, ring 1.5, check badge for done. -->
+                <Grid x:Name="LogoBadge" x:FieldModifier="internal" Width="28" Height="28" AutomationProperties.AccessibilityView="Raw">
+                    <Ellipse Fill="{ThemeResource PanelBrush}" Stroke="{ThemeResource TintBorderBrush}" StrokeThickness="1" />
+                    <Image x:Name="LogoImage" x:FieldModifier="internal" Width="18" Height="18" />
+                    <Ellipse x:Name="LogoRing" x:FieldModifier="internal" StrokeThickness="1.5" Stroke="{ThemeResource LogoRingBrush}" />
+                    <Grid x:Name="LogoCheck" x:FieldModifier="internal" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="18,18,0,0">
+                        <Ellipse Fill="{ThemeResource LogoRingBrush}" />
+                        <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE73E;" FontSize="7" FontWeight="Bold" Foreground="{ThemeResource PanelBrush}" />
+                    </Grid>
+                </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="OutcomeTitle" x:FieldModifier="internal" Style="{StaticResource HeadlineText}" AutomationProperties.AutomationId="outcome.title" />
+                    <TextBlock x:Name="OutcomeSubtitle" x:FieldModifier="internal" Style="{StaticResource CaptionText}" AutomationProperties.AutomationId="outcome.subtitle"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+                <Button x:Name="OutcomeClose" x:FieldModifier="internal" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE711;" VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="outcome.close" />
+            </Grid>
+            <Border x:Name="ResultBox" x:FieldModifier="internal" CornerRadius="{StaticResource BoxRadius}" Background="{ThemeResource BoxBrush}">
+                <ScrollViewer MaxHeight="{StaticResource ResultMaxHeight}" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                    <TextBlock x:Name="ResultText" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" LineHeight="19" LineStackingStrategy="BlockLineHeight"
+                               Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" AutomationProperties.AutomationId="outcome.result" />
+                </ScrollViewer>
+            </Border>
+            <Grid x:Name="OutcomeButtons" x:FieldModifier="internal" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="OutcomeCopy" x:FieldModifier="internal" Style="{StaticResource SecondaryPanelButton}" AutomationProperties.AutomationId="outcome.copy">
+                    <TextBlock x:Name="OutcomeCopyLabel" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <Button x:Name="NewRecording" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource SecondaryPanelButton}" AutomationProperties.AutomationId="outcome.newRecording">
+                    <TextBlock x:Name="NewRecordingLabel" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <!-- Logo entrance overlay (spec 04 section 6.1): the app logo on a disc over the header icon tile. -->
+        <Grid x:Name="EntranceLogo" x:FieldModifier="internal" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,12,0,0"
+              Visibility="Collapsed" IsHitTestVisible="False">
+            <Ellipse Fill="{ThemeResource PanelBrush}" Stroke="{ThemeResource TintBorderBrush}" StrokeThickness="1" />
+            <Image x:Name="EntranceLogoImage" x:FieldModifier="internal" Width="18" Height="18" />
+        </Grid>
+    </Grid>
+</UserControl>

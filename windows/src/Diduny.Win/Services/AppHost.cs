@@ -1,0 +1,442 @@
+using Diduny.Win.Core.Billing;
+using Diduny.Win.Core.Dictation;
+using Diduny.Win.Core.Gestures;
+using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Settings;
+using Diduny.Win.EdgePanel;
+using Diduny.Win.Main;
+using Diduny.Win.Native.Input;
+using Diduny.Win.Native.Overlay;
+using Diduny.Win.Native.Shell;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppNotifications;
+using Microsoft.Windows.AppNotifications.Builder;
+
+namespace Diduny.Win.Services;
+
+/// <summary>
+/// Connects the shell (main window, tray, edge tab and panel, toasts, updates) to Core and Native. No business logic.
+/// P1: the dictation (<see cref="DictationComposition"/>) runs the Right Alt gestures, the Transcribe tile, the tray
+/// item and the sidebar button. The other gestures only log until their phase ships (P2 translation, P3 meeting).
+/// </summary>
+public sealed class AppHost : IDisposable
+{
+    private const uint CmdDictation = 1;
+    private const uint CmdOpen = 10;
+    private const uint CmdRecordings = 11;
+    private const uint CmdUpdates = 20;
+    private const uint CmdSettings = 21;
+    private const uint CmdExit = 22;
+
+    private readonly SingleInstance instance;
+    private readonly string[] args;
+    private readonly bool startInBackground;
+    private readonly bool checkUpdatesOnStart;
+    private readonly string? launchLink;
+    private readonly DispatcherQueue dispatcher;
+    private readonly AppPaths paths;
+    private readonly FileLogSink logSink;
+    private readonly SettingsStore settings;
+    private readonly Localizer strings;
+    private readonly ShortcutCaptureSession captureSession = new();
+    private readonly UpdateService updates;
+    private MainWindow? mainWindow;
+    private TrayIcon? tray;
+    private EdgeTabWindow? edgeTab;
+    private EdgePanelController? panel;
+    private IDisposable? panelDemo;
+    private DictationComposition? dictation;
+    private NativeMicrophoneList? microphones;
+    private KeyboardHook? hook;
+    private bool notificationsRegistered;
+    private bool restartingForUpdate;
+    private bool updateWaitingForIdle;
+
+    public AppHost(SingleInstance instance, string[] args)
+    {
+        this.instance = instance;
+        this.args = args;
+        startInBackground = args.Contains("--background");
+        // Dev and test builds only: the P0 update check runs without the tray menu (windows/docs/p0-checklist.md).
+        checkUpdatesOnStart = AppInfo.Channel.AllowsEndpointOverride() && args.Contains("--check-for-updates");
+        launchLink = DeepLink.Find(args);
+        dispatcher = DispatcherQueue.GetForCurrentThread();
+        paths = AppPaths.ForChannel(AppInfo.Channel);
+        logSink = new FileLogSink(paths.LogsDirectory);
+        Log.AddSink(logSink);
+        settings = SettingsStore.Load(paths.SettingsFile);
+        strings = new Localizer(settings.AppLanguage);
+        updates = new UpdateService(AppInfo.Channel);
+    }
+
+    private DictationState DictationState => dictation?.Controller.State ?? DictationState.Idle;
+
+    public void Start()
+    {
+        Log.App.Info($"start version={Log.Public(AppInfo.Version)} channel={AppInfo.Channel} language={Log.Public(strings.Language)} os={Log.Public(Environment.OSVersion.Version)}");
+
+        RegisterNotifications();
+        StartEdgeTab();
+
+        // Dev and test builds: --panel-demo drives the panel with scripted data instead of the dictation.
+        var demo = AppInfo.Channel.AllowsEndpointOverride() && EdgePanelDemo.IsRequested(args);
+        if (demo)
+        {
+            panelDemo = EdgePanelDemo.Run(args, panel!);
+        }
+        else
+        {
+            dictation = new DictationComposition(
+                dispatcher,
+                paths,
+                settings,
+                strings,
+                panel!,
+                () => hook,
+                () => restartingForUpdate,
+                ShowToast,
+                () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
+            dictation.Controller.StateChanged += state =>
+            {
+                UpdateTray();
+                if (state == DictationState.Idle && updateWaitingForIdle)
+                {
+                    dispatcher.TryEnqueue(ApplyUpdateWhenIdle);
+                }
+            };
+            _ = dictation.StartAsync();
+        }
+
+        mainWindow = new MainWindow(strings);
+        mainWindow.HiddenToTray += OnHiddenToTray;
+        if (dictation is not null)
+        {
+            microphones = new NativeMicrophoneList();
+            mainWindow.UsePages(new MainWindowServices
+            {
+                Strings = strings,
+                Settings = settings,
+                Channel = AppInfo.Channel,
+                Recordings = dictation.Recordings,
+                Account = dictation.Account,
+                Microphones = microphones,
+            });
+            mainWindow.StartRecordingRequested += () => dictation.Toggle();
+            mainWindow.Activated += (_, e) =>
+            {
+                if (e.WindowActivationState != WindowActivationState.Deactivated)
+                {
+                    microphones.Refresh();
+                }
+            };
+        }
+
+        if (!startInBackground)
+        {
+            mainWindow.ShowAndActivate();
+        }
+
+        tray = new TrayIcon(AppInfo.TrayIconId) { BuildMenu = BuildTrayMenu };
+        // OPEN-QUESTION Q11: Q11 says a flyout, but no spec describes it; spec 05 section 2.2 opens the main window.
+        tray.Selected += ShowMainWindow;
+        tray.Command += OnTrayCommand;
+        UpdateTray();
+
+        StartKeyboardHook();
+
+        RegisterUrlScheme();
+        instance.Listen(link => dispatcher.TryEnqueue(() => OnActivated(link)));
+        if (launchLink is not null)
+        {
+            OnActivated(launchLink);
+        }
+
+        if (checkUpdatesOnStart)
+        {
+            _ = CheckForUpdatesAsync();
+        }
+    }
+
+    private void StartKeyboardHook()
+    {
+        var config = new GestureEngineConfig
+        {
+            Dictation = PushToTalkConfigurator.Dictation(settings),
+            VoiceTranslation = PushToTalkConfigurator.Translation(settings),
+            TranslateInPlaceEnabled = settings.InplaceTranslationEnabled,
+            LayoutToggleIsCtrlShift = LayoutToggle.IsCtrlShift(),
+            EscapeCancelEnabled = settings.EscapeCancelEnabled,
+            EscapeCancelPressCount = settings.EscapeCancelPressCount,
+            EscapeCancelSaveAudio = settings.EscapeCancelSaveAudio,
+            ForceSubmitEnabled = settings.ForceSubmitEnabled,
+        };
+        Log.Input.Info($"layout toggle is Ctrl+Shift: {config.LayoutToggleIsCtrlShift}");
+
+        hook = new KeyboardHook(
+            gesture => dispatcher.TryEnqueue(() => OnGesture(gesture)),
+            output => new KeyboardGestureEngine((Core.Time.IDelayScheduler)output, captureSession, output));
+        hook.Start();
+        hook.Invoke(() => hook.Engine.Configure(config));
+    }
+
+    private void OnGesture(GestureEvent gesture)
+    {
+        Log.Input.Info($"gesture fired id={gesture.Kind} a={gesture.A} b={gesture.B} flag={gesture.Flag}");
+        if (dictation?.HandleGesture(gesture) == true)
+        {
+            return;
+        }
+
+        // Voice translation (P2), translate in place and the selection actions (P2), meeting and chapters (P3) and
+        // the history palette (P5) are not shipped yet: the gesture is only logged.
+        Log.Input.Info($"gesture not handled in this phase id={gesture.Kind}");
+    }
+
+    private void StartEdgeTab()
+    {
+        Dock? saved = DockGeometry.ParseEdge(settings.EdgePanelDockEdge) is DockEdge edge && settings.EdgePanelDockOffset is double offset
+            ? new Dock(edge, offset)
+            : null;
+        edgeTab = new EdgeTabWindow(saved, settings.EdgePanelDockMonitor, strings["EdgeTab_Name"]);
+        edgeTab.DockChanged += (dock, monitor) =>
+        {
+            settings.EdgePanelDockEdge = DockGeometry.EdgeName(dock.Edge);
+            settings.EdgePanelDockOffset = Math.Round(dock.Offset, 1);
+            settings.EdgePanelDockMonitor = monitor;
+        };
+        panel = new EdgePanelController(edgeTab, strings);
+        panel.SignInRequested += () => ShowSection(MainSection.Account);
+        panel.OpenMainWindowRequested += page => ShowSection(page == EdgePanelPage.Recordings ? MainSection.Recordings : MainSection.General);
+        edgeTab.Show();
+    }
+
+    private IReadOnlyList<TrayMenuItem> BuildTrayMenu()
+    {
+        string WithHint(string text, string hintKey) => $"{text}\t{strings[hintKey]}";
+        var dictationKey = DictationState switch
+        {
+            DictationState.Recording => "Tray_StopDictation",
+            DictationState.Processing => "Tray_ProcessingDictation",
+            _ => "Tray_Dictation",
+        };
+
+        // P1 lists only the shipped mode; Translation (P2) and Meeting (P3) come back with their features.
+        return
+        [
+            new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null),
+            TrayMenuItem.Separator,
+            new(CmdOpen, strings["Tray_OpenDiduny"]),
+            new(CmdRecordings, strings["Tray_Recordings"]),
+            TrayMenuItem.Separator,
+            new(CmdUpdates, strings["Tray_CheckForUpdates"]),
+            new(CmdSettings, strings["Tray_Settings"]),
+            new(CmdExit, strings["Tray_Exit"]),
+        ];
+    }
+
+    private void OnTrayCommand(uint command)
+    {
+        switch (command)
+        {
+            case CmdDictation:
+                dictation?.Toggle();
+                break;
+            case CmdOpen:
+                ShowMainWindow();
+                break;
+            case CmdRecordings:
+                ShowSection(MainSection.Recordings);
+                break;
+            case CmdSettings:
+                ShowSection(MainSection.General);
+                break;
+            case CmdUpdates:
+                _ = CheckForUpdatesAsync();
+                break;
+            case CmdExit:
+                Exit();
+                break;
+        }
+    }
+
+    private void UpdateTray()
+    {
+        var tooltip = DictationState switch
+        {
+            DictationState.Recording => strings["Tooltip_Listening"],
+            DictationState.Processing => strings["Tooltip_Processing"],
+            _ => strings["Tooltip_Idle"],
+        };
+        // Only the idle brand mark ships so far; the state icons follow (spec 05 section 2.1).
+        tray?.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "tray-idle.ico"), tooltip);
+    }
+
+    private void ShowMainWindow() => mainWindow?.ShowAndActivate();
+
+    private void ShowSection(MainSection section)
+    {
+        mainWindow?.ShowSection(section);
+        ShowMainWindow();
+    }
+
+    /// <summary>A second launch or a diduny:// link. Port of: AppDelegate.application(_:open:).</summary>
+    private void OnActivated(string? link)
+    {
+        if (link is null)
+        {
+            ShowMainWindow();
+            return;
+        }
+
+        if (BillingSelection.Parse(link) is not { } selection)
+        {
+            Log.App.Info($"deep link ignored");
+            return;
+        }
+
+        // P4 (billing) selects this offer on Account; until then the link only opens the main window.
+        PendingBillingSelection = selection;
+        Log.App.Info($"deep link route=billing product={selection.Product} interval={selection.Interval} mode={selection.PaymentMode}");
+        ShowMainWindow();
+    }
+
+    /// <summary>The offer a diduny://billing link selected, for the Account page (P4).</summary>
+    public BillingSelection? PendingBillingSelection { get; private set; }
+
+    private static void RegisterUrlScheme()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (exe is not null && UrlScheme.Register(exe, takeOver: AppInfo.Channel == AppChannel.Release))
+            {
+                Log.App.Info($"url scheme registered");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.App.Warning($"url scheme registration failed {Log.Error(ex)}");
+        }
+    }
+
+    private void OnHiddenToTray()
+    {
+        if (settings.CloseToTrayToastShown)
+        {
+            return;
+        }
+
+        ShowToast(strings["Toast_CloseToTray"]);
+        settings.CloseToTrayToastShown = true;
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        var result = await updates.CheckAndDownloadAsync();
+        switch (result)
+        {
+            case UpdateCheckResult.NotInstalled:
+                ShowToast(strings["Update_NotInstalled"]);
+                break;
+            case UpdateCheckResult.UpToDate:
+                ShowToast(strings["Update_None"]);
+                break;
+            case UpdateCheckResult.Ready:
+                // As on the Mac: the update installs only when the app does not record or transcribe.
+                ShowToast(strings["Update_Ready"]);
+                updateWaitingForIdle = true;
+                ApplyUpdateWhenIdle();
+                break;
+        }
+    }
+
+    private void ApplyUpdateWhenIdle()
+    {
+        if (!updateWaitingForIdle || restartingForUpdate)
+        {
+            return;
+        }
+
+        if (DictationState != DictationState.Idle)
+        {
+            Log.App.Info($"update waits state={DictationState}");
+            return;
+        }
+
+        updateWaitingForIdle = false;
+        restartingForUpdate = true;
+        Exit(applyUpdate: true);
+    }
+
+    private void RegisterNotifications()
+    {
+        try
+        {
+            AppNotificationManager.Default.Register();
+            notificationsRegistered = true;
+        }
+        catch (Exception ex)
+        {
+            Log.App.Warning($"toast registration failed {Log.Error(ex)}");
+        }
+    }
+
+    private void ShowToast(string text)
+    {
+        if (!notificationsRegistered)
+        {
+            return;
+        }
+
+        try
+        {
+            AppNotificationManager.Default.Show(new AppNotificationBuilder().AddText(text).BuildNotification());
+        }
+        catch (Exception ex)
+        {
+            Log.App.Warning($"toast failed {Log.Error(ex)}");
+        }
+    }
+
+    private void Exit(bool applyUpdate = false)
+    {
+        Log.App.Info($"exit applyUpdate={applyUpdate}");
+        if (mainWindow is not null)
+        {
+            mainWindow.IsExiting = true;
+            mainWindow.Close();
+        }
+
+        Dispose();
+        if (applyUpdate)
+        {
+            updates.ApplyAndRestart();
+        }
+
+        Application.Current.Exit();
+    }
+
+    public void Dispose()
+    {
+        hook?.Dispose();
+        hook = null;
+        dictation?.Dispose();
+        dictation = null;
+        panelDemo?.Dispose();
+        panelDemo = null;
+        panel?.Dispose();
+        panel = null;
+        edgeTab?.Dispose();
+        edgeTab = null;
+        tray?.Dispose();
+        tray = null;
+        if (notificationsRegistered)
+        {
+            AppNotificationManager.Default.Unregister();
+            notificationsRegistered = false;
+        }
+
+        logSink.Dispose();
+    }
+}

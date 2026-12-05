@@ -1,0 +1,10 @@
+{
+  "mode": "transcribe",
+  "language_hints": ["uk", "en"],
+  "language_hints_strict": true,
+  "fillerWords": ["е-е", "ем", "uh", "um"],
+  "user_context": {
+    "domain": "software development",
+    "terms": ["Diduny", "Velopack", "WinUI"]
+  }
+}

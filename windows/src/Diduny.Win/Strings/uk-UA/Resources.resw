@@ -1,0 +1,907 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Diduny</value>
+    <comment>Window title, Alt+Tab, Narrator (spec 05 section 1.1)</comment>
+  </data>
+  <data name="Tray_Dictation" xml:space="preserve">
+    <value>&amp;Диктування</value>
+    <comment>Tray menu, idle (spec 05 section 2.3). UK access keys [unverified]</comment>
+  </data>
+  <data name="Tray_StopDictation" xml:space="preserve">
+    <value>Зупинити &amp;диктування</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingDictation" xml:space="preserve">
+    <value>Обробка &amp;диктування…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_Translation" xml:space="preserve">
+    <value>&amp;Переклад {0}</value>
+    <comment>Tray menu, idle; {0} = target language code in upper case</comment>
+  </data>
+  <data name="Tray_StopTranslation" xml:space="preserve">
+    <value>Зупинити &amp;переклад</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingTranslation" xml:space="preserve">
+    <value>Обробка &amp;перекладу…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_Meeting" xml:space="preserve">
+    <value>&amp;Зустріч</value>
+    <comment>Tray menu, idle</comment>
+  </data>
+  <data name="Tray_StopMeeting" xml:space="preserve">
+    <value>Зупинити &amp;зустріч</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingMeeting" xml:space="preserve">
+    <value>Обробка &amp;зустрічі…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_OpenDiduny" xml:space="preserve">
+    <value>&amp;Відкрити Diduny</value>
+    <comment>Tray menu</comment>
+  </data>
+  <data name="Tray_Recordings" xml:space="preserve">
+    <value>З&amp;аписи</value>
+    <comment>Tray menu</comment>
+  </data>
+  <data name="Tray_CheckForUpdates" xml:space="preserve">
+    <value>Перевірити &amp;оновлення…</value>
+    <comment>Tray menu (Velopack)</comment>
+  </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>&amp;Налаштування…</value>
+    <comment>Tray menu, opens general</comment>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Ви&amp;йти</value>
+    <comment>Tray menu; Mac Quit [new]</comment>
+  </data>
+  <data name="Hint_Dictation" xml:space="preserve">
+    <value>Правий Alt ×2</value>
+    <comment>Shortcut hint after a tab (OPEN-QUESTION Q7)</comment>
+  </data>
+  <data name="Hint_Translation" xml:space="preserve">
+    <value>Правий Shift ×2</value>
+    <comment>Shortcut hint after a tab</comment>
+  </data>
+  <data name="Hint_Meeting" xml:space="preserve">
+    <value>Ctrl+Alt+M</value>
+    <comment>Shortcut hint after a tab</comment>
+  </data>
+  <data name="Tooltip_Idle" xml:space="preserve">
+    <value>Diduny</value>
+    <comment>Tray tooltip (spec 05 section 2.1)</comment>
+  </data>
+  <data name="Tooltip_Listening" xml:space="preserve">
+    <value>Diduny: слухаю</value>
+    <comment>Tray tooltip, dictation recording</comment>
+  </data>
+  <data name="Tooltip_Translating" xml:space="preserve">
+    <value>Diduny: переклад</value>
+    <comment>Tray tooltip, translation recording [new]</comment>
+  </data>
+  <data name="Tooltip_Meeting" xml:space="preserve">
+    <value>Diduny: запис зустрічі</value>
+    <comment>Tray tooltip</comment>
+  </data>
+  <data name="Tooltip_Processing" xml:space="preserve">
+    <value>Diduny: обробка</value>
+    <comment>Tray tooltip</comment>
+  </data>
+  <data name="Toast_CloseToTray" xml:space="preserve">
+    <value>Diduny далі працює. Відкрийте або закрийте його через значок у треї.</value>
+    <comment>Toast once after the first close (spec 05 section 6.2)</comment>
+  </data>
+  <data name="Toast_PasteElevated" xml:space="preserve">
+    <value>Скопійовано. Натисніть Ctrl+V: ця програма працює від імені адміністратора.</value>
+    <comment>Toast, 4 s (spec 01 section 1.3)</comment>
+  </data>
+  <data name="EdgeTab_Name" xml:space="preserve">
+    <value>Відкрити швидкі дії Diduny</value>
+    <comment>Edge tab accessibility name, idle (spec 04 section 4)</comment>
+  </data>
+  <data name="EdgeTab_NameLive" xml:space="preserve">
+    <value>Показати панель поточного запису</value>
+    <comment>Edge tab accessibility name, live minimized</comment>
+  </data>
+  <data name="EdgeTab_TooltipLive" xml:space="preserve">
+    <value>Натисніть, щоб повернути транскрипцію наживо</value>
+    <comment>Edge tab tooltip, live minimized</comment>
+  </data>
+  <data name="Update_None" xml:space="preserve">
+    <value>Diduny оновлено до останньої версії.</value>
+    <comment>[new] Velopack check result</comment>
+  </data>
+  <data name="Update_Ready" xml:space="preserve">
+    <value>Оновлення готове. Diduny перезапуститься, щоб його встановити.</value>
+    <comment>[new] Velopack (spec 05 section 6.4: update ready)</comment>
+  </data>
+  <data name="Update_NotInstalled" xml:space="preserve">
+    <value>Оновлення працюють лише у встановленому застосунку.</value>
+    <comment>[new] Velopack: dev run from the build folder</comment>
+  </data>
+  <data name="Section_Overview" xml:space="preserve">
+    <value>Огляд</value>
+    <comment>Sidebar (spec 05 section 1.3)</comment>
+  </data>
+  <data name="Section_Recordings" xml:space="preserve">
+    <value>Записи</value>
+    <comment>Sidebar</comment>
+  </data>
+  <data name="Section_Notes" xml:space="preserve">
+    <value>Нотатки</value>
+    <comment>Sidebar (P6)</comment>
+  </data>
+  <data name="Section_Clipboard" xml:space="preserve">
+    <value>Буфер обміну</value>
+    <comment>Sidebar (P5)</comment>
+  </data>
+  <data name="Section_Vocabulary" xml:space="preserve">
+    <value>Словник</value>
+    <comment>Sidebar (P5)</comment>
+  </data>
+  <data name="Section_General" xml:space="preserve">
+    <value>Загальні</value>
+    <comment>Sidebar</comment>
+  </data>
+  <data name="Section_Modes" xml:space="preserve">
+    <value>Режими та шорткати</value>
+    <comment>Sidebar (P2)</comment>
+  </data>
+  <data name="Section_Languages" xml:space="preserve">
+    <value>Мови</value>
+    <comment>Sidebar (P2)</comment>
+  </data>
+  <data name="Section_Typing" xml:space="preserve">
+    <value>Одруківки</value>
+    <comment>Sidebar (P8)</comment>
+  </data>
+  <data name="Section_Meetings" xml:space="preserve">
+    <value>Зустрічі</value>
+    <comment>Sidebar (P3)</comment>
+  </data>
+  <data name="Section_Models" xml:space="preserve">
+    <value>Рушії</value>
+    <comment>Sidebar (P5)</comment>
+  </data>
+  <data name="Section_Account" xml:space="preserve">
+    <value>Обліковий запис</value>
+    <comment>Sidebar</comment>
+  </data>
+  <data name="Section_About" xml:space="preserve">
+    <value>Про Diduny</value>
+    <comment>Sidebar (P4)</comment>
+  </data>
+  <data name="Sidebar_Settings" xml:space="preserve">
+    <value>Налаштування</value>
+    <comment>Sidebar caption between the groups</comment>
+  </data>
+  <data name="Sidebar_StartRecording" xml:space="preserve">
+    <value>Почати запис</value>
+    <comment>Sidebar footer button</comment>
+  </data>
+  <data name="Sidebar_Pro" xml:space="preserve">
+    <value>PRO</value>
+    <comment>Sidebar badge</comment>
+  </data>
+  <data name="Sidebar_DictationKey" xml:space="preserve">
+    <value>Правий Alt</value>
+    <comment>[new] Footer shortcut text (spec 05 section 1.2); the host sets the current binding</comment>
+  </data>
+  <data name="Recordings_Title" xml:space="preserve">
+    <value>Записи</value>
+    <comment>Page title</comment>
+  </data>
+  <data name="Recordings_EmptyTitle" xml:space="preserve">
+    <value>Записів ще немає</value>
+    <comment>Empty state</comment>
+  </data>
+  <data name="Recordings_EmptyMessage" xml:space="preserve">
+    <value>Двічі натисни {0}, щоб диктувати, або {1}, щоб записати зустріч.</value>
+    <comment>[new] Empty state, Windows (spec 05 section 3.7); {0} dictation key, {1} meeting chord; ти form (Q16)</comment>
+  </data>
+  <data name="Recordings_EmptyDictationKey" xml:space="preserve">
+    <value>правий Alt</value>
+    <comment>[new] {0} of Recordings_EmptyMessage until the host sets the binding</comment>
+  </data>
+  <data name="Recordings_EmptyMeetingKey" xml:space="preserve">
+    <value>Ctrl+Alt+M</value>
+    <comment>{1} of Recordings_EmptyMessage until the host sets the binding</comment>
+  </data>
+  <data name="Type_Voice" xml:space="preserve">
+    <value>Диктовка</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="Type_Translation" xml:space="preserve">
+    <value>Переклад</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="Type_Meeting" xml:space="preserve">
+    <value>Зустріч</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="Type_MeetingTranslation" xml:space="preserve">
+    <value>Переклад зустрічі</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="Type_File" xml:space="preserve">
+    <value>Транскрипція файлу</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="RowTitle_Voice" xml:space="preserve">
+    <value>Голосова нотатка — {0}</value>
+    <comment>Row title; {0} = HH:mm–HH:mm (spec 05 section 3.4, localized on Windows)</comment>
+  </data>
+  <data name="RowTitle_Translation" xml:space="preserve">
+    <value>Переклад — {0}</value>
+    <comment>Row title</comment>
+  </data>
+  <data name="RowTitle_Meeting" xml:space="preserve">
+    <value>Зустріч — {0}</value>
+    <comment>Row title</comment>
+  </data>
+  <data name="RowTitle_MeetingTranslation" xml:space="preserve">
+    <value>Переклад зустрічі — {0}</value>
+    <comment>Row title</comment>
+  </data>
+  <data name="RowTitle_File" xml:space="preserve">
+    <value>Файл — {0}</value>
+    <comment>Row title</comment>
+  </data>
+  <data name="Badge_Recovered" xml:space="preserve">
+    <value>Відновлено</value>
+    <comment>Row badge</comment>
+  </data>
+  <data name="Badge_NeedsProcessing" xml:space="preserve">
+    <value>Потребує обробки</value>
+    <comment>Row badge</comment>
+  </data>
+  <data name="Badge_Recording" xml:space="preserve">
+    <value>Запис</value>
+    <comment>Row badge</comment>
+  </data>
+  <data name="Preview_Recording" xml:space="preserve">
+    <value>Запис…</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_NeedsRecovery" xml:space="preserve">
+    <value>Потрібна обробка: відновіть аудіо цього сеансу</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_Queued" xml:space="preserve">
+    <value>У черзі</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_Transcribing" xml:space="preserve">
+    <value>Транскрипція…</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_Failed" xml:space="preserve">
+    <value>Не вдалося виконати транскрипцію</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_NoTranscript" xml:space="preserve">
+    <value>Транскрипції ще немає</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Row_Play" xml:space="preserve">
+    <value>Відтворити запис</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_Pause" xml:space="preserve">
+    <value>Призупинити запис</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_AudioNotReady" xml:space="preserve">
+    <value>Аудіо ще не готове</value>
+    <comment>Row play button, no audio</comment>
+  </data>
+  <data name="Row_Copy" xml:space="preserve">
+    <value>Копіювати транскрипцію</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+    <comment>Row button name for 1.2 s after a copy</comment>
+  </data>
+  <data name="Row_Transcribe" xml:space="preserve">
+    <value>Транскрибувати запис</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_Delete" xml:space="preserve">
+    <value>Видалити запис</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_ProcessRecovery" xml:space="preserve">
+    <value>Обробити відновлений запис</value>
+    <comment>Recovery row button</comment>
+  </data>
+  <data name="Row_SaveAudioOnly" xml:space="preserve">
+    <value>Зберегти лише аудіо</value>
+    <comment>Recovery row button</comment>
+  </data>
+  <data name="Row_Discard" xml:space="preserve">
+    <value>Відкинути…</value>
+    <comment>Recovery row button (the Mac has it in the detail pane)</comment>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>Сьогодні, {0}</value>
+    <comment>Row date; {0} = HH:mm</comment>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>Учора</value>
+    <comment>Row date</comment>
+  </data>
+  <data name="Delete_Title" xml:space="preserve">
+    <value>Видалити цей запис?</value>
+    <comment>Delete dialog</comment>
+  </data>
+  <data name="Delete_Body" xml:space="preserve">
+    <value>Аудіо потрапить у кошик. Транскрипти й переклади буде видалено.</value>
+    <comment>[new] Delete dialog body on Windows (OPEN-QUESTIONS Q12: Recycle Bin)</comment>
+  </data>
+  <data name="Delete_Confirm" xml:space="preserve">
+    <value>Видалити</value>
+    <comment>Delete dialog primary button</comment>
+  </data>
+  <data name="Delete_Failed" xml:space="preserve">
+    <value>Записи та їхні файли не змінено.</value>
+    <comment>Delete failed</comment>
+  </data>
+  <data name="Dialog_Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+    <comment>Dialog close button</comment>
+  </data>
+  <data name="Dialog_OK" xml:space="preserve">
+    <value>Гаразд</value>
+    <comment>Dialog close button</comment>
+  </data>
+  <data name="Discard_Title" xml:space="preserve">
+    <value>Відкинути цей запис?</value>
+    <comment>Discard dialog</comment>
+  </data>
+  <data name="Discard_Body" xml:space="preserve">
+    <value>Збережені шматки аудіо буде видалено. Це не можна скасувати.</value>
+    <comment>Discard dialog</comment>
+  </data>
+  <data name="Discard_Confirm" xml:space="preserve">
+    <value>Відкинути</value>
+    <comment>Discard dialog primary button (Q16: one term)</comment>
+  </data>
+  <data name="General_Title" xml:space="preserve">
+    <value>Загальні</value>
+    <comment>Page title</comment>
+  </data>
+  <data name="General_Subtitle" xml:space="preserve">
+    <value>Як поводиться застосунок у будь-якому режимі.</value>
+    <comment>Page subtitle</comment>
+  </data>
+  <data name="General_AppLanguage" xml:space="preserve">
+    <value>Мова застосунку</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_AppLanguageCaption" xml:space="preserve">
+    <value>Перезапусти Diduny, щоб застосувати мову до всіх вікон і меню. Мови запису й перекладу не зміняться.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="Language_System" xml:space="preserve">
+    <value>Мова системи</value>
+    <comment>App language option</comment>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+    <comment>App language option (own name, as on the Mac)</comment>
+  </data>
+  <data name="Language_Ukrainian" xml:space="preserve">
+    <value>Українська</value>
+    <comment>App language option (own name, as on the Mac)</comment>
+  </data>
+  <data name="General_LaunchAtLogin" xml:space="preserve">
+    <value>Запускати під час входу в систему</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_Microphone" xml:space="preserve">
+    <value>Мікрофон</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_Input" xml:space="preserve">
+    <value>Введення</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_InputCaption" xml:space="preserve">
+    <value>Меню в треї показує той самий вибір</value>
+    <comment>[new] Row caption (Mac: menu bar)</comment>
+  </data>
+  <data name="General_SystemDefault" xml:space="preserve">
+    <value>Як у системі</value>
+    <comment>Input option</comment>
+  </data>
+  <data name="General_AfterRecording" xml:space="preserve">
+    <value>Після запису</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_Paste" xml:space="preserve">
+    <value>Вставляти текст туди, де я друкував</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_PasteCaption" xml:space="preserve">
+    <value>Вимкнено: текст лише копіюється.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="General_PlaySound" xml:space="preserve">
+    <value>Грати звук після завершення</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_MessageStyle" xml:space="preserve">
+    <value>Стиль повідомлень</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Style_Normal" xml:space="preserve">
+    <value>Звичайний</value>
+    <comment>Message style segment</comment>
+  </data>
+  <data name="Style_Chat" xml:space="preserve">
+    <value>Для чату</value>
+    <comment>Message style segment</comment>
+  </data>
+  <data name="General_WhileRecording" xml:space="preserve">
+    <value>Під час запису</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_OpenPanel" xml:space="preserve">
+    <value>Відкривати панель, коли починається запис</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_CancelRecording" xml:space="preserve">
+    <value>Скасування запису</value>
+    <comment>Row (Mac: Modes &amp; shortcuts; Windows P1 has it here)</comment>
+  </data>
+  <data name="General_CancelCaption" xml:space="preserve">
+    <value>Скільки разів поспіль натиснути Esc. Застосунок попереду теж отримує Esc.</value>
+    <comment>[new] Row caption</comment>
+  </data>
+  <data name="General_EscOff" xml:space="preserve">
+    <value>Вимкнено</value>
+    <comment>[new] Esc count option</comment>
+  </data>
+  <data name="General_EscCount" xml:space="preserve">
+    <value>Esc ×{0}</value>
+    <comment>[new] Esc count option</comment>
+  </data>
+  <data name="General_KeepAudio" xml:space="preserve">
+    <value>Зберігати аудіо після скасування</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_Permissions" xml:space="preserve">
+    <value>Дозволи</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_MicAccess" xml:space="preserve">
+    <value>Доступ до мікрофона</value>
+    <comment>[new] Permissions row (spec 05 section 5)</comment>
+  </data>
+  <data name="General_MicAccessAllowedCaption" xml:space="preserve">
+    <value>Записує ваш голос для диктування та зустрічей.</value>
+    <comment>Permissions row caption (Mac string)</comment>
+  </data>
+  <data name="General_MicAccessDeniedCaption" xml:space="preserve">
+    <value>Вимкнено в Параметрах &gt; Конфіденційність і захист &gt; Мікрофон. Без нього не працюють диктування й зустрічі.</value>
+    <comment>[new] Permissions row caption</comment>
+  </data>
+  <data name="General_MicAllowed" xml:space="preserve">
+    <value>Дозволено</value>
+    <comment>Permission status</comment>
+  </data>
+  <data name="General_OpenWindowsSettings" xml:space="preserve">
+    <value>Відкрити параметри Windows</value>
+    <comment>[new] Button: ms-settings:privacy-microphone</comment>
+  </data>
+  <data name="General_History" xml:space="preserve">
+    <value>Історія</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_KeepDictation" xml:space="preserve">
+    <value>Зберігати диктування й переклад</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_KeepMeetings" xml:space="preserve">
+    <value>Зберігати записи зустрічей</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_ExpiredHistory" xml:space="preserve">
+    <value>Застаріла історія</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_DeleteNow" xml:space="preserve">
+    <value>Видалити зараз</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Retention_Never" xml:space="preserve">
+    <value>Ніколи</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Days7" xml:space="preserve">
+    <value>7 днів</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Days30" xml:space="preserve">
+    <value>30 днів</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Days90" xml:space="preserve">
+    <value>90 днів</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Year1" xml:space="preserve">
+    <value>1 рік</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Forever" xml:space="preserve">
+    <value>Назавжди</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Account_Title" xml:space="preserve">
+    <value>Обліковий запис</value>
+    <comment>Page title</comment>
+  </data>
+  <data name="Account_Subtitle" xml:space="preserve">
+    <value>Вхід, план і приватність.</value>
+    <comment>Page subtitle</comment>
+  </data>
+  <data name="Account_ProxyUrl" xml:space="preserve">
+    <value>Адреса проксі</value>
+    <comment>Dev and test builds only (account-proxy-url)</comment>
+  </data>
+  <data name="Account_GoogleTitle" xml:space="preserve">
+    <value>Вхід через Google</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Account_GoogleCaption" xml:space="preserve">
+    <value>Відкривається в браузері. Diduny повернеться наперед, коли завершиш.</value>
+    <comment>[new] Row caption (Mac names the chosen browser)</comment>
+  </data>
+  <data name="Account_GoogleButton" xml:space="preserve">
+    <value>Продовжити з Google</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_EmailTitle" xml:space="preserve">
+    <value>Або код з листа</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Account_EmailPlaceholder" xml:space="preserve">
+    <value>Ваша електронна адреса</value>
+    <comment>Field placeholder</comment>
+  </data>
+  <data name="Account_EmailName" xml:space="preserve">
+    <value>Електронна адреса</value>
+    <comment>Field name (Narrator)</comment>
+  </data>
+  <data name="Account_SendCode" xml:space="preserve">
+    <value>Надіслати код</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_CodeTitle" xml:space="preserve">
+    <value>Введи код, надісланий на {0}.</value>
+    <comment>Row; {0} = email</comment>
+  </data>
+  <data name="Account_CodeCaption" xml:space="preserve">
+    <value>Перевір вхідні та спам. Diduny перевіряє код, щойно ти введеш шосту цифру.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="Account_CodePlaceholder" xml:space="preserve">
+    <value>Введи шестизначний код</value>
+    <comment>Field placeholder</comment>
+  </data>
+  <data name="Account_CodeName" xml:space="preserve">
+    <value>Одноразовий код</value>
+    <comment>Field name (Narrator)</comment>
+  </data>
+  <data name="Account_Verify" xml:space="preserve">
+    <value>Підтвердити</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_ResendCode" xml:space="preserve">
+    <value>Надіслати код повторно</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_ChangeEmail" xml:space="preserve">
+    <value>Змінити адресу</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_ErrorInvalidEmail" xml:space="preserve">
+    <value>Введи коректну електронну адресу.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorSend" xml:space="preserve">
+    <value>Не вдалося надіслати код. Спробуй ще раз.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorResend" xml:space="preserve">
+    <value>Не вдалося надіслати новий код. Спробуй ще раз.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorWrongCode" xml:space="preserve">
+    <value>Не вдалося підтвердити код. Надішли новий і спробуй ще раз.</value>
+    <comment>Error (verify-otp 401)</comment>
+  </data>
+  <data name="Account_ErrorTooMany" xml:space="preserve">
+    <value>Забагато спроб. Спробуй ще раз за кілька хвилин.</value>
+    <comment>Error (429, spec 07 section 3)</comment>
+  </data>
+  <data name="Account_SignedIn" xml:space="preserve">
+    <value>Вхід виконано</value>
+    <comment>[new] Signed in without an email</comment>
+  </data>
+  <data name="Account_Credentials" xml:space="preserve">
+    <value>Дані для входу зберігаються в диспетчері облікових даних Windows.</value>
+    <comment>[new] Mac: macOS Keychain</comment>
+  </data>
+  <data name="Account_SignOut" xml:space="preserve">
+    <value>Вийти</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_CloudUsage" xml:space="preserve">
+    <value>Використання хмари</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="Account_UsageUsed" xml:space="preserve">
+    <value>Використано {0} год із {1} год цього місяця</value>
+    <comment>Row; {0} used hours (one decimal), {1} limit hours</comment>
+  </data>
+  <data name="Account_UsageLeft" xml:space="preserve">
+    <value>Залишилося {0} год</value>
+    <comment>[new] Remaining hours next to the bar</comment>
+  </data>
+  <data name="Account_Unlimited" xml:space="preserve">
+    <value>Необмежений доступ до хмари</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Account_UsageUnavailable" xml:space="preserve">
+    <value>Дані про використання недоступні</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Account_Refresh" xml:space="preserve">
+    <value>Оновити</value>
+    <comment>Row and button</comment>
+  </data>
+  <data name="Panel_Recordings" xml:space="preserve">
+    <value>Записи</value>
+    <comment>Spec 04 5.2 header link</comment>
+  </data>
+  <data name="Panel_Settings" xml:space="preserve">
+    <value>Налаштування</value>
+    <comment>Spec 04 5.2 header link</comment>
+  </data>
+  <data name="Panel_HideQuickActions" xml:space="preserve">
+    <value>Приховати швидкі дії</value>
+    <comment>Spec 04 5.2 close tooltip</comment>
+  </data>
+  <data name="Panel_Close" xml:space="preserve">
+    <value>Закрити</value>
+    <comment>Spec 04 5.1 icon button name</comment>
+  </data>
+  <data name="Panel_Engine" xml:space="preserve">
+    <value>Рушій</value>
+    <comment>Spec 04 5.2 field label</comment>
+  </data>
+  <data name="Panel_EngineDidunyCloud" xml:space="preserve">
+    <value>Diduny Cloud</value>
+    <comment>Engine product name</comment>
+  </data>
+  <data name="Panel_SignInNotice" xml:space="preserve">
+    <value>Увійдіть, щоб користуватися Diduny Cloud.</value>
+    <comment>Spec 04 5.2 sign-in notice</comment>
+  </data>
+  <data name="Panel_SignIn" xml:space="preserve">
+    <value>Увійти</value>
+    <comment>Spec 04 5.2 sign-in button</comment>
+  </data>
+  <data name="Panel_TileTranscribe" xml:space="preserve">
+    <value>Транскрибувати</value>
+    <comment>Spec 04 5.2 tile</comment>
+  </data>
+  <data name="Panel_TileTranscribeCaption" xml:space="preserve">
+    <value>Голос → текст</value>
+    <comment>Spec 04 5.2 tile caption</comment>
+  </data>
+  <data name="Panel_HomeName" xml:space="preserve">
+    <value>Швидкі дії Diduny</value>
+    <comment>[new] Narrator name of the home panel</comment>
+  </data>
+  <data name="Live_TitleDictation" xml:space="preserve">
+    <value>Диктування</value>
+    <comment>Spec 04 5.4 title</comment>
+  </data>
+  <data name="Live_StatusRecordingLive" xml:space="preserve">
+    <value>Запис наживо</value>
+    <comment>Spec 04 5.4 status</comment>
+  </data>
+  <data name="Live_StatusReconnecting" xml:space="preserve">
+    <value>Повторне підключення</value>
+    <comment>Spec 04 5.4 status</comment>
+  </data>
+  <data name="Live_StatusProcessing" xml:space="preserve">
+    <value>Обробка…</value>
+    <comment>Spec 01 1.3 processing</comment>
+  </data>
+  <data name="Live_StatusComplete" xml:space="preserve">
+    <value>Завершено</value>
+    <comment>Spec 04 5.4 status after paste</comment>
+  </data>
+  <data name="Live_Minimize" xml:space="preserve">
+    <value>Приховати панель запису</value>
+    <comment>Spec 04 5.1 minimize name</comment>
+  </data>
+  <data name="Live_MinimizeTooltip" xml:space="preserve">
+    <value>Згорнути до бічної вкладки</value>
+    <comment>Spec 04 5.4 minimize tooltip</comment>
+  </data>
+  <data name="Live_Output" xml:space="preserve">
+    <value>Результат</value>
+    <comment>Spec 04 5.4.1 field label</comment>
+  </data>
+  <data name="Live_Original" xml:space="preserve">
+    <value>Оригінал</value>
+    <comment>Spec 04 5.4.1 output value</comment>
+  </data>
+  <data name="Live_Caption" xml:space="preserve">
+    <value>Текст під час мовлення</value>
+    <comment>Mac EngineCaptions dictation caption</comment>
+  </data>
+  <data name="Live_Listening" xml:space="preserve">
+    <value>Слухаємо…</value>
+    <comment>Spec 04 5.4.1 empty transcript</comment>
+  </data>
+  <data name="Live_Copy" xml:space="preserve">
+    <value>Копіювати</value>
+    <comment>Spec 04 5.1 copy button</comment>
+  </data>
+  <data name="Live_Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+    <comment>Spec 04 5.1 copy button after copy</comment>
+  </data>
+  <data name="Live_CopyTooltip" xml:space="preserve">
+    <value>Копіювати транскрипцію</value>
+    <comment>Mac live panel copy help</comment>
+  </data>
+  <data name="Live_Stop" xml:space="preserve">
+    <value>Зупинити</value>
+    <comment>Spec 04 5.1 stop button</comment>
+  </data>
+  <data name="Live_CancelHint" xml:space="preserve">
+    <value>Скасувати: {0}</value>
+    <comment>Spec 04 5.1 cancel hint, {0} = Esc ×3</comment>
+  </data>
+  <data name="Live_CancelKeys" xml:space="preserve">
+    <value>Esc ×3</value>
+    <comment>Cancel gesture (shared/shortcuts.json cancel)</comment>
+  </data>
+  <data name="Live_StopKeycap" xml:space="preserve">
+    <value>R-Alt ×2</value>
+    <comment>OPEN-QUESTION spec 04 Q5: keycap text of the dictation gesture</comment>
+  </data>
+  <data name="Live_StopHelp" xml:space="preserve">
+    <value>Зупинити й обробити запис. {0} теж зупиняє. {1} скасовує</value>
+    <comment>Spec 04 5.4.1 Stop accessibility hint</comment>
+  </data>
+  <data name="Live_AudioLevel" xml:space="preserve">
+    <value>Рівень звуку</value>
+    <comment>Spec 04 5.1 waveform name</comment>
+  </data>
+  <data name="Live_Finishing" xml:space="preserve">
+    <value>Дописуємо останні слова...</value>
+    <comment>Spec 04 5.4 progress line</comment>
+  </data>
+  <data name="Live_StoppingIn" xml:space="preserve">
+    <value>Зупинка через {0} с</value>
+    <comment>Spec 01 1.3 silence countdown</comment>
+  </data>
+  <data name="Live_EscProgressOne" xml:space="preserve">
+    <value>Натисніть {0} ще 1 раз, щоб скасувати</value>
+    <comment>Spec 01 1.3 Esc progress</comment>
+  </data>
+  <data name="Live_EscProgressMany" xml:space="preserve">
+    <value>Натисніть {0} ще {1} рази, щоб скасувати</value>
+    <comment>Spec 01 1.3 Esc progress</comment>
+  </data>
+  <data name="Live_EscKey" xml:space="preserve">
+    <value>Esc</value>
+    <comment>Cancel key name</comment>
+  </data>
+  <data name="Live_MicFallback" xml:space="preserve">
+    <value>Вибраний мікрофон недоступний. Використовую {0}</value>
+    <comment>Spec 01 1.3 mic fallback warning line</comment>
+  </data>
+  <data name="Outcome_DictatedPasted" xml:space="preserve">
+    <value>Надиктовано і вставлено</value>
+    <comment>Spec 04 5.5 title</comment>
+  </data>
+  <data name="Outcome_Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+    <comment>Spec 04 5.5 title, not pasted</comment>
+  </data>
+  <data name="Outcome_Subtitle" xml:space="preserve">
+    <value>{0} с · також у Записах</value>
+    <comment>Spec 04 5.5 subtitle</comment>
+  </data>
+  <data name="Outcome_NewRecording" xml:space="preserve">
+    <value>Новий запис</value>
+    <comment>Spec 04 5.5 button</comment>
+  </data>
+  <data name="Dictation_MicrophoneAccessRequired" xml:space="preserve">
+    <value>Потрібен доступ до мікрофона</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_NoMicrophone" xml:space="preserve">
+    <value>Мікрофон не знайдено. Під’єднайте мікрофон.</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_StopCurrentRecordingFirst" xml:space="preserve">
+    <value>Спершу зупиніть поточний запис</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_NoSpeechDetected" xml:space="preserve">
+    <value>Мовлення не виявлено. Запис скасовано.</value>
+    <comment>Spec 01 1.3 info, 2.5 s</comment>
+  </data>
+  <data name="Dictation_EscapeProgressOne" xml:space="preserve">
+    <value>Натисніть {0} ще 1 раз, щоб скасувати</value>
+    <comment>Spec 01 1.3 Esc progress. {0} = key name</comment>
+  </data>
+  <data name="Dictation_EscapeProgressMany" xml:space="preserve">
+    <value>Натисніть {0} ще {1} рази, щоб скасувати</value>
+    <comment>Spec 01 1.3 Esc progress. {0} = key name, {1} = count</comment>
+  </data>
+  <data name="Dictation_CancelledAndSaved" xml:space="preserve">
+    <value>Запис скасовано і збережено</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_Cancelled" xml:space="preserve">
+    <value>Запис скасовано</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_CloudLimitNoLocalModel" xml:space="preserve">
+    <value>Хмарний ліміт вичерпано. Завантажте локальну модель у налаштуваннях, щоб продовжити.</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_MicrophoneDisconnected" xml:space="preserve">
+    <value>Мікрофон від’єднано</value>
+    <comment>Spec 01 1.3 info, 2.0 s</comment>
+  </data>
+  <data name="Dictation_MicrophoneFallback" xml:space="preserve">
+    <value>Вибраний мікрофон недоступний. Використовую {0}</value>
+    <comment>Spec 01 1.3 warning line. {0} = device name</comment>
+  </data>
+  <data name="Dictation_SignInRequired" xml:space="preserve">
+    <value>Увійдіть, щоб користуватися Diduny Cloud.</value>
+    <comment>Spec 01 2.1: start refused while signed out (cloud only in v1)</comment>
+  </data>
+  <data name="Dictation_AudioDeviceError" xml:space="preserve">
+    <value>Можливо, проблема з аудіопристроєм. Спробуйте ще раз або виберіть інший мікрофон.</value>
+    <comment>Spec 01 2.1 start error</comment>
+  </data>
+  <data name="Dictation_NetworkError" xml:space="preserve">
+    <value>Помилка мережі</value>
+    <comment>Transcription error</comment>
+  </data>
+  <data name="Dictation_ApiError" xml:space="preserve">
+    <value>Помилка API: {0}</value>
+    <comment>Transcription error. {0} = HTTP status code</comment>
+  </data>
+  <data name="Dictation_InvalidResponse" xml:space="preserve">
+    <value>Неправильна відповідь сервера</value>
+    <comment>Transcription error</comment>
+  </data>
+  <data name="Dictation_TranscriptionFailed" xml:space="preserve">
+    <value>Не вдалося транскрибувати</value>
+    <comment>Transcription error, any other</comment>
+  </data>
+</root>

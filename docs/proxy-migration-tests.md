@@ -1,5 +1,7 @@
 # Proxy Service Migration - API Contract & Test Plan
 
+> **Status:** Historical (2026-03). Superseded: the proxy shipped in 761bc46 with the owned `/api/v1/*` contract (transcriptions, realtime, translations, auth). The Soniox/Google passthrough contract and the test plan below were not adopted. Native E2E tests: [e2e-tests.md](e2e-tests.md).
+
 ## Current Architecture
 
 ```

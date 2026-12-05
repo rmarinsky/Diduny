@@ -1,0 +1,907 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Diduny</value>
+    <comment>Window title, Alt+Tab, Narrator (spec 05 section 1.1)</comment>
+  </data>
+  <data name="Tray_Dictation" xml:space="preserve">
+    <value>&amp;Dictation</value>
+    <comment>Tray menu, idle (spec 05 section 2.3). UK access keys [unverified]</comment>
+  </data>
+  <data name="Tray_StopDictation" xml:space="preserve">
+    <value>Stop &amp;Dictation</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingDictation" xml:space="preserve">
+    <value>Processing &amp;Dictation…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_Translation" xml:space="preserve">
+    <value>&amp;Translation {0}</value>
+    <comment>Tray menu, idle; {0} = target language code in upper case</comment>
+  </data>
+  <data name="Tray_StopTranslation" xml:space="preserve">
+    <value>Stop &amp;Translation</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingTranslation" xml:space="preserve">
+    <value>Processing &amp;Translation…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_Meeting" xml:space="preserve">
+    <value>&amp;Meeting</value>
+    <comment>Tray menu, idle</comment>
+  </data>
+  <data name="Tray_StopMeeting" xml:space="preserve">
+    <value>Stop &amp;Meeting</value>
+    <comment>Tray menu, recording</comment>
+  </data>
+  <data name="Tray_ProcessingMeeting" xml:space="preserve">
+    <value>Processing &amp;Meeting…</value>
+    <comment>Tray menu, processing</comment>
+  </data>
+  <data name="Tray_OpenDiduny" xml:space="preserve">
+    <value>&amp;Open Diduny</value>
+    <comment>Tray menu</comment>
+  </data>
+  <data name="Tray_Recordings" xml:space="preserve">
+    <value>&amp;Recordings</value>
+    <comment>Tray menu</comment>
+  </data>
+  <data name="Tray_CheckForUpdates" xml:space="preserve">
+    <value>Check for &amp;Updates…</value>
+    <comment>Tray menu (Velopack)</comment>
+  </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>&amp;Settings…</value>
+    <comment>Tray menu, opens general</comment>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>E&amp;xit</value>
+    <comment>Tray menu; Mac Quit [new]</comment>
+  </data>
+  <data name="Hint_Dictation" xml:space="preserve">
+    <value>Right Alt ×2</value>
+    <comment>Shortcut hint after a tab (OPEN-QUESTION Q7)</comment>
+  </data>
+  <data name="Hint_Translation" xml:space="preserve">
+    <value>Right Shift ×2</value>
+    <comment>Shortcut hint after a tab</comment>
+  </data>
+  <data name="Hint_Meeting" xml:space="preserve">
+    <value>Ctrl+Alt+M</value>
+    <comment>Shortcut hint after a tab</comment>
+  </data>
+  <data name="Tooltip_Idle" xml:space="preserve">
+    <value>Diduny</value>
+    <comment>Tray tooltip (spec 05 section 2.1)</comment>
+  </data>
+  <data name="Tooltip_Listening" xml:space="preserve">
+    <value>Diduny: listening</value>
+    <comment>Tray tooltip, dictation recording</comment>
+  </data>
+  <data name="Tooltip_Translating" xml:space="preserve">
+    <value>Diduny: translating</value>
+    <comment>Tray tooltip, translation recording [new]</comment>
+  </data>
+  <data name="Tooltip_Meeting" xml:space="preserve">
+    <value>Diduny: recording a meeting</value>
+    <comment>Tray tooltip</comment>
+  </data>
+  <data name="Tooltip_Processing" xml:space="preserve">
+    <value>Diduny: processing</value>
+    <comment>Tray tooltip</comment>
+  </data>
+  <data name="Toast_CloseToTray" xml:space="preserve">
+    <value>Diduny is still running. Find it in the tray to open it or exit.</value>
+    <comment>Toast once after the first close (spec 05 section 6.2)</comment>
+  </data>
+  <data name="Toast_PasteElevated" xml:space="preserve">
+    <value>Copied. Press Ctrl+V: this app runs as administrator.</value>
+    <comment>Toast, 4 s (spec 01 section 1.3)</comment>
+  </data>
+  <data name="EdgeTab_Name" xml:space="preserve">
+    <value>Open Diduny quick actions</value>
+    <comment>Edge tab accessibility name, idle (spec 04 section 4)</comment>
+  </data>
+  <data name="EdgeTab_NameLive" xml:space="preserve">
+    <value>Show live recording panel</value>
+    <comment>Edge tab accessibility name, live minimized</comment>
+  </data>
+  <data name="EdgeTab_TooltipLive" xml:space="preserve">
+    <value>Click to restore live transcript</value>
+    <comment>Edge tab tooltip, live minimized</comment>
+  </data>
+  <data name="Update_None" xml:space="preserve">
+    <value>Diduny is up to date.</value>
+    <comment>[new] Velopack check result</comment>
+  </data>
+  <data name="Update_Ready" xml:space="preserve">
+    <value>An update is ready. Diduny restarts to install it.</value>
+    <comment>[new] Velopack (spec 05 section 6.4: update ready)</comment>
+  </data>
+  <data name="Update_NotInstalled" xml:space="preserve">
+    <value>Updates work only in the installed app.</value>
+    <comment>[new] Velopack: dev run from the build folder</comment>
+  </data>
+  <data name="Section_Overview" xml:space="preserve">
+    <value>Overview</value>
+    <comment>Sidebar (spec 05 section 1.3)</comment>
+  </data>
+  <data name="Section_Recordings" xml:space="preserve">
+    <value>Recordings</value>
+    <comment>Sidebar</comment>
+  </data>
+  <data name="Section_Notes" xml:space="preserve">
+    <value>Notes</value>
+    <comment>Sidebar (P6)</comment>
+  </data>
+  <data name="Section_Clipboard" xml:space="preserve">
+    <value>Clipboard</value>
+    <comment>Sidebar (P5)</comment>
+  </data>
+  <data name="Section_Vocabulary" xml:space="preserve">
+    <value>Vocabulary</value>
+    <comment>Sidebar (P5)</comment>
+  </data>
+  <data name="Section_General" xml:space="preserve">
+    <value>General</value>
+    <comment>Sidebar</comment>
+  </data>
+  <data name="Section_Modes" xml:space="preserve">
+    <value>Modes &amp; shortcuts</value>
+    <comment>Sidebar (P2)</comment>
+  </data>
+  <data name="Section_Languages" xml:space="preserve">
+    <value>Languages</value>
+    <comment>Sidebar (P2)</comment>
+  </data>
+  <data name="Section_Typing" xml:space="preserve">
+    <value>Mistyping</value>
+    <comment>Sidebar (P8)</comment>
+  </data>
+  <data name="Section_Meetings" xml:space="preserve">
+    <value>Meetings</value>
+    <comment>Sidebar (P3)</comment>
+  </data>
+  <data name="Section_Models" xml:space="preserve">
+    <value>Engines</value>
+    <comment>Sidebar (P5)</comment>
+  </data>
+  <data name="Section_Account" xml:space="preserve">
+    <value>Account</value>
+    <comment>Sidebar</comment>
+  </data>
+  <data name="Section_About" xml:space="preserve">
+    <value>About Diduny</value>
+    <comment>Sidebar (P4)</comment>
+  </data>
+  <data name="Sidebar_Settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Sidebar caption between the groups</comment>
+  </data>
+  <data name="Sidebar_StartRecording" xml:space="preserve">
+    <value>Start recording</value>
+    <comment>Sidebar footer button</comment>
+  </data>
+  <data name="Sidebar_Pro" xml:space="preserve">
+    <value>PRO</value>
+    <comment>Sidebar badge</comment>
+  </data>
+  <data name="Sidebar_DictationKey" xml:space="preserve">
+    <value>Right Alt</value>
+    <comment>[new] Footer shortcut text (spec 05 section 1.2); the host sets the current binding</comment>
+  </data>
+  <data name="Recordings_Title" xml:space="preserve">
+    <value>Recordings</value>
+    <comment>Page title</comment>
+  </data>
+  <data name="Recordings_EmptyTitle" xml:space="preserve">
+    <value>No Recordings Yet</value>
+    <comment>Empty state</comment>
+  </data>
+  <data name="Recordings_EmptyMessage" xml:space="preserve">
+    <value>Press {0} twice to dictate, or {1} to record a meeting.</value>
+    <comment>[new] Empty state, Windows (spec 05 section 3.7); {0} dictation key, {1} meeting chord; ти form (Q16)</comment>
+  </data>
+  <data name="Recordings_EmptyDictationKey" xml:space="preserve">
+    <value>Right Alt</value>
+    <comment>[new] {0} of Recordings_EmptyMessage until the host sets the binding</comment>
+  </data>
+  <data name="Recordings_EmptyMeetingKey" xml:space="preserve">
+    <value>Ctrl+Alt+M</value>
+    <comment>{1} of Recordings_EmptyMessage until the host sets the binding</comment>
+  </data>
+  <data name="Type_Voice" xml:space="preserve">
+    <value>Voice</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="Type_Translation" xml:space="preserve">
+    <value>Translation</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="Type_Meeting" xml:space="preserve">
+    <value>Meeting</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="Type_MeetingTranslation" xml:space="preserve">
+    <value>Meeting Translation</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="Type_File" xml:space="preserve">
+    <value>File Transcription</value>
+    <comment>Row type badge</comment>
+  </data>
+  <data name="RowTitle_Voice" xml:space="preserve">
+    <value>Voice note — {0}</value>
+    <comment>Row title; {0} = HH:mm–HH:mm (spec 05 section 3.4, localized on Windows)</comment>
+  </data>
+  <data name="RowTitle_Translation" xml:space="preserve">
+    <value>Translation — {0}</value>
+    <comment>Row title</comment>
+  </data>
+  <data name="RowTitle_Meeting" xml:space="preserve">
+    <value>Meeting — {0}</value>
+    <comment>Row title</comment>
+  </data>
+  <data name="RowTitle_MeetingTranslation" xml:space="preserve">
+    <value>Meeting translation — {0}</value>
+    <comment>Row title</comment>
+  </data>
+  <data name="RowTitle_File" xml:space="preserve">
+    <value>File — {0}</value>
+    <comment>Row title</comment>
+  </data>
+  <data name="Badge_Recovered" xml:space="preserve">
+    <value>Recovered</value>
+    <comment>Row badge</comment>
+  </data>
+  <data name="Badge_NeedsProcessing" xml:space="preserve">
+    <value>Needs processing</value>
+    <comment>Row badge</comment>
+  </data>
+  <data name="Badge_Recording" xml:space="preserve">
+    <value>Recording</value>
+    <comment>Row badge</comment>
+  </data>
+  <data name="Preview_Recording" xml:space="preserve">
+    <value>Recording…</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_NeedsRecovery" xml:space="preserve">
+    <value>Needs processing — recover audio from this session</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_Queued" xml:space="preserve">
+    <value>Queued</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_Transcribing" xml:space="preserve">
+    <value>Transcribing...</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_Failed" xml:space="preserve">
+    <value>Transcription failed</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Preview_NoTranscript" xml:space="preserve">
+    <value>No transcription yet</value>
+    <comment>Row preview line</comment>
+  </data>
+  <data name="Row_Play" xml:space="preserve">
+    <value>Play recording</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_Pause" xml:space="preserve">
+    <value>Pause recording</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_AudioNotReady" xml:space="preserve">
+    <value>Audio not ready yet</value>
+    <comment>Row play button, no audio</comment>
+  </data>
+  <data name="Row_Copy" xml:space="preserve">
+    <value>Copy transcript</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_Copied" xml:space="preserve">
+    <value>Copied</value>
+    <comment>Row button name for 1.2 s after a copy</comment>
+  </data>
+  <data name="Row_Transcribe" xml:space="preserve">
+    <value>Transcribe recording</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_Delete" xml:space="preserve">
+    <value>Delete recording</value>
+    <comment>Row button name</comment>
+  </data>
+  <data name="Row_ProcessRecovery" xml:space="preserve">
+    <value>Process recovery</value>
+    <comment>Recovery row button</comment>
+  </data>
+  <data name="Row_SaveAudioOnly" xml:space="preserve">
+    <value>Save audio only</value>
+    <comment>Recovery row button</comment>
+  </data>
+  <data name="Row_Discard" xml:space="preserve">
+    <value>Discard…</value>
+    <comment>Recovery row button (the Mac has it in the detail pane)</comment>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>Today, {0}</value>
+    <comment>Row date; {0} = HH:mm</comment>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+    <comment>Row date</comment>
+  </data>
+  <data name="Delete_Title" xml:space="preserve">
+    <value>Delete this recording?</value>
+    <comment>Delete dialog</comment>
+  </data>
+  <data name="Delete_Body" xml:space="preserve">
+    <value>The audio goes to the Recycle Bin. The transcripts and translations are deleted.</value>
+    <comment>[new] Delete dialog body on Windows (OPEN-QUESTIONS Q12: Recycle Bin)</comment>
+  </data>
+  <data name="Delete_Confirm" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Delete dialog primary button</comment>
+  </data>
+  <data name="Delete_Failed" xml:space="preserve">
+    <value>The recordings and their files were left unchanged.</value>
+    <comment>Delete failed</comment>
+  </data>
+  <data name="Dialog_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Dialog close button</comment>
+  </data>
+  <data name="Dialog_OK" xml:space="preserve">
+    <value>OK</value>
+    <comment>Dialog close button</comment>
+  </data>
+  <data name="Discard_Title" xml:space="preserve">
+    <value>Discard this recording?</value>
+    <comment>Discard dialog</comment>
+  </data>
+  <data name="Discard_Body" xml:space="preserve">
+    <value>The saved pieces of audio are deleted. This cannot be undone.</value>
+    <comment>Discard dialog</comment>
+  </data>
+  <data name="Discard_Confirm" xml:space="preserve">
+    <value>Discard</value>
+    <comment>Discard dialog primary button (Q16: one term)</comment>
+  </data>
+  <data name="General_Title" xml:space="preserve">
+    <value>General</value>
+    <comment>Page title</comment>
+  </data>
+  <data name="General_Subtitle" xml:space="preserve">
+    <value>How the app behaves, whatever the mode.</value>
+    <comment>Page subtitle</comment>
+  </data>
+  <data name="General_AppLanguage" xml:space="preserve">
+    <value>App language</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_AppLanguageCaption" xml:space="preserve">
+    <value>Restart Diduny to apply the language to all windows and menus. Recording and translation languages do not change.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="Language_System" xml:space="preserve">
+    <value>Use system language</value>
+    <comment>App language option</comment>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+    <comment>App language option (own name, as on the Mac)</comment>
+  </data>
+  <data name="Language_Ukrainian" xml:space="preserve">
+    <value>Українська</value>
+    <comment>App language option (own name, as on the Mac)</comment>
+  </data>
+  <data name="General_LaunchAtLogin" xml:space="preserve">
+    <value>Launch at login</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_Microphone" xml:space="preserve">
+    <value>Microphone</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_Input" xml:space="preserve">
+    <value>Input</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_InputCaption" xml:space="preserve">
+    <value>The tray menu shows the same choice</value>
+    <comment>[new] Row caption (Mac: menu bar)</comment>
+  </data>
+  <data name="General_SystemDefault" xml:space="preserve">
+    <value>System Default</value>
+    <comment>Input option</comment>
+  </data>
+  <data name="General_AfterRecording" xml:space="preserve">
+    <value>After a recording</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_Paste" xml:space="preserve">
+    <value>Paste the text where I was typing</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_PasteCaption" xml:space="preserve">
+    <value>Off: the text is only copied.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="General_PlaySound" xml:space="preserve">
+    <value>Play a sound when done</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_MessageStyle" xml:space="preserve">
+    <value>Message style</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Style_Normal" xml:space="preserve">
+    <value>Normal</value>
+    <comment>Message style segment</comment>
+  </data>
+  <data name="Style_Chat" xml:space="preserve">
+    <value>For chat</value>
+    <comment>Message style segment</comment>
+  </data>
+  <data name="General_WhileRecording" xml:space="preserve">
+    <value>While recording</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_OpenPanel" xml:space="preserve">
+    <value>Open the panel when a recording starts</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_CancelRecording" xml:space="preserve">
+    <value>Cancel recording</value>
+    <comment>Row (Mac: Modes &amp; shortcuts; Windows P1 has it here)</comment>
+  </data>
+  <data name="General_CancelCaption" xml:space="preserve">
+    <value>Esc presses in a row. The app in front still gets Esc.</value>
+    <comment>[new] Row caption</comment>
+  </data>
+  <data name="General_EscOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>[new] Esc count option</comment>
+  </data>
+  <data name="General_EscCount" xml:space="preserve">
+    <value>Esc ×{0}</value>
+    <comment>[new] Esc count option</comment>
+  </data>
+  <data name="General_KeepAudio" xml:space="preserve">
+    <value>Keep the audio when cancelled</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_Permissions" xml:space="preserve">
+    <value>Permissions</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_MicAccess" xml:space="preserve">
+    <value>Microphone access</value>
+    <comment>[new] Permissions row (spec 05 section 5)</comment>
+  </data>
+  <data name="General_MicAccessAllowedCaption" xml:space="preserve">
+    <value>Records your voice for dictation and meetings.</value>
+    <comment>Permissions row caption (Mac string)</comment>
+  </data>
+  <data name="General_MicAccessDeniedCaption" xml:space="preserve">
+    <value>Turned off in Settings &gt; Privacy &amp; security &gt; Microphone. Dictation and meetings need it.</value>
+    <comment>[new] Permissions row caption</comment>
+  </data>
+  <data name="General_MicAllowed" xml:space="preserve">
+    <value>Allowed</value>
+    <comment>Permission status</comment>
+  </data>
+  <data name="General_OpenWindowsSettings" xml:space="preserve">
+    <value>Open Windows settings</value>
+    <comment>[new] Button: ms-settings:privacy-microphone</comment>
+  </data>
+  <data name="General_History" xml:space="preserve">
+    <value>History</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="General_KeepDictation" xml:space="preserve">
+    <value>Keep dictation and translation</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_KeepMeetings" xml:space="preserve">
+    <value>Keep meeting recordings</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_ExpiredHistory" xml:space="preserve">
+    <value>Expired history</value>
+    <comment>Row</comment>
+  </data>
+  <data name="General_DeleteNow" xml:space="preserve">
+    <value>Delete now</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Retention_Never" xml:space="preserve">
+    <value>Never</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Days7" xml:space="preserve">
+    <value>7 days</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Days30" xml:space="preserve">
+    <value>30 days</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Days90" xml:space="preserve">
+    <value>90 days</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Year1" xml:space="preserve">
+    <value>1 year</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Retention_Forever" xml:space="preserve">
+    <value>Forever</value>
+    <comment>Retention option</comment>
+  </data>
+  <data name="Account_Title" xml:space="preserve">
+    <value>Account</value>
+    <comment>Page title</comment>
+  </data>
+  <data name="Account_Subtitle" xml:space="preserve">
+    <value>Sign-in, plan and privacy.</value>
+    <comment>Page subtitle</comment>
+  </data>
+  <data name="Account_ProxyUrl" xml:space="preserve">
+    <value>Proxy URL</value>
+    <comment>Dev and test builds only (account-proxy-url)</comment>
+  </data>
+  <data name="Account_GoogleTitle" xml:space="preserve">
+    <value>Sign in with Google</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Account_GoogleCaption" xml:space="preserve">
+    <value>Opens in your browser. Diduny comes back to the front when you finish.</value>
+    <comment>[new] Row caption (Mac names the chosen browser)</comment>
+  </data>
+  <data name="Account_GoogleButton" xml:space="preserve">
+    <value>Continue with Google</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_EmailTitle" xml:space="preserve">
+    <value>Or use an email code</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Account_EmailPlaceholder" xml:space="preserve">
+    <value>Your email address</value>
+    <comment>Field placeholder</comment>
+  </data>
+  <data name="Account_EmailName" xml:space="preserve">
+    <value>Email address</value>
+    <comment>Field name (Narrator)</comment>
+  </data>
+  <data name="Account_SendCode" xml:space="preserve">
+    <value>Send Code</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_CodeTitle" xml:space="preserve">
+    <value>Enter the code sent to {0}.</value>
+    <comment>Row; {0} = email</comment>
+  </data>
+  <data name="Account_CodeCaption" xml:space="preserve">
+    <value>Check your inbox and spam folder. Diduny checks the code when you type the sixth digit.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="Account_CodePlaceholder" xml:space="preserve">
+    <value>Enter 6-digit code</value>
+    <comment>Field placeholder</comment>
+  </data>
+  <data name="Account_CodeName" xml:space="preserve">
+    <value>One-time code</value>
+    <comment>Field name (Narrator)</comment>
+  </data>
+  <data name="Account_Verify" xml:space="preserve">
+    <value>Verify</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_ResendCode" xml:space="preserve">
+    <value>Resend Code</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_ChangeEmail" xml:space="preserve">
+    <value>Change email</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_ErrorInvalidEmail" xml:space="preserve">
+    <value>Enter a valid email address.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorSend" xml:space="preserve">
+    <value>Couldn't send a code. Try again.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorResend" xml:space="preserve">
+    <value>Couldn't send a new code. Try again.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorWrongCode" xml:space="preserve">
+    <value>That code couldn't be verified. Send a new one and try again.</value>
+    <comment>Error (verify-otp 401)</comment>
+  </data>
+  <data name="Account_ErrorTooMany" xml:space="preserve">
+    <value>Too many attempts. Try again in a few minutes.</value>
+    <comment>Error (429, spec 07 section 3)</comment>
+  </data>
+  <data name="Account_SignedIn" xml:space="preserve">
+    <value>Signed in</value>
+    <comment>[new] Signed in without an email</comment>
+  </data>
+  <data name="Account_Credentials" xml:space="preserve">
+    <value>Credentials are stored in Windows Credential Manager.</value>
+    <comment>[new] Mac: macOS Keychain</comment>
+  </data>
+  <data name="Account_SignOut" xml:space="preserve">
+    <value>Sign Out</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_CloudUsage" xml:space="preserve">
+    <value>Cloud usage</value>
+    <comment>Group heading</comment>
+  </data>
+  <data name="Account_UsageUsed" xml:space="preserve">
+    <value>{0}h / {1}h used this month</value>
+    <comment>Row; {0} used hours (one decimal), {1} limit hours</comment>
+  </data>
+  <data name="Account_UsageLeft" xml:space="preserve">
+    <value>{0}h left</value>
+    <comment>[new] Remaining hours next to the bar</comment>
+  </data>
+  <data name="Account_Unlimited" xml:space="preserve">
+    <value>Unlimited cloud access</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Account_UsageUnavailable" xml:space="preserve">
+    <value>Usage data not available</value>
+    <comment>Row</comment>
+  </data>
+  <data name="Account_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Row and button</comment>
+  </data>
+  <data name="Panel_Recordings" xml:space="preserve">
+    <value>Recordings</value>
+    <comment>Spec 04 5.2 header link</comment>
+  </data>
+  <data name="Panel_Settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Spec 04 5.2 header link</comment>
+  </data>
+  <data name="Panel_HideQuickActions" xml:space="preserve">
+    <value>Hide quick actions</value>
+    <comment>Spec 04 5.2 close tooltip</comment>
+  </data>
+  <data name="Panel_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Spec 04 5.1 icon button name</comment>
+  </data>
+  <data name="Panel_Engine" xml:space="preserve">
+    <value>Engine</value>
+    <comment>Spec 04 5.2 field label</comment>
+  </data>
+  <data name="Panel_EngineDidunyCloud" xml:space="preserve">
+    <value>Diduny Cloud</value>
+    <comment>Engine product name</comment>
+  </data>
+  <data name="Panel_SignInNotice" xml:space="preserve">
+    <value>Sign in to use Diduny Cloud.</value>
+    <comment>Spec 04 5.2 sign-in notice</comment>
+  </data>
+  <data name="Panel_SignIn" xml:space="preserve">
+    <value>Sign in</value>
+    <comment>Spec 04 5.2 sign-in button</comment>
+  </data>
+  <data name="Panel_TileTranscribe" xml:space="preserve">
+    <value>Transcribe</value>
+    <comment>Spec 04 5.2 tile</comment>
+  </data>
+  <data name="Panel_TileTranscribeCaption" xml:space="preserve">
+    <value>Voice → text</value>
+    <comment>Spec 04 5.2 tile caption</comment>
+  </data>
+  <data name="Panel_HomeName" xml:space="preserve">
+    <value>Diduny quick actions</value>
+    <comment>[new] Narrator name of the home panel</comment>
+  </data>
+  <data name="Live_TitleDictation" xml:space="preserve">
+    <value>Dictating</value>
+    <comment>Spec 04 5.4 title</comment>
+  </data>
+  <data name="Live_StatusRecordingLive" xml:space="preserve">
+    <value>Recording live</value>
+    <comment>Spec 04 5.4 status</comment>
+  </data>
+  <data name="Live_StatusReconnecting" xml:space="preserve">
+    <value>Reconnecting</value>
+    <comment>Spec 04 5.4 status</comment>
+  </data>
+  <data name="Live_StatusProcessing" xml:space="preserve">
+    <value>Processing...</value>
+    <comment>Spec 01 1.3 processing</comment>
+  </data>
+  <data name="Live_StatusComplete" xml:space="preserve">
+    <value>Complete</value>
+    <comment>Spec 04 5.4 status after paste</comment>
+  </data>
+  <data name="Live_Minimize" xml:space="preserve">
+    <value>Hide recording panel</value>
+    <comment>Spec 04 5.1 minimize name</comment>
+  </data>
+  <data name="Live_MinimizeTooltip" xml:space="preserve">
+    <value>Hide to edge tab</value>
+    <comment>Spec 04 5.4 minimize tooltip</comment>
+  </data>
+  <data name="Live_Output" xml:space="preserve">
+    <value>Output</value>
+    <comment>Spec 04 5.4.1 field label</comment>
+  </data>
+  <data name="Live_Original" xml:space="preserve">
+    <value>Original</value>
+    <comment>Spec 04 5.4.1 output value</comment>
+  </data>
+  <data name="Live_Caption" xml:space="preserve">
+    <value>Text as you speak</value>
+    <comment>Mac EngineCaptions dictation caption</comment>
+  </data>
+  <data name="Live_Listening" xml:space="preserve">
+    <value>Listening…</value>
+    <comment>Spec 04 5.4.1 empty transcript</comment>
+  </data>
+  <data name="Live_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Spec 04 5.1 copy button</comment>
+  </data>
+  <data name="Live_Copied" xml:space="preserve">
+    <value>Copied</value>
+    <comment>Spec 04 5.1 copy button after copy</comment>
+  </data>
+  <data name="Live_CopyTooltip" xml:space="preserve">
+    <value>Copy transcript</value>
+    <comment>Mac live panel copy help</comment>
+  </data>
+  <data name="Live_Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Spec 04 5.1 stop button</comment>
+  </data>
+  <data name="Live_CancelHint" xml:space="preserve">
+    <value>Cancel: {0}</value>
+    <comment>Spec 04 5.1 cancel hint, {0} = Esc ×3</comment>
+  </data>
+  <data name="Live_CancelKeys" xml:space="preserve">
+    <value>Esc ×3</value>
+    <comment>Cancel gesture (shared/shortcuts.json cancel)</comment>
+  </data>
+  <data name="Live_StopKeycap" xml:space="preserve">
+    <value>R-Alt ×2</value>
+    <comment>OPEN-QUESTION spec 04 Q5: keycap text of the dictation gesture</comment>
+  </data>
+  <data name="Live_StopHelp" xml:space="preserve">
+    <value>Stop and process recording. {0} also stops. {1} cancels</value>
+    <comment>Spec 04 5.4.1 Stop accessibility hint</comment>
+  </data>
+  <data name="Live_AudioLevel" xml:space="preserve">
+    <value>Audio level</value>
+    <comment>Spec 04 5.1 waveform name</comment>
+  </data>
+  <data name="Live_Finishing" xml:space="preserve">
+    <value>Finishing the last words...</value>
+    <comment>Spec 04 5.4 progress line</comment>
+  </data>
+  <data name="Live_StoppingIn" xml:space="preserve">
+    <value>Stopping in {0}s</value>
+    <comment>Spec 01 1.3 silence countdown</comment>
+  </data>
+  <data name="Live_EscProgressOne" xml:space="preserve">
+    <value>Press {0} 1 more time to cancel</value>
+    <comment>Spec 01 1.3 Esc progress</comment>
+  </data>
+  <data name="Live_EscProgressMany" xml:space="preserve">
+    <value>Press {0} {1} more times to cancel</value>
+    <comment>Spec 01 1.3 Esc progress</comment>
+  </data>
+  <data name="Live_EscKey" xml:space="preserve">
+    <value>Esc</value>
+    <comment>Cancel key name</comment>
+  </data>
+  <data name="Live_MicFallback" xml:space="preserve">
+    <value>Selected microphone unavailable. Using {0}</value>
+    <comment>Spec 01 1.3 mic fallback warning line</comment>
+  </data>
+  <data name="Outcome_DictatedPasted" xml:space="preserve">
+    <value>Dictated and pasted</value>
+    <comment>Spec 04 5.5 title</comment>
+  </data>
+  <data name="Outcome_Copied" xml:space="preserve">
+    <value>Copied</value>
+    <comment>Spec 04 5.5 title, not pasted</comment>
+  </data>
+  <data name="Outcome_Subtitle" xml:space="preserve">
+    <value>{0} s · also in Recordings</value>
+    <comment>Spec 04 5.5 subtitle</comment>
+  </data>
+  <data name="Outcome_NewRecording" xml:space="preserve">
+    <value>New recording</value>
+    <comment>Spec 04 5.5 button</comment>
+  </data>
+  <data name="Dictation_MicrophoneAccessRequired" xml:space="preserve">
+    <value>Microphone access required</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_NoMicrophone" xml:space="preserve">
+    <value>No microphone found. Please connect a microphone.</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_StopCurrentRecordingFirst" xml:space="preserve">
+    <value>Stop current recording first</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_NoSpeechDetected" xml:space="preserve">
+    <value>No speech detected. Recording cancelled.</value>
+    <comment>Spec 01 1.3 info, 2.5 s</comment>
+  </data>
+  <data name="Dictation_EscapeProgressOne" xml:space="preserve">
+    <value>Press {0} 1 more time to cancel</value>
+    <comment>Spec 01 1.3 Esc progress. {0} = key name</comment>
+  </data>
+  <data name="Dictation_EscapeProgressMany" xml:space="preserve">
+    <value>Press {0} {1} more times to cancel</value>
+    <comment>Spec 01 1.3 Esc progress. {0} = key name, {1} = count</comment>
+  </data>
+  <data name="Dictation_CancelledAndSaved" xml:space="preserve">
+    <value>Recording cancelled and saved</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_Cancelled" xml:space="preserve">
+    <value>Recording cancelled</value>
+    <comment>Spec 01 1.3 info, 1.5 s</comment>
+  </data>
+  <data name="Dictation_CloudLimitNoLocalModel" xml:space="preserve">
+    <value>Cloud limit reached. Download a local model in Settings to continue.</value>
+    <comment>Spec 01 1.3 error state</comment>
+  </data>
+  <data name="Dictation_MicrophoneDisconnected" xml:space="preserve">
+    <value>Microphone disconnected</value>
+    <comment>Spec 01 1.3 info, 2.0 s</comment>
+  </data>
+  <data name="Dictation_MicrophoneFallback" xml:space="preserve">
+    <value>Selected microphone unavailable. Using {0}</value>
+    <comment>Spec 01 1.3 warning line. {0} = device name</comment>
+  </data>
+  <data name="Dictation_SignInRequired" xml:space="preserve">
+    <value>Sign in to use Diduny Cloud.</value>
+    <comment>Spec 01 2.1: start refused while signed out (cloud only in v1)</comment>
+  </data>
+  <data name="Dictation_AudioDeviceError" xml:space="preserve">
+    <value>This may indicate an audio device issue. Please try again or select a different microphone.</value>
+    <comment>Spec 01 2.1 start error</comment>
+  </data>
+  <data name="Dictation_NetworkError" xml:space="preserve">
+    <value>Network error</value>
+    <comment>Transcription error</comment>
+  </data>
+  <data name="Dictation_ApiError" xml:space="preserve">
+    <value>API error: {0}</value>
+    <comment>Transcription error. {0} = HTTP status code</comment>
+  </data>
+  <data name="Dictation_InvalidResponse" xml:space="preserve">
+    <value>Invalid response from server</value>
+    <comment>Transcription error</comment>
+  </data>
+  <data name="Dictation_TranscriptionFailed" xml:space="preserve">
+    <value>Transcription failed</value>
+    <comment>Transcription error, any other</comment>
+  </data>
+</root>

@@ -1,0 +1,228 @@
+using Diduny.Win.Core.Audio;
+using Diduny.Win.Core.Presentation;
+
+namespace Diduny.Win.Main;
+
+// In-memory fakes of the page interfaces for the --main-demo harness (screenshots, manual checks). Demo data only.
+
+/// <summary>A fixed set of rows that covers every row state, with a real FLAC file so playback works.</summary>
+public sealed class FakeRecordingsSource : IRecordingsSource
+{
+    private readonly string audioDirectory;
+    private readonly object gate = new();
+    private List<RecordingRowItem> items;
+
+    public FakeRecordingsSource(string audioDirectory, bool empty = false)
+    {
+        this.audioDirectory = audioDirectory;
+        items = empty ? [] : Sample(DateTimeOffset.Now);
+    }
+
+    public event EventHandler? Changed;
+
+    public IReadOnlyList<RecordingRowItem> Items
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. items];
+            }
+        }
+    }
+
+    public static List<RecordingRowItem> Sample(DateTimeOffset now)
+    {
+        var today = now.Date;
+        DateTimeOffset At(int daysAgo, int hour, int minute) => new(today.AddDays(-daysAgo).AddHours(hour).AddMinutes(minute));
+        return
+        [
+            new(Guid.NewGuid(), now.AddMinutes(-1), null, RecordingRowKind.Voice, RecordingRowStatus.Recording, 42, StatusDetail: null, HasPlayableAudio: false),
+            new(Guid.NewGuid(), At(0, 9, 41), At(0, 9, 42), RecordingRowKind.Voice, RecordingRowStatus.Transcribed, 23,
+                TranscriptText: "Let's move the review to Thursday and send the draft to the team before lunch."),
+            new(Guid.NewGuid(), At(0, 9, 12), At(0, 9, 13), RecordingRowKind.Translation, RecordingRowStatus.Translated, 14,
+                TranscriptText: "Good morning, let's start the review."),
+            new(Guid.NewGuid(), At(0, 8, 30), At(0, 8, 31), RecordingRowKind.Voice, RecordingRowStatus.Processing, 48, Progress: 0.4),
+            new(Guid.NewGuid(), At(0, 8, 5), At(0, 8, 6), RecordingRowKind.Voice, RecordingRowStatus.Processing, 31, Queued: true),
+            new(Guid.NewGuid(), At(1, 17, 2), At(1, 17, 9), RecordingRowKind.Voice, RecordingRowStatus.NeedsRecovery, 412, Recovered: true, HasPlayableAudio: false),
+            new(Guid.NewGuid(), At(1, 11, 0), At(1, 12, 4), RecordingRowKind.Meeting, RecordingRowStatus.Transcribed, 3842, Title: "Weekly sync",
+                TranscriptText: "[00:00] Speaker 1: Thanks everyone for joining.", Recovered: true),
+            new(Guid.NewGuid(), At(3, 15, 20), At(3, 15, 21), RecordingRowKind.Voice, RecordingRowStatus.Failed, 37, ErrorMessage: null),
+            new(Guid.NewGuid(), At(4, 10, 10), At(4, 10, 11), RecordingRowKind.Voice, RecordingRowStatus.Unprocessed, 19),
+            new(Guid.NewGuid(), At(12, 14, 0), At(12, 14, 2), RecordingRowKind.Translation, RecordingRowStatus.Transcribed, 95,
+                TranscriptText: "Дякую, побачимося завтра."),
+        ];
+    }
+
+    public string? AudioPath(Guid id)
+    {
+        var path = Path.Combine(audioDirectory, "demo-tone.flac");
+        if (!File.Exists(path))
+        {
+            WriteTone(path);
+        }
+
+        return path;
+    }
+
+    public Task DeleteAsync(IReadOnlyList<Guid> ids)
+    {
+        Update(list => list.RemoveAll(i => ids.Contains(i.Id) && i.Status != RecordingRowStatus.Recording));
+        return Task.CompletedTask;
+    }
+
+    public async Task ProcessAsync(Guid id)
+    {
+        Update(list => Replace(list, id, i => i with { Status = RecordingRowStatus.Processing, Queued = false, Progress = 0.2 }));
+        await Task.Delay(1500);
+        Update(list => Replace(list, id, i => i with
+        {
+            Status = RecordingRowStatus.Transcribed,
+            Progress = null,
+            HasPlayableAudio = true,
+            TranscriptText = "The transcript of the demo recording.",
+        }));
+    }
+
+    public Task SaveAudioOnlyAsync(Guid id)
+    {
+        Update(list => Replace(list, id, i => i with { Status = RecordingRowStatus.Unprocessed, HasPlayableAudio = true }));
+        return Task.CompletedTask;
+    }
+
+    public Task DiscardAsync(Guid id)
+    {
+        Update(list => list.RemoveAll(i => i.Id == id));
+        return Task.CompletedTask;
+    }
+
+    private static void Replace(List<RecordingRowItem> list, Guid id, Func<RecordingRowItem, RecordingRowItem> change)
+    {
+        var index = list.FindIndex(i => i.Id == id);
+        if (index >= 0)
+        {
+            list[index] = change(list[index]);
+        }
+    }
+
+    private void Update(Action<List<RecordingRowItem>> change)
+    {
+        lock (gate)
+        {
+            var copy = new List<RecordingRowItem>(items);
+            change(copy);
+            items = copy;
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Two seconds of a 440 Hz tone, 16 kHz mono FLAC (the recording format).</summary>
+    private static void WriteTone(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        const int rate = 16000;
+        var samples = new short[rate * 2];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            samples[i] = (short)(Math.Sin(2 * Math.PI * 440 * i / rate) * 6000);
+        }
+
+        using var stream = File.Create(path);
+        using var writer = new FlacWriter(stream, rate, 1);
+        writer.Write(samples);
+        writer.Finish();
+    }
+}
+
+/// <summary>Sign-in fake: code "123456" signs in, "000000" is a wrong code, "429429" is too many attempts.</summary>
+public sealed class FakeAccountSource(bool signedIn) : IAccountSource
+{
+    public bool SignedIn { get; private set; } = signedIn;
+
+    public string? Email { get; private set; } = signedIn ? "tester@example.com" : null;
+
+    public CloudUsage? Usage { get; private set; } = signedIn ? new CloudUsage(0.6, 2, false) : null;
+
+    public bool GoogleAvailable => true;
+
+    public event EventHandler? Changed;
+
+    public async Task<AccountCallResult> SendCodeAsync(string email)
+    {
+        await Task.Delay(400);
+        return SignInInput.IsValidEmail(email) ? AccountCallResult.Ok : AccountCallResult.InvalidEmail;
+    }
+
+    public async Task<AccountCallResult> VerifyCodeAsync(string email, string code)
+    {
+        await Task.Delay(400);
+        switch (code)
+        {
+            case "123456":
+                SignedIn = true;
+                Email = email;
+                Changed?.Invoke(this, EventArgs.Empty);
+                return AccountCallResult.Ok;
+            case "429429":
+                return AccountCallResult.TooManyAttempts;
+            default:
+                return AccountCallResult.WrongCode;
+        }
+    }
+
+    public Task SignOutAsync()
+    {
+        SignedIn = false;
+        Email = null;
+        Usage = null;
+        Changed?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
+    }
+
+    public async Task RefreshUsageAsync()
+    {
+        await Task.Delay(300);
+        if (SignedIn)
+        {
+            Usage = new CloudUsage(0.6, 2, false);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}
+
+public sealed class FakeMicrophoneList : IMicrophoneList
+{
+    public IReadOnlyList<MicrophoneDevice> Devices { get; } =
+    [
+        new("demo-mic-a", "Test Mic A"),
+        new("demo-mic-b", "Test Mic B"),
+    ];
+
+    public event EventHandler? Changed
+    {
+        add { }
+        remove { }
+    }
+}
+
+public sealed class FakeMicrophonePermission(bool? allowed) : IMicrophonePermission
+{
+    public bool? IsAllowed() => allowed;
+
+    public void OpenSettings()
+    {
+    }
+}
+
+public sealed class FakeStartupRegistration : IStartupRegistration
+{
+    public void Apply(bool enabled)
+    {
+    }
+}
+
+public sealed class FakeTextClipboard : ITextClipboard
+{
+    public bool SetText(string text) => true;
+}

@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand overrides of the WinUI control resources (spec 06 section 2.1: never the system accent for brand parts)
+     and the shared styles of the main window. Values come from Tokens.xaml. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#FFC42A4D" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#FFD23A5C" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#FFAE2143" />
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#FFC42A4D" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#FFD23A5C" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#FFAE2143" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundDisabled" Color="#80C42A4D" />
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#E6FFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="#CCFFFFFF" />
+            <SolidColorBrush x:Key="ButtonBackground" Color="#FFE4E4E8" />
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FFDADADF" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FFD0D0D6" />
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="TextControlFocusedBorderBrush" Color="#FFC42A4D" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#FFC42A4D" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#FFD2365A" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#FFDC4A6B" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#FFB82C4D" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#FFD2365A" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#FFDC4A6B" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#FFB82C4D" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundDisabled" Color="#80D2365A" />
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#E6FFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="#99FFFFFF" />
+            <SolidColorBrush x:Key="ButtonBackground" Color="#FF3A3A3E" />
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FF444449" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FF333337" />
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="TextControlFocusedBorderBrush" Color="#FFE8486B" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#FFE8486B" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/InterVariable.ttf#Inter</FontFamily>
+    <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+
+    <!-- Type styles (spec 06 section 4) -->
+    <Style x:Key="PageTitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource SettingsTitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LineHeight" Value="28" />
+        <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+    </Style>
+    <Style x:Key="PageSubtitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource ContentFontSize}" />
+        <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="GroupHeadingTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource GroupHeadingFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LineHeight" Value="22" />
+        <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+        <Setter Property="Margin" Value="0,18,0,2" />
+    </Style>
+    <Style x:Key="BodyTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="MetaTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource MetaFontSize}" />
+        <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Secondary ("bordered" on the Mac) button: chip fill, radius smallButton, 13 pt. -->
+    <Style x:Key="ChipButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="CornerRadius" Value="{StaticResource SmallButtonRadius}" />
+        <Setter Property="FontSize" Value="{StaticResource ContentFontSize}" />
+        <Setter Property="Padding" Value="11,4,11,5" />
+        <Setter Property="MinHeight" Value="26" />
+    </Style>
+    <Style x:Key="BrandAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+        <Setter Property="CornerRadius" Value="{StaticResource SmallButtonRadius}" />
+        <Setter Property="FontSize" Value="{StaticResource ContentFontSize}" />
+        <Setter Property="Padding" Value="11,4,11,5" />
+        <Setter Property="MinHeight" Value="26" />
+    </Style>
+
+    <!-- Sidebar row (spec 05 section 1.2): min height 28, padding 5 x 8, radius sidebarRow. The selected fill is set
+         from code (Background); PointerOver shows a soft overlay. -->
+    <Style x:Key="SidebarRowButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="8,5,8,5" />
+        <Setter Property="CornerRadius" Value="{StaticResource SidebarRowRadius}" />
+        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                          MinHeight="{TemplateBinding MinHeight}">
+                        <Border x:Name="Hover" Background="{ThemeResource SidebarHoverBrush}" Opacity="0" />
+                        <ContentPresenter x:Name="Presenter" Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="Center" Foreground="{TemplateBinding Foreground}"
+                                          Content="{TemplateBinding Content}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Opacity" Value="1" />
+                                        <Setter Target="Presenter.Opacity" Value="0.8" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Presenter.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Round icon button of a recording row (spec 05 section 3.4): circle, faint fill, tinted glyph. -->
+    <Style x:Key="CircleIconButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource CircleButtonBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AccentBrush}" />
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <Border x:Name="Hover" Background="{ThemeResource SidebarHoverBrush}" Opacity="0" />
+                        <ContentPresenter x:Name="Presenter" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Content}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Opacity" Value="1" />
+                                        <Setter Target="Presenter.Opacity" Value="0.7" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Presenter.Opacity" Value="0.45" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Sidebar footer "Start recording" (spec 05 section 1.2): accentFill, radius sidebarFooter, height sidebarFooter. -->
+    <Style x:Key="SidebarFooterButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource AccentFillBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Height" Value="{StaticResource SidebarFooterHeight}" />
+        <Setter Property="Padding" Value="12,0,12,0" />
+        <Setter Property="CornerRadius" Value="{StaticResource SidebarFooterRadius}" />
+        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <Border x:Name="Hover" Background="#1AFFFFFF" Opacity="0" />
+                        <ContentPresenter x:Name="Presenter" Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="Center" Foreground="{TemplateBinding Foreground}"
+                                          Content="{TemplateBinding Content}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Presenter.Opacity" Value="0.8" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.5" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>
