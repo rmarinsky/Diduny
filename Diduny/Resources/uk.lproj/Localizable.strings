@@ -2734,3 +2734,10 @@
 "Three days before a cancelled subscription ends." = "За три дні до кінця скасованої підписки.";
 "Big updates, every few weeks at most." = "Великі оновлення, не частіше ніж раз на кілька тижнів.";
 "Couldn't update notifications. Try again." = "Не вдалося оновити сповіщення. Спробуйте ще раз.";
+"ENGINE" = "РУШІЙ";
+"Download more models…" = "Завантажити інші моделі…";
+"Audio stays on this Mac. The default is in Settings › Modes." = "Аудіо лишається на цьому Mac. Типовий рушій — у Налаштуваннях › Режими.";
+"No transcription model on this Mac yet." = "На цьому Mac ще немає моделі для транскрипції.";
+"Other models…" = "Інші моделі…";
+"Downloading %@… You can create the batch when it finishes." = "Завантажується %@… Пакет можна створити, коли завантаження завершиться.";
+"Download %@, %@" = "Завантажити %@, %@";
