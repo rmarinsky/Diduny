@@ -58,7 +58,61 @@ public sealed partial class RecordingsPage : UserControl
 
         List.ItemsSource = items;
         services.Recordings.Changed += OnSourceChanged;
+        SizeChanged += (_, _) => UpdateDetailWidth();
         Reload();
+    }
+
+    /// <summary>The detail pane (spec 05 section 3.8), created on first open.</summary>
+    private RecordingDetailView? detail;
+
+    /// <summary>Opens the detail pane for <paramref name="id"/> and selects its row (edge panel "Open recording").</summary>
+    public void OpenDetail(Guid id)
+    {
+        if (items.FirstOrDefault(i => i.Id == id) is not { } item)
+        {
+            return;
+        }
+
+        List.SelectedItem = item;
+        List.ScrollIntoView(item);
+        detail ??= new RecordingDetailView(this);
+        DetailHost.Child = detail;
+        DetailHost.Visibility = Visibility.Visible;
+        UpdateDetailWidth();
+        detail.Show(item);
+    }
+
+    /// <summary>Closes the pane (Close button, Esc, the recording was deleted); focus goes back to the list.</summary>
+    public void CloseDetail()
+    {
+        if (DetailHost.Visibility == Visibility.Collapsed)
+        {
+            return;
+        }
+
+        DetailHost.Visibility = Visibility.Collapsed;
+        DetailHost.Child = null;
+        DetailColumn.Width = new GridLength(0);
+        if (List.SelectedItem is not null && List.ContainerFromItem(List.SelectedItem) is ListViewItem container)
+        {
+            container.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private void UpdateDetailWidth()
+    {
+        if (DetailHost.Visibility == Visibility.Visible && XamlRoot is not null)
+        {
+            DetailColumn.Width = new GridLength(RecordingDetailRules.InspectorWidth(XamlRoot.Size.Width));
+        }
+    }
+
+    private void OnItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is RecordingRowItem item)
+        {
+            OpenDetail(item.Id);
+        }
     }
 
     public Localizer Strings => services.Strings;
@@ -119,6 +173,19 @@ public sealed partial class RecordingsPage : UserControl
             Player.Stop();
         }
 
+        // A deleted recording that is open in the detail pane closes it (spec 05 section 3.6).
+        if (detail?.ItemId is Guid open && DetailHost.Visibility == Visibility.Visible)
+        {
+            if (items.FirstOrDefault(i => i.Id == open) is { } current)
+            {
+                detail.Show(current);
+            }
+            else
+            {
+                CloseDetail();
+            }
+        }
+
         var empty = items.Count == 0;
         EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         ListCard.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
@@ -142,6 +209,11 @@ public sealed partial class RecordingsPage : UserControl
             {
                 row.Bind(this, items[i], i == items.Count - 1);
             }
+        }
+
+        if (DetailHost.Visibility == Visibility.Visible)
+        {
+            detail?.Render();
         }
     }
 
@@ -187,9 +259,52 @@ public sealed partial class RecordingsPage : UserControl
         };
     }
 
+    /// <summary>Detail meta line date: medium date and short time in the app language ("7 Dec 2026, 14:05").</summary>
+    internal string DateText(DateTimeOffset at) => at.ToLocalTime().ToString("d MMM yyyy, HH:mm", culture);
+
+    internal string TimeText(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", culture);
+
     // MARK: - Actions
 
     internal bool IsCopied(Guid id) => copiedId == id;
+
+    /// <summary>A chapter or the detail slider: play the recording from <paramref name="seconds"/>.</summary>
+    internal async void PlayFrom(RecordingRowItem item, double seconds)
+    {
+        if (services.Recordings.AudioPath(item.Id) is string path)
+        {
+            await Player.PlayFromAsync(item.Id, path, seconds);
+        }
+    }
+
+    /// <summary>"Save transcript as TXT…": the transcript as shown, UTF-8, the title as the file name.</summary>
+    internal async Task SaveTranscriptAsync(RecordingRowItem item)
+    {
+        if (string.IsNullOrEmpty(item.TranscriptText) || XamlRoot is null)
+        {
+            return;
+        }
+
+        var invalid = Path.GetInvalidFileNameChars();
+        var name = new string([.. TitleFor(item).Select(c => invalid.Contains(c) ? '-' : c)]);
+        var picker = new Microsoft.Windows.Storage.Pickers.FileSavePicker(XamlRoot.ContentIslandEnvironment.AppWindowId)
+        {
+            SuggestedFileName = name,
+        };
+        picker.FileTypeChoices.Add("TXT", [".txt"]);
+        try
+        {
+            if (await picker.PickSaveFileAsync() is { } result)
+            {
+                await File.WriteAllTextAsync(result.Path, item.TranscriptText);
+                Log.Ui.Info($"transcript saved chars={item.TranscriptText.Length}");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        {
+            Log.Ui.Warning($"transcript save failed {Log.Error(ex)}");
+        }
+    }
 
     internal async void TogglePlayback(RecordingRowItem item)
     {
@@ -328,6 +443,14 @@ public sealed partial class RecordingsPage : UserControl
             .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
         switch (e.Key)
         {
+            case VirtualKey.Enter:
+                e.Handled = true;
+                OpenDetail(item.Id);
+                break;
+            case VirtualKey.Escape when DetailHost.Visibility == Visibility.Visible:
+                e.Handled = true;
+                CloseDetail();
+                break;
             case VirtualKey.Space:
                 if (item.HasPlayableAudio)
                 {

@@ -30,6 +30,39 @@ public sealed class RecordingPlayer : IDisposable
 
     public bool IsPlayingRecording(Guid id) => IsPlaying && CurrentId == id;
 
+    /// <summary>Playback position in seconds of the loaded recording; 0 when nothing is loaded.</summary>
+    public double Position => player?.PlaybackSession.Position.TotalSeconds ?? 0;
+
+    /// <summary>Length in seconds once the media opened; 0 before.</summary>
+    public double Duration => player?.PlaybackSession.NaturalDuration.TotalSeconds ?? 0;
+
+    /// <summary>Moves the loaded recording to <paramref name="seconds"/> (the detail slider and chapters).</summary>
+    public void Seek(double seconds)
+    {
+        if (player is not null && double.IsFinite(seconds))
+        {
+            player.PlaybackSession.Position = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        }
+    }
+
+    /// <summary>Plays <paramref name="id"/> from <paramref name="seconds"/>: loads it first when another one (or none) is loaded.</summary>
+    public async Task PlayFromAsync(Guid id, string path, double seconds)
+    {
+        if (CurrentId != id || player is null)
+        {
+            await ToggleAsync(id, path);
+            pendingSeek = seconds;
+        }
+        else if (!IsPlaying)
+        {
+            player.Play();
+        }
+
+        Seek(seconds);
+    }
+
+    private double? pendingSeek;
+
     /// <summary>Plays, pauses or resumes <paramref name="id"/>; another recording stops first.</summary>
     public async Task ToggleAsync(Guid id, string path)
     {
@@ -56,6 +89,7 @@ public sealed class RecordingPlayer : IDisposable
             media.CurrentStateChanged += OnStateChanged;
             media.MediaEnded += OnEnded;
             media.MediaFailed += OnFailed;
+            media.MediaOpened += OnOpened;
             player = media;
             media.Source = MediaSource.CreateFromStorageFile(file);
         }
@@ -81,11 +115,13 @@ public sealed class RecordingPlayer : IDisposable
             player.CurrentStateChanged -= OnStateChanged;
             player.MediaEnded -= OnEnded;
             player.MediaFailed -= OnFailed;
+            player.MediaOpened -= OnOpened;
             player.Pause();
             player.Dispose();
             player = null;
         }
 
+        pendingSeek = null;
         var changed = CurrentId is not null || IsPlaying;
         CurrentId = null;
         IsPlaying = false;
@@ -109,6 +145,16 @@ public sealed class RecordingPlayer : IDisposable
             StateChanged?.Invoke();
         });
     }
+
+    private void OnOpened(MediaPlayer sender, object args) =>
+        dispatcher.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(sender, player) && pendingSeek is double seconds)
+            {
+                pendingSeek = null;
+                Seek(seconds);
+            }
+        });
 
     private void OnEnded(MediaPlayer sender, object args) =>
         dispatcher.TryEnqueue(() =>

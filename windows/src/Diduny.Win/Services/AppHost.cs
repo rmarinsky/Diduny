@@ -297,7 +297,11 @@ public sealed class AppHost : IDisposable
         panel = new EdgePanelController(edgeTab, strings);
         panel.SignInRequested += () => ShowSection(MainSection.Account);
         panel.OpenMainWindowRequested += page => ShowSection(page == EdgePanelPage.Recordings ? MainSection.Recordings : MainSection.General);
-        panel.OpenRecordingRequested += _ => ShowSection(MainSection.Recordings);
+        panel.OpenRecordingRequested += id =>
+        {
+            ShowSection(MainSection.Recordings);
+            mainWindow?.RecordingsPage?.OpenDetail(id);
+        };
         panel.SetMeetingAudioSource(settings.MeetingAudioSource);
         settings.Changed += _ => dispatcher.TryEnqueue(() => panel?.SetMeetingAudioSource(settings.MeetingAudioSource));
         edgeTab.Show();

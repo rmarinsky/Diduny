@@ -13,19 +13,34 @@ public static class RecordingRowMapper
     public const string MeetingMessageKeyPrefix = "Meeting_";
 
     /// <param name="hasPlayableAudio">The audio file exists (<c>RecordingsLibraryStorage.HasPlayableAudio</c>).</param>
-    public static RecordingRowItem ToRow(Recording recording, bool hasPlayableAudio) => new(
-        recording.Id,
-        recording.CreatedAt,
-        recording.ResolvedEndedAt,
-        Kind(recording.Type),
-        Status(recording.Status),
-        recording.EffectiveDurationSeconds,
-        Title: recording.CustomTitle,
-        TranscriptText: recording.DisplayTranscriptText,
-        ErrorMessage: recording.ErrorMessage,
-        StatusDetail: recording.Status is ProcessingStatus.NeedsRecovery or ProcessingStatus.Recording ? recording.StatusDetail : null,
-        Recovered: recording.RecoverySource is not null,
-        HasPlayableAudio: hasPlayableAudio && recording.Status != ProcessingStatus.Recording);
+    public static RecordingRowItem ToRow(Recording recording, bool hasPlayableAudio)
+    {
+        // Port of: RecordingVersions.current. The newest version names the source line of the detail pane.
+        var current = recording.ResolvedTranscriptHistory.MaxBy(v => v.CreatedAt);
+        return new(
+            recording.Id,
+            recording.CreatedAt,
+            recording.ResolvedEndedAt,
+            Kind(recording.Type),
+            Status(recording.Status),
+            recording.EffectiveDurationSeconds,
+            Title: recording.CustomTitle,
+            TranscriptText: recording.DisplayTranscriptText,
+            ErrorMessage: recording.ErrorMessage,
+            StatusDetail: recording.Status is ProcessingStatus.NeedsRecovery or ProcessingStatus.Recording ? recording.StatusDetail : null,
+            Recovered: recording.RecoverySource is not null,
+            HasPlayableAudio: hasPlayableAudio && recording.Status != ProcessingStatus.Recording,
+            Segments: recording.TranscriptSegments,
+            Chapters: recording.Chapters,
+            TranslationTarget: recording.TranslationTargetLanguageCode,
+            TranscriptSource: current?.Kind switch
+            {
+                TranscriptVersion.VersionKind.Local => TranscriptSourceKind.Local,
+                TranscriptVersion.VersionKind.Translation => TranscriptSourceKind.Translation,
+                _ => TranscriptSourceKind.Cloud,
+            },
+            ProcessedAt: current?.CreatedAt ?? recording.ProcessedAt);
+    }
 
     /// <summary>Rows newest first.</summary>
     public static IReadOnlyList<RecordingRowItem> ToRows(IEnumerable<Recording> recordings, Func<Recording, bool> hasPlayableAudio) =>

@@ -1,4 +1,5 @@
 using Diduny.Win.Core.Audio;
+using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Presentation;
 
 namespace Diduny.Win.Main;
@@ -41,18 +42,41 @@ public sealed class FakeRecordingsSource : IRecordingsSource
             new(Guid.NewGuid(), At(0, 9, 41), At(0, 9, 42), RecordingRowKind.Voice, RecordingRowStatus.Transcribed, 23,
                 TranscriptText: "Let's move the review to Thursday and send the draft to the team before lunch."),
             new(Guid.NewGuid(), At(0, 9, 12), At(0, 9, 13), RecordingRowKind.Translation, RecordingRowStatus.Translated, 14,
-                TranscriptText: "Good morning, let's start the review."),
+                TranscriptText: "Good morning, let's start the review.", TranslationTarget: "en",
+                TranscriptSource: TranscriptSourceKind.Translation, ProcessedAt: At(0, 9, 13)),
             new(Guid.NewGuid(), At(0, 8, 30), At(0, 8, 31), RecordingRowKind.Voice, RecordingRowStatus.Processing, 48, Progress: 0.4),
             new(Guid.NewGuid(), At(0, 8, 5), At(0, 8, 6), RecordingRowKind.Voice, RecordingRowStatus.Processing, 31, Queued: true),
             new(Guid.NewGuid(), At(1, 17, 2), At(1, 17, 9), RecordingRowKind.Voice, RecordingRowStatus.NeedsRecovery, 412, Recovered: true, HasPlayableAudio: false),
             new(Guid.NewGuid(), At(1, 14, 0), At(1, 14, 12), RecordingRowKind.Meeting, RecordingRowStatus.NeedsRecovery, 727, Recovered: true, HasPlayableAudio: false),
-            new(Guid.NewGuid(), At(1, 11, 0), At(1, 12, 4), RecordingRowKind.Meeting, RecordingRowStatus.Transcribed, 3842, Title: "Weekly sync",
-                TranscriptText: "[00:00] Speaker 1: Thanks everyone for joining.", Recovered: true),
+            DemoMeeting(At(1, 11, 0)),
             new(Guid.NewGuid(), At(3, 15, 20), At(3, 15, 21), RecordingRowKind.Voice, RecordingRowStatus.Failed, 37, ErrorMessage: null),
             new(Guid.NewGuid(), At(4, 10, 10), At(4, 10, 11), RecordingRowKind.Voice, RecordingRowStatus.Unprocessed, 19),
             new(Guid.NewGuid(), At(12, 14, 0), At(12, 14, 2), RecordingRowKind.Translation, RecordingRowStatus.Transcribed, 95,
                 TranscriptText: "Дякую, побачимося завтра."),
         ];
+    }
+
+    /// <summary>A transcribed meeting with speakers, segments and two chapters (the detail pane screenshots).</summary>
+    private static RecordingRowItem DemoMeeting(DateTimeOffset start)
+    {
+        TimedTranscriptSegment[] segments =
+        [
+            new() { StartMilliseconds = 0, Speaker = "1", Text = "Thanks everyone for joining. Let's start with the release plan." },
+            new() { StartMilliseconds = 14_000, Speaker = "2", Text = "The build is ready. We still wait for the signed installer." },
+            new() { StartMilliseconds = 41_000, Speaker = "1", Text = "Good. Then the review moves to Thursday." },
+            new() { StartMilliseconds = 312_000, Speaker = "3", Text = "I can send the notes to the team before lunch." },
+            new() { StartMilliseconds = 2_405_000, Speaker = "2", Text = "One more thing: the onboarding text needs a second look." },
+            new() { StartMilliseconds = 3_790_000, Speaker = "1", Text = "Thanks, see you next week." },
+        ];
+        MeetingChapter[] chapters =
+        [
+            new() { Id = Guid.NewGuid(), TimestampSeconds = 0, Label = "Chapter 1", CreatedAt = start },
+            new() { Id = Guid.NewGuid(), TimestampSeconds = 310, Label = "Chapter 2", CreatedAt = start },
+            new() { Id = Guid.NewGuid(), TimestampSeconds = 2400, Label = "Chapter 3", CreatedAt = start },
+        ];
+        return new(Guid.NewGuid(), start, start.AddSeconds(3842), RecordingRowKind.Meeting, RecordingRowStatus.Transcribed, 3842,
+            Title: "Weekly sync", TranscriptText: TimedTranscriptRenderer.Render(segments, string.Empty), Recovered: true,
+            Segments: segments, Chapters: chapters, ProcessedAt: start.AddSeconds(3900));
     }
 
     public string? AudioPath(Guid id)

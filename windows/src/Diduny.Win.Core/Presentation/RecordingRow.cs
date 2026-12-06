@@ -59,6 +59,11 @@ public enum RecordingDayKind
 /// <param name="HasPlayableAudio">The audio file exists and is final.</param>
 /// <param name="Queued">Processing waits in the queue (else it transcribes now).</param>
 /// <param name="Progress">Processing progress 0...1 when known.</param>
+/// <param name="Segments">Timed transcript segments (meetings); null without them. The detail pane shows them.</param>
+/// <param name="Chapters">Meeting chapters (Ctrl+Alt+B); null without them.</param>
+/// <param name="TranslationTarget">Target language code of a translation row.</param>
+/// <param name="TranscriptSource">Who made the current transcript, for the detail's source line.</param>
+/// <param name="ProcessedAt">When the current transcript was made.</param>
 public sealed record RecordingRowItem(
     Guid Id,
     DateTimeOffset CreatedAt,
@@ -73,7 +78,12 @@ public sealed record RecordingRowItem(
     bool Recovered = false,
     bool HasPlayableAudio = true,
     bool Queued = false,
-    double? Progress = null);
+    double? Progress = null,
+    IReadOnlyList<Library.TimedTranscriptSegment>? Segments = null,
+    IReadOnlyList<Library.MeetingChapter>? Chapters = null,
+    string? TranslationTarget = null,
+    TranscriptSourceKind TranscriptSource = TranscriptSourceKind.Cloud,
+    DateTimeOffset? ProcessedAt = null);
 
 /// <summary>Port of: RecordingRowView (Diduny/Features/RecordingsLibrary/RecordingRowView.swift), the parts without UI.</summary>
 public static class RecordingRowRules
