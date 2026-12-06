@@ -692,6 +692,10 @@
     <value>Continue with Google</value>
     <comment>Button</comment>
   </data>
+  <data name="Account_EmailTitleOnly" xml:space="preserve">
+    <value>Sign in with an email code</value>
+    <comment>Row, when email is the only sign-in method</comment>
+  </data>
   <data name="Account_EmailTitle" xml:space="preserve">
     <value>Or use an email code</value>
     <comment>Row</comment>

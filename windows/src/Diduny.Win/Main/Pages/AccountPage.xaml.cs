@@ -52,7 +52,6 @@ public sealed partial class AccountPage : UserControl
         GoogleRow.Caption = s["Account_GoogleCaption"];
         GoogleButtonText.Text = s["Account_GoogleButton"];
         AutomationProperties.SetName(GoogleButton, s["Account_GoogleButton"]);
-        EmailRow.Title = s["Account_EmailTitle"];
         EmailBox.PlaceholderText = s["Account_EmailPlaceholder"];
         AutomationProperties.SetName(EmailBox, s["Account_EmailName"]);
         SendCodeButton.Content = s["Account_SendCode"];
@@ -131,6 +130,7 @@ public sealed partial class AccountPage : UserControl
         UsageGroup.Visibility = signedIn && !signInOnly ? Visibility.Visible : Visibility.Collapsed;
         // OPEN-QUESTION: spec 05 does not say whether Google sign-in ships in P1; the row shows when the host says it is available.
         GoogleRow.Visibility = account.GoogleAvailable ? Visibility.Visible : Visibility.Collapsed;
+        EmailRow.Title = s[account.GoogleAvailable ? "Account_EmailTitle" : "Account_EmailTitleOnly"];
 
         if (pendingEmail is not null)
         {

@@ -692,6 +692,10 @@
     <value>Продовжити з Google</value>
     <comment>Button</comment>
   </data>
+  <data name="Account_EmailTitleOnly" xml:space="preserve">
+    <value>Увійди за кодом з листа</value>
+    <comment>Row, when email is the only sign-in method</comment>
+  </data>
   <data name="Account_EmailTitle" xml:space="preserve">
     <value>Або код з листа</value>
     <comment>Row</comment>
