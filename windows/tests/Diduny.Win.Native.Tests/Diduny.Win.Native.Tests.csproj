@@ -24,6 +24,10 @@
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Assets\hello-en.wav" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\Diduny\Resources\ggml-silero-v6.2.0.bin" Link="Assets\ggml-silero-v6.2.0.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Diduny.Win.Native\Diduny.Win.Native.csproj" />
   </ItemGroup>
 </Project>
