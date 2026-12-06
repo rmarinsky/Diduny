@@ -23,6 +23,10 @@ HWND_MESSAGE
 SendInput
 MapVirtualKey
 GetKeyboardLayout
+// Convert: layout maps and switch (spec 02 section 3.4)
+GetKeyboardLayoutList
+ToUnicodeEx
+MapVirtualKeyEx
 // Clipboard and paste
 OpenClipboard
 CloseClipboard

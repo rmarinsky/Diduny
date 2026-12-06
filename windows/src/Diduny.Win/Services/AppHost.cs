@@ -50,6 +50,7 @@ public sealed class AppHost : IDisposable
     private IDisposable? panelDemo;
     private DictationComposition? dictation;
     private InplaceTranslationComposition? inplaceTranslation;
+    private ConvertComposition? convert;
     private NativeMicrophoneList? microphones;
     private KeyboardHook? hook;
     private ForegroundAppWatcher? foreground;
@@ -227,6 +228,13 @@ public sealed class AppHost : IDisposable
         if (gesture.Kind == GestureKind.TranslateInPlace && inplaceTranslation is not null)
         {
             inplaceTranslation.Run();
+            return;
+        }
+
+        if (gesture.Kind == GestureKind.SwapSelectionLayout)
+        {
+            convert ??= new ConvertComposition(dispatcher, settings, strings);
+            convert.Run();
             return;
         }
 
@@ -496,6 +504,8 @@ public sealed class AppHost : IDisposable
         inplaceTranslation = null;
         dictation?.Dispose();
         dictation = null;
+        convert?.Dispose();
+        convert = null;
         panelDemo?.Dispose();
         panelDemo = null;
         panel?.Dispose();
