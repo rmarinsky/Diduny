@@ -1,0 +1,55 @@
+name: Windows checks
+
+# Build, tests and format for the Windows app (windows/AGENTS.md "Commands"). test.yml covers only the Mac app.
+# Runs only when a PR touches the Windows app, the shared data it reads, or its release files.
+
+on:
+  pull_request:
+    paths:
+      - "windows/**"
+      - "shared/**"
+      - ".github/workflows/windows-pr.yml"
+      - ".github/workflows/release-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+
+      - name: Restore
+        run: dotnet restore Diduny.Win.sln
+
+      - name: Format
+        run: dotnet format Diduny.Win.sln --verify-no-changes --no-restore
+
+      - name: Build x64
+        run: dotnet build Diduny.Win.sln -c Debug -p:Platform=x64 --no-restore
+
+      - name: Test
+        run: dotnet test Diduny.Win.sln -c Debug -p:Platform=x64 --no-build
+
+      # Release builds for arm64 are compiled only (the runner is x64); this catches CsWin32 and RID problems
+      # before a win-v* tag does.
+      - name: Build arm64 (Release)
+        run: dotnet build src/Diduny.Win -c Release -p:Platform=ARM64
