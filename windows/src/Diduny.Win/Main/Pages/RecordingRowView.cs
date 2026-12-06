@@ -28,14 +28,17 @@ public sealed partial class RecordingRowView : Grid
 
     private readonly Button play = new();
     private readonly FontIcon playGlyph = Icon(GlyphPlay, 11);
-    private readonly TextBlock title = new() { FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
-    private readonly StackPanel titleLine = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
+    private readonly TextBlock title = new() { FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, MaxLines = 1 };
+    private readonly TitleBadgeLine titleLine = new();
     private readonly TextBlock preview = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, TextWrapping = TextWrapping.NoWrap };
     private readonly ProgressBar progress = new() { Maximum = 1, Width = 240, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 3, 0, 0) };
     private readonly StackPanel actions = new() { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock duration = new() { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right, FontFamily = new FontFamily("Cascadia Mono, Consolas") };
     private readonly TextBlock day = new() { FontSize = 11, HorizontalAlignment = HorizontalAlignment.Right };
     private readonly Border divider = new() { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(16, 0, 16, 0) };
+
+    private const double ActionButtonSize = 28;
+    private const double MinTextWidth = 96;
 
     private RecordingsPage? page;
     private RecordingRowItem? item;
@@ -84,6 +87,25 @@ public sealed partial class RecordingRowView : Grid
     }
 
     public Guid? ItemId => item?.Id;
+
+    /// <summary>
+    /// The title needs room for at least a few words. When the list is narrow (the detail pane is open at the minimum
+    /// window size), the row action buttons step aside so the title keeps one line; the same actions stay in the
+    /// detail pane and on the keyboard (Ctrl+C, Delete).
+    /// </summary>
+    protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size availableSize)
+    {
+        var count = actions.Children.Count;
+        var actionsWidth = count == 0 ? 0 : (count * ActionButtonSize) + ((count - 1) * actions.Spacing);
+        var fixedWidth = Padding.Left + Padding.Right + 32 + 76 + (ColumnSpacing * 3) + actionsWidth;
+        var visibility = availableSize.Width - fixedWidth < MinTextWidth ? Visibility.Collapsed : Visibility.Visible;
+        if (actions.Visibility != visibility)
+        {
+            actions.Visibility = visibility;
+        }
+
+        return base.MeasureOverride(availableSize);
+    }
 
     public void Bind(RecordingsPage owner, RecordingRowItem row, bool isLast)
     {

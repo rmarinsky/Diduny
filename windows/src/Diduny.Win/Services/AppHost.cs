@@ -249,7 +249,8 @@ public sealed class AppHost : IDisposable
             && Enum.TryParse<OnboardingScreen>(arg["--onboarding=".Length..], ignoreCase: true, out var parsed)
             ? parsed
             : OnboardingScreen.Welcome;
-        // OPEN-QUESTION Q10: billing (the Plans step) is built by P4 account-billing; until the host wires it, Plans is skipped.
+        // OPEN-QUESTION Q10: billing is wired (dictation.Billing, Account page), but the onboarding has no Plans screen yet
+        // (spec 05 section 4.2 step 7). Until that screen is built, Plans stays skipped.
         var view = new OnboardingView(services, manager, composition.Controller, composition.Toggle, () => TrayIconPin.IsPromoted(Environment.ProcessPath ?? string.Empty), billingAvailable: false, start);
         var window = new OnboardingWindow(strings["Onboarding_WindowTitle"], view);
         window.Finished += () =>

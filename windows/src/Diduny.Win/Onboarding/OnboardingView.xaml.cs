@@ -170,8 +170,8 @@ public sealed partial class OnboardingView : UserControl
         MicrophoneScreen.Visibility = Show(OnboardingScreen.Microphone);
         PinScreen.Visibility = Show(OnboardingScreen.PinTray);
         PracticeScreen.Visibility = Show(OnboardingScreen.Practice);
-        // OPEN-QUESTION Q10: the Plans screen needs the billing section (P4 account-billing). Until the host says billing
-        // is available the step is left out (OnboardingFlow.Screens); when it ships, its content goes here.
+        // OPEN-QUESTION Q10: billing is wired (Account page), but this view has no Plans screen yet, so the host passes
+        // billingAvailable: false and the step is left out (OnboardingFlow.Screens). Its content goes here when it is built.
         ReadyScreen.Visibility = Show(OnboardingScreen.Ready);
 
         MicAllowed.Visibility = microphone == true ? Visibility.Visible : Visibility.Collapsed;
