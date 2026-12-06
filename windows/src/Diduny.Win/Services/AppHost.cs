@@ -47,6 +47,7 @@ public sealed class AppHost : IDisposable
     private EdgePanelController? panel;
     private IDisposable? panelDemo;
     private DictationComposition? dictation;
+    private ConvertComposition? convert;
     private NativeMicrophoneList? microphones;
     private KeyboardHook? hook;
     private bool notificationsRegistered;
@@ -165,6 +166,8 @@ public sealed class AppHost : IDisposable
             Dictation = PushToTalkConfigurator.Dictation(settings),
             VoiceTranslation = PushToTalkConfigurator.Translation(settings),
             TranslateInPlaceEnabled = settings.InplaceTranslationEnabled,
+            ConvertEnabled = settings.TypingConvertEnabled,
+            ConvertPressCount = settings.TypingConvertPressCount,
             LayoutToggleIsCtrlShift = LayoutToggle.IsCtrlShift(),
             EscapeCancelEnabled = settings.EscapeCancelEnabled,
             EscapeCancelPressCount = settings.EscapeCancelPressCount,
@@ -185,6 +188,13 @@ public sealed class AppHost : IDisposable
         Log.Input.Info($"gesture fired id={gesture.Kind} a={gesture.A} b={gesture.B} flag={gesture.Flag}");
         if (dictation?.HandleGesture(gesture) == true)
         {
+            return;
+        }
+
+        if (gesture.Kind == GestureKind.SwapSelectionLayout)
+        {
+            convert ??= new ConvertComposition(dispatcher, settings, strings);
+            convert.Run();
             return;
         }
 
@@ -423,6 +433,8 @@ public sealed class AppHost : IDisposable
         hook = null;
         dictation?.Dispose();
         dictation = null;
+        convert?.Dispose();
+        convert = null;
         panelDemo?.Dispose();
         panelDemo = null;
         panel?.Dispose();
