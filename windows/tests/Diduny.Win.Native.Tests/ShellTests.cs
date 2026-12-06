@@ -2,7 +2,7 @@ using Diduny.Win.Native.Shell;
 
 namespace Diduny.Win.Native.Tests;
 
-/// <summary>Recycle Bin delete (OPEN-QUESTIONS Q12) and the microphone privacy rule (spec 05 section 4.2).</summary>
+/// <summary>Recycle Bin delete (OPEN-QUESTIONS Q12), the microphone privacy rule and the tray pin check (spec 05 section 4.2).</summary>
 public sealed class ShellTests
 {
     [Fact]
@@ -30,4 +30,16 @@ public sealed class ShellTests
     [InlineData(null, null, MicrophoneAccess.Unknown)]
     public void Microphone_access_needs_both_switches(string? global, string? desktop, MicrophoneAccess expected) =>
         Assert.Equal(expected, MicrophonePrivacy.Evaluate(global, desktop));
+
+    [Fact]
+    public void Tray_pin_reads_the_entry_of_this_exe()
+    {
+        const string exe = @"C:\Program Files\Diduny\Diduny.exe";
+        Assert.True(TrayIconPin.Evaluate([(@"D:\Tools\app.exe", 0), (exe.ToUpperInvariant(), 1)], exe));
+        Assert.False(TrayIconPin.Evaluate([(exe, 0)], exe));
+        Assert.False(TrayIconPin.Evaluate([(exe, null)], exe));
+        Assert.True(TrayIconPin.Evaluate([(@"{6D809377-6AF0-444B-8957-A3773F02200E}\Diduny\Diduny.exe", 1)], exe));
+        Assert.Null(TrayIconPin.Evaluate([(@"{6D809377-6AF0-444B-8957-A3773F02200E}\Other\Diduny.exe", 1), (null, 1)], exe));
+        Assert.Null(TrayIconPin.Evaluate([], exe));
+    }
 }

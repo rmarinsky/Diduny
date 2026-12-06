@@ -2314,4 +2314,173 @@
     <value>Could not connect to the server.</value>
     <comment>P4 BillingFailure.Network (Mac shows the URLSession text)</comment>
   </data>
+  <data name="Onboarding_WindowTitle" xml:space="preserve">
+    <value>Welcome to Diduny</value>
+    <comment>Spec 05 section 4.1, window title</comment>
+  </data>
+  <data name="Onboarding_Progress" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+    <comment>Progress, {0} = step, {1} = steps</comment>
+  </data>
+  <data name="Onboarding_ProgressName" xml:space="preserve">
+    <value>Onboarding progress</value>
+  </data>
+  <data name="Onboarding_SetUpLater" xml:space="preserve">
+    <value>Set up later</value>
+  </data>
+  <data name="Onboarding_SetUpLaterHint" xml:space="preserve">
+    <value>Closes setup for this launch without marking it complete</value>
+  </data>
+  <data name="Onboarding_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Onboarding_GetStarted" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="Onboarding_Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Onboarding_TryDictation" xml:space="preserve">
+    <value>Try a dictation</value>
+  </data>
+  <data name="Onboarding_OpenDiduny" xml:space="preserve">
+    <value>Open Diduny</value>
+  </data>
+  <data name="Onboarding_WelcomeTitle" xml:space="preserve">
+    <value>Meet Diduny</value>
+    <comment>Q16: ти form (Mac: Знайомтеся)</comment>
+  </data>
+  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve">
+    <value>The voice-first assistant that turns speech into finished work.</value>
+  </data>
+  <data name="Onboarding_FeatureDictate" xml:space="preserve">
+    <value>Dictate</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_FeatureTranslate" xml:space="preserve">
+    <value>Translate</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_FeatureMeetings" xml:space="preserve">
+    <value>Record meetings</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_SignInTitle" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Onboarding_SignInSubtitle" xml:space="preserve">
+    <value>An account turns on Diduny Cloud: live text, translation and 2 free cloud hours each month.</value>
+    <comment>OPEN-QUESTION Q3: no local models in v1, so the Mac sentence about local models is left out</comment>
+  </data>
+  <data name="Onboarding_PanelTitle" xml:space="preserve">
+    <value>One control for your voice work</value>
+  </data>
+  <data name="Onboarding_PanelSubtitle" xml:space="preserve">
+    <value>Move the pointer to Diduny to open quick actions, or use a shortcut from anywhere.</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_MicTitle" xml:space="preserve">
+    <value>Allow the microphone</value>
+    <comment>[new] spec 05 section 4.2; Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_MicSubtitle" xml:space="preserve">
+    <value>Records your voice for dictation and meetings.</value>
+    <comment>Mac string; Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PinTitle" xml:space="preserve">
+    <value>Keep Diduny in sight</value>
+    <comment>[new] spec 05 section 4.2; Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PinSubtitle" xml:space="preserve">
+    <value>Turn on Diduny under Other system tray icons. Then its icon shows the recording state.</value>
+    <comment>[new] spec 05 section 4.2; the UK Windows label is [unverified]</comment>
+  </data>
+  <data name="Onboarding_PinPath" xml:space="preserve">
+    <value>Settings &gt; Personalization &gt; Taskbar &gt; Other system tray icons</value>
+    <comment>[new] the UK Windows labels are [unverified]</comment>
+  </data>
+  <data name="Onboarding_PinOpenSettings" xml:space="preserve">
+    <value>Open taskbar settings</value>
+    <comment>[new] spec 05 section 4.2</comment>
+  </data>
+  <data name="Onboarding_PinDone" xml:space="preserve">
+    <value>Diduny shows on the taskbar</value>
+    <comment>[new] the tray icon is promoted</comment>
+  </data>
+  <data name="Onboarding_CaptureQuestion" xml:space="preserve">
+    <value>What do you want to capture?</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PracticeIdle" xml:space="preserve">
+    <value>Try a short dictation</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PracticeRecording" xml:space="preserve">
+    <value>Now speak</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PracticeProcessing" xml:space="preserve">
+    <value>Transcribing…</value>
+  </data>
+  <data name="Onboarding_PracticeSuccess" xml:space="preserve">
+    <value>That worked</value>
+  </data>
+  <data name="Onboarding_PracticeError" xml:space="preserve">
+    <value>Let's try again</value>
+  </data>
+  <data name="Onboarding_PracticeSubtitle" xml:space="preserve">
+    <value>Choose Transcribe below or press {0}, say a short phrase, then stop.</value>
+    <comment>{0} = the dictation keys, for example Right Alt ×2; Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PracticeFailed" xml:space="preserve">
+    <value>Dictation failed. Try again.</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_Transcribe" xml:space="preserve">
+    <value>Transcribe</value>
+  </data>
+  <data name="Onboarding_StopAndTranscribe" xml:space="preserve">
+    <value>Stop and transcribe</value>
+  </data>
+  <data name="Onboarding_Transcribed" xml:space="preserve">
+    <value>Transcribed</value>
+  </data>
+  <data name="Onboarding_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Onboarding_Listening" xml:space="preserve">
+    <value>Listening…</value>
+  </data>
+  <data name="Onboarding_VoiceToText" xml:space="preserve">
+    <value>Voice → text</value>
+  </data>
+  <data name="Onboarding_ReadyTitle" xml:space="preserve">
+    <value>Diduny is ready</value>
+  </data>
+  <data name="Onboarding_ReadySubtitle" xml:space="preserve">
+    <value>Your first dictation is saved in Recordings. These shortcuts work from anywhere.</value>
+    <comment>Windows lists every default shortcut (00-plan P4)</comment>
+  </data>
+  <data name="Onboarding_CloudOff" xml:space="preserve">
+    <value>Diduny Cloud is off. Sign in to get live text and translation.</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_KeyTimes" xml:space="preserve">
+    <value>{0} ×{1}</value>
+    <comment>Keycap, {0} = keys, {1} = taps</comment>
+  </data>
+  <data name="Onboarding_GestureHoldOrTap" xml:space="preserve">
+    <value>Hold to talk, or tap {0} times</value>
+    <comment>{0} = 2 or 3</comment>
+  </data>
+  <data name="Onboarding_GestureHold" xml:space="preserve">
+    <value>Hold to talk</value>
+  </data>
+  <data name="Onboarding_GestureTap" xml:space="preserve">
+    <value>Tap {0} times</value>
+    <comment>{0} = 2 or 3</comment>
+  </data>
+  <data name="Onboarding_GesturePress" xml:space="preserve">
+    <value>Press together</value>
+  </data>
 </root>
