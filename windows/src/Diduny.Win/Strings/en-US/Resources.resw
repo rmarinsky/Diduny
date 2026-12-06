@@ -932,4 +932,409 @@
     <value>Layout not switched</value>
     <comment>Hint when the window rejected the layout change (DECISIONS v4). UK proposed</comment>
   </data>
+  <data name="Modes_Title" xml:space="preserve">
+    <value>Modes &amp; shortcuts</value>
+  </data>
+  <data name="Modes_Subtitle" xml:space="preserve">
+    <value>What runs each mode by default, how you start it, and the other shortcuts.</value>
+  </data>
+  <data name="Modes_UseOneEngine" xml:space="preserve">
+    <value>Use one engine for everything</value>
+  </data>
+  <data name="Modes_HeaderMode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="Modes_HeaderEngine" xml:space="preserve">
+    <value>Engine</value>
+  </data>
+  <data name="Modes_HeaderShortcut" xml:space="preserve">
+    <value>Shortcut</value>
+  </data>
+  <data name="Modes_HeaderOther" xml:space="preserve">
+    <value>Other shortcuts</value>
+  </data>
+  <data name="Modes_HeaderPresses" xml:space="preserve">
+    <value>Presses</value>
+  </data>
+  <data name="Modes_EngineCloud" xml:space="preserve">
+    <value>Diduny Cloud</value>
+  </data>
+  <data name="Modes_Dictation" xml:space="preserve">
+    <value>Dictation</value>
+  </data>
+  <data name="Modes_DictationCaption" xml:space="preserve">
+    <value>Text as you speak</value>
+  </data>
+  <data name="Modes_Translation" xml:space="preserve">
+    <value>Translation</value>
+  </data>
+  <data name="Modes_TranslationCaption" xml:space="preserve">
+    <value>Live translation</value>
+  </data>
+  <data name="Modes_Into" xml:space="preserve">
+    <value>Into</value>
+  </data>
+  <data name="Modes_Options" xml:space="preserve">
+    <value>{0} options</value>
+  </data>
+  <data name="Modes_TapToStartStop" xml:space="preserve">
+    <value>Tap to start and stop</value>
+  </data>
+  <data name="Modes_HoldToRecord" xml:space="preserve">
+    <value>Hold to record</value>
+  </data>
+  <data name="Modes_HoldShiftCaption" xml:space="preserve">
+    <value>A held Shift opens the Filter Keys prompt, so a Shift key only taps.</value>
+  </data>
+  <data name="Modes_HoldFor" xml:space="preserve">
+    <value>Hold for</value>
+  </data>
+  <data name="Modes_HoldForCaption" xml:space="preserve">
+    <value>How long you hold the key before recording starts.</value>
+  </data>
+  <data name="Modes_HoldForValue" xml:space="preserve">
+    <value>{0:0.0} s</value>
+  </data>
+  <data name="Modes_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Modes_PressCount" xml:space="preserve">
+    <value>{0}×</value>
+  </data>
+  <data name="Modes_CancelRecording" xml:space="preserve">
+    <value>Cancel recording</value>
+  </data>
+  <data name="Modes_KeepAudio" xml:space="preserve">
+    <value>Keep the audio when cancelled</value>
+  </data>
+  <data name="Modes_TranslateSelectedText" xml:space="preserve">
+    <value>Translate selected text</value>
+  </data>
+  <data name="Modes_TranslateSelectedTextCaption" xml:space="preserve">
+    <value>Opens the translation window with the selection.</value>
+  </data>
+  <data name="Modes_ReplaceWithTranslation" xml:space="preserve">
+    <value>Replace with translation</value>
+  </data>
+  <data name="Modes_ReplaceWithTranslationCaption" xml:space="preserve">
+    <value>Replaces the selected text with its translation. 1× is off for keys pressed together.</value>
+  </data>
+  <data name="Modes_SwapLayout" xml:space="preserve">
+    <value>Switch layout of selected text</value>
+  </data>
+  <data name="Modes_SwapLayoutCaption" xml:space="preserve">
+    <value>Types the selected text again in the other keyboard layout: ghbdsn becomes привіт.</value>
+  </data>
+  <data name="Modes_Meeting" xml:space="preserve">
+    <value>Meeting</value>
+  </data>
+  <data name="Modes_HistoryPalette" xml:space="preserve">
+    <value>Clipboard history</value>
+  </data>
+  <data name="Modes_AddChapter" xml:space="preserve">
+    <value>Add a meeting chapter</value>
+  </data>
+  <data name="Modes_PassThroughTitle" xml:space="preserve">
+    <value>Apps that Diduny ignores</value>
+  </data>
+  <data name="Modes_PassThroughCaption" xml:space="preserve">
+    <value>While one of these apps is in front, Diduny's shortcuts are off and every key goes to the app.</value>
+  </data>
+  <data name="Modes_PassThroughEmpty" xml:space="preserve">
+    <value>No apps. Diduny's shortcuts work everywhere.</value>
+  </data>
+  <data name="Modes_AddApp" xml:space="preserve">
+    <value>Add an app</value>
+  </data>
+  <data name="Modes_RemoveApp" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Modes_NoRunningApps" xml:space="preserve">
+    <value>No other app has a window open.</value>
+  </data>
+  <data name="Shortcut_Field" xml:space="preserve">
+    <value>{0} shortcut</value>
+  </data>
+  <data name="Shortcut_PressKeys" xml:space="preserve">
+    <value>Press keys...</value>
+  </data>
+  <data name="Shortcut_NotSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="Shortcut_Duplicate" xml:space="preserve">
+    <value>Already used by {0}. The old keys stay.</value>
+  </data>
+  <data name="Shortcut_System" xml:space="preserve">
+    <value>Windows uses these keys. Choose other keys.</value>
+  </data>
+  <data name="Shortcut_NeedsModifier" xml:space="preserve">
+    <value>Add Ctrl or Alt to the key.</value>
+  </data>
+  <data name="Shortcut_ModifiersOnly" xml:space="preserve">
+    <value>Press modifier keys only: Ctrl, Alt, Shift.</value>
+  </data>
+  <data name="Key_Ctrl" xml:space="preserve">
+    <value>Ctrl</value>
+  </data>
+  <data name="Key_Alt" xml:space="preserve">
+    <value>Alt</value>
+  </data>
+  <data name="Key_Shift" xml:space="preserve">
+    <value>Shift</value>
+  </data>
+  <data name="Key_Win" xml:space="preserve">
+    <value>Win</value>
+  </data>
+  <data name="Key_LeftCtrl" xml:space="preserve">
+    <value>Left Ctrl</value>
+  </data>
+  <data name="Key_RightCtrl" xml:space="preserve">
+    <value>Right Ctrl</value>
+  </data>
+  <data name="Key_LeftAlt" xml:space="preserve">
+    <value>Left Alt</value>
+  </data>
+  <data name="Key_RightAlt" xml:space="preserve">
+    <value>Right Alt</value>
+  </data>
+  <data name="Key_LeftShift" xml:space="preserve">
+    <value>Left Shift</value>
+  </data>
+  <data name="Key_RightShift" xml:space="preserve">
+    <value>Right Shift</value>
+  </data>
+  <data name="Key_LeftWin" xml:space="preserve">
+    <value>Left Win</value>
+  </data>
+  <data name="Key_RightWin" xml:space="preserve">
+    <value>Right Win</value>
+  </data>
+  <data name="Languages_Title" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Languages_Subtitle" xml:space="preserve">
+    <value>The languages you speak and the ones you translate into.</value>
+  </data>
+  <data name="Languages_YourLanguages" xml:space="preserve">
+    <value>Your languages</value>
+  </data>
+  <data name="Languages_YourCaption1" xml:space="preserve">
+    <value>Shown first and in crimson in every Translate into menu and language list.</value>
+  </data>
+  <data name="Languages_YourCaption2" xml:space="preserve">
+    <value>Sent to every engine as a hint, in this order. With none chosen the engine detects the language.</value>
+  </data>
+  <data name="Languages_AddLanguage" xml:space="preserve">
+    <value>Add a language</value>
+  </data>
+  <data name="Languages_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Languages_Remove" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Languages_MoveUp" xml:space="preserve">
+    <value>Move {0} up</value>
+  </data>
+  <data name="Languages_MoveDown" xml:space="preserve">
+    <value>Move {0} down</value>
+  </data>
+  <data name="Languages_TranslateInto" xml:space="preserve">
+    <value>Translate into, by default</value>
+  </data>
+  <data name="Languages_TranslateIntoCaption" xml:space="preserve">
+    <value>For dictation and the translation window. One language.</value>
+  </data>
+  <data name="Languages_Pair" xml:space="preserve">
+    <value>Pair for both directions</value>
+  </data>
+  <data name="Languages_PairCaption" xml:space="preserve">
+    <value>For Translate meeting and Translate in place: each language is translated into the other.</value>
+  </data>
+  <data name="Languages_PairNeedsSecond" xml:space="preserve">
+    <value>Add a second language to Your languages</value>
+  </data>
+  <data name="Languages_PairName" xml:space="preserve">
+    <value>{0} ↔ {1}</value>
+  </data>
+  <data name="Lang_af" xml:space="preserve">
+    <value>Afrikaans</value>
+  </data>
+  <data name="Lang_sq" xml:space="preserve">
+    <value>Albanian</value>
+  </data>
+  <data name="Lang_ar" xml:space="preserve">
+    <value>Arabic</value>
+  </data>
+  <data name="Lang_az" xml:space="preserve">
+    <value>Azerbaijani</value>
+  </data>
+  <data name="Lang_eu" xml:space="preserve">
+    <value>Basque</value>
+  </data>
+  <data name="Lang_be" xml:space="preserve">
+    <value>Belarusian</value>
+  </data>
+  <data name="Lang_bn" xml:space="preserve">
+    <value>Bengali</value>
+  </data>
+  <data name="Lang_bs" xml:space="preserve">
+    <value>Bosnian</value>
+  </data>
+  <data name="Lang_bg" xml:space="preserve">
+    <value>Bulgarian</value>
+  </data>
+  <data name="Lang_ca" xml:space="preserve">
+    <value>Catalan</value>
+  </data>
+  <data name="Lang_zh" xml:space="preserve">
+    <value>Chinese</value>
+  </data>
+  <data name="Lang_hr" xml:space="preserve">
+    <value>Croatian</value>
+  </data>
+  <data name="Lang_cs" xml:space="preserve">
+    <value>Czech</value>
+  </data>
+  <data name="Lang_da" xml:space="preserve">
+    <value>Danish</value>
+  </data>
+  <data name="Lang_nl" xml:space="preserve">
+    <value>Dutch</value>
+  </data>
+  <data name="Lang_en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Lang_et" xml:space="preserve">
+    <value>Estonian</value>
+  </data>
+  <data name="Lang_fi" xml:space="preserve">
+    <value>Finnish</value>
+  </data>
+  <data name="Lang_fr" xml:space="preserve">
+    <value>French</value>
+  </data>
+  <data name="Lang_gl" xml:space="preserve">
+    <value>Galician</value>
+  </data>
+  <data name="Lang_de" xml:space="preserve">
+    <value>German</value>
+  </data>
+  <data name="Lang_el" xml:space="preserve">
+    <value>Greek</value>
+  </data>
+  <data name="Lang_gu" xml:space="preserve">
+    <value>Gujarati</value>
+  </data>
+  <data name="Lang_he" xml:space="preserve">
+    <value>Hebrew</value>
+  </data>
+  <data name="Lang_hi" xml:space="preserve">
+    <value>Hindi</value>
+  </data>
+  <data name="Lang_hu" xml:space="preserve">
+    <value>Hungarian</value>
+  </data>
+  <data name="Lang_id" xml:space="preserve">
+    <value>Indonesian</value>
+  </data>
+  <data name="Lang_it" xml:space="preserve">
+    <value>Italian</value>
+  </data>
+  <data name="Lang_ja" xml:space="preserve">
+    <value>Japanese</value>
+  </data>
+  <data name="Lang_kn" xml:space="preserve">
+    <value>Kannada</value>
+  </data>
+  <data name="Lang_kk" xml:space="preserve">
+    <value>Kazakh</value>
+  </data>
+  <data name="Lang_ko" xml:space="preserve">
+    <value>Korean</value>
+  </data>
+  <data name="Lang_lv" xml:space="preserve">
+    <value>Latvian</value>
+  </data>
+  <data name="Lang_lt" xml:space="preserve">
+    <value>Lithuanian</value>
+  </data>
+  <data name="Lang_mk" xml:space="preserve">
+    <value>Macedonian</value>
+  </data>
+  <data name="Lang_ms" xml:space="preserve">
+    <value>Malay</value>
+  </data>
+  <data name="Lang_ml" xml:space="preserve">
+    <value>Malayalam</value>
+  </data>
+  <data name="Lang_mr" xml:space="preserve">
+    <value>Marathi</value>
+  </data>
+  <data name="Lang_no" xml:space="preserve">
+    <value>Norwegian</value>
+  </data>
+  <data name="Lang_fa" xml:space="preserve">
+    <value>Persian</value>
+  </data>
+  <data name="Lang_pl" xml:space="preserve">
+    <value>Polish</value>
+  </data>
+  <data name="Lang_pt" xml:space="preserve">
+    <value>Portuguese</value>
+  </data>
+  <data name="Lang_pa" xml:space="preserve">
+    <value>Punjabi</value>
+  </data>
+  <data name="Lang_ro" xml:space="preserve">
+    <value>Romanian</value>
+  </data>
+  <data name="Lang_ru" xml:space="preserve">
+    <value>Russian</value>
+  </data>
+  <data name="Lang_sr" xml:space="preserve">
+    <value>Serbian</value>
+  </data>
+  <data name="Lang_sk" xml:space="preserve">
+    <value>Slovak</value>
+  </data>
+  <data name="Lang_sl" xml:space="preserve">
+    <value>Slovenian</value>
+  </data>
+  <data name="Lang_es" xml:space="preserve">
+    <value>Spanish</value>
+  </data>
+  <data name="Lang_sw" xml:space="preserve">
+    <value>Swahili</value>
+  </data>
+  <data name="Lang_sv" xml:space="preserve">
+    <value>Swedish</value>
+  </data>
+  <data name="Lang_tl" xml:space="preserve">
+    <value>Tagalog</value>
+  </data>
+  <data name="Lang_ta" xml:space="preserve">
+    <value>Tamil</value>
+  </data>
+  <data name="Lang_te" xml:space="preserve">
+    <value>Telugu</value>
+  </data>
+  <data name="Lang_th" xml:space="preserve">
+    <value>Thai</value>
+  </data>
+  <data name="Lang_tr" xml:space="preserve">
+    <value>Turkish</value>
+  </data>
+  <data name="Lang_uk" xml:space="preserve">
+    <value>Ukrainian</value>
+  </data>
+  <data name="Lang_ur" xml:space="preserve">
+    <value>Urdu</value>
+  </data>
+  <data name="Lang_vi" xml:space="preserve">
+    <value>Vietnamese</value>
+  </data>
+  <data name="Lang_cy" xml:space="preserve">
+    <value>Welsh</value>
+  </data>
 </root>

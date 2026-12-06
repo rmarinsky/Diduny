@@ -1,4 +1,3 @@
-using System.Globalization;
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Settings;
@@ -12,8 +11,8 @@ namespace Diduny.Win.Main.Pages;
 
 /// <summary>
 /// General (spec 05 section 5; GeneralSettingsView.swift), the P1 rows, bound to <see cref="SettingsStore"/>:
-/// app language, launch at login, microphone input, paste, sound, message style, open the panel, Esc cancel and keep
-/// audio, microphone permission, retention, delete expired history.
+/// app language, launch at login, microphone input, paste, sound, message style, open the panel, microphone
+/// permission, retention, delete expired history. Esc cancel and keep audio live on Modes and shortcuts (P2), as on the Mac.
 /// Not here in P1: "Show the recording in" (Windows has only the edge panel in v1), the Mic Test button, Help >
 /// Setup guide (onboarding is P4) and Clipboard (P5).
 /// </summary>
@@ -51,11 +50,6 @@ public sealed partial class GeneralPage : UserControl
 
         WhileHeading.Text = s["General_WhileRecording"];
         PanelRow.Title = s["General_OpenPanel"];
-        // OPEN-QUESTION: the Mac has "Cancel recording" and "Keep the audio when cancelled" on Modes & shortcuts, which
-        // is P2 on Windows; P1 ships cancel-esc, so the rows live here until the Shortcuts page exists.
-        CancelRow.Title = s["General_CancelRecording"];
-        CancelRow.Caption = s["General_CancelCaption"];
-        KeepAudioRow.Title = s["General_KeepAudio"];
 
         PermissionsHeading.Text = s["General_Permissions"];
         MicAccessRow.Title = s["General_MicAccess"];
@@ -68,14 +62,13 @@ public sealed partial class GeneralPage : UserControl
         ExpiredRow.Title = s["General_ExpiredHistory"];
         DeleteNowButton.Content = s["General_DeleteNow"];
 
-        foreach (var (row, toggle) in new[] { (LaunchRow, LaunchSwitch), (PasteRow, PasteSwitch), (SoundRow, SoundSwitch), (PanelRow, PanelSwitch), (KeepAudioRow, KeepAudioSwitch) })
+        foreach (var (row, toggle) in new[] { (LaunchRow, LaunchSwitch), (PasteRow, PasteSwitch), (SoundRow, SoundSwitch), (PanelRow, PanelSwitch) })
         {
             AutomationProperties.SetName(toggle, row.Title);
         }
 
         AutomationProperties.SetName(LanguagePicker, LanguageRow.Title);
         AutomationProperties.SetName(InputPicker, InputRow.Title);
-        AutomationProperties.SetName(EscPicker, CancelRow.Title);
         AutomationProperties.SetName(KeepDictationPicker, KeepDictationRow.Title);
         AutomationProperties.SetName(KeepMeetingsPicker, KeepMeetingsRow.Title);
 
@@ -121,12 +114,6 @@ public sealed partial class GeneralPage : UserControl
             SoundSwitch.IsOn = settings.PlaySoundOnCompletion;
             StylePicker.SelectedIndex = settings.MessageFormattingMode == MessageFormattingMode.Normal ? 0 : 1;
             PanelSwitch.IsOn = settings.ShowLiveTranscriptModal;
-
-            var esc = new List<string> { s["General_EscOff"] };
-            esc.AddRange(Enumerable.Range(1, 3).Select(n => string.Format(CultureInfo.InvariantCulture, s["General_EscCount"], n)));
-            Fill(EscPicker, esc, settings.EscapeCancelEnabled ? settings.EscapeCancelPressCount : 0);
-            KeepAudioSwitch.IsOn = settings.EscapeCancelSaveAudio;
-            KeepAudioSwitch.IsEnabled = settings.EscapeCancelEnabled;
 
             var retention = HistoryRetentionPolicyExtensions.All.Select(p => s["Retention_" + p]).ToList();
             Fill(KeepDictationPicker, retention, IndexOf(settings.DictationTranslationHistoryRetentionPolicy));
@@ -225,29 +212,6 @@ public sealed partial class GeneralPage : UserControl
         if (!loading)
         {
             services.Settings.ShowLiveTranscriptModal = PanelSwitch.IsOn;
-        }
-    }
-
-    private void OnEscChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (loading || EscPicker.SelectedIndex < 0)
-        {
-            return;
-        }
-
-        var index = EscPicker.SelectedIndex;
-        services.Settings.EscapeCancelEnabled = index > 0;
-        if (index > 0)
-        {
-            services.Settings.EscapeCancelPressCount = index;
-        }
-    }
-
-    private void OnKeepAudioToggled(object sender, RoutedEventArgs e)
-    {
-        if (!loading)
-        {
-            services.Settings.EscapeCancelSaveAudio = KeepAudioSwitch.IsOn;
         }
     }
 

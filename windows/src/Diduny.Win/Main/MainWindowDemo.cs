@@ -11,7 +11,7 @@ namespace Diduny.Win.Main;
 /// <list type="bullet">
 /// <item><c>--theme=light|dark</c> (default: follow Windows)</item>
 /// <item><c>--lang=en|uk</c> (default: the system language)</item>
-/// <item><c>--section=recordings|general|account</c> (default: recordings)</item>
+/// <item><c>--section=recordings|general|account|modes|languages</c> (default: recordings)</item>
 /// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c></item>
 /// </list>
 /// </summary>
@@ -61,6 +61,8 @@ public static class MainWindowDemo
         {
             "general" => MainSection.General,
             "account" => MainSection.Account,
+            "modes" => MainSection.Modes,
+            "languages" => MainSection.Languages,
             _ => MainSection.Recordings,
         });
         window.StartRecordingRequested += () => Core.Logging.Log.Ui.Info($"demo: start recording");

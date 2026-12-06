@@ -24,4 +24,10 @@ public sealed class MainWindowServices
     public IStartupRegistration Startup { get; init; } = new RegistryStartupRegistration();
 
     public ITextClipboard Clipboard { get; init; } = new NativeTextClipboard();
+
+    /// <summary>Modes and shortcuts: records new keys through the hook (P2).</summary>
+    public IShortcutRecorder ShortcutRecorder { get; init; } = new NoShortcutRecorder();
+
+    /// <summary>Modes and shortcuts, "Add an app": apps with a window open now.</summary>
+    public Func<IReadOnlyList<string>> RunningApps { get; init; } = Native.Shell.RunningApps.WithWindows;
 }
