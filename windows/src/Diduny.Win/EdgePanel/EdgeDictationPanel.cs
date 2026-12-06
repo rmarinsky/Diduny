@@ -29,6 +29,8 @@ internal sealed class EdgeDictationPanel(EdgePanelController panel, Localizer st
 
     public void SetMicFallbackWarning(string? deviceName) => panel.SetMicFallbackWarning(deviceName);
 
+    public void SetTranslationTarget(string? languageCode) => panel.SetTranslationTarget(languageCode);
+
     public void SetIdle() => panel.SetIdle();
 
     // OPEN-QUESTION: Diduny's own sounds (DECISIONS 11) are not in the Windows assets yet; the completion and Esc

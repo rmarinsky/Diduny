@@ -228,16 +228,41 @@
                         AutomationProperties.AutomationId="commandPanel.close" />
             </Grid>
 
-            <!-- Fields row. P1: the Engine field is static (Diduny Cloud is the only engine) and "Translate into" is P2.
-                 OPEN-QUESTION: the Mac shows two interactive fields; P1 shows one static field at full width. -->
-            <Border x:Name="HomeEngineField" x:FieldModifier="internal" Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}"
-                    Background="{ThemeResource BoxBrush}" Padding="9,5,9,5" AutomationProperties.AutomationId="commandPanel.engine">
-                <StackPanel>
-                    <TextBlock x:Name="HomeEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
-                    <TextBlock x:Name="HomeEngineValue" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="17"
-                               LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-            </Border>
+            <!-- Fields row, two stacked pickers, gap 8. The Engine field is static (Diduny Cloud is the only engine).
+                 OPEN-QUESTION: the Mac Engine field is an interactive picker; it stays static until engines ship (P5). -->
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="HomeEngineField" x:FieldModifier="internal" Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}"
+                        Background="{ThemeResource BoxBrush}" Padding="9,5,9,5" AutomationProperties.AutomationId="commandPanel.engine">
+                    <StackPanel>
+                        <TextBlock x:Name="HomeEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                        <TextBlock x:Name="HomeEngineValue" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                   LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+                <!-- "Translate into" (spec 04 section 5.2 item 2): the Translate tile's target for the next recordings.
+                     Tint fill, accent value and chevron, as in the panel.home screenshot. The menu opens to the trailing edge. -->
+                <Button x:Name="TranslateIntoField" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource TileButton}"
+                        Background="{ThemeResource TintBrush}" CornerRadius="{StaticResource FieldRadius}" Padding="9,5,9,5"
+                        Height="{StaticResource FieldStackedHeight}" AutomationProperties.AutomationId="commandPanel.translateInto">
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="TranslateIntoLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                            <TextBlock x:Name="TranslateIntoValue" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                       LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource AccentTextBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <FontIcon Grid.Column="1" Style="{StaticResource IconGlyph}" Glyph="&#xE70D;" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                                  Foreground="{ThemeResource AccentTextBrush}" />
+                    </Grid>
+                </Button>
+            </Grid>
 
             <!-- Sign-in notice, signed out only (spec 04 section 5.2 item 3). -->
             <Border x:Name="SignInNotice" x:FieldModifier="internal" Background="{ThemeResource TintBrush}" CornerRadius="{StaticResource NoticeRadius}" Padding="10,8,10,8"
@@ -255,8 +280,8 @@
                 </Grid>
             </Border>
 
-            <!-- Tiles 2 x 2, gap 8. P1 ships only Transcribe; it keeps its Mac cell so later tiles do not move it.
-                 Translate (P2), Record meeting (P3) and Translate meeting (P6) come with their features. -->
+            <!-- Tiles 2 x 2, gap 8. Transcribe and Translate (P2) keep their Mac cells; Record meeting (P3) and
+                 Translate meeting (P6) come with their features. -->
             <Grid ColumnSpacing="8" RowSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -273,6 +298,22 @@
                             <TextBlock x:Name="TranscribeTitle" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="19"
                                        LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" MaxLines="2" />
                             <TextBlock x:Name="TranscribeCaption" x:FieldModifier="internal" Style="{StaticResource CaptionText}" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+                <!-- Translate (P2): globe, "Voice → {language}". -->
+                <Button x:Name="TranslateTile" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource TileButton}"
+                        AutomationProperties.AutomationId="commandPanel.tile.translate">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE774;" FontSize="16" Foreground="{ThemeResource AccentBrush}" />
+                        <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock x:Name="TranslateTitle" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="19"
+                                       LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" MaxLines="2" />
+                            <TextBlock x:Name="TranslateCaption" x:FieldModifier="internal" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Grid>
                 </Button>
@@ -297,7 +338,7 @@
                 </Grid.ColumnDefinitions>
                 <Border x:Name="LiveIconTile" x:FieldModifier="internal" Width="{StaticResource IconTileSize}" Height="{StaticResource IconTileSize}"
                         CornerRadius="{StaticResource IconTileRadius}" Background="{ThemeResource AccentFillBrush}">
-                    <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE720;" FontSize="16" Foreground="{ThemeResource OnAccentBrush}" />
+                    <FontIcon x:Name="LiveIconGlyph" x:FieldModifier="internal" Style="{StaticResource IconGlyph}" Glyph="&#xE720;" FontSize="16" Foreground="{ThemeResource OnAccentBrush}" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="LiveTitle" x:FieldModifier="internal" Style="{StaticResource HeadlineText}" AutomationProperties.AutomationId="livePanel.title" />

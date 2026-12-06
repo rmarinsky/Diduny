@@ -55,6 +55,14 @@ public sealed class CloudDictationServices(
             userContext: null, // OPEN-QUESTION: vocabulary (user_context) arrives with P5.
             cancellationToken);
 
+    public Task<string> TranslateAsync(byte[] audio, string targetLanguage, IReadOnlyList<string> languageHints, CancellationToken cancellationToken) =>
+        transcription.TranslateOneWayAsync(
+            audio,
+            targetLanguage,
+            CloudTranscriptionService.ResolveLanguageConfig([], forcedLanguageHints: languageHints),
+            userContext: null, // OPEN-QUESTION: vocabulary (user_context) arrives with P5.
+            cancellationToken);
+
     public Task<string> CleanAsync(string rawText, IReadOnlyList<string> fillerWords, TimeSpan timeout, CancellationToken cancellationToken) =>
         cleanup.CleanAsync(rawText, fillerWords, timeout, serverCleanup: true, cancellationToken);
 
@@ -94,4 +102,15 @@ public sealed class SettingsStoreDictationSettings(
     public IReadOnlyList<string> FillerWords => fillerWords?.Invoke() ?? [];
 
     public IReadOnlyList<string> SpeechLanguageHints => speechLanguageHints?.Invoke() ?? [];
+}
+
+/// <summary><see cref="IVoiceTranslationSettings"/> over settings.json.</summary>
+/// <param name="currentKeyboardLanguage">The language of the foreground keyboard layout (picks the pair); null = the
+/// default pair.</param>
+public sealed class SettingsStoreVoiceTranslationSettings(SettingsStore store, Func<string?>? currentKeyboardLanguage = null) : IVoiceTranslationSettings
+{
+    public string TargetLanguage => store.EffectiveDictationTranslationTargetLanguage;
+
+    public IReadOnlyList<string> LanguageHints =>
+        store.TranslationLanguageHints(store.ResolveTranslationLanguagePair(currentKeyboardLanguage?.Invoke()));
 }

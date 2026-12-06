@@ -836,6 +836,294 @@
     <value>New recording</value>
     <comment>Spec 04 5.5 button</comment>
   </data>
+  <data name="Panel_TileTranslate" xml:space="preserve">
+    <value>Translate</value>
+    <comment>Spec 04 5.2 tile</comment>
+  </data>
+  <data name="Panel_TileTranslateCaption" xml:space="preserve">
+    <value>Voice → {0}</value>
+    <comment>Spec 04 5.2 Translate tile caption. {0} = language name</comment>
+  </data>
+  <data name="Panel_TranslateInto" xml:space="preserve">
+    <value>Translate into</value>
+    <comment>Spec 04 5.2 field</comment>
+  </data>
+  <data name="Panel_YourLanguages" xml:space="preserve">
+    <value>Your languages</value>
+    <comment>Translate into menu group</comment>
+  </data>
+  <data name="Panel_AllLanguages" xml:space="preserve">
+    <value>All languages</value>
+    <comment>Translate into menu group</comment>
+  </data>
+  <data name="Live_TitleTranslation" xml:space="preserve">
+    <value>Translating</value>
+    <comment>Spec 04 5.4 live title, voice translation</comment>
+  </data>
+  <data name="Live_CaptionTranslation" xml:space="preserve">
+    <value>Live translation</value>
+    <comment>Spec 04 5.4.1 caption, voice translation</comment>
+  </data>
+  <data name="Live_StopKeycapTranslation" xml:space="preserve">
+    <value>R-Shift ×2</value>
+    <comment>OPEN-QUESTION spec 04 Q5: keycap text of the voice translation gesture</comment>
+  </data>
+  <data name="Outcome_TranslatedPasted" xml:space="preserve">
+    <value>Translated and pasted</value>
+    <comment>Spec 04 5.5 title</comment>
+  </data>
+  <data name="Outcome_TranslatedSubtitle" xml:space="preserve">
+    <value>Translated into {0} · {1} s</value>
+    <comment>Spec 04 5.5 subtitle. {0} = language name, {1} = seconds</comment>
+  </data>
+  <data name="Translation_StatusRecording" xml:space="preserve">
+    <value>Recording → {0}…</value>
+    <comment>Spec 02 1.A recording state (tray tooltip). {0} = target code</comment>
+  </data>
+  <data name="Translation_StatusProcessing" xml:space="preserve">
+    <value>Translating…</value>
+    <comment>Spec 02 1.A processing state (tray tooltip)</comment>
+  </data>
+  <data name="Lang_af" xml:space="preserve">
+    <value>Afrikaans</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sq" xml:space="preserve">
+    <value>Albanian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ar" xml:space="preserve">
+    <value>Arabic</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_az" xml:space="preserve">
+    <value>Azerbaijani</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_eu" xml:space="preserve">
+    <value>Basque</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_be" xml:space="preserve">
+    <value>Belarusian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_bn" xml:space="preserve">
+    <value>Bengali</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_bs" xml:space="preserve">
+    <value>Bosnian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_bg" xml:space="preserve">
+    <value>Bulgarian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ca" xml:space="preserve">
+    <value>Catalan</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_zh" xml:space="preserve">
+    <value>Chinese</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_hr" xml:space="preserve">
+    <value>Croatian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_cs" xml:space="preserve">
+    <value>Czech</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_da" xml:space="preserve">
+    <value>Danish</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_nl" xml:space="preserve">
+    <value>Dutch</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_en" xml:space="preserve">
+    <value>English</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_et" xml:space="preserve">
+    <value>Estonian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_fi" xml:space="preserve">
+    <value>Finnish</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_fr" xml:space="preserve">
+    <value>French</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_gl" xml:space="preserve">
+    <value>Galician</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_de" xml:space="preserve">
+    <value>German</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_el" xml:space="preserve">
+    <value>Greek</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_gu" xml:space="preserve">
+    <value>Gujarati</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_he" xml:space="preserve">
+    <value>Hebrew</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_hi" xml:space="preserve">
+    <value>Hindi</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_hu" xml:space="preserve">
+    <value>Hungarian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_id" xml:space="preserve">
+    <value>Indonesian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_it" xml:space="preserve">
+    <value>Italian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ja" xml:space="preserve">
+    <value>Japanese</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_kn" xml:space="preserve">
+    <value>Kannada</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_kk" xml:space="preserve">
+    <value>Kazakh</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ko" xml:space="preserve">
+    <value>Korean</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_lv" xml:space="preserve">
+    <value>Latvian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_lt" xml:space="preserve">
+    <value>Lithuanian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_mk" xml:space="preserve">
+    <value>Macedonian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ms" xml:space="preserve">
+    <value>Malay</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ml" xml:space="preserve">
+    <value>Malayalam</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_mr" xml:space="preserve">
+    <value>Marathi</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_no" xml:space="preserve">
+    <value>Norwegian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_fa" xml:space="preserve">
+    <value>Persian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_pl" xml:space="preserve">
+    <value>Polish</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_pt" xml:space="preserve">
+    <value>Portuguese</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_pa" xml:space="preserve">
+    <value>Punjabi</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ro" xml:space="preserve">
+    <value>Romanian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ru" xml:space="preserve">
+    <value>Russian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sr" xml:space="preserve">
+    <value>Serbian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sk" xml:space="preserve">
+    <value>Slovak</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sl" xml:space="preserve">
+    <value>Slovenian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_es" xml:space="preserve">
+    <value>Spanish</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sw" xml:space="preserve">
+    <value>Swahili</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sv" xml:space="preserve">
+    <value>Swedish</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_tl" xml:space="preserve">
+    <value>Tagalog</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ta" xml:space="preserve">
+    <value>Tamil</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_te" xml:space="preserve">
+    <value>Telugu</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_th" xml:space="preserve">
+    <value>Thai</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_tr" xml:space="preserve">
+    <value>Turkish</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_uk" xml:space="preserve">
+    <value>Ukrainian</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ur" xml:space="preserve">
+    <value>Urdu</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_vi" xml:space="preserve">
+    <value>Vietnamese</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_cy" xml:space="preserve">
+    <value>Welsh</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
   <data name="Dictation_MicrophoneAccessRequired" xml:space="preserve">
     <value>Microphone access required</value>
     <comment>Spec 01 1.3 error state</comment>

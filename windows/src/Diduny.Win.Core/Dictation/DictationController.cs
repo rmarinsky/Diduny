@@ -41,6 +41,12 @@ public sealed class DictationControllerDependencies
 
     /// <summary>The no-speech cancel threshold (480,000 bytes = 15 s).</summary>
     public int NoSpeechGateBytes { get; init; } = PreConnectAudioBuffer.DefaultMaxBytes;
+
+    /// <summary>Dictation (default) or voice translation.</summary>
+    public DictationMode Mode { get; init; } = DictationMode.Voice;
+
+    /// <summary>The target and the hints of a voice translation. Required for <see cref="DictationMode.Translation"/>.</summary>
+    public IVoiceTranslationSettings? Translation { get; init; }
 }
 
 // Port of: the voice dictation flow of AppDelegate+Recording (Diduny/App/AppDelegate+Recording.swift):
@@ -50,6 +56,16 @@ public sealed class DictationControllerDependencies
 // speechGatedAudioDelivery, stopVoiceRealtimeSession, startOptimisticRealtimeCleanup, cleanRealtimeResultText,
 // handleRecordingStateChange (success 1.5 s, error 2.0 s), stopActiveRecordingFromFeedback (voice part), and the
 // ForceSubmitService armed flag.
+// With DictationMode.Translation it is the port of AppDelegate+TranslationRecording (Diduny/App/AppDelegate+TranslationRecording.swift):
+// toggleTranslationRecording, startTranslationRecording(targetLanguage:), stopTranslationRecording,
+// cancelTranslationRecording, setupRealtimeTranslationIfNeeded (cloud branch), stopTranslationRealtimeSession and
+// handleTranslationStateChange (success 1.5 s, error 2.0 s). Each mode is its own controller with its own state, as the
+// Mac keeps recordingState and translationRecordingState apart; IDictationHost.IsAnotherModeActive (canStartRecording)
+// keeps one recording at a time.
+// Not ported for translation (P5, spec 02 section 7): own engines and ByokTranslationStep, local Whisper translation,
+// the engine switch, the output picker and spoken translation commands.
+// OPEN-QUESTION: stop after silence (own translation settings, SettingsStore.TranslationSilenceAutoStop*) needs the
+// Silero VAD monitor, which is not ported for dictation either (P5, spec 00); neither mode stops on silence yet.
 // Not ported (P5, see spec 01 section 7): local Whisper and the "cloud limit → local model" fall-back, own engines
 // (Parakeet, ElevenLabs, Apple), the engine switch, output switching and spoken translation commands, the silence
 // auto-stop monitor, onboarding's forced first save (requireSavedSetupRecording), clipboard history entries,
@@ -80,6 +96,7 @@ public sealed class DictationController
     private bool keepAwakeHeld;
     private bool forceSubmitActive;
     private int stopGeneration;
+    private IReadOnlyList<string> activeTranslationHints = [];
 
     public DictationController(DictationControllerDependencies dependencies)
     {
@@ -116,16 +133,25 @@ public sealed class DictationController
 
     public bool IsForceSubmitArmed { get; private set; }
 
+    public DictationMode Mode => deps.Mode;
+
+    /// <summary>Translation: the target of the current (or last) recording (Swift <c>activeTranslationTargetLanguage</c>).</summary>
+    public string? TranslationTargetLanguage { get; private set; }
+
+    private bool IsTranslation => deps.Mode == DictationMode.Translation;
+
     // MARK: - Entry points
 
     /// <summary>Tile, tray, hands-free double tap: idle → start, recording → stop, processing → cancel.</summary>
-    public async Task ToggleAsync()
+    /// <param name="translationTarget">Translation: the Translate tile's "Translate into" for this recording; null reads
+    /// Settings.</param>
+    public async Task ToggleAsync(string? translationTarget = null)
     {
-        Log.App.Info($"Dictation toggle, state {Log.Public(State)}");
+        Log.App.Info($"{Log.Public(Mode)} toggle, state {Log.Public(State)}");
         switch (State)
         {
             case DictationState.Idle:
-                await StartAsync();
+                await StartAsync(translationTarget);
                 break;
             case DictationState.Recording:
                 await StopAsync();
@@ -234,13 +260,13 @@ public sealed class DictationController
 
     // MARK: - Start
 
-    private async Task StartAsync()
+    private async Task StartAsync(string? translationTarget = null)
     {
         StopRequestedDuringStart = false;
         isStarting = true;
         try
         {
-            await BeginRecordingAsync();
+            await BeginRecordingAsync(translationTarget);
         }
         finally
         {
@@ -250,9 +276,9 @@ public sealed class DictationController
         await HonorStopRequestedDuringStartAsync();
     }
 
-    private async Task BeginRecordingAsync()
+    private async Task BeginRecordingAsync(string? translationTarget)
     {
-        Log.App.Info($"Dictation start: BEGIN");
+        Log.App.Info($"{Log.Public(Mode)} start: BEGIN");
         if (deps.Host.IsRestartingForUpdate)
         {
             Log.App.Info($"Dictation start: restarting for an update");
@@ -275,6 +301,15 @@ public sealed class DictationController
             Log.App.Warning($"Dictation start: not signed in");
             SetError(new DictationMessage(DictationMessageKeys.SignInRequired));
             return;
+        }
+
+        if (IsTranslation)
+        {
+            // The target is never rewritten; the pair only adds its languages to the speech hints.
+            var translation = deps.Translation ?? throw new InvalidOperationException("Translation settings are required");
+            TranslationTargetLanguage = translationTarget ?? translation.TargetLanguage;
+            activeTranslationHints = translation.LanguageHints;
+            Log.App.Info($"Translation start: target {Log.Public(TranslationTargetLanguage)}, hints {activeTranslationHints.Count}");
         }
 
         var cts = new CancellationTokenSource();
@@ -347,7 +382,9 @@ public sealed class DictationController
         {
             TempFilePath = capture.WavPath,
             StartTime = deps.Clock.UtcNow,
-            RecordingType = RecoveryRecordingType.Voice,
+            RecordingType = IsTranslation ? RecoveryRecordingType.Translation : RecoveryRecordingType.Voice,
+            TranslationTargetLanguage = IsTranslation ? TranslationTargetLanguage : null,
+            TranslationLanguageHints = IsTranslation ? activeTranslationHints : null,
         });
         Log.App.Info($"Dictation start: recording");
     }
@@ -412,15 +449,28 @@ public sealed class DictationController
                     throw new EmptyTranscriptionException();
                 }
 
-                var raw = await deps.Cloud.TranscribeAsync(audio, deps.Settings.FillerWords, deps.Settings.SpeechLanguageHints, ct);
-                Log.App.Info($"Dictation stop: HTTP transcription ({raw.Length} chars)");
-                // POST /transcriptions already removed stutters and filler words; only the local lexicon is left.
-                cleaned = deps.Cloud.LocalLexiconPostprocess(raw);
+                if (IsTranslation)
+                {
+                    var raw = await deps.Cloud.TranslateAsync(audio, TranslationTargetLanguage!, activeTranslationHints, ct);
+                    Log.App.Info($"Translation stop: HTTP cloud translation ({raw.Length} chars)");
+                    // The translate config carries no filler words: the full clean runs (3 s).
+                    cleaned = await deps.Cloud.CleanAsync(raw, deps.Settings.FillerWords, TranscriptCleanupService.DefaultTimeout, ct);
+                }
+                else
+                {
+                    var raw = await deps.Cloud.TranscribeAsync(audio, deps.Settings.FillerWords, deps.Settings.SpeechLanguageHints, ct);
+                    Log.App.Info($"Dictation stop: HTTP transcription ({raw.Length} chars)");
+                    // POST /transcriptions already removed stutters and filler words; only the local lexicon is left.
+                    cleaned = deps.Cloud.LocalLexiconPostprocess(raw);
+                }
             }
 
-            var commanded = SpokenCommandProcessor.Apply(cleaned);
+            // Spoken commands run only on original-language dictation; a translation turns "; " into ", ".
+            var output = IsTranslation
+                ? TranscriptCleanupService.ReplaceSemicolonsWithCommas(cleaned)
+                : SpokenCommandProcessor.Apply(cleaned);
             var text = MessageFormatting.RequireNonempty(
-                MessageFormatting.PreparedMessageText(commanded, isMessage: true, deps.Settings.MessageFormattingMode));
+                MessageFormatting.PreparedMessageText(output, isMessage: true, deps.Settings.MessageFormattingMode));
 
             if (!await DeliverTranscriptAsync(text, deps.Settings.AutoPaste, pasteTarget, ct))
             {
@@ -436,10 +486,11 @@ public sealed class DictationController
             await deps.Library.AddAsync(audio, new NewRecording
             {
                 Id = recordingId,
-                Type = RecordingType.Voice,
+                Type = LibraryType,
                 DurationSeconds = duration,
                 TranscriptionText = text,
                 SourceDevice = sourceDevice,
+                TranslationTargetLanguageCode = LibraryTargetLanguage,
                 CreatedAt = startTime,
             });
 
@@ -492,9 +543,10 @@ public sealed class DictationController
                 await deps.Library.AddAsync(audio, new NewRecording
                 {
                     Id = recordingId,
-                    Type = RecordingType.Voice,
+                    Type = LibraryType,
                     DurationSeconds = duration,
                     SourceDevice = sourceDevice,
+                    TranslationTargetLanguageCode = LibraryTargetLanguage,
                     CreatedAt = startTime,
                 });
                 deps.Recovery.ClearState();
@@ -526,6 +578,10 @@ public sealed class DictationController
             Log.App.Info($"Dictation stop: END");
         }
     }
+
+    private RecordingType LibraryType => IsTranslation ? RecordingType.Translation : RecordingType.Voice;
+
+    private string? LibraryTargetLanguage => IsTranslation ? TranslationTargetLanguage : null;
 
     private async Task StopMicrophoneAsync()
     {
@@ -631,9 +687,10 @@ public sealed class DictationController
                 var duration = startTime is { } start ? Math.Max(0, (stopTime - start).TotalSeconds) : 0;
                 await deps.Library.AddAsync(audio, new NewRecording
                 {
-                    Type = RecordingType.Voice,
+                    Type = LibraryType,
                     DurationSeconds = duration,
                     SourceDevice = device,
+                    TranslationTargetLanguageCode = LibraryTargetLanguage,
                     CreatedAt = startTime,
                 });
                 Log.App.Info($"Dictation cancel: audio saved");
@@ -694,11 +751,11 @@ public sealed class DictationController
 
     private RealtimeLink StartRealtimeSession()
     {
-        var link = new RealtimeLink(deps.Cloud.CreateRealtimeSession());
+        var link = new RealtimeLink(deps.Cloud.CreateRealtimeSession(), IsTranslation ? TranslationTargetLanguage : null);
         link.Coalescer = new RealtimeTokenCoalescer(deps.Scheduler, events => deps.Post(() => ShowLiveText(link, events)));
         link.TokensHandler = tokens =>
         {
-            link.Accumulator.Process(tokens);
+            link.Process(tokens);
             link.Coalescer.Add(tokens);
         };
         link.StatusHandler = status => deps.Post(() =>
@@ -717,15 +774,24 @@ public sealed class DictationController
 
     private async Task ConnectRealtimeAsync(RealtimeLink link)
     {
-        var hints = deps.Settings.SpeechLanguageHints;
-        var options = new RealtimeSessionOptions
-        {
-            LanguageHints = hints,
-            StrictLanguageHints = hints.Count > 0,
-            EnableSpeakerDiarization = false,
-            // Ask the proxy to push cleaned text with `finished`: saves the cleanup round trip.
-            CleanupFillerWords = deps.Settings.FillerWords,
-        };
+        var hints = IsTranslation ? activeTranslationHints : deps.Settings.SpeechLanguageHints;
+        var options = IsTranslation
+            ? new RealtimeSessionOptions
+            {
+                // No cleanup field: the translation is cleaned after Stop.
+                LanguageHints = hints,
+                StrictLanguageHints = hints.Count > 0,
+                EnableSpeakerDiarization = false,
+                Translation = new RealtimeTranslationConfig.OneWay(TranslationTargetLanguage!),
+            }
+            : new RealtimeSessionOptions
+            {
+                LanguageHints = hints,
+                StrictLanguageHints = hints.Count > 0,
+                EnableSpeakerDiarization = false,
+                // Ask the proxy to push cleaned text with `finished`: saves the cleanup round trip.
+                CleanupFillerWords = deps.Settings.FillerWords,
+            };
         try
         {
             await link.Session.ConnectAsync(options);
@@ -777,7 +843,7 @@ public sealed class DictationController
         {
             if (item is CoalescedTranscriptEvent.Tokens tokens)
             {
-                link.Display.Process(tokens.Items);
+                link.Display.Process(tokens.Items, translationOutputOnly: IsTranslation);
             }
         }
 
@@ -809,7 +875,7 @@ public sealed class DictationController
                 return RealtimeSessionStopResult.Empty;
             }
 
-            var preFinalizeText = finalize ? link.Accumulator.BestText() : string.Empty;
+            var preFinalizeText = finalize ? link.BestText() : string.Empty;
             Task<string>? optimisticCleanup = null;
             if (finalize && !string.IsNullOrWhiteSpace(preFinalizeText))
             {
@@ -832,7 +898,7 @@ public sealed class DictationController
             var serverCleanedText = finalize && finalizeResult.DidReceiveFinishedSignal ? link.Session.ServerCleanedText : null;
             await link.Session.DisconnectAsync();
 
-            var text = link.Accumulator.BestText().Trim();
+            var text = link.BestText().Trim();
             var preFinalizeTrimmed = preFinalizeText.Trim();
             var textChanged = text != preFinalizeTrimmed;
             string? optimisticCleaned = null;
@@ -945,11 +1011,21 @@ public sealed class DictationController
         }
     }
 
-    private sealed class RealtimeLink(IDictationRealtimeSession session)
+    /// <param name="translationTarget">Translation: the target of the one-way session; null for dictation.</param>
+    private sealed class RealtimeLink(IDictationRealtimeSession session, string? translationTarget)
     {
+        private readonly RealtimeVoiceAccumulator? voice = translationTarget is null ? new() : null;
+        private readonly RealtimeTranslationAccumulator? translation = translationTarget is null ? null : new(translationTarget);
+
         public IDictationRealtimeSession Session { get; } = session;
 
-        public RealtimeVoiceAccumulator Accumulator { get; } = new();
+        public void Process(IReadOnlyList<RealtimeToken> tokens)
+        {
+            voice?.Process(tokens);
+            translation?.Process(tokens);
+        }
+
+        public string BestText() => voice?.BestText() ?? translation!.BestText();
 
         public LiveText Display { get; } = new();
 
@@ -965,14 +1041,17 @@ public sealed class DictationController
         public bool Active { get; set; } = true;
     }
 
-    /// <summary>The panel's copy of the text: final tokens append, non-final tokens are the latest snapshot.</summary>
+    // Port of: LiveDictationOverlayStore.processTokens (Diduny/Features/DictationOverlay/LiveDictationOverlayStore.swift),
+    // the voice and translation modes; the spoken-words fallback text of the output picker is P5.
+    /// <summary>The panel's copy of the text: final tokens append, non-final tokens are the latest snapshot. A
+    /// translation shows only the translation output tokens.</summary>
     private sealed class LiveText
     {
         public string FinalText { get; private set; } = string.Empty;
 
         public string ProvisionalText { get; private set; } = string.Empty;
 
-        public void Process(IReadOnlyList<RealtimeToken> tokens)
+        public void Process(IReadOnlyList<RealtimeToken> tokens, bool translationOutputOnly)
         {
             var provisional = string.Empty;
             var receivedFinal = false;
@@ -985,8 +1064,17 @@ public sealed class DictationController
 
                 if (token.IsFinal)
                 {
-                    FinalText += token.Text;
                     receivedFinal = true;
+                }
+
+                if (translationOutputOnly && !token.IsTranslationOutput)
+                {
+                    continue;
+                }
+
+                if (token.IsFinal)
+                {
+                    FinalText += token.Text;
                 }
                 else
                 {

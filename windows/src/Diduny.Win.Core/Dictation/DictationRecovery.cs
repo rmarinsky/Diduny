@@ -65,6 +65,7 @@ public sealed class DictationRecovery(
             {
                 Type = state.RecordingType.LibraryType(),
                 DurationSeconds = duration,
+                TranslationTargetLanguageCode = state.TranslationTargetLanguage,
                 CreatedAt = state.StartTime,
                 RecoverySource = RecoverySource.OrphanedSession,
             },
@@ -83,7 +84,8 @@ public sealed class DictationRecovery(
     }
 
     /// <summary>
-    /// "Process recovery" on a voice row: processing → transcribe (HTTP), clean, format → transcribed, copy the text
+    /// "Process recovery" on a voice row (or a translation row with its target): processing → transcribe or translate
+    /// (HTTP), clean, format → transcribed, copy the text
     /// (no paste), play the completion sound. On failure the row is <c>failed</c> with the message key in
     /// <c>errorMessage</c>. Returns the text, or null.
     /// </summary>
@@ -95,9 +97,9 @@ public sealed class DictationRecovery(
             return null;
         }
 
-        if (recording.Type != RecordingType.Voice)
+        var translationTarget = recording.Type == RecordingType.Translation ? recording.TranslationTargetLanguageCode : null;
+        if (recording.Type != RecordingType.Voice && translationTarget is null)
         {
-            // OPEN-QUESTION: voice translation recovery needs the translation flow (P2).
             Log.App.Warning($"Process recovery: type {Log.Public(recording.Type.RawValue())} is not handled yet");
             return null;
         }
@@ -106,11 +108,19 @@ public sealed class DictationRecovery(
         try
         {
             var audio = await File.ReadAllBytesAsync(library.AudioPath(recording), cancellationToken);
-            var raw = await cloud.TranscribeAsync(audio, settings.FillerWords, settings.SpeechLanguageHints, cancellationToken);
+            // OPEN-QUESTION: the row does not keep the pair hints of the recovery state; a translation uses Your languages.
+            var raw = translationTarget is null
+                ? await cloud.TranscribeAsync(audio, settings.FillerWords, settings.SpeechLanguageHints, cancellationToken)
+                : await cloud.TranslateAsync(audio, translationTarget, settings.SpeechLanguageHints, cancellationToken);
             var cleaned = await cloud.CleanAsync(raw, settings.FillerWords, Net.TranscriptCleanupService.DefaultTimeout, cancellationToken);
+            if (translationTarget is not null)
+            {
+                cleaned = Net.TranscriptCleanupService.ReplaceSemicolonsWithCommas(cleaned);
+            }
+
             var text = MessageFormatting.RequireNonempty(
                 MessageFormatting.PreparedMessageText(cleaned, isMessage: true, settings.MessageFormattingMode));
-            await library.UpdateStatusAsync(recordingId, ProcessingStatus.Transcribed, text);
+            await library.UpdateStatusAsync(recordingId, ProcessingStatus.Transcribed, text, translationTargetLanguageCode: translationTarget);
             await delivery.CopyAndPasteAsync(text, paste: false, targetProcessId: null, cancellationToken);
             if (settings.PlaySoundOnCompletion)
             {

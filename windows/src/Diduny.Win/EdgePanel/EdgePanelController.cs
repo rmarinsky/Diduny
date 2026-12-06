@@ -1,5 +1,6 @@
 using System.Numerics;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Panel;
 using Diduny.Win.Core.Time;
 using Diduny.Win.Native.Clipboard;
@@ -52,6 +53,9 @@ public sealed class EdgePanelController : IDisposable
     private static readonly string MicGlyph = char.ConvertFromUtf32(0xE720);
     private static readonly string ErrorGlyph = char.ConvertFromUtf32(0xE171);
 
+    // Segoe Fluent Icons: Globe (SF "globe"), the voice translation glyph.
+    private static readonly string GlobeGlyph = char.ConvertFromUtf32(0xE774);
+
     private readonly EdgeTabWindow tab;
     private readonly Localizer strings;
     private readonly DispatcherQueue dispatcher;
@@ -86,6 +90,10 @@ public sealed class EdgePanelController : IDisposable
     private bool liveCopied;
     private bool outcomeCopied;
     private bool disposed;
+    private string? liveTranslationTarget;
+    private string translateInto = PanelTranslateTarget.Fallback;
+    private IReadOnlyList<string> yourLanguages = [];
+    private bool menuOpen;
 
     public EdgePanelController(EdgeTabWindow tab, Localizer strings, bool reduceMotion = false)
     {
@@ -115,6 +123,9 @@ public sealed class EdgePanelController : IDisposable
 
     /// <summary>Stop on the live panel, or the Transcribe tile while dictation records: stop and process.</summary>
     public event Action? StopRequested;
+
+    /// <summary>Translate tile: start a voice translation into the "Translate into" language (the code).</summary>
+    public event Action<string>? TranslateRequested;
 
     /// <summary>"Sign in" on the sign-in notice: open Account.</summary>
     public event Action? SignInRequested;
@@ -155,6 +166,29 @@ public sealed class EdgePanelController : IDisposable
                 Place(HomeHeight());
             }
         }
+    }
+
+    /// <summary>The "Translate into" field and the Translate tile caption. <paramref name="target"/>: the default
+    /// translation target from Settings (English when it is not one of the 60); <paramref name="yours"/>: Your languages,
+    /// the first group of the menu. A pick lives in memory only (it never writes Settings).</summary>
+    public void SetTranslateInto(string target, IReadOnlyList<string> yours)
+    {
+        translateInto = PanelTranslateTarget.Valid(target);
+        yourLanguages = yours;
+        RenderTranslateInto();
+    }
+
+    /// <summary>The mode of the live panel and the outcome card: null = dictation, else a voice translation into that
+    /// language (spec 04 section 5.4.1, live.translation screenshot).</summary>
+    public void SetTranslationTarget(string? languageCode)
+    {
+        if (liveTranslationTarget == languageCode)
+        {
+            return;
+        }
+
+        liveTranslationTarget = languageCode;
+        RenderLiveMode();
     }
 
     /// <summary>Opens home with the sign-in notice (for example after a dictation start while signed out). It stays
@@ -293,8 +327,11 @@ public sealed class EdgePanelController : IDisposable
 
         outcomeText = text ?? string.Empty;
         outcomeCopied = false;
-        view.OutcomeTitle.Text = strings[pasted ? "Outcome_DictatedPasted" : "Outcome_Copied"];
-        view.OutcomeSubtitle.Text = strings.Format("Outcome_Subtitle", seconds);
+        var translated = liveTranslationTarget is not null;
+        view.OutcomeTitle.Text = strings[!pasted ? "Outcome_Copied" : translated ? "Outcome_TranslatedPasted" : "Outcome_DictatedPasted"];
+        view.OutcomeSubtitle.Text = translated
+            ? strings.Format("Outcome_TranslatedSubtitle", LanguageName(liveTranslationTarget!), seconds)
+            : strings.Format("Outcome_Subtitle", seconds);
         view.OutcomeSubtitle.Visibility = Visibility.Visible;
         view.ResultText.Text = outcomeText;
         view.ResultBox.Visibility = Visibility.Visible;
@@ -628,7 +665,7 @@ public sealed class EdgePanelController : IDisposable
         var recording = phase == LivePhase.Recording;
         view.Meter.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
         view.PhaseGlyph.Visibility = recording ? Visibility.Collapsed : Visibility.Visible;
-        view.PhaseGlyph.Glyph = phase == LivePhase.Error ? ErrorGlyph : MicGlyph;
+        view.PhaseGlyph.Glyph = phase == LivePhase.Error ? ErrorGlyph : liveTranslationTarget is null ? MicGlyph : GlobeGlyph;
         if (!recording)
         {
             foreach (var bar in bars)
@@ -798,7 +835,7 @@ public sealed class EdgePanelController : IDisposable
             return;
         }
 
-        if (window.ContainsCursor())
+        if (menuOpen || window.ContainsCursor())
         {
             pointerWasInside = true;
             pointerOutsideSince = 0;
@@ -838,6 +875,9 @@ public sealed class EdgePanelController : IDisposable
         view.TranscribeTitle.Text = strings["Panel_TileTranscribe"];
         view.TranscribeCaption.Text = strings["Panel_TileTranscribeCaption"];
         AutomationProperties.SetName(view.TranscribeTile, $"{strings["Panel_TileTranscribe"]}, {strings["Panel_TileTranscribeCaption"]}");
+        view.TranslateTitle.Text = strings["Panel_TileTranslate"];
+        view.TranslateIntoLabel.Text = strings["Panel_TranslateInto"];
+        RenderTranslateInto();
         AutomationProperties.SetName(view.Home, strings["Panel_HomeName"]);
 
         view.LiveTitle.Text = strings["Live_TitleDictation"];
@@ -883,9 +923,88 @@ public sealed class EdgePanelController : IDisposable
 
     private void Name(DependencyObject element, string key) => AutomationProperties.SetName(element, strings[key]);
 
+    /// <summary>The language name in the app language (Mac <c>Locale.localizedString(forLanguageCode:)</c>).</summary>
+    private string LanguageName(string code) => strings["Lang_" + code];
+
+    private void RenderTranslateInto()
+    {
+        var name = LanguageName(translateInto);
+        view.TranslateIntoValue.Text = name;
+        AutomationProperties.SetName(view.TranslateIntoField, $"{strings["Panel_TranslateInto"]}, {name}");
+        view.TranslateCaption.Text = strings.Format("Panel_TileTranslateCaption", name);
+        AutomationProperties.SetName(view.TranslateTile, $"{strings["Panel_TileTranslate"]}, {view.TranslateCaption.Text}");
+    }
+
+    // Port of: CommandHome.translateIntoMenu / PickerMenuModel.languages (Diduny/Features/EdgeCommandPanel/EdgeCommandHome.swift,
+    // Diduny/Features/DesignSystem/PickerMenu.swift): "Your languages", then all 60 A-Z.
+    // OPEN-QUESTION: the Mac menu has a search field (more than 8 rows); a MenuFlyout has none, so Windows lists the rows.
+    private MenuFlyout TranslateIntoMenu()
+    {
+        var all = SupportedLanguage.CloudLanguageCodes
+            .Select(code => (Code: code, Name: LanguageName(code)))
+            .OrderBy(l => l.Name, StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo(strings.Language), ignoreCase: true))
+            .ToList();
+        var menu = new MenuFlyout
+        {
+            Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight,
+            ShouldConstrainToRootBounds = false,
+        };
+        // The menu is a popup outside the panel bounds: home must not collapse on hover-out while it is open.
+        menu.Opened += (_, _) => menuOpen = true;
+        menu.Closed += (_, _) =>
+        {
+            menuOpen = false;
+            pointerOutsideSince = 0;
+        };
+        foreach (var group in PanelTranslateTarget.MenuGroups([.. all.Select(l => l.Code)], yourLanguages))
+        {
+            if (group.Header is { } header)
+            {
+                if (menu.Items.Count > 0)
+                {
+                    menu.Items.Add(new MenuFlyoutSeparator());
+                }
+
+                menu.Items.Add(new MenuFlyoutItem { Text = strings[header == PanelTranslateTarget.YourLanguagesGroup ? "Panel_YourLanguages" : "Panel_AllLanguages"], IsEnabled = false });
+            }
+
+            foreach (var code in group.Codes)
+            {
+                var item = new ToggleMenuFlyoutItem { Text = LanguageName(code), IsChecked = code == translateInto };
+                item.Click += (_, _) =>
+                {
+                    translateInto = PanelTranslateTarget.Valid(code);
+                    Log.Ui.Info($"edge panel translate into={Log.Public(translateInto)}");
+                    RenderTranslateInto();
+                };
+                menu.Items.Add(item);
+            }
+        }
+
+        return menu;
+    }
+
+    /// <summary>Title, glyphs, Output value, caption and Stop keycap of the live panel for the current mode.</summary>
+    private void RenderLiveMode()
+    {
+        var translation = liveTranslationTarget is not null;
+        view.LiveTitle.Text = strings[translation ? "Live_TitleTranslation" : "Live_TitleDictation"];
+        view.LiveIconGlyph.Glyph = translation ? GlobeGlyph : MicGlyph;
+        view.OutputValue.Text = translation ? LanguageName(liveTranslationTarget!) : strings["Live_Original"];
+        view.LiveCaption.Text = strings[translation ? "Live_CaptionTranslation" : "Live_Caption"];
+        AutomationProperties.SetAutomationId(view.Live, translation ? "livePanel.dictationTranslation" : "livePanel.dictation");
+        var keycap = strings[translation ? "Live_StopKeycapTranslation" : "Live_StopKeycap"];
+        view.StopKeycap.Text = keycap;
+        AutomationProperties.SetHelpText(view.StopButton, strings.Format("Live_StopHelp", keycap, strings["Live_CancelKeys"]));
+        if (content == Content.Live)
+        {
+            RenderLive();
+        }
+    }
+
     private void WireButtons()
     {
-        foreach (var button in new Button[] { view.TranscribeTile, view.LiveCopy, view.StopButton, view.OutcomeCopy, view.NewRecording, view.SignInButton })
+        foreach (var button in new Button[] { view.TranscribeTile, view.TranslateTile, view.TranslateIntoField, view.LiveCopy, view.StopButton, view.OutcomeCopy, view.NewRecording, view.SignInButton })
         {
             motion.AttachPress(button);
         }
@@ -906,6 +1025,20 @@ public sealed class EdgePanelController : IDisposable
             Log.Ui.Info($"edge panel tile transcribe recording={recording}");
             (recording ? StopRequested : TranscribeRequested)?.Invoke();
         };
+        view.TranslateTile.Click += (_, _) =>
+        {
+            var recording = phase is LivePhase.Recording or LivePhase.Starting;
+            Log.Ui.Info($"edge panel tile translate recording={recording}");
+            if (recording)
+            {
+                StopRequested?.Invoke();
+            }
+            else
+            {
+                TranslateRequested?.Invoke(translateInto);
+            }
+        };
+        view.TranslateIntoField.Click += (_, _) => TranslateIntoMenu().ShowAt(view.TranslateIntoField);
         view.MinimizeButton.Click += (_, _) => Minimize();
         view.StopButton.Click += (_, _) =>
         {

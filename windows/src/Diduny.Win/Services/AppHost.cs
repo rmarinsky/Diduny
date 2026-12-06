@@ -17,12 +17,14 @@ namespace Diduny.Win.Services;
 
 /// <summary>
 /// Connects the shell (main window, tray, edge tab and panel, toasts, updates) to Core and Native. No business logic.
-/// P1: the dictation (<see cref="DictationComposition"/>) runs the Right Alt gestures, the Transcribe tile, the tray
-/// item and the sidebar button. The other gestures only log until their phase ships (P2 translation, P3 meeting).
+/// The dictation (<see cref="DictationComposition"/>) runs the Right Alt gestures, the Transcribe tile, the tray item and
+/// the sidebar button; the voice translation (P2) runs Right Shift ×2, the Translate tile and its tray item. The other
+/// gestures only log until their phase ships.
 /// </summary>
 public sealed class AppHost : IDisposable
 {
     private const uint CmdDictation = 1;
+    private const uint CmdTranslation = 2;
     private const uint CmdOpen = 10;
     private const uint CmdRecordings = 11;
     private const uint CmdUpdates = 20;
@@ -72,6 +74,8 @@ public sealed class AppHost : IDisposable
 
     private DictationState DictationState => dictation?.Controller.State ?? DictationState.Idle;
 
+    private DictationState TranslationState => dictation?.Translation.State ?? DictationState.Idle;
+
     public void Start()
     {
         Log.App.Info($"start version={Log.Public(AppInfo.Version)} channel={AppInfo.Channel} language={Log.Public(strings.Language)} os={Log.Public(Environment.OSVersion.Version)}");
@@ -97,14 +101,17 @@ public sealed class AppHost : IDisposable
                 () => restartingForUpdate,
                 ShowToast,
                 () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
-            dictation.Controller.StateChanged += state =>
+            void OnModeStateChanged(DictationState state)
             {
                 UpdateTray();
                 if (state == DictationState.Idle && updateWaitingForIdle)
                 {
                     dispatcher.TryEnqueue(ApplyUpdateWhenIdle);
                 }
-            };
+            }
+
+            dictation.Controller.StateChanged += OnModeStateChanged;
+            dictation.Translation.StateChanged += OnModeStateChanged;
             _ = dictation.StartAsync();
         }
 
@@ -188,7 +195,7 @@ public sealed class AppHost : IDisposable
             return;
         }
 
-        // Voice translation (P2), translate in place and the selection actions (P2), meeting and chapters (P3) and
+        // Translate in place and the selection actions (P2), meeting and chapters (P3) and
         // the history palette (P5) are not shipped yet: the gesture is only logged.
         Log.Input.Info($"gesture not handled in this phase id={gesture.Kind}");
     }
@@ -221,10 +228,21 @@ public sealed class AppHost : IDisposable
             _ => "Tray_Dictation",
         };
 
-        // P1 lists only the shipped mode; Translation (P2) and Meeting (P3) come back with their features.
+        // Port of: MenuBarContentView.translationTitle (Diduny/Features/MenuBar/MenuBarContentView.swift).
+        var translationText = TranslationState switch
+        {
+            DictationState.Recording => strings["Tray_StopTranslation"],
+            DictationState.Processing => strings["Tray_ProcessingTranslation"],
+            _ => strings.Format("Tray_Translation", TranslationTargetLabel()),
+        };
+
+        // A mode is disabled while the other one records or processes (Mac isBlocked). Meeting (P3) comes with its feature.
+        var dictationBusy = DictationState is DictationState.Recording or DictationState.Processing;
+        var translationBusy = TranslationState is DictationState.Recording or DictationState.Processing;
         return
         [
-            new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null),
+            new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null && !translationBusy),
+            new(CmdTranslation, WithHint(translationText, "Hint_Translation"), dictation is not null && !dictationBusy),
             TrayMenuItem.Separator,
             new(CmdOpen, strings["Tray_OpenDiduny"]),
             new(CmdRecordings, strings["Tray_Recordings"]),
@@ -241,6 +259,9 @@ public sealed class AppHost : IDisposable
         {
             case CmdDictation:
                 dictation?.Toggle();
+                break;
+            case CmdTranslation:
+                dictation?.ToggleTranslation();
                 break;
             case CmdOpen:
                 ShowMainWindow();
@@ -262,14 +283,27 @@ public sealed class AppHost : IDisposable
 
     private void UpdateTray()
     {
-        var tooltip = DictationState switch
+        // Voice translation: the Mac state messages (spec 02 section 1.A). The Mac formats "Recording -> %@..." with "→ UK",
+        // which reads "-> → UK"; Windows shows one arrow: "Recording → UK…".
+        var tooltip = (DictationState, TranslationState) switch
         {
-            DictationState.Recording => strings["Tooltip_Listening"],
-            DictationState.Processing => strings["Tooltip_Processing"],
+            (_, DictationState.Recording) => strings.Format("Translation_StatusRecording", TranslationTargetLabel()),
+            (_, DictationState.Processing) => strings["Translation_StatusProcessing"],
+            (DictationState.Recording, _) => strings["Tooltip_Listening"],
+            (DictationState.Processing, _) => strings["Tooltip_Processing"],
             _ => strings["Tooltip_Idle"],
         };
         // Only the idle brand mark ships so far; the state icons follow (spec 05 section 2.1).
         tray?.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "tray-idle.ico"), tooltip);
+    }
+
+    /// <summary>Swift <c>translationTargetLabel</c>: the active target, else the Settings target, in capitals.</summary>
+    private string TranslationTargetLabel()
+    {
+        var target = TranslationState is DictationState.Recording or DictationState.Processing
+            ? dictation?.Translation.TranslationTargetLanguage
+            : null;
+        return (target ?? settings.EffectiveDictationTranslationTargetLanguage).ToUpperInvariant();
     }
 
     private void ShowMainWindow() => mainWindow?.ShowAndActivate();
@@ -358,9 +392,9 @@ public sealed class AppHost : IDisposable
             return;
         }
 
-        if (DictationState != DictationState.Idle)
+        if (DictationState != DictationState.Idle || TranslationState != DictationState.Idle)
         {
-            Log.App.Info($"update waits state={DictationState}");
+            Log.App.Info($"update waits state={DictationState} translation={TranslationState}");
             return;
         }
 

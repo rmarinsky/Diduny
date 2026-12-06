@@ -115,6 +115,38 @@ public sealed class DictationRecoveryTests : LibraryTestBase
     }
 
     [Fact]
+    public async Task Orphaned_translation_keeps_its_target_and_process_translates()
+    {
+        await library.LoadAsync(TestContext.Current.CancellationToken);
+        var path = recovery.MakeRecordingPath();
+        using (var writer = new Pcm16WavWriter(path))
+        {
+            writer.Write(new short[32_000]);
+        }
+
+        recovery.SaveState(new RecoveryState
+        {
+            TempFilePath = path,
+            StartTime = Now,
+            RecordingType = RecoveryRecordingType.Translation,
+            TranslationTargetLanguage = "pl",
+            TranslationLanguageHints = ["uk", "pl"],
+        });
+        var id = (await sut.PromoteOrphanedRecordingAsync())!.Value;
+        cloud.Translate = (_, _) => Task.FromResult("Dzień dobry; jak się masz.");
+        cloud.Clean = (text, _) => Task.FromResult(text);
+
+        var text = await sut.ProcessAsync(id, TestContext.Current.CancellationToken);
+
+        Assert.Equal("dzień dobry, jak się masz", text);
+        var row = Assert.Single(library.Items);
+        Assert.Equal(RecordingType.Translation, row.Type);
+        Assert.Equal("pl", row.TranslationTargetLanguageCode);
+        Assert.Equal(ProcessingStatus.Transcribed, row.Status);
+        Assert.Equal("pl", cloud.Translations.Single().Target);
+    }
+
+    [Fact]
     public async Task Save_audio_only_keeps_the_row_unprocessed()
     {
         await library.LoadAsync(TestContext.Current.CancellationToken);

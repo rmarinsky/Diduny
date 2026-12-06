@@ -35,6 +35,10 @@ public interface IDictationPanel
     /// <summary>The fallback device name on the warning line; null hides it. Never log the name.</summary>
     void SetMicFallbackWarning(string? deviceName);
 
+    /// <summary>The mode of the live panel and the outcome card: null = dictation, else a voice translation into that
+    /// language code (title "Translating", the Output value, the caption, the Stop keycap, spec 04 section 5.4.1).</summary>
+    void SetTranslationTarget(string? languageCode);
+
     /// <summary>Back to the idle tab.</summary>
     void SetIdle();
 
@@ -67,7 +71,8 @@ public sealed class TrackingDelivery(IDictationDelivery inner) : IDictationDeliv
 /// controller's 1.5 s / 2.0 s reset to idle does not close the panel again, so a "Copied" card stays); only an idle
 /// that follows recording or processing (cancel, no speech, a cancelled start) folds the panel.
 /// </summary>
-public sealed class DictationPanelPresenter(IDictationPanel panel, Func<DeliveryOutcome?> lastDelivery) : IDictationFeedback
+/// <param name="translationTarget">A voice translation's presenter: the controller's target. Null for dictation.</param>
+public sealed class DictationPanelPresenter(IDictationPanel panel, Func<DeliveryOutcome?> lastDelivery, Func<string?>? translationTarget = null) : IDictationFeedback
 {
     private DictationState previous = DictationState.Idle;
 
@@ -75,6 +80,11 @@ public sealed class DictationPanelPresenter(IDictationPanel panel, Func<Delivery
     {
         var before = previous;
         previous = state;
+        if (state is DictationState.Processing or DictationState.Recording or DictationState.Success)
+        {
+            // Dictation and voice translation share the panel: the mode that runs sets it.
+            panel.SetTranslationTarget(translationTarget?.Invoke());
+        }
         switch (state)
         {
             case DictationState.Processing:

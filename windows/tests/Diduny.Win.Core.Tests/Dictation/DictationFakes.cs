@@ -314,6 +314,18 @@ internal sealed class FakeCloud : IDictationCloud
         return Transcribe(audio, cancellationToken);
     }
 
+    public Func<byte[], CancellationToken, Task<string>> Translate { get; set; } = (_, _) => Task.FromResult("http translation");
+
+    /// <summary>Target and hints of each HTTP translation.</summary>
+    public List<(string Target, IReadOnlyList<string> Hints)> Translations { get; } = [];
+
+    public Task<string> TranslateAsync(byte[] audio, string targetLanguage, IReadOnlyList<string> languageHints, CancellationToken cancellationToken)
+    {
+        Uploads.Add(audio);
+        Translations.Add((targetLanguage, languageHints));
+        return Translate(audio, cancellationToken);
+    }
+
     public Task<string> CleanAsync(string rawText, IReadOnlyList<string> fillerWords, TimeSpan timeout, CancellationToken cancellationToken)
     {
         CleanCalls.Add(rawText);
@@ -362,4 +374,11 @@ internal sealed class FakeDelays
 
         pending.Clear();
     }
+}
+
+internal sealed class FakeTranslationSettings : IVoiceTranslationSettings
+{
+    public string TargetLanguage { get; set; } = "en";
+
+    public IReadOnlyList<string> LanguageHints { get; set; } = ["uk", "en"];
 }
