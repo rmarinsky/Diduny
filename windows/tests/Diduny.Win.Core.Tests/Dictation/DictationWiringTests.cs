@@ -323,6 +323,11 @@ public sealed class DictationPanelPresenterTests
 
         public void SetMicFallbackWarning(string? deviceName) => Calls.Add(deviceName is null ? "mic:" : "mic:" + deviceName);
 
+        /// <summary>The last mode set; not in <see cref="Calls"/>, so the call sequences stay readable.</summary>
+        public string? TranslationTarget { get; private set; } = "unset";
+
+        public void SetTranslationTarget(string? languageCode) => TranslationTarget = languageCode;
+
         public void SetIdle() => Calls.Add("idle");
 
         public void PlayCompletionSound() => Calls.Add("sound");

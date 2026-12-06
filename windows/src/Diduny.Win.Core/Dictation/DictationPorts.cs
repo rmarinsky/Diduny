@@ -16,6 +16,26 @@ public enum DictationState
     Error,
 }
 
+/// <summary>What a <see cref="DictationController"/> records (Swift <c>RecordingMode.voice</c> / <c>.translation</c>).</summary>
+public enum DictationMode
+{
+    /// <summary>Dictation: the spoken words.</summary>
+    Voice,
+
+    /// <summary>Instant voice translation (spec 02 section 1.A): the words translated into one target.</summary>
+    Translation,
+}
+
+/// <summary>What a voice translation reads at its start (spec 02 section 1.A "Target language").</summary>
+public interface IVoiceTranslationSettings
+{
+    /// <summary>Settings > Modes > Translation "Into" (<c>effectiveDictationTranslationTargetLanguage</c>).</summary>
+    string TargetLanguage { get; }
+
+    /// <summary><c>translationLanguageHints(for: resolveTranslationLanguagePair())</c>: Your languages plus the pair.</summary>
+    IReadOnlyList<string> LanguageHints { get; }
+}
+
 /// <summary>Result of <see cref="IMicrophoneSource.StartAsync"/>.</summary>
 /// <param name="Device">The device that records (stored on the library row).</param>
 /// <param name="UsedFallback">The preferred device was missing or failed; another one records.</param>
@@ -233,6 +253,10 @@ public interface IDictationCloud
     /// <summary>POST /api/v1/transcriptions with filler words (the server also cleans). Throws
     /// <see cref="Net.UsageLimitExceededException"/> on 402, <see cref="Net.TranscriptionException"/> otherwise.</summary>
     Task<string> TranscribeAsync(byte[] audio, IReadOnlyList<string> fillerWords, IReadOnlyList<string> languageHints, CancellationToken cancellationToken);
+
+    /// <summary>POST /api/v1/transcriptions with <c>mode: "translate"</c> and a one-way config into
+    /// <paramref name="targetLanguage"/> (Swift <c>translateAndTranscribe</c>). Throws like <see cref="TranscribeAsync"/>.</summary>
+    Task<string> TranslateAsync(byte[] audio, string targetLanguage, IReadOnlyList<string> languageHints, CancellationToken cancellationToken);
 
     /// <summary>POST /api/v1/transcriptions/clean; the raw text on any failure. Never throws except on cancel.</summary>
     Task<string> CleanAsync(string rawText, IReadOnlyList<string> fillerWords, TimeSpan timeout, CancellationToken cancellationToken);

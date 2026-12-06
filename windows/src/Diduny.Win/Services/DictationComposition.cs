@@ -17,9 +17,9 @@ using Microsoft.UI.Dispatching;
 namespace Diduny.Win.Services;
 
 /// <summary>
-/// The P1 dictation, composed: proxy clients, session, library, recovery, microphone, paste, the keyboard hook and the
-/// edge panel around <see cref="DictationController"/>. No business logic: it only connects the parts. Create and
-/// use it on the UI thread.
+/// The dictation and the voice translation (P2), composed: proxy clients, session, library, recovery, microphone, paste,
+/// the keyboard hook and the edge panel around two <see cref="DictationController"/>s (one per mode, one microphone).
+/// No business logic: it only connects the parts. Create and use it on the UI thread.
 /// </summary>
 public sealed class DictationComposition : IDisposable
 {
@@ -27,6 +27,7 @@ public sealed class DictationComposition : IDisposable
     private readonly EdgePanelController panel;
     private readonly HttpClient http;
     private readonly DictationGestureRouter router;
+    private readonly DictationGestureRouter translationRouter;
 
     public DictationComposition(
         DispatcherQueue dispatcher,
@@ -63,14 +64,34 @@ public sealed class DictationComposition : IDisposable
         var delivery = new TrackingDelivery(new DictationDelivery());
         var panelAdapter = new EdgeDictationPanel(panel, strings, showToast);
         var feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome);
+        var microphone = new WasapiMicrophoneSource();
 
         Controller = new DictationController(new DictationControllerDependencies
         {
-            Microphone = new WasapiMicrophoneSource(),
+            Microphone = microphone,
             Delivery = delivery,
             Feedback = feedback,
             Keyboard = new HookKeyboard(hook),
-            Host = new Host(isRestartingForUpdate),
+            Host = new Host(isRestartingForUpdate, () => IsInProgress(Translation!)),
+            Settings = dictationSettings,
+            Cloud = cloud,
+            Library = Library,
+            Recovery = recovery,
+            Post = action => dispatcher.TryEnqueue(() => action()),
+            Scheduler = new DispatcherDelayScheduler(dispatcher),
+        });
+        // Voice translation (spec 02 section 1.A): its own state machine on the same microphone, library and panel.
+        Translation = new DictationController(new DictationControllerDependencies
+        {
+            Mode = DictationMode.Translation,
+            // OPEN-QUESTION: the Mac picks the pair by the current keyboard language; Windows uses the default pair
+            // until the layout reader of Convert lands (the pair only adds speech hints).
+            Translation = new SettingsStoreVoiceTranslationSettings(settings),
+            Microphone = microphone,
+            Delivery = delivery,
+            Feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome, () => Translation?.TranslationTargetLanguage),
+            Keyboard = new HookKeyboard(hook),
+            Host = new Host(isRestartingForUpdate, () => IsInProgress(Controller)),
             Settings = dictationSettings,
             Cloud = cloud,
             Library = Library,
@@ -80,6 +101,7 @@ public sealed class DictationComposition : IDisposable
         });
         Recovery = new DictationRecovery(Library, recovery, cloud, dictationSettings, delivery, feedback);
         router = new DictationGestureRouter(Controller, () => strings["Live_EscKey"]);
+        translationRouter = new DictationGestureRouter(Translation, () => strings["Live_EscKey"]);
 
         Recordings = new LibraryRecordingsSource(Library, Recovery, strings);
         Account = new AuthAccountSource(Auth, usage);
@@ -87,18 +109,23 @@ public sealed class DictationComposition : IDisposable
         // Windows addition: a hands-free start that never recorded (signed out, no microphone) leaves the gesture's
         // hands-free flag on, which blocks the next hold. Idle and error clear it (the controller already does on cancel).
         var keyboard = new HookKeyboard(hook);
-        Controller.StateChanged += state =>
+        void ResetHandsFree(DictationState state)
         {
             if (state is DictationState.Idle or DictationState.Error)
             {
                 keyboard.ResetHandsFreeMode();
             }
-        };
+        }
+
+        Controller.StateChanged += ResetHandsFree;
+        Translation.StateChanged += ResetHandsFree;
 
         panel.IsSignedIn = Auth.IsLoggedIn;
         Auth.Changed += (_, _) => dispatcher.TryEnqueue(() => panel.IsSignedIn = Auth.IsLoggedIn);
-        panel.TranscribeRequested += () => Run(Controller.ToggleAsync, "tile");
-        panel.StopRequested += () => Run(Controller.StopFromPanelAsync, "panel stop");
+        panel.TranscribeRequested += () => Run(() => Controller.ToggleAsync(), "tile");
+        panel.TranslateRequested += target => Run(() => Translation.ToggleAsync(target), "translate tile");
+        panel.StopRequested += () => Run(Active.StopFromPanelAsync, "panel stop");
+        panel.SetTranslateInto(settings.DefaultTranslationTargetLanguage, settings.YourLanguages);
 
         async Task<string?> AccessTokenAsync(bool forceRefresh, CancellationToken cancellationToken)
         {
@@ -125,6 +152,12 @@ public sealed class DictationComposition : IDisposable
 
     public DictationController Controller { get; }
 
+    /// <summary>The voice translation (Right Shift ×2, Translate tile, tray).</summary>
+    public DictationController Translation { get; }
+
+    /// <summary>The controller that records or processes now: the translation while it does, else the dictation.</summary>
+    private DictationController Active => IsInProgress(Translation) ? Translation : Controller;
+
     public DictationRecovery Recovery { get; }
 
     public LibraryRecordingsSource Recordings { get; }
@@ -150,9 +183,15 @@ public sealed class DictationComposition : IDisposable
         }
     }
 
-    /// <summary>Runs a dictation gesture. False when the gesture is not a dictation gesture.</summary>
+    /// <summary>Runs a dictation or voice translation gesture. False when the gesture is neither.</summary>
     public bool HandleGesture(GestureEvent gesture)
     {
+        if (gesture.Kind == GestureKind.VoiceTranslationToggle)
+        {
+            Run(() => translationRouter.HandleAsync(DictationGesture.Toggle), "translation gesture");
+            return true;
+        }
+
         DictationGesture? mapped = gesture.Kind switch
         {
             GestureKind.DictationHoldStart => DictationGesture.HoldStart,
@@ -169,18 +208,32 @@ public sealed class DictationComposition : IDisposable
             return false;
         }
 
-        Run(() => router.HandleAsync(dictationGesture, gesture.A, gesture.B, gesture.Flag), "gesture");
+        // Esc ×3 and Ctrl+Enter go to the mode that records (the hook arms them for either mode).
+        var target = (gesture.Kind is GestureKind.CancelProgress or GestureKind.Cancel or GestureKind.ForceSubmit) && IsInProgress(Translation)
+            ? translationRouter
+            : router;
+        Run(() => target.HandleAsync(dictationGesture, gesture.A, gesture.B, gesture.Flag), "gesture");
         return true;
     }
 
     /// <summary>Tray, sidebar "Start recording": toggle.</summary>
-    public void Toggle() => Run(Controller.ToggleAsync, "toggle");
+    public void Toggle() => Run(() => Controller.ToggleAsync(), "toggle");
+
+    /// <summary>Tray "Translation": toggle with the Settings target.</summary>
+    public void ToggleTranslation() => Run(() => Translation.ToggleAsync(), "toggle translation");
+
+    /// <summary>Swift <c>isStateInProgress</c>: recording or processing.</summary>
+    public static bool IsInProgress(DictationController controller) =>
+        controller.State is DictationState.Recording or DictationState.Processing;
 
     public void Dispose()
     {
-        if (Controller.State is DictationState.Recording or DictationState.Processing)
+        foreach (var controller in new[] { Controller, Translation })
         {
-            Run(() => Controller.CancelAsync(), "exit");
+            if (IsInProgress(controller))
+            {
+                Run(() => controller.CancelAsync(), "exit");
+            }
         }
 
         Library.Dispose();
@@ -228,10 +281,11 @@ public sealed class DictationComposition : IDisposable
         }
     }
 
-    private sealed class Host(Func<bool> isRestartingForUpdate) : IDictationHost
+    /// <param name="isOtherModeActive">The other mode records or processes. Meetings (P3) join this check when they ship.</param>
+    private sealed class Host(Func<bool> isRestartingForUpdate, Func<bool> isOtherModeActive) : IDictationHost
     {
-        // P1 ships only dictation; voice translation (P2) and meetings (P3) join this check when they ship.
-        public bool IsAnotherModeActive => false;
+        // Port of: AppDelegate.canStartRecording: one recording at a time; the blocked start shows "Stop current recording first".
+        public bool IsAnotherModeActive => isOtherModeActive();
 
         public bool IsRestartingForUpdate => isRestartingForUpdate();
 

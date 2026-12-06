@@ -836,6 +836,294 @@
     <value>Новий запис</value>
     <comment>Spec 04 5.5 button</comment>
   </data>
+  <data name="Panel_TileTranslate" xml:space="preserve">
+    <value>Перекласти</value>
+    <comment>Spec 04 5.2 tile</comment>
+  </data>
+  <data name="Panel_TileTranslateCaption" xml:space="preserve">
+    <value>Голос → {0}</value>
+    <comment>Spec 04 5.2 Translate tile caption. {0} = language name</comment>
+  </data>
+  <data name="Panel_TranslateInto" xml:space="preserve">
+    <value>Перекласти на</value>
+    <comment>Spec 04 5.2 field</comment>
+  </data>
+  <data name="Panel_YourLanguages" xml:space="preserve">
+    <value>Ваші мови</value>
+    <comment>Translate into menu group</comment>
+  </data>
+  <data name="Panel_AllLanguages" xml:space="preserve">
+    <value>Усі мови</value>
+    <comment>Translate into menu group</comment>
+  </data>
+  <data name="Live_TitleTranslation" xml:space="preserve">
+    <value>Переклад</value>
+    <comment>Spec 04 5.4 live title, voice translation</comment>
+  </data>
+  <data name="Live_CaptionTranslation" xml:space="preserve">
+    <value>Переклад наживо</value>
+    <comment>Spec 04 5.4.1 caption, voice translation</comment>
+  </data>
+  <data name="Live_StopKeycapTranslation" xml:space="preserve">
+    <value>R-Shift ×2</value>
+    <comment>OPEN-QUESTION spec 04 Q5: keycap text of the voice translation gesture</comment>
+  </data>
+  <data name="Outcome_TranslatedPasted" xml:space="preserve">
+    <value>Перекладено і вставлено</value>
+    <comment>Spec 04 5.5 title</comment>
+  </data>
+  <data name="Outcome_TranslatedSubtitle" xml:space="preserve">
+    <value>Перекладено: {0} · {1} с</value>
+    <comment>Spec 04 5.5 subtitle. {0} = language name, {1} = seconds</comment>
+  </data>
+  <data name="Translation_StatusRecording" xml:space="preserve">
+    <value>Запис → {0}…</value>
+    <comment>Spec 02 1.A recording state (tray tooltip). {0} = target code</comment>
+  </data>
+  <data name="Translation_StatusProcessing" xml:space="preserve">
+    <value>Переклад…</value>
+    <comment>Spec 02 1.A processing state (tray tooltip)</comment>
+  </data>
+  <data name="Lang_af" xml:space="preserve">
+    <value>африкаанс</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sq" xml:space="preserve">
+    <value>албанська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ar" xml:space="preserve">
+    <value>арабська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_az" xml:space="preserve">
+    <value>азербайджанська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_eu" xml:space="preserve">
+    <value>баскська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_be" xml:space="preserve">
+    <value>білоруська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_bn" xml:space="preserve">
+    <value>бенгальська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_bs" xml:space="preserve">
+    <value>боснійська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_bg" xml:space="preserve">
+    <value>болгарська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ca" xml:space="preserve">
+    <value>каталонська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_zh" xml:space="preserve">
+    <value>китайська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_hr" xml:space="preserve">
+    <value>хорватська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_cs" xml:space="preserve">
+    <value>чеська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_da" xml:space="preserve">
+    <value>данська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_nl" xml:space="preserve">
+    <value>нідерландська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_en" xml:space="preserve">
+    <value>англійська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_et" xml:space="preserve">
+    <value>естонська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_fi" xml:space="preserve">
+    <value>фінська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_fr" xml:space="preserve">
+    <value>французька</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_gl" xml:space="preserve">
+    <value>галісійська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_de" xml:space="preserve">
+    <value>німецька</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_el" xml:space="preserve">
+    <value>грецька</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_gu" xml:space="preserve">
+    <value>гуджараті</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_he" xml:space="preserve">
+    <value>іврит</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_hi" xml:space="preserve">
+    <value>гінді</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_hu" xml:space="preserve">
+    <value>угорська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_id" xml:space="preserve">
+    <value>індонезійська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_it" xml:space="preserve">
+    <value>італійська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ja" xml:space="preserve">
+    <value>японська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_kn" xml:space="preserve">
+    <value>каннада</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_kk" xml:space="preserve">
+    <value>казахська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ko" xml:space="preserve">
+    <value>корейська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_lv" xml:space="preserve">
+    <value>латиська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_lt" xml:space="preserve">
+    <value>литовська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_mk" xml:space="preserve">
+    <value>македонська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ms" xml:space="preserve">
+    <value>малайська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ml" xml:space="preserve">
+    <value>малаялам</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_mr" xml:space="preserve">
+    <value>маратхі</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_no" xml:space="preserve">
+    <value>норвезька</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_fa" xml:space="preserve">
+    <value>перська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_pl" xml:space="preserve">
+    <value>польська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_pt" xml:space="preserve">
+    <value>португальська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_pa" xml:space="preserve">
+    <value>панджабі</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ro" xml:space="preserve">
+    <value>румунська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ru" xml:space="preserve">
+    <value>російська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sr" xml:space="preserve">
+    <value>сербська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sk" xml:space="preserve">
+    <value>словацька</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sl" xml:space="preserve">
+    <value>словенська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_es" xml:space="preserve">
+    <value>іспанська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sw" xml:space="preserve">
+    <value>суахілі</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_sv" xml:space="preserve">
+    <value>шведська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_tl" xml:space="preserve">
+    <value>тагальська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ta" xml:space="preserve">
+    <value>тамільська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_te" xml:space="preserve">
+    <value>телугу</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_th" xml:space="preserve">
+    <value>тайська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_tr" xml:space="preserve">
+    <value>турецька</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_uk" xml:space="preserve">
+    <value>українська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_ur" xml:space="preserve">
+    <value>урду</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_vi" xml:space="preserve">
+    <value>вʼєтнамська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
+  <data name="Lang_cy" xml:space="preserve">
+    <value>валлійська</value>
+    <comment>Language name (Mac Locale.localizedString(forLanguageCode:))</comment>
+  </data>
   <data name="Dictation_MicrophoneAccessRequired" xml:space="preserve">
     <value>Потрібен доступ до мікрофона</value>
     <comment>Spec 01 1.3 error state</comment>
