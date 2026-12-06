@@ -23,6 +23,7 @@ public sealed partial class AccountPage : UserControl
     private readonly MainWindowServices services;
     private readonly DispatcherQueue dispatcher;
     private readonly CultureInfo culture;
+    private readonly BillingSection? billingSection;
     private string? pendingEmail;
     private bool busy;
 
@@ -68,6 +69,14 @@ public sealed partial class AccountPage : UserControl
         UsageHeading.Text = s["Account_CloudUsage"];
         RefreshRow.Title = s["Account_Refresh"];
         RefreshButtonText.Text = s["Account_Refresh"];
+        QuotaRow.Title = s["Account_QuotaUsedUp"];
+        QuotaRow.Caption = s["Account_QuotaUsedUpCaption"];
+        UpgradeButton.Content = s["Account_Upgrade"];
+        if (services.Billing is { } billing)
+        {
+            billingSection = new BillingSection(services, billing);
+            BillingHost.Content = billingSection;
+        }
         AutomationProperties.SetName(RefreshButton, s["Account_Refresh"]);
 
         services.Account.Changed += (_, _) => dispatcher.TryEnqueue(Render);
@@ -77,6 +86,20 @@ public sealed partial class AccountPage : UserControl
         {
             _ = services.Account.RefreshUsageAsync();
         }
+    }
+
+    /// <summary>
+    /// <c>diduny://billing</c> (and the quota Upgrade button): shows the Plan group with that offer in review (P4).
+    /// </summary>
+    public void ShowBilling(Core.Billing.BillingSelection selection)
+    {
+        if (billingSection is null)
+        {
+            return;
+        }
+
+        billingSection.ShowSelection(selection);
+        billingSection.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false });
     }
 
     /// <summary>"Continue with Google": the host runs the loopback PKCE flow (spec 07 section 4.3) and signs in.</summary>
@@ -115,6 +138,7 @@ public sealed partial class AccountPage : UserControl
     private void RenderUsage()
     {
         var s = services.Strings;
+        QuotaRow.Visibility = Visibility.Collapsed;
         if (services.Account.Usage is not { } usage)
         {
             UsageRow.Title = s["Account_UsageUnavailable"];
@@ -141,6 +165,8 @@ public sealed partial class AccountPage : UserControl
 
         // Port of: AccountSettingsView.usageProgressColor: ok under 50%, warn under 80%, else no.
         var brush = ThemeBrushes.Get(this, percent < 0.5 ? "OkBrush" : percent < 0.8 ? "WarnBrush" : "NoBrush");
+        // P4: no cloud time left this month shows the path to payment (00-plan P4 exit check).
+        QuotaRow.Visibility = usage.UsedHours >= limit && billingSection is not null ? Visibility.Visible : Visibility.Collapsed;
         UsageBar.Foreground = brush;
         UsageLeftText.Foreground = brush;
     }
@@ -272,6 +298,9 @@ public sealed partial class AccountPage : UserControl
     }
 
     private async void OnSignOut(object sender, RoutedEventArgs e) => await RunAsync(services.Account.SignOutAsync);
+
+    private void OnUpgrade(object sender, RoutedEventArgs e) =>
+        ShowBilling(new Core.Billing.BillingSelection(Core.Billing.BillingProduct.Pro, Core.Billing.BillingInterval.Monthly, Core.Billing.BillingPaymentMode.Recurring));
 
     private async void OnRefresh(object sender, RoutedEventArgs e) => await RunAsync(services.Account.RefreshUsageAsync);
 

@@ -27,16 +27,19 @@ public sealed class InplaceTranslationComposition : IDisposable
         Localizer strings,
         AuthService auth,
         Action<string> showToast,
-        Action? upgradeRequired)
+        Action? upgradeRequired,
+        Action? quotaReached = null)
     {
         this.settings = settings;
         var channel = AppInfo.Channel;
         http = ProxyTransport.CreateHttpClient(AppInfo.Identity);
         var transport = new ProxyTransport(http, () => settings.ProxyBaseUrl(channel)) { UpgradeRequired = upgradeRequired };
         hint = new HintWindow(dispatcher);
+        var client = new TranslationClient(auth, transport);
+        client.UsageLimitReached += (_, _) => quotaReached?.Invoke();
         service = new InplaceTranslationService(
             new InplaceTranslationPlatform(),
-            new Translator(new TranslationClient(auth, transport)),
+            new Translator(client),
             new Feedback(hint, strings, showToast),
             () => settings.TranslationPair ?? settings.DefaultTranslationLanguagePair);
     }

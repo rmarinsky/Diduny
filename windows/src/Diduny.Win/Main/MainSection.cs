@@ -54,7 +54,7 @@ public static class MainSections
         new(MainSection.Meetings, "Section_Meetings", "", true, "P3", SectionAvailability.Ready),
         new(MainSection.Models, "Section_Models", "", true, "P5", SectionAvailability.Hidden),
         new(MainSection.Account, "Section_Account", "", true, "P1", SectionAvailability.Ready),
-        new(MainSection.About, "Section_About", "", true, "P4", SectionAvailability.Later),
+        new(MainSection.About, "Section_About", "", true, "P4", SectionAvailability.Ready),
     ];
 
     public static SectionInfo Info(MainSection section) => All.First(s => s.Section == section);

@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Billing;
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
@@ -105,6 +106,7 @@ public sealed class DictationComposition : IDisposable
 
         Recordings = new LibraryRecordingsSource(Library, Recovery, strings);
         Account = new AuthAccountSource(Auth, usage);
+        Billing = new BillingService(Auth, transport, () => strings.Language == "uk-UA" ? "UA" : "EN");
 
         // Windows addition: a hands-free start that never recorded (signed out, no microphone) leaves the gesture's
         // hands-free flag on, which blocks the next hold. Idle and error clear it (the controller already does on cancel).
@@ -149,6 +151,9 @@ public sealed class DictationComposition : IDisposable
     public AuthService Auth { get; }
 
     public CloudTranscriptionService Transcription { get; }
+
+    /// <summary>Account, Plan (P4, spec 07 section 9.2).</summary>
+    public BillingService Billing { get; }
 
     public TranscriptCleanupService Cleanup { get; }
 

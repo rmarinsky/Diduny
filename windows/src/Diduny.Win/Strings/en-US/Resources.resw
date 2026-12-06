@@ -1277,7 +1277,7 @@
     <comment>Spec 01 1.3 info, 1.5 s</comment>
   </data>
   <data name="Dictation_CloudLimitNoLocalModel" xml:space="preserve">
-    <value>Cloud limit reached. Download a local model in Settings to continue.</value>
+    <value>Cloud limit reached. Upgrade your plan in Account to continue.</value>
     <comment>Spec 01 1.3 error state</comment>
   </data>
   <data name="Dictation_MicrophoneDisconnected" xml:space="preserve">
@@ -1904,5 +1904,414 @@
   <data name="Meeting_StoppingIn" xml:space="preserve">
     <value>Stopping in {0}s</value>
     <comment>Spec 03 section 1.3, silence countdown; {0} = seconds</comment>
+  </data>
+  <!-- P4: About, diagnostics, quota and billing -->
+  <data name="About_AppHeading" xml:space="preserve">
+    <value>About the app</value>
+    <comment>P4 About hero (AboutSettingsView)</comment>
+  </data>
+  <data name="About_Description" xml:space="preserve">
+    <value>Press a key, say the thought, get clean text. Meeting recordings and the edge panel included.</value>
+    <comment>P4 Mac names Dynamic Notch; Windows has the edge panel [new]</comment>
+  </data>
+  <data name="About_UpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+    <comment>P4 About update card</comment>
+  </data>
+  <data name="About_UpToDate" xml:space="preserve">
+    <value>Diduny is up to date</value>
+    <comment>P4 About update card</comment>
+  </data>
+  <data name="About_CheckForUpdates" xml:space="preserve">
+    <value>Check for updates</value>
+    <comment>P4 About update card headline and button</comment>
+  </data>
+  <data name="About_UpdateNow" xml:space="preserve">
+    <value>Update now</value>
+    <comment>P4 About update card button</comment>
+  </data>
+  <data name="About_Current" xml:space="preserve">
+    <value>Current</value>
+    <comment>P4 About version line</comment>
+  </data>
+  <data name="About_Latest" xml:space="preserve">
+    <value>Latest</value>
+    <comment>P4 About version line</comment>
+  </data>
+  <data name="About_Checked" xml:space="preserve">
+    <value>Checked</value>
+    <comment>P4 About version line</comment>
+  </data>
+  <data name="About_Today" xml:space="preserve">
+    <value>today</value>
+    <comment>P4 About version line value</comment>
+  </data>
+  <data name="About_Checking" xml:space="preserve">
+    <value>Checking…</value>
+    <comment>P4 About version line value</comment>
+  </data>
+  <data name="About_Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+    <comment>P4 About version line value</comment>
+  </data>
+  <data name="About_CheckFailed" xml:space="preserve">
+    <value>Couldn’t check for updates. Try again.</value>
+    <comment>P4 About error banner</comment>
+  </data>
+  <data name="About_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+    <comment>P4 About error banner button</comment>
+  </data>
+  <data name="About_Diagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+    <comment>P4 About diagnostics card</comment>
+  </data>
+  <data name="About_DiagnosticsText" xml:space="preserve">
+    <value>Something went wrong? Export a diagnostics file and send it to support. It holds app events and error codes from this PC: no audio, text, file names, email or keys. Nothing leaves your PC until you send it.</value>
+    <comment>P4 Mac text with PC for Mac</comment>
+  </data>
+  <data name="About_ExportDiagnostics" xml:space="preserve">
+    <value>Export Diagnostics…</value>
+    <comment>P4 About diagnostics button</comment>
+  </data>
+  <data name="About_DiagnosticsFileType" xml:space="preserve">
+    <value>Zip archive</value>
+    <comment>P4 Save picker file type [new]</comment>
+  </data>
+  <data name="About_ExportFailed" xml:space="preserve">
+    <value>Could not export diagnostics</value>
+    <comment>P4 About diagnostics failure</comment>
+  </data>
+  <data name="About_Author" xml:space="preserve">
+    <value>Author</value>
+    <comment>P4 About author card</comment>
+  </data>
+  <data name="About_AuthorName" xml:space="preserve">
+    <value>Roman Marinskyi</value>
+    <comment>P4 About author card</comment>
+  </data>
+  <data name="About_AuthorText" xml:space="preserve">
+    <value>I build practical tools that remove small daily frictions from your work routine.</value>
+    <comment>P4 Mac says macOS tools; Windows drops macOS</comment>
+  </data>
+  <data name="About_LinkWebsite" xml:space="preserve">
+    <value>Website</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_LinkGitHub" xml:space="preserve">
+    <value>GitHub</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_LinkLinkedIn" xml:space="preserve">
+    <value>LinkedIn</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_LinkYoy" xml:space="preserve">
+    <value>YOY</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_YoyValue" xml:space="preserve">
+    <value>event platform</value>
+    <comment>P4 Author link value</comment>
+  </data>
+  <data name="About_LinkMonobase" xml:space="preserve">
+    <value>Monobase</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_MonobaseValue" xml:space="preserve">
+    <value>support development</value>
+    <comment>P4 Author link value</comment>
+  </data>
+  <data name="About_Footer" xml:space="preserve">
+    <value>Made in Ukraine · © 2024–2026 Roman Marinsky</value>
+    <comment>P4 About footer</comment>
+  </data>
+  <data name="Account_QuotaUsedUp" xml:space="preserve">
+    <value>Cloud limit reached</value>
+    <comment>P4 Cloud usage, no time left [new]</comment>
+  </data>
+  <data name="Account_QuotaUsedUpCaption" xml:space="preserve">
+    <value>Upgrade to keep using cloud dictation, translation and meetings this month.</value>
+    <comment>P4 Cloud usage, no time left [new]</comment>
+  </data>
+  <data name="Account_Upgrade" xml:space="preserve">
+    <value>Upgrade</value>
+    <comment>P4 Mac Upgrade</comment>
+  </data>
+  <data name="Quota_Toast" xml:space="preserve">
+    <value>Cloud limit reached. Upgrade your plan to keep using the cloud.</value>
+    <comment>P4 Toast after a 402 [new]</comment>
+  </data>
+  <data name="Quota_Upgrade" xml:space="preserve">
+    <value>Upgrade</value>
+    <comment>P4 Toast button, opens diduny://billing</comment>
+  </data>
+  <data name="Billing_Plan" xml:space="preserve">
+    <value>Plan</value>
+    <comment>P4 Account group heading</comment>
+  </data>
+  <data name="Billing_Loading" xml:space="preserve">
+    <value>Loading subscription…</value>
+    <comment>P4 Plan</comment>
+  </data>
+  <data name="Billing_CouldNotLoad" xml:space="preserve">
+    <value>Subscription could not be loaded</value>
+    <comment>P4 Plan</comment>
+  </data>
+  <data name="Billing_Headline" xml:space="preserve">
+    <value>Dictate. Follow meetings. Translate live.</value>
+    <comment>P4 Plan</comment>
+  </data>
+  <data name="Billing_SignInCaption" xml:space="preserve">
+    <value>Sign in to view subscription prices and upgrade.</value>
+    <comment>P4 Plan, signed out</comment>
+  </data>
+  <data name="Billing_NeedsEmail" xml:space="preserve">
+    <value>Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram.</value>
+    <comment>P4 Plan, email_required</comment>
+  </data>
+  <data name="Billing_AlwaysFree" xml:space="preserve">
+    <value>Always free: local models with no hourly limit, plus 2 hours of cloud transcription per calendar month.</value>
+    <comment>P4 Plan note</comment>
+  </data>
+  <data name="Billing_Terms" xml:space="preserve">
+    <value>Terms, refunds &amp; privacy</value>
+    <comment>P4 Plan, opens the policy page in the browser</comment>
+  </data>
+  <data name="Billing_CheckStatus" xml:space="preserve">
+    <value>Check payment status</value>
+    <comment>P4 Plan</comment>
+  </data>
+  <data name="Billing_PastDue" xml:space="preserve">
+    <value>Your renewal needs attention</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_SupportActive" xml:space="preserve">
+    <value>Thank you for supporting Diduny</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_CloudActive" xml:space="preserve">
+    <value>Diduny Cloud is active</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_ProActive" xml:space="preserve">
+    <value>Diduny Pro is active</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_ContactSupport" xml:space="preserve">
+    <value>Contact support</value>
+    <comment>P4 Subscription, past due</comment>
+  </data>
+  <data name="Billing_PastDueCaption" xml:space="preserve">
+    <value>The renewal payment has not been confirmed. Your paid membership remains available during a short grace period. Check payment status below or contact support.</value>
+    <comment>P4 Subscription, past due</comment>
+  </data>
+  <data name="Billing_Billing" xml:space="preserve">
+    <value>Billing</value>
+    <comment>P4 Subscription and offer row</comment>
+  </data>
+  <data name="Billing_Annual" xml:space="preserve">
+    <value>Annual</value>
+    <comment>P4 Billing period</comment>
+  </data>
+  <data name="Billing_Monthly" xml:space="preserve">
+    <value>Monthly</value>
+    <comment>P4 Billing period</comment>
+  </data>
+  <data name="Billing_LastPeriodEnded" xml:space="preserve">
+    <value>Last paid period ended</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_AccessUntil" xml:space="preserve">
+    <value>Access until</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_OneTimeNote" xml:space="preserve">
+    <value>One-time purchase. No automatic renewal or further subscription charges.</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_Resume" xml:space="preserve">
+    <value>Resume automatic renewal</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_ResumeCaption" xml:space="preserve">
+    <value>Automatic renewal is off. Your paid access stays available until the date above.</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_NextPayment" xml:space="preserve">
+    <value>Next payment</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_CancelRenewal" xml:space="preserve">
+    <value>Cancel automatic renewal</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_CancelRenewalTitle" xml:space="preserve">
+    <value>Cancel automatic renewal?</value>
+    <comment>P4 Dialog</comment>
+  </data>
+  <data name="Billing_CancelRenewalButton" xml:space="preserve">
+    <value>Cancel renewal</value>
+    <comment>P4 Dialog primary</comment>
+  </data>
+  <data name="Billing_CancelRenewalText" xml:space="preserve">
+    <value>No further payments will be scheduled. Your paid access stays available until the end of the current period.</value>
+    <comment>P4 Dialog</comment>
+  </data>
+  <data name="Billing_ChangePlan" xml:space="preserve">
+    <value>Change plan</value>
+    <comment>P4 Pending checkout</comment>
+  </data>
+  <data name="Billing_ChangePlanTitle" xml:space="preserve">
+    <value>Cancel this unpaid checkout?</value>
+    <comment>P4 Dialog</comment>
+  </data>
+  <data name="Billing_ChangePlanText" xml:space="preserve">
+    <value>The server checks payment status first. Payments already processing must finish. Close the old payment tab before choosing another plan.</value>
+    <comment>P4 Dialog</comment>
+  </data>
+  <data name="Billing_FinishPayment" xml:space="preserve">
+    <value>Finish your payment</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_FinishCaption" xml:space="preserve">
+    <value>Your payment has not been confirmed. Continue the original checkout or check its status below.</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_Review" xml:space="preserve">
+    <value>Review your purchase</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_OfferCaption" xml:space="preserve">
+    <value>All local processing is free and unlimited. Pro includes unlimited cloud processing.</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_Benefit1" xml:space="preserve">
+    <value>Words appear as you speak</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit1Caption" xml:space="preserve">
+    <value>Dictate into the app you use and follow the cloud transcript while recording.</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit2" xml:space="preserve">
+    <value>Follow the conversation live</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit2Caption" xml:space="preserve">
+    <value>See a live meeting transcript and return to your recording later.</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit3" xml:space="preserve">
+    <value>Translate while you talk</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit3Caption" xml:space="preserve">
+    <value>Read live voice and meeting translations for languages supported by the cloud model.</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_TwoMonthsFree" xml:space="preserve">
+    <value>2 months free</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_PaymentPeriod" xml:space="preserve">
+    <value>Payment period</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_ProName" xml:space="preserve">
+    <value>Diduny Pro</value>
+    <comment>P4 Plan name</comment>
+  </data>
+  <data name="Billing_CloudName" xml:space="preserve">
+    <value>Diduny Cloud</value>
+    <comment>P4 Plan name</comment>
+  </data>
+  <data name="Billing_SupportName" xml:space="preserve">
+    <value>Support development</value>
+    <comment>P4 Plan name</comment>
+  </data>
+  <data name="Billing_ProMonthly" xml:space="preserve">
+    <value>{0} billed monthly. Renews monthly.</value>
+    <comment>P4 Pro offer row; {0} = price</comment>
+  </data>
+  <data name="Billing_ProYearly" xml:space="preserve">
+    <value>{0} billed yearly. Renews yearly.</value>
+    <comment>P4 Pro offer row; {0} = price</comment>
+  </data>
+  <data name="Billing_ChoosePro" xml:space="preserve">
+    <value>Choose Pro</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_PlanRow" xml:space="preserve">
+    <value>Plan</value>
+    <comment>P4 Review row</comment>
+  </data>
+  <data name="Billing_Total" xml:space="preserve">
+    <value>Total payment</value>
+    <comment>P4 Review row</comment>
+  </data>
+  <data name="Billing_12Months" xml:space="preserve">
+    <value>12 months</value>
+    <comment>P4 Review value</comment>
+  </data>
+  <data name="Billing_1Month" xml:space="preserve">
+    <value>1 month</value>
+    <comment>P4 Review value</comment>
+  </data>
+  <data name="Billing_PendingNote" xml:space="preserve">
+    <value>Review the original amount and renewal terms on WayForPay before paying. This checkout keeps its original price.</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_OneTimeTerms" xml:space="preserve">
+    <value>{0} paid once for 12 months. No automatic renewal. Bank installment payments, if selected, follow the bank’s schedule and do not renew Pro.</value>
+    <comment>P4 Review; {0} = price</comment>
+  </data>
+  <data name="Billing_RecurringTerms" xml:space="preserve">
+    <value>{0} charged {1}. Renews automatically. Cancel renewal at any time in Account; access stays available until the paid period ends.</value>
+    <comment>P4 Review; {0} = price, {1} = once a year / each month</comment>
+  </data>
+  <data name="Billing_OnceAYear" xml:space="preserve">
+    <value>once a year</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_EachMonth" xml:space="preserve">
+    <value>each month</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_AcceptNote" xml:space="preserve">
+    <value>By continuing, you accept the terms for this plan and acknowledge the Privacy Policy. Optional usage statistics stay off unless you separately enable them in Account. Payment opens in your browser. Return here after payment to check your access.</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_ContinueToPay" xml:space="preserve">
+    <value>Continue to WayForPay</value>
+    <comment>P4 Review primary</comment>
+  </data>
+  <data name="Billing_BackToPlans" xml:space="preserve">
+    <value>Back to plans</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_Unavailable" xml:space="preserve">
+    <value>Payments are temporarily unavailable. You can keep using the free plan and local models.</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_PricesUnavailable" xml:space="preserve">
+    <value>Prices could not be loaded. Check payment status to try again.</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_ErrorUnavailable" xml:space="preserve">
+    <value>Payments are temporarily unavailable. Your free access is unchanged. Please try again later.</value>
+    <comment>P4 BillingFailure.Unavailable</comment>
+  </data>
+  <data name="Billing_ErrorInvalidUrl" xml:space="preserve">
+    <value>The payment link could not be verified. Please refresh and try again.</value>
+    <comment>P4 BillingFailure.InvalidPaymentUrl</comment>
+  </data>
+  <data name="Billing_ErrorFailed" xml:space="preserve">
+    <value>Could not update your subscription. Check payment status or contact support.</value>
+    <comment>P4 BillingFailure.Failed</comment>
+  </data>
+  <data name="Billing_ErrorNetwork" xml:space="preserve">
+    <value>Could not connect to the server.</value>
+    <comment>P4 BillingFailure.Network (Mac shows the URLSession text)</comment>
   </data>
 </root>

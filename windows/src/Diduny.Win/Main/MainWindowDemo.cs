@@ -11,8 +11,9 @@ namespace Diduny.Win.Main;
 /// <list type="bullet">
 /// <item><c>--theme=light|dark</c> (default: follow Windows)</item>
 /// <item><c>--lang=en|uk</c> (default: the system language)</item>
-/// <item><c>--section=recordings|general|account|modes|modes-meeting|languages|meetings|audio</c> (default: recordings)</item>
-/// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c></item>
+/// <item><c>--section=recordings|general|account|modes|modes-meeting|languages|meetings|audio|about|billing</c> (default: recordings)</item>
+/// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c>, <c>--quota-used</c></item>
+/// <item><c>--billing=offline|free|pro</c> (default: offline, as the Mac reference)</item>
 /// <item><c>--detail=meeting|translation|recovery</c> (open that row in the detail pane)</item>
 /// </list>
 /// </summary>
@@ -42,7 +43,8 @@ public static class MainWindowDemo
             Settings = settings,
             Channel = AppChannel.Dev,
             Recordings = new FakeRecordingsSource(folder, empty: args.Contains("--empty")),
-            Account = new FakeAccountSource(signedIn: !args.Contains("--signed-out")),
+            Account = new FakeAccountSource(signedIn: !args.Contains("--signed-out"), quotaUsed: args.Contains("--quota-used")),
+            Billing = new FakeBillingService(Value("--billing") ?? "offline"),
             Microphones = new FakeMicrophoneList(),
             MicrophonePermission = new FakeMicrophonePermission(args.Contains("--mic-denied") ? false : true),
             Startup = new FakeStartupRegistration(),
@@ -61,13 +63,20 @@ public static class MainWindowDemo
         window.ShowSection(Value("--section") switch
         {
             "general" => MainSection.General,
-            "account" => MainSection.Account,
+            "account" or "billing" => MainSection.Account,
+            "about" => MainSection.About,
             "modes" => MainSection.Modes,
             "languages" => MainSection.Languages,
             "modes-meeting" => MainSection.Modes,
             "meetings" or "audio" => MainSection.Meetings,
             _ => MainSection.Recordings,
         });
+        if (Value("--section") == "billing")
+        {
+            // diduny://billing as the host routes it.
+            window.AccountPage?.ShowBilling(Core.Billing.BillingSelection.Parse("diduny://billing")!);
+        }
+
         if (Value("--section") == "audio")
         {
             window.MeetingsPage?.ShowAudio(true);

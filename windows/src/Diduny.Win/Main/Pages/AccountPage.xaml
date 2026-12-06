@@ -74,12 +74,20 @@
             <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{ThemeResource NoBrush}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"
                        automation:AutomationProperties.LiveSetting="Assertive" />
 
+            <!-- Plan (P4, BillingSection): between sign-in and Cloud usage, as on the Mac. -->
+            <ContentPresenter x:Name="BillingHost" />
+
             <!-- Cloud usage (signed in) -->
             <StackPanel x:Name="UsageGroup" Visibility="Collapsed">
                 <TextBlock x:Name="UsageHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
                 <c:SettingsRow x:Name="UsageRow">
                     <ProgressBar x:Name="UsageBar" Width="120" Maximum="1" VerticalAlignment="Center" />
                     <TextBlock x:Name="UsageLeftText" FontSize="12" VerticalAlignment="Center" />
+                </c:SettingsRow>
+                <!-- P4: the quota is used up (Windows addition, the path to payment). -->
+                <c:SettingsRow x:Name="QuotaRow" Visibility="Collapsed" automation:AutomationProperties.AutomationId="account.quotaUsedUp">
+                    <Button x:Name="UpgradeButton" Style="{StaticResource BrandAccentButtonStyle}" Click="OnUpgrade"
+                            automation:AutomationProperties.AutomationId="account.upgrade" />
                 </c:SettingsRow>
                 <c:SettingsRow x:Name="RefreshRow" ShowsHairline="False">
                     <Button x:Name="RefreshButton" Style="{StaticResource ChipButtonStyle}" Click="OnRefresh">

@@ -132,6 +132,7 @@ public sealed partial class MainWindow : Window
             ShowSection(MainSection.Modes);
         };
         SetPage(MainSection.Meetings, MeetingsPage);
+        SetPage(MainSection.About, new AboutPage(services));
         Activated += (_, args) =>
         {
             // Spec 05 section 4.2: check the microphone switch again when the window gets focus.

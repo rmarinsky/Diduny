@@ -161,13 +161,13 @@ public sealed class FakeRecordingsSource : IRecordingsSource
 }
 
 /// <summary>Sign-in fake: code "123456" signs in, "000000" is a wrong code, "429429" is too many attempts.</summary>
-public sealed class FakeAccountSource(bool signedIn) : IAccountSource
+public sealed class FakeAccountSource(bool signedIn, bool quotaUsed = false) : IAccountSource
 {
     public bool SignedIn { get; private set; } = signedIn;
 
     public string? Email { get; private set; } = signedIn ? "tester@example.com" : null;
 
-    public CloudUsage? Usage { get; private set; } = signedIn ? new CloudUsage(0.6, 2, false) : null;
+    public CloudUsage? Usage { get; private set; } = signedIn ? new CloudUsage(quotaUsed ? 2 : 0.6, 2, false) : null;
 
     public bool GoogleAvailable => true;
 
@@ -250,4 +250,76 @@ public sealed class FakeStartupRegistration : IStartupRegistration
 public sealed class FakeTextClipboard : ITextClipboard
 {
     public bool SetText(string text) => true;
+}
+
+/// <summary>
+/// Billing fake for the demo: "offline" (the Mac reference: could not connect), "free" (the billing.me fixture), "pro"
+/// (an active monthly Pro). Checkout logs and opens nothing.
+/// </summary>
+public sealed class FakeBillingService(string mode) : Core.Billing.IBillingService
+{
+    private static readonly Core.Billing.BillingPlan[] Plans =
+    [
+        new() { BillingInterval = Core.Billing.BillingInterval.Monthly, Amount = 5, Currency = "USD", ProductName = "Diduny Pro" },
+        new() { BillingInterval = Core.Billing.BillingInterval.Yearly, Amount = 50, Currency = "USD", ProductName = "Diduny Pro" },
+    ];
+
+    public Core.Billing.BillingState? State { get; private set; }
+
+    public bool IsLoading { get; private set; }
+
+    public Core.Billing.BillingFailure? Failure { get; private set; }
+
+    public bool NeedsEmail => false;
+
+    public bool CheckoutAvailable => true;
+
+    public event EventHandler? Changed;
+
+    public Task RefreshIfStaleAsync() => State is null && Failure is null ? RefreshAsync() : Task.CompletedTask;
+
+    public async Task RefreshAsync(bool sync = false)
+    {
+        IsLoading = true;
+        Changed?.Invoke(this, EventArgs.Empty);
+        await Task.Delay(300);
+        IsLoading = false;
+        if (mode == "offline")
+        {
+            Failure = Core.Billing.BillingFailure.Network;
+        }
+        else
+        {
+            State = new Core.Billing.BillingState
+            {
+                Plan = mode == "pro" ? "pro" : "free",
+                Status = mode == "pro" ? "active" : "inactive",
+                BillingInterval = mode == "pro" ? Core.Billing.BillingInterval.Monthly : null,
+                ActiveUntil = mode == "pro" ? "2027-01-07T10:00:00Z" : null,
+                RenewsAt = mode == "pro" ? "2027-01-07T10:00:00Z" : null,
+                CancelAtPeriodEnd = false,
+                Plans = Plans,
+                CheckoutAvailable = true,
+            };
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public Task<Uri?> CheckoutAsync(Core.Billing.BillingSelection selection)
+    {
+        Core.Logging.Log.Ui.Info($"demo: checkout product={selection.Product} interval={selection.Interval}");
+        return Task.FromResult<Uri?>(null);
+    }
+
+    public Task<bool> AbandonCheckoutAsync() => Task.FromResult(true);
+
+    public Task<Uri?> SetRenewalAsync(bool enabled) => Task.FromResult<Uri?>(null);
+
+    public void Reset()
+    {
+        State = null;
+        Failure = null;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 }

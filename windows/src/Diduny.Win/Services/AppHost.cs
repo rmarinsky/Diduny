@@ -144,8 +144,9 @@ public sealed class AppHost : IDisposable
             };
             _ = StartLibraryAsync(dictation, meeting);
             inplaceTranslation = new InplaceTranslationComposition(
-                dispatcher, settings, strings, dictation.Auth, ShowToast, () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
-            textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth);
+                dispatcher, settings, strings, dictation.Auth, ShowToast, () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()), OnQuotaReached);
+            textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth, OnQuotaReached);
+            dictation.Transcription.UsageLimitReached += (_, _) => OnQuotaReached();
         }
 
         mainWindow = new MainWindow(strings);
@@ -162,6 +163,17 @@ public sealed class AppHost : IDisposable
                 Account = dictation.Account,
                 Microphones = microphones,
                 ShortcutRecorder = new HookShortcutRecorder(() => hook, dispatcher),
+                Billing = dictation.Billing,
+                CheckForUpdates = CheckForUpdatesAsync,
+                LatestVersion = () => updates.LatestVersion,
+                Paths = paths,
+            });
+            dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
+            {
+                if (mainWindow is not null)
+                {
+                    mainWindow.ShowsProBadge = dictation?.Billing.State?.IsPaid == true;
+                }
             });
             mainWindow.StartRecordingRequested += () => dictation.Toggle();
             mainWindow.Activated += (_, e) =>
@@ -433,11 +445,22 @@ public sealed class AppHost : IDisposable
             return;
         }
 
-        // P4 (billing) selects this offer on Account; until then the link only opens the main window.
+        // Port of: AppDelegate.application(_:open:) -> appState.billingSelection: Account opens the offer in review.
         PendingBillingSelection = selection;
         Log.App.Info($"deep link route=billing product={selection.Product} interval={selection.Interval} mode={selection.PaymentMode}");
-        ShowMainWindow();
+        ShowSection(MainSection.Account);
+        mainWindow?.AccountPage?.ShowBilling(selection);
     }
+
+    /// <summary>
+    /// A 402 from transcription or translation (spec 07 section 2): refresh the usage and show the quota message with an
+    /// Upgrade button that opens <c>diduny://billing</c> (00-plan P4 exit check). Any thread.
+    /// </summary>
+    private void OnQuotaReached() => dispatcher.TryEnqueue(() =>
+    {
+        _ = dictation?.Account.RefreshUsageAsync();
+        ShowToast(strings["Quota_Toast"], (strings["Quota_Upgrade"], new Uri(BillingSelection.Scheme + "://billing")));
+    });
 
     /// <summary>The offer a diduny://billing link selected, for the Account page (P4).</summary>
     public BillingSelection? PendingBillingSelection { get; private set; }
@@ -469,7 +492,7 @@ public sealed class AppHost : IDisposable
         settings.CloseToTrayToastShown = true;
     }
 
-    private async Task CheckForUpdatesAsync()
+    private async Task<UpdateCheckResult> CheckForUpdatesAsync()
     {
         var result = await updates.CheckAndDownloadAsync();
         switch (result)
@@ -487,6 +510,8 @@ public sealed class AppHost : IDisposable
                 ApplyUpdateWhenIdle();
                 break;
         }
+
+        return result;
     }
 
     private void ApplyUpdateWhenIdle()
@@ -520,7 +545,9 @@ public sealed class AppHost : IDisposable
         }
     }
 
-    private void ShowToast(string text)
+    private void ShowToast(string text) => ShowToast(text, null);
+
+    private void ShowToast(string text, (string Text, Uri Link)? button)
     {
         if (!notificationsRegistered)
         {
@@ -529,7 +556,14 @@ public sealed class AppHost : IDisposable
 
         try
         {
-            AppNotificationManager.Default.Show(new AppNotificationBuilder().AddText(text).BuildNotification());
+            var builder = new AppNotificationBuilder().AddText(text);
+            if (button is { } b)
+            {
+                // The button opens the link through the shell, so diduny:// reaches this app as a second launch.
+                builder.AddButton(new AppNotificationButton(b.Text).SetInvokeUri(b.Link));
+            }
+
+            AppNotificationManager.Default.Show(builder.BuildNotification());
         }
         catch (Exception ex)
         {
