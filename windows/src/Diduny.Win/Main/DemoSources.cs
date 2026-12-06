@@ -45,6 +45,7 @@ public sealed class FakeRecordingsSource : IRecordingsSource
             new(Guid.NewGuid(), At(0, 8, 30), At(0, 8, 31), RecordingRowKind.Voice, RecordingRowStatus.Processing, 48, Progress: 0.4),
             new(Guid.NewGuid(), At(0, 8, 5), At(0, 8, 6), RecordingRowKind.Voice, RecordingRowStatus.Processing, 31, Queued: true),
             new(Guid.NewGuid(), At(1, 17, 2), At(1, 17, 9), RecordingRowKind.Voice, RecordingRowStatus.NeedsRecovery, 412, Recovered: true, HasPlayableAudio: false),
+            new(Guid.NewGuid(), At(1, 14, 0), At(1, 14, 12), RecordingRowKind.Meeting, RecordingRowStatus.NeedsRecovery, 727, Recovered: true, HasPlayableAudio: false),
             new(Guid.NewGuid(), At(1, 11, 0), At(1, 12, 4), RecordingRowKind.Meeting, RecordingRowStatus.Transcribed, 3842, Title: "Weekly sync",
                 TranscriptText: "[00:00] Speaker 1: Thanks everyone for joining.", Recovered: true),
             new(Guid.NewGuid(), At(3, 15, 20), At(3, 15, 21), RecordingRowKind.Voice, RecordingRowStatus.Failed, 37, ErrorMessage: null),

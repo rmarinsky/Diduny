@@ -2,6 +2,8 @@ using System.Numerics;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Panel;
+using Diduny.Win.Core.Presentation;
+using Diduny.Win.Core.Settings;
 using Diduny.Win.Core.Time;
 using Diduny.Win.Native.Clipboard;
 using Diduny.Win.Native.Overlay;
@@ -10,6 +12,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 
@@ -45,7 +48,11 @@ public sealed class EdgePanelController : IDisposable
     /// <summary>Default info duration (<c>showInfo</c>, spec 04 section 5.6).</summary>
     public static readonly TimeSpan InfoHold = TimeSpan.FromSeconds(1.5);
 
+    /// <summary>Spec 03 section 1.3: a meeting outcome goes to idle after 2.0 s.</summary>
+    public static readonly TimeSpan MeetingSuccessHold = TimeSpan.FromSeconds(2.0);
+
     private const double LiveHeight = 312;
+    private const double MeetingLiveHeight = 417;
     private const double HoverOutCollapseMs = 450;
     private const double LiveTextInterval = 0.1;
 
@@ -55,6 +62,9 @@ public sealed class EdgePanelController : IDisposable
 
     // Segoe Fluent Icons: Globe (SF "globe"), the voice translation glyph.
     private static readonly string GlobeGlyph = char.ConvertFromUtf32(0xE774);
+
+    // Segoe Fluent Icons: Laptop (SF "laptopcomputer"), the meeting live panel glyph.
+    private static readonly string LaptopGlyph = char.ConvertFromUtf32(0xE7F8);
 
     private readonly EdgeTabWindow tab;
     private readonly Localizer strings;
@@ -94,6 +104,10 @@ public sealed class EdgePanelController : IDisposable
     private string translateInto = PanelTranslateTarget.Fallback;
     private IReadOnlyList<string> yourLanguages = [];
     private bool menuOpen;
+    private MeetingLiveMode? meetingMode;
+    private IReadOnlyList<MeetingLiveLine> meetingTurns = [];
+    private string? statusDetail;
+    private Guid? outcomeRecordingId;
 
     public EdgePanelController(EdgeTabWindow tab, Localizer strings, bool reduceMotion = false)
     {
@@ -132,6 +146,13 @@ public sealed class EdgePanelController : IDisposable
 
     /// <summary>A header link of the home panel: open the main window on that page.</summary>
     public event Action<EdgePanelPage>? OpenMainWindowRequested;
+
+    /// <summary>The meeting toggle (spec 03 section 1.1): the Record meeting tile, Stop on the meeting live panel and
+    /// "New recording" on the meeting outcome. The controller decides: idle → start, recording → stop.</summary>
+    public event Action? MeetingToggleRequested;
+
+    /// <summary>"Open recording" on the meeting outcome: open that recording in Recordings.</summary>
+    public event Action<Guid>? OpenRecordingRequested;
 
     private enum Content
     {
@@ -191,6 +212,117 @@ public sealed class EdgePanelController : IDisposable
         RenderLiveMode();
     }
 
+    // ---- Meeting (P3, spec 03 section 1, spec 04 sections 5.2, 5.4.2, 5.5) ----
+
+    /// <summary>The Record meeting tile caption: "System + mic" or "System audio". Call at start and when the setting changes.</summary>
+    public void SetMeetingAudioSource(MeetingAudioSource source)
+    {
+        view.RecordMeetingCaption.Text = strings[MeetingPresentation.TileCaptionKey(source)];
+        AutomationProperties.SetName(view.RecordMeetingTile, $"{strings["Panel_TileMeeting"]}, {view.RecordMeetingCaption.Text}");
+    }
+
+    /// <summary>The live panel shows a meeting in this mode; null = dictation or voice translation. Call before
+    /// <see cref="ShowProcessing"/> / <see cref="ShowRecording"/> of each meeting; idle clears it.</summary>
+    public void SetMeetingMode(MeetingLiveMode? mode)
+    {
+        if (meetingMode == mode)
+        {
+            return;
+        }
+
+        meetingMode = mode;
+        RenderLiveMode();
+    }
+
+    /// <summary>The live meeting text as speaker segments (any order of arrival; consecutive segments of one speaker
+    /// join). A bare speaker number shows as "Speaker N". The text shows in the panel only; it is never logged.</summary>
+    public void UpdateMeetingTranscript(IReadOnlyList<MeetingLiveLine> segments)
+    {
+        var turns = MeetingPresentation.Turns(segments ?? []);
+        if (!turns.SequenceEqual(meetingTurns))
+        {
+            liveCopied = false;
+        }
+
+        meetingTurns = turns;
+        RenderMeetingTranscript();
+        RenderCopy();
+    }
+
+    /// <summary>A plain status that replaces "Recording live" while set, for example "Reconnecting…" or "Live transcript
+    /// interrupted — audio still recording" (keys <c>Meeting_DetailReconnecting</c>, <c>Meeting_DetailLiveLost</c>). Null clears it.</summary>
+    public void SetMeetingStatusDetail(string? detail)
+    {
+        statusDetail = string.IsNullOrEmpty(detail) ? null : detail;
+        RenderStatus();
+    }
+
+    /// <summary>"Chapter N added" for 1.0 s (spec 03 section 1.4).</summary>
+    public void ShowChapterAdded(int number) =>
+        ShowInfo(strings.Format("Meeting_ChapterAdded", number), MeetingPresentation.ChapterAddedDuration);
+
+    /// <summary>A meeting message for its spec duration (spec 03 section 1.3). <paramref name="deviceName"/> only for
+    /// <see cref="MeetingNotice.MicrophoneFallback"/>; it shows in the panel and is never logged.</summary>
+    public void ShowMeetingNotice(MeetingNotice notice, string? deviceName = null)
+    {
+        var text = notice switch
+        {
+            MeetingNotice.StopCurrentRecordingFirst => strings["Meeting_StopCurrentFirst"],
+            MeetingNotice.SystemAudioInterrupted => strings["Meeting_SystemAudioInterrupted"],
+            MeetingNotice.SystemAudioReconnected => strings["Meeting_SystemAudioReconnected"],
+            MeetingNotice.MicrophoneChanged => strings["Meeting_MicChanged"],
+            MeetingNotice.MicrophoneReconnected => strings["Meeting_MicReconnected"],
+            MeetingNotice.MicrophoneFallback => strings.Format("Meeting_MicFallback", deviceName ?? string.Empty),
+            MeetingNotice.MicrophoneUnavailable => strings["Meeting_MicUnavailable"],
+            MeetingNotice.TranscribingInBackground => strings["Meeting_TranscribingInBackground"],
+            _ => strings["Meeting_WokeAfterSleep"],
+        };
+        Log.Ui.Info($"edge panel meeting notice={notice}");
+        ShowInfo(text, MeetingPresentation.Duration(notice));
+    }
+
+    /// <summary>The meeting outcome card (spec 04 section 5.5): "Meeting ended and pasted" or "Meeting saved", subtitle
+    /// "6 min 22 s · making the transcript..." or "· transcript ready", "Open recording" and "New recording". Pasted
+    /// closes after <see cref="MeetingSuccessHold"/>; saved stays until closed. Call again when the transcript is ready.</summary>
+    public void ShowMeetingSuccess(TimeSpan duration, bool pasted, Guid? recordingId, bool transcriptReady)
+    {
+        StopLiveTimers();
+        phase = LivePhase.None;
+        Log.Ui.Info($"edge panel meeting outcome pasted={pasted} ready={transcriptReady} seconds={(int)duration.TotalSeconds}");
+        if (minimized)
+        {
+            SetIdleCore(showTab: true);
+            return;
+        }
+
+        var (minutes, seconds) = MeetingPresentation.DurationParts(duration);
+        var length = minutes > 0 ? strings.Format("Outcome_DurationMinutes", minutes, seconds) : strings.Format("Outcome_DurationSeconds", seconds);
+        outcomeRecordingId = recordingId;
+        view.OutcomeTitle.Text = strings[pasted ? "Outcome_MeetingPasted" : "Outcome_MeetingSaved"];
+        view.OutcomeSubtitle.Text = strings.Format(transcriptReady ? "Outcome_MeetingReady" : "Outcome_MeetingMaking", length);
+        view.OutcomeSubtitle.Visibility = Visibility.Visible;
+        view.ResultBox.Visibility = Visibility.Collapsed;
+        view.OutcomeButtons.Visibility = Visibility.Visible;
+        view.OutcomeCopy.Visibility = Visibility.Collapsed;
+        view.OpenRecording.Visibility = Visibility.Visible;
+        view.OpenRecording.IsEnabled = recordingId is not null;
+        var logo = transcriptReady ? LogoKind.Done : LogoKind.Info;
+        if (content == Content.Outcome)
+        {
+            SetLogo(logo);
+            Place(OutcomeHeight());
+        }
+        else
+        {
+            ShowOutcome(logo);
+        }
+
+        if (pasted)
+        {
+            Hold(MeetingSuccessHold);
+        }
+    }
+
     /// <summary>Opens home with the sign-in notice (for example after a dictation start while signed out). It stays
     /// open until the pointer has been in it and left, or Close.</summary>
     public void ShowSignInNotice()
@@ -204,8 +336,9 @@ public sealed class EdgePanelController : IDisposable
         OpenHome(pinned: true);
     }
 
-    /// <summary>The recording runs: the live panel shows at once with the logo entrance (spec 04 section 6).</summary>
-    public void ShowRecording()
+    /// <summary>The recording runs: the live panel shows at once with the logo entrance (spec 04 section 6).
+    /// <paramref name="elapsed"/>: time already recorded (a meeting that started earlier); the timer counts from it.</summary>
+    public void ShowRecording(TimeSpan? elapsed = null)
     {
         var entering = content != Content.Live;
         if (phase is LivePhase.None or LivePhase.Error)
@@ -213,9 +346,9 @@ public sealed class EdgePanelController : IDisposable
             ResetLiveState();
         }
 
-        if (phase != LivePhase.Recording)
+        if (phase != LivePhase.Recording || elapsed is not null)
         {
-            recordingStartedAt = Environment.TickCount64;
+            recordingStartedAt = Environment.TickCount64 - (long)(elapsed ?? TimeSpan.Zero).TotalMilliseconds;
         }
 
         phase = LivePhase.Recording;
@@ -336,6 +469,8 @@ public sealed class EdgePanelController : IDisposable
         view.ResultText.Text = outcomeText;
         view.ResultBox.Visibility = Visibility.Visible;
         view.OutcomeButtons.Visibility = Visibility.Visible;
+        view.OutcomeCopy.Visibility = Visibility.Visible;
+        view.OpenRecording.Visibility = Visibility.Collapsed;
         RenderOutcomeCopy();
         ShowOutcome(LogoKind.Done);
         if (pasted)
@@ -543,6 +678,14 @@ public sealed class EdgePanelController : IDisposable
         phase = LivePhase.None;
         infoMessage = null;
         errorMessage = null;
+        statusDetail = null;
+        if (meetingMode is not null)
+        {
+            // A meeting ended: the next recording is a dictation unless the host sets the meeting mode again.
+            meetingMode = null;
+            RenderLiveMode();
+        }
+
         var wasMinimized = minimized;
         minimized = false;
         tab.Live = false;
@@ -608,9 +751,13 @@ public sealed class EdgePanelController : IDisposable
 
     private double HomeHeight() => Measure(signedIn ? 326 : 250);
 
-    private double OutcomeHeight() => Measure(169);
+    private double OutcomeHeight() => Measure(meetingMode is null ? 169 : 117);
 
-    private double LiveHeightNow() => Math.Max(LiveHeight, Measure(LiveHeight));
+    private double LiveHeightNow()
+    {
+        var height = meetingMode is null ? LiveHeight : MeetingLiveHeight;
+        return Math.Max(height, Measure(height));
+    }
 
     /// <summary>Content height at the panel width plus the 1 epx border on each side; the fallback until the content
     /// can measure (spec 04 section 2).</summary>
@@ -637,8 +784,60 @@ public sealed class EdgePanelController : IDisposable
         recordingStartedAt = 0;
         recordingStoppedAt = 0;
         view.MicNotice.Visibility = Visibility.Collapsed;
+        statusDetail = null;
+        meetingTurns = [];
+        RenderMeetingTranscript();
         ApplyLiveText(string.Empty, string.Empty);
     }
+
+    /// <summary>Speaker turns in the meeting box (spec 04 section 5.4.2 item 4); the calm box on Record only with no text.</summary>
+    private void RenderMeetingTranscript()
+    {
+        var blocks = view.MeetingTranscript.Blocks;
+        blocks.Clear();
+        var meeting = meetingMode is not null;
+        var calm = meetingMode == MeetingLiveMode.RecordOnly && meetingTurns.Count == 0;
+        view.CalmBox.Visibility = calm ? Visibility.Visible : Visibility.Collapsed;
+        view.TranscriptScroll.Visibility = calm ? Visibility.Collapsed : Visibility.Visible;
+        if (!meeting || calm)
+        {
+            return;
+        }
+
+        if (meetingTurns.Count == 0)
+        {
+            var listening = new Paragraph();
+            listening.Inlines.Add(new Run { Text = strings["Live_Listening"], Foreground = (Brush)ThemeResources.Get(view, "SecondaryTextBrush") });
+            blocks.Add(listening);
+            return;
+        }
+
+        foreach (var turn in meetingTurns)
+        {
+            var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 2) };
+            if (SpeakerLabel(turn.Speaker) is { } label)
+            {
+                paragraph.Inlines.Add(new Run
+                {
+                    Text = label,
+                    FontSize = (double)Application.Current.Resources["CaptionFontSize"],
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = (Brush)ThemeResources.Get(view, "AccentTextBrush"),
+                });
+                paragraph.Inlines.Add(new LineBreak());
+            }
+
+            paragraph.Inlines.Add(new Run { Text = turn.Text });
+            blocks.Add(paragraph);
+        }
+
+        view.TranscriptScroll.UpdateLayout();
+        view.TranscriptScroll.ChangeView(null, view.TranscriptScroll.ScrollableHeight, null, disableAnimation: true);
+    }
+
+    private string? SpeakerLabel(string? speaker) => speaker is null
+        ? null
+        : MeetingPresentation.SpeakerNumber(speaker) is int n ? strings.Format("Live_Speaker", n) : speaker;
 
     private void ApplyLiveText(string final, string provisional)
     {
@@ -665,7 +864,7 @@ public sealed class EdgePanelController : IDisposable
         var recording = phase == LivePhase.Recording;
         view.Meter.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
         view.PhaseGlyph.Visibility = recording ? Visibility.Collapsed : Visibility.Visible;
-        view.PhaseGlyph.Glyph = phase == LivePhase.Error ? ErrorGlyph : liveTranslationTarget is null ? MicGlyph : GlobeGlyph;
+        view.PhaseGlyph.Glyph = phase == LivePhase.Error ? ErrorGlyph : ModeGlyph();
         if (!recording)
         {
             foreach (var bar in bars)
@@ -701,6 +900,14 @@ public sealed class EdgePanelController : IDisposable
         else if (infoMessage is not null)
         {
             text = infoMessage;
+        }
+        else if (phase == LivePhase.Recording && statusDetail is not null)
+        {
+            text = statusDetail;
+        }
+        else if (phase == LivePhase.Recording && meetingMode == MeetingLiveMode.RecordOnly)
+        {
+            text = strings["Live_StatusMeetingNoLiveText"];
         }
         else
         {
@@ -752,7 +959,7 @@ public sealed class EdgePanelController : IDisposable
     private void RenderCopy()
     {
         view.LiveCopyLabel.Text = strings[liveCopied ? "Live_Copied" : "Live_Copy"];
-        view.LiveCopy.IsEnabled = finalText.Length + provisionalText.Length > 0;
+        view.LiveCopy.IsEnabled = meetingMode is null ? finalText.Length + provisionalText.Length > 0 : meetingTurns.Count > 0;
     }
 
     private void RenderOutcomeCopy() => view.OutcomeCopyLabel.Text = strings[outcomeCopied ? "Live_Copied" : "Live_Copy"];
@@ -877,6 +1084,19 @@ public sealed class EdgePanelController : IDisposable
         AutomationProperties.SetName(view.TranscribeTile, $"{strings["Panel_TileTranscribe"]}, {strings["Panel_TileTranscribeCaption"]}");
         view.TranslateTitle.Text = strings["Panel_TileTranslate"];
         view.TranslateIntoLabel.Text = strings["Panel_TranslateInto"];
+        view.RecordMeetingTitle.Text = strings["Panel_TileMeeting"];
+        SetMeetingAudioSource(MeetingAudioSource.SystemPlusMicrophone);
+        view.LiveTextGroupLabel.Text = strings["Live_SegmentLiveText"];
+        view.AfterStopGroupLabel.Text = strings["Live_SegmentAfterStop"];
+        view.LocalSegmentText.Text = strings["Live_SegmentLocal"];
+        view.CloudSegmentText.Text = strings["Live_SegmentCloud"];
+        view.RecordOnlySegmentText.Text = strings["Live_SegmentRecordOnly"];
+        AutomationProperties.SetName(view.MeetingSegments, strings["Live_SegmentLiveText"]);
+        view.MeetingEngineValue.Text = strings["Panel_EngineDidunyCloud"];
+        view.CalmTitle.Text = strings["Live_CalmTitle"];
+        view.CalmDetail.Text = strings["Live_CalmDetailRecordOnly"];
+        view.OpenRecordingLabel.Text = strings["Outcome_OpenRecording"];
+        Name(view.OpenRecording, "Outcome_OpenRecording");
         RenderTranslateInto();
         AutomationProperties.SetName(view.Home, strings["Panel_HomeName"]);
 
@@ -984,16 +1204,35 @@ public sealed class EdgePanelController : IDisposable
         return menu;
     }
 
+    private string ModeGlyph() => meetingMode is not null ? LaptopGlyph : liveTranslationTarget is null ? MicGlyph : GlobeGlyph;
+
     /// <summary>Title, glyphs, Output value, caption and Stop keycap of the live panel for the current mode.</summary>
     private void RenderLiveMode()
     {
         var translation = liveTranslationTarget is not null;
-        view.LiveTitle.Text = strings[translation ? "Live_TitleTranslation" : "Live_TitleDictation"];
-        view.LiveIconGlyph.Glyph = translation ? GlobeGlyph : MicGlyph;
+        var meeting = meetingMode is not null;
+        var recordOnly = meetingMode == MeetingLiveMode.RecordOnly;
+        view.LiveTitle.Text = strings[meeting ? "Live_TitleMeeting" : translation ? "Live_TitleTranslation" : "Live_TitleDictation"];
+        view.LiveIconGlyph.Glyph = ModeGlyph();
         view.OutputValue.Text = translation ? LanguageName(liveTranslationTarget!) : strings["Live_Original"];
-        view.LiveCaption.Text = strings[translation ? "Live_CaptionTranslation" : "Live_Caption"];
-        AutomationProperties.SetAutomationId(view.Live, translation ? "livePanel.dictationTranslation" : "livePanel.dictation");
-        var keycap = strings[translation ? "Live_StopKeycapTranslation" : "Live_StopKeycap"];
+        view.LiveCaption.Text = strings[meeting
+            ? recordOnly ? "Live_MeetingCaptionRecordOnly" : "Live_MeetingCaptionCloud"
+            : translation ? "Live_CaptionTranslation" : "Live_Caption"];
+        AutomationProperties.SetAutomationId(view.Live, meeting ? "livePanel.meeting" : translation ? "livePanel.dictationTranslation" : "livePanel.dictation");
+
+        view.DictationFields.Visibility = meeting ? Visibility.Collapsed : Visibility.Visible;
+        view.MeetingSegments.Visibility = meeting ? Visibility.Visible : Visibility.Collapsed;
+        view.MeetingEngineField.Visibility = meeting ? Visibility.Visible : Visibility.Collapsed;
+        view.MeetingEngineLabel.Text = strings[recordOnly ? "Live_TranscriptAfterStop" : "Panel_Engine"];
+        view.TranscriptBox.Height = (double)Application.Current.Resources[meeting ? "TranscriptMeetingHeight" : "TranscriptDictationHeight"];
+        view.Transcript.Visibility = meeting ? Visibility.Collapsed : Visibility.Visible;
+        view.MeetingTranscript.Visibility = meeting ? Visibility.Visible : Visibility.Collapsed;
+        view.ProgressLine.Text = strings[meeting ? "Live_SavingRecording" : "Live_Finishing"];
+        RenderSegments();
+        RenderMeetingTranscript();
+
+        // OPEN-QUESTION: the keycap shows the default chord, as the dictation keycap does; a rebind is not reflected yet.
+        var keycap = strings[meeting ? "Hint_Meeting" : translation ? "Live_StopKeycapTranslation" : "Live_StopKeycap"];
         view.StopKeycap.Text = keycap;
         AutomationProperties.SetHelpText(view.StopButton, strings.Format("Live_StopHelp", keycap, strings["Live_CancelKeys"]));
         if (content == Content.Live)
@@ -1002,9 +1241,25 @@ public sealed class EdgePanelController : IDisposable
         }
     }
 
+    /// <summary>The meeting segments show this meeting's mode: Cloud or Record only selected; Local is not in v1.</summary>
+    private void RenderSegments()
+    {
+        void Paint(Border segment, TextBlock text, bool selected, bool available)
+        {
+            segment.Background = selected ? (Brush)ThemeResources.Get(view, "AccentFillBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            text.Foreground = (Brush)ThemeResources.Get(view, selected ? "OnAccentBrush" : available ? "TextBrush" : "SecondaryTextBrush");
+            text.Opacity = available ? 1 : 0.6;
+        }
+
+        Paint(view.LocalSegment, view.LocalSegmentText, selected: false, available: false);
+        Paint(view.CloudSegment, view.CloudSegmentText, meetingMode == MeetingLiveMode.Cloud, available: true);
+        Paint(view.RecordOnlySegment, view.RecordOnlySegmentText, meetingMode == MeetingLiveMode.RecordOnly, available: true);
+        AutomationProperties.SetItemStatus(view.MeetingSegments, strings[meetingMode == MeetingLiveMode.RecordOnly ? "Live_SegmentRecordOnly" : "Live_SegmentCloud"]);
+    }
+
     private void WireButtons()
     {
-        foreach (var button in new Button[] { view.TranscribeTile, view.TranslateTile, view.TranslateIntoField, view.LiveCopy, view.StopButton, view.OutcomeCopy, view.NewRecording, view.SignInButton })
+        foreach (var button in new Button[] { view.TranscribeTile, view.TranslateTile, view.RecordMeetingTile, view.TranslateIntoField, view.LiveCopy, view.StopButton, view.OutcomeCopy, view.OpenRecording, view.NewRecording, view.SignInButton })
         {
             motion.AttachPress(button);
         }
@@ -1020,14 +1275,15 @@ public sealed class EdgePanelController : IDisposable
         };
         view.TranscribeTile.Click += (_, _) =>
         {
-            // A tile click while that mode records stops it (spec 04 section 5.2).
-            var recording = phase is LivePhase.Recording or LivePhase.Starting;
+            // A tile click while that mode records stops it (spec 04 section 5.2). During a meeting the host answers
+            // "Stop current recording first".
+            var recording = meetingMode is null && phase is LivePhase.Recording or LivePhase.Starting;
             Log.Ui.Info($"edge panel tile transcribe recording={recording}");
             (recording ? StopRequested : TranscribeRequested)?.Invoke();
         };
         view.TranslateTile.Click += (_, _) =>
         {
-            var recording = phase is LivePhase.Recording or LivePhase.Starting;
+            var recording = meetingMode is null && phase is LivePhase.Recording or LivePhase.Starting;
             Log.Ui.Info($"edge panel tile translate recording={recording}");
             if (recording)
             {
@@ -1040,14 +1296,23 @@ public sealed class EdgePanelController : IDisposable
         };
         view.TranslateIntoField.Click += (_, _) => TranslateIntoMenu().ShowAt(view.TranslateIntoField);
         view.MinimizeButton.Click += (_, _) => Minimize();
+        view.RecordMeetingTile.Click += (_, _) =>
+        {
+            Log.Ui.Info($"edge panel tile meeting");
+            MeetingToggleRequested?.Invoke();
+        };
         view.StopButton.Click += (_, _) =>
         {
-            Log.Ui.Info($"edge panel stop");
-            StopRequested?.Invoke();
+            Log.Ui.Info($"edge panel stop meeting={meetingMode is not null}");
+            (meetingMode is null ? StopRequested : MeetingToggleRequested)?.Invoke();
         };
         view.LiveCopy.Click += (_, _) =>
         {
-            var text = (finalText + provisionalText).Trim();
+            // OPEN-QUESTION: the Mac meeting panel has a "Copy new" split button (spec 04 section 5.1); the
+            // live.meeting.cloud screenshot shows a plain "Copy", which Windows follows (it copies all turns).
+            var text = meetingMode is null
+                ? (finalText + provisionalText).Trim()
+                : MeetingPresentation.PlainText(meetingTurns.Select(turn => (SpeakerLabel(turn.Speaker), turn.Text)));
             if (text.Length > 0 && ClipboardWriter.SetText(text))
             {
                 liveCopied = true;
@@ -1066,8 +1331,19 @@ public sealed class EdgePanelController : IDisposable
         };
         view.NewRecording.Click += (_, _) =>
         {
+            // OPEN-QUESTION: "New recording" on the meeting outcome starts a new meeting (the mode of the card).
+            var meeting = meetingMode is not null;
             SetIdleCore(showTab: true);
-            TranscribeRequested?.Invoke();
+            (meeting ? MeetingToggleRequested : TranscribeRequested)?.Invoke();
+        };
+        view.OpenRecording.Click += (_, _) =>
+        {
+            if (outcomeRecordingId is Guid id)
+            {
+                Log.Ui.Info($"edge panel open recording");
+                SetIdleCore(showTab: true);
+                OpenRecordingRequested?.Invoke(id);
+            }
         };
     }
 

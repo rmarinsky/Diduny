@@ -11,7 +11,7 @@ namespace Diduny.Win.Main;
 /// <list type="bullet">
 /// <item><c>--theme=light|dark</c> (default: follow Windows)</item>
 /// <item><c>--lang=en|uk</c> (default: the system language)</item>
-/// <item><c>--section=recordings|general|account|modes|languages</c> (default: recordings)</item>
+/// <item><c>--section=recordings|general|account|modes|modes-meeting|languages|meetings|audio</c> (default: recordings)</item>
 /// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c></item>
 /// </list>
 /// </summary>
@@ -63,8 +63,19 @@ public static class MainWindowDemo
             "account" => MainSection.Account,
             "modes" => MainSection.Modes,
             "languages" => MainSection.Languages,
+            "modes-meeting" => MainSection.Modes,
+            "meetings" or "audio" => MainSection.Meetings,
             _ => MainSection.Recordings,
         });
+        if (Value("--section") == "audio")
+        {
+            window.MeetingsPage?.ShowAudio(true);
+        }
+
+        if (Value("--section") == "modes-meeting" && window.ModesPage is { } modes)
+        {
+            modes.Expand(Core.Shortcuts.ShortcutAction.Meeting);
+        }
         window.StartRecordingRequested += () => Core.Logging.Log.Ui.Info($"demo: start recording");
         // The demo exits on Close instead of hiding to the tray (it has no tray).
         window.IsExiting = true;

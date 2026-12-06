@@ -51,7 +51,7 @@ public static class MainSections
         new(MainSection.Modes, "Section_Modes", "", true, "P2", SectionAvailability.Ready),
         new(MainSection.Languages, "Section_Languages", "", true, "P2", SectionAvailability.Ready),
         new(MainSection.Typing, "Section_Typing", "", true, "P8", SectionAvailability.Hidden),
-        new(MainSection.Meetings, "Section_Meetings", "", true, "P3", SectionAvailability.Later),
+        new(MainSection.Meetings, "Section_Meetings", "", true, "P3", SectionAvailability.Ready),
         new(MainSection.Models, "Section_Models", "", true, "P5", SectionAvailability.Hidden),
         new(MainSection.Account, "Section_Account", "", true, "P1", SectionAvailability.Ready),
         new(MainSection.About, "Section_About", "", true, "P4", SectionAvailability.Later),

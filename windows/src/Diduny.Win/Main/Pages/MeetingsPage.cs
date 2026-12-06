@@ -1,0 +1,260 @@
+using Diduny.Win.Core.Presentation;
+using Diduny.Win.Core.Settings;
+using Diduny.Win.Main.Controls;
+using Diduny.Win.Services;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using static Diduny.Win.Main.Pages.SettingsLayout;
+
+namespace Diduny.Win.Main.Pages;
+
+/// <summary>
+/// Port of: MeetingSettingsView, Recording tab (Diduny/Features/Settings/MeetingSettingsView.swift) and its Audio
+/// sub-page AudioSettingsView (Diduny/Features/Settings/AudioSettingsView.swift), v1 scope (spec 05 sections 1.3, 5):
+/// the Recording tab only, so there is no tab bar (Calendar is P7, Notes P6).
+/// <para>Meetings: Engine (the meeting engine, opens Modes), Sound (Record, levels), Stop after silence, a link to Audio.
+/// Audio: Record, Microphone level, System audio level, the microphone. Every change is written at once.</para>
+/// <para>Not here: the Test / Capture / Play buttons and the level meters (they need live capture from the audio
+/// layer; they come with the meeting wiring), and Speaker labels on this PC (P6, spec 03 section 7).</para>
+/// </summary>
+public sealed partial class MeetingsPage : UserControl
+{
+    private readonly MainWindowServices services;
+    private readonly Localizer s;
+    private readonly DispatcherQueue dispatcher;
+    private bool loading;
+    private bool showingAudio;
+    private bool reloadQueued;
+
+    public MeetingsPage(MainWindowServices services)
+    {
+        this.services = services;
+        s = services.Strings;
+        dispatcher = DispatcherQueue.GetForCurrentThread();
+        AutomationProperties.SetName(this, s["Meetings_Title"]);
+        services.Settings.Changed += _ => dispatcher.TryEnqueue(QueueReload);
+        services.Microphones.Changed += (_, _) => dispatcher.TryEnqueue(QueueReload);
+        Build();
+    }
+
+    /// <summary>"Open Modes": the host shows Modes & shortcuts with the Meeting row open (Mac requestedModesExpander).</summary>
+    public event Action? OpenModesRequested;
+
+    private SettingsStore Settings => services.Settings;
+
+    /// <summary>Shows the Audio sub-page (true) or Meetings (false).</summary>
+    public void ShowAudio(bool audio)
+    {
+        showingAudio = audio;
+        Build();
+    }
+
+    private void QueueReload()
+    {
+        if (reloadQueued)
+        {
+            return;
+        }
+
+        reloadQueued = true;
+        dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            reloadQueued = false;
+            Build();
+        });
+    }
+
+    private void Build()
+    {
+        loading = true;
+        try
+        {
+            Content = showingAudio ? AudioPage() : MeetingsContent();
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    // MARK: Meetings (Recording tab)
+
+    private ScrollViewer MeetingsContent()
+    {
+        // OPEN-QUESTION: the Mac subtitle names Calendar and Notes too; v1 has only recording, so the subtitle says that.
+        var (root, column) = Page(s["Meetings_Title"], s["Meetings_Subtitle"], "section.meetings");
+
+        column.Children.Add(GroupHeading(s["Meetings_EngineGroup"], first: true));
+        var engine = new SettingsRow { Title = s["Meetings_EngineRow"], Caption = s["Meetings_EngineCaption"], ShowsHairline = false };
+        // Decision 12 (Mac): the meeting engine lives in Modes > Meeting; this row shows it and opens it.
+        // OPEN-QUESTION Q3: cloud only in v1, so the value is always "Cloud".
+        engine.Controls.Add(new TextBlock { Text = s["Live_SegmentCloud"], Style = Style("MetaTextStyle"), FontSize = Res<double>("BodyFontSize"), VerticalAlignment = VerticalAlignment.Center });
+        var openModes = new Button { Content = s["Meetings_OpenModes"], Style = Style("ChipButtonStyle") };
+        AutomationProperties.SetAutomationId(openModes, "meetings.openModes");
+        openModes.Click += (_, _) => OpenModesRequested?.Invoke();
+        engine.Controls.Add(openModes);
+        column.Children.Add(engine);
+
+        column.Children.Add(Spaced(GroupHeading(s["Meetings_SoundGroup"])));
+        column.Children.Add(SourceRow());
+        AddGainRows(column);
+        column.Children.Add(SilenceRow(services, () => loading, last: false));
+
+        var audio = new SettingsRow { Title = s["Meetings_AudioRow"], Caption = s["Meetings_AudioCaption"], ShowsHairline = false };
+        var openAudio = new Button { Content = s["Meetings_OpenAudio"], Style = Style("ChipButtonStyle") };
+        AutomationProperties.SetAutomationId(openAudio, "meetings.openAudio");
+        openAudio.Click += (_, _) => ShowAudio(true);
+        audio.Controls.Add(openAudio);
+        column.Children.Add(audio);
+        return root;
+    }
+
+    // MARK: Audio sub-page
+
+    private ScrollViewer AudioPage()
+    {
+        var (root, column) = Page(s["Audio_Title"], s["Meetings_AudioCaption"], "section.audioDictation");
+        // The Mac back button "‹ Meetings" above the title.
+        var back = new Button { Style = Style("ChipButtonStyle"), Margin = new Thickness(0, 0, 0, 10) };
+        var backContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        backContent.Children.Add(new FontIcon { Glyph = "", FontSize = 10, FontFamily = Res<Microsoft.UI.Xaml.Media.FontFamily>("SymbolThemeFontFamily"), VerticalAlignment = VerticalAlignment.Center });
+        backContent.Children.Add(new TextBlock { Text = s["Section_Meetings"], VerticalAlignment = VerticalAlignment.Center });
+        back.Content = backContent;
+        AutomationProperties.SetName(back, s["Section_Meetings"]);
+        AutomationProperties.SetAutomationId(back, "audio.back");
+        back.Click += (_, _) => ShowAudio(false);
+        column.Children.Insert(0, back);
+
+        column.Children.Add(GroupHeading(s["Audio_MeetingsGroup"], first: true));
+        column.Children.Add(SourceRow());
+        AddGainRows(column);
+        column.Children.Add(MicrophoneRow());
+        return root;
+    }
+
+    // MARK: Rows
+
+    private static FrameworkElement Spaced(FrameworkElement heading)
+    {
+        heading.Margin = new Thickness(0, 18, 0, 8);
+        return heading;
+    }
+
+    private SettingsRow SourceRow()
+    {
+        var row = new SettingsRow { Title = s["Audio_Record"] };
+        var picker = new SegmentedControl();
+        picker.SetItems(s["Audio_Record"], [s["Audio_SystemOnly"], s["Audio_SystemMic"]]);
+        picker.SelectedIndex = Settings.MeetingAudioSource == MeetingAudioSource.SystemOnly ? 0 : 1;
+        AutomationProperties.SetAutomationId(picker, "audio.meeting.source");
+        picker.SelectionChanged += index =>
+        {
+            if (!loading)
+            {
+                Settings.MeetingAudioSource = index == 0 ? MeetingAudioSource.SystemOnly : MeetingAudioSource.SystemPlusMicrophone;
+            }
+        };
+        row.Controls.Add(picker);
+        return row;
+    }
+
+    private void AddGainRows(StackPanel column)
+    {
+        if (MeetingPresentation.ShowsMicrophoneLevel(Settings.MeetingAudioSource))
+        {
+            column.Children.Add(GainRow(s["Audio_MicLevel"], "audio.meeting.micLevel", Settings.MeetingMicGain, v => Settings.MeetingMicGain = v));
+        }
+
+        column.Children.Add(GainRow(s["Audio_SystemLevel"], "audio.meeting.systemLevel", Settings.MeetingSystemGain, v => Settings.MeetingSystemGain = v));
+    }
+
+    /// <summary>Port of: AudioSettingsView.gainRow: slider 0...2 step 0.05, width 129, the percentage (meta, min 36).
+    /// The value is saved when the drag ends (Mac <c>onEditingChanged</c>), not on every step.</summary>
+    private SettingsRow GainRow(string title, string automationId, double value, Action<double> save)
+    {
+        var row = new SettingsRow { Title = title };
+        var percent = new TextBlock { Text = MeetingPresentation.GainPercent(value), Style = Style("MetaTextStyle"), MinWidth = 36, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var slider = new Slider { Minimum = 0, Maximum = 2, StepFrequency = 0.05, Width = 129, Value = value, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(slider, title);
+        AutomationProperties.SetAutomationId(slider, automationId);
+        AutomationProperties.SetAutomationId(percent, automationId + ".value");
+        slider.ValueChanged += (_, e) => percent.Text = MeetingPresentation.GainPercent(e.NewValue);
+        void Commit()
+        {
+            if (!loading)
+            {
+                save(Math.Round(slider.Value, 2));
+            }
+        }
+
+        slider.PointerCaptureLost += (_, _) => Commit();
+        slider.KeyUp += (_, _) => Commit();
+        row.Controls.Add(slider);
+        row.Controls.Add(percent);
+        return row;
+    }
+
+    /// <summary>The meeting microphone: the same Input as General (Mac <c>preferredDeviceUID</c>, shared with dictation).</summary>
+    private SettingsRow MicrophoneRow()
+    {
+        var row = new SettingsRow { Title = s["Audio_Microphone"], Caption = s["Audio_MicrophoneCaption"], ShowsHairline = false };
+        var devices = services.Microphones.Devices;
+        var box = new ComboBox { MinWidth = 220, VerticalAlignment = VerticalAlignment.Center };
+        box.Items.Add(s["General_SystemDefault"]);
+        foreach (var device in devices)
+        {
+            box.Items.Add(device.Name);
+        }
+
+        var preferred = Settings.PreferredDeviceUid;
+        box.SelectedIndex = Math.Max(0, preferred is null ? 0 : devices.ToList().FindIndex(d => d.Id == preferred) + 1);
+        AutomationProperties.SetName(box, s["Audio_Microphone"]);
+        AutomationProperties.SetAutomationId(box, "audio.meeting.microphone");
+        box.SelectionChanged += (_, _) =>
+        {
+            if (!loading && box.SelectedIndex >= 0)
+            {
+                Settings.PreferredDeviceUid = box.SelectedIndex == 0 || box.SelectedIndex > devices.Count ? null : devices[box.SelectedIndex - 1].Id;
+            }
+        };
+        row.Controls.Add(box);
+        return row;
+    }
+
+    /// <summary>
+    /// Port of: ModeExpanders.silenceRow (Diduny/Features/Settings/Modes/ModeExpanders.swift) for the meeting: a switch
+    /// and the seconds (30, 60, 120 and a stored value), the seconds disabled while off. Shared with Modes > Meeting.
+    /// OPEN-QUESTION Q2: off by default in v1 (no call or calendar hold until P6).
+    /// </summary>
+    internal static SettingsRow SilenceRow(MainWindowServices services, Func<bool> loading, bool last)
+    {
+        var s = services.Strings;
+        var settings = services.Settings;
+        var row = new SettingsRow { Title = s["Meetings_StopAfterSilence"], ShowsHairline = !last };
+        var toggle = Switch(s["Meetings_StopAfterSilence"], on => settings.MeetingSilenceAutoStopEnabled = on, loading);
+        toggle.IsOn = settings.MeetingSilenceAutoStopEnabled;
+        AutomationProperties.SetAutomationId(toggle, "meeting.silence");
+        var options = MeetingPresentation.SilenceOptions(settings.MeetingSilenceAutoStopSeconds);
+        var seconds = new ComboBox { IsEnabled = toggle.IsOn, VerticalAlignment = VerticalAlignment.Center, MinWidth = 90 };
+        foreach (var option in options)
+        {
+            seconds.Items.Add(s.Format("Meetings_Seconds", (int)option));
+        }
+
+        seconds.SelectedIndex = options.ToList().IndexOf(settings.MeetingSilenceAutoStopSeconds);
+        AutomationProperties.SetName(seconds, s["Meetings_StopAfterSilence"]);
+        AutomationProperties.SetAutomationId(seconds, "meeting.silenceSeconds");
+        seconds.SelectionChanged += (_, _) =>
+        {
+            if (!loading() && seconds.SelectedIndex >= 0)
+            {
+                settings.MeetingSilenceAutoStopSeconds = options[seconds.SelectedIndex];
+            }
+        };
+        row.Controls.Add(toggle);
+        row.Controls.Add(seconds);
+        return row;
+    }
+}

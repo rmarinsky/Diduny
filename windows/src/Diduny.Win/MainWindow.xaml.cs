@@ -82,6 +82,11 @@ public sealed partial class MainWindow : Window
 
     public AccountPage? AccountPage { get; private set; }
 
+    public ModesPage? ModesPage { get; private set; }
+
+    /// <summary>Meetings (P3) with its Audio sub-page.</summary>
+    public MeetingsPage? MeetingsPage { get; private set; }
+
     /// <summary>The current dictation binding for the footer, for example "Right Alt" (spec 05 section 1.2).</summary>
     public string DictationShortcutText
     {
@@ -116,8 +121,17 @@ public sealed partial class MainWindow : Window
         SetPage(MainSection.Recordings, RecordingsPage);
         SetPage(MainSection.General, GeneralPage);
         SetPage(MainSection.Account, AccountPage);
-        SetPage(MainSection.Modes, new ModesPage(services));
+        var modes = new ModesPage(services);
+        ModesPage = modes;
+        SetPage(MainSection.Modes, modes);
         SetPage(MainSection.Languages, new LanguagesPage(services));
+        MeetingsPage = new MeetingsPage(services);
+        MeetingsPage.OpenModesRequested += () =>
+        {
+            modes.Expand(Core.Shortcuts.ShortcutAction.Meeting);
+            ShowSection(MainSection.Modes);
+        };
+        SetPage(MainSection.Meetings, MeetingsPage);
         Activated += (_, args) =>
         {
             // Spec 05 section 4.2: check the microphone switch again when the window gets focus.

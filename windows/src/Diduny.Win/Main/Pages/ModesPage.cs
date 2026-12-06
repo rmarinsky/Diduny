@@ -15,9 +15,9 @@ namespace Diduny.Win.Main.Pages;
 /// Port of: ModesSettingsView, ModeRow, ModeExpander (Diduny/Features/Settings/ModesSettingsView.swift, Modes/*) and
 /// ShortcutsSettingsView (Diduny/Features/Settings/Shortcuts/ShortcutsSettingsView.swift), the shipped v1 modes only
 /// (spec 05 section 5, 00-plan P2):
-/// Dictation and Translation rows (Diduny Cloud only, OPEN-QUESTIONS Q3), then the other shortcuts, then the apps
-/// Diduny ignores. Meeting rows come with P3, Files and URLs with P9, "Stop, paste and send" and Clipboard history
-/// with P5, so they are not here. Every change is written at once; the host applies it to the hook.
+/// Dictation, Translation and Meeting rows (Diduny Cloud only, OPEN-QUESTIONS Q3), then the other shortcuts (with Add
+/// a meeting chapter, P3), then the apps Diduny ignores. Translate meeting comes with P6 (Q4), Files and URLs with P9,
+/// "Stop, paste and send" and Clipboard history with P5, so they are not here. Every change is written at once; the host applies it to the hook.
 /// </summary>
 public sealed partial class ModesPage : UserControl
 {
@@ -55,6 +55,15 @@ public sealed partial class ModesPage : UserControl
 
     private SettingsStore Settings => services.Settings;
 
+    /// <summary>Opens the options of a mode row (Mac requestedModesExpander), for "Open Modes" on Meetings.</summary>
+    public void Expand(ShortcutAction action)
+    {
+        if (expanded.Add(action))
+        {
+            Build();
+        }
+    }
+
     private void QueueReload()
     {
         // A recording field keeps its state; the rest is rebuilt from the settings after every write.
@@ -90,6 +99,9 @@ public sealed partial class ModesPage : UserControl
             AddModeRow(ShortcutAction.Dictation, "", s["Modes_Dictation"], s["Modes_DictationCaption"], null);
             AddModeRow(ShortcutAction.VoiceTranslation, "", s["Modes_Translation"], s["Modes_TranslationCaption"], IntoField());
 
+            // Meeting (P3): person.2. OPEN-QUESTION: the Mac "From calendar" field next to the engine is P7, not shown.
+            AddModeRow(ShortcutAction.Meeting, "", s["Modes_Meeting"], s["Modes_MeetingCaption"], null);
+
             var other = Header(s["Modes_HeaderOther"], null, s["Modes_HeaderPresses"], s["Modes_HeaderShortcut"], modeHeader: false);
             other.Margin = new Thickness(0, 16, 0, 0);
             column.Children.Add(other);
@@ -98,6 +110,9 @@ public sealed partial class ModesPage : UserControl
             AddShortcutRow(ShortcutAction.TranslateSelectedText, s["Modes_TranslateSelectedText"], s["Modes_TranslateSelectedTextCaption"]);
             AddShortcutRow(ShortcutAction.TranslateInPlace, s["Modes_ReplaceWithTranslation"], s["Modes_ReplaceWithTranslationCaption"]);
             AddShortcutRow(ShortcutAction.SwapSelectionLayout, s["Modes_SwapLayout"], s["Modes_SwapLayoutCaption"]);
+
+            // Ctrl+Alt+B works only while a meeting records (shortcuts.json activeOnlyWhile).
+            AddShortcutRow(ShortcutAction.AddChapter, s["Modes_AddChapter"], null);
 
             AddPassThroughGroup();
         }
@@ -258,6 +273,19 @@ public sealed partial class ModesPage : UserControl
     private StackPanel ModeOptions(ShortcutAction action)
     {
         var panel = new StackPanel { Margin = new Thickness(DetailIndent, 0, 0, 10) };
+        if (action == ShortcutAction.Meeting)
+        {
+            // Port of: ModeExpanders, meeting (Modes/ModeExpanders.swift), v1 rows: Engine in Cloud and Stop after
+            // silence. Local engine and Transcript for Record only (Q3) and Suggest recording (P6) are not in v1.
+            var cloud = new SettingsRow { Title = s["Modes_EngineInCloud"], Caption = s["Modes_EngineInCloudCaption"] };
+            var field = PickerField(null, s["Modes_EngineCloud"], null, s["Modes_EngineInCloud"]);
+            field.Width = 200;
+            cloud.Controls.Add(field);
+            panel.Children.Add(cloud);
+            panel.Children.Add(MeetingsPage.SilenceRow(services, () => loading, last: true));
+            return panel;
+        }
+
         var key = action == ShortcutAction.Dictation ? Settings.PushToTalkKey : Settings.TranslationPushToTalkKey;
         var toggleOn = action == ShortcutAction.Dictation ? Settings.PushToTalkToggleEnabled : Settings.TranslationPushToTalkToggleEnabled;
 

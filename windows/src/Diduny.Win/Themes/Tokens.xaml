@@ -169,6 +169,9 @@
     <x:Double x:Key="FieldStackedHeight">42</x:Double>
     <x:Double x:Key="WaveformCircleSize">38</x:Double>
     <x:Double x:Key="TranscriptDictationHeight">120</x:Double>
+    <x:Double x:Key="TranscriptMeetingHeight">170</x:Double>
+    <x:Double x:Key="SegmentTrackHeight">34</x:Double>
+    <x:Double x:Key="SegmentHeight">30</x:Double>
     <x:Double x:Key="ResultMaxHeight">170</x:Double>
     <x:Double x:Key="HeaderLinkHeight">23</x:Double>
     <x:Double x:Key="KeycapHeight">20</x:Double>
