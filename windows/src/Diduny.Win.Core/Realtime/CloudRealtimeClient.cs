@@ -149,6 +149,19 @@ public sealed class CloudRealtimeClient : IAsyncDisposable
         }
     }
 
+    /// <summary>The pre-connect buffer dropped its oldest audio in this session (a stalled connect or reconnect):
+    /// the live text misses words (spec 03 section 2.2 step 11).</summary>
+    public bool DidDropAudio
+    {
+        get
+        {
+            lock (gate)
+            {
+                return didWarnPendingAudioOverflow;
+            }
+        }
+    }
+
     // MARK: - Connect
 
     /// <summary>Opens a session. Returns after <c>proxy_ready</c>. Audio sent from now on is buffered until the socket is up.</summary>

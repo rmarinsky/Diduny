@@ -50,20 +50,65 @@ public sealed class FlacWriter : IDisposable
         WriteStreamInfo();
     }
 
-    /// <summary>Encodes a 16 kHz mono (or any) 16-bit WAV file to FLAC.</summary>
+    /// <summary>
+    /// Encodes a 16-bit PCM WAV file (any rate, 1 to 8 channels) to FLAC, streamed in blocks, not loaded into memory
+    /// (spec 03 section 3.4). Reads the header's data size, cut to the bytes present.
+    /// </summary>
     public static void EncodeWav(string wavPath, string flacPath)
     {
-        var samples = Pcm16WavWriter.ReadSamples(wavPath, out var rate);
         var temp = flacPath + ".tmp";
-        using (var file = new FileStream(temp, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
-        using (var writer = new FlacWriter(file, rate, 1, leaveOpen: true))
+        using (var input = new FileStream(wavPath, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            writer.Write(samples);
-            writer.Finish();
+            var header = new byte[(int)Math.Min(input.Length, 64 * 1024)];
+            input.ReadExactly(header);
+            var layout = Meetings.MeetingWav.Parse(header) ?? throw new InvalidDataException("Not a PCM WAV file");
+            var remaining = Math.Min(layout.DeclaredDataSize, input.Length - layout.DataOffset) / layout.BlockAlign * layout.BlockAlign;
+            input.Position = layout.DataOffset;
+            using var file = new FileStream(temp, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+            using (var writer = new FlacWriter(file, layout.SampleRate, layout.Channels, leaveOpen: true))
+            {
+                var buffer = new byte[BlockSize * layout.BlockAlign * 4];
+                while (remaining > 0)
+                {
+                    var read = input.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining));
+                    if (read <= 0)
+                    {
+                        break;
+                    }
+
+                    read -= read % 2;
+                    remaining -= read;
+                    writer.Write(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(buffer.AsSpan(0, read)));
+                }
+
+                writer.Finish();
+            }
+
             file.Flush(flushToDisk: true);
         }
 
         File.Move(temp, flacPath, overwrite: true);
+    }
+
+    /// <summary>The STREAMINFO total sample count (frames per channel); null when the file is not FLAC.</summary>
+    public static long? ReadTotalSamples(string flacPath)
+    {
+        var bytes = new byte[26];
+        using (var stream = new FileStream(flacPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            if (stream.Read(bytes, 0, bytes.Length) < bytes.Length)
+            {
+                return null;
+            }
+        }
+
+        if (!bytes.AsSpan(0, 4).SequenceEqual("fLaC"u8) || (bytes[4] & 0x7F) != 0)
+        {
+            return null;
+        }
+
+        // STREAMINFO: sample rate (20 bits), channels (3), bits per sample (5), total samples (36), from byte 18.
+        return (long)(System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(bytes.AsSpan(18)) & 0xF_FFFF_FFFFUL);
     }
 
     /// <summary>Adds interleaved samples.</summary>

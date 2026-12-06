@@ -16,6 +16,8 @@ public sealed class RecordingsLibrary : IDisposable
     private volatile IReadOnlyList<Recording> items = [];
     private volatile IReadOnlyList<UsageStatRow> usageStatRows = [];
 
+    private static readonly string[] TracksExtensions = ["flac", "wav"];
+
     public RecordingsLibrary(AppPaths paths, RecordingsLibraryStorageOptions? options = null)
     {
         this.paths = paths;
@@ -57,6 +59,15 @@ public sealed class RecordingsLibrary : IDisposable
 
     public Task<bool> MarkNeedsRecoveryAsync(Guid id, DateTimeOffset? endedAt = null, double? durationSeconds = null) =>
         RunAsync(s => s.MarkNeedsRecovery(id, endedAt, durationSeconds));
+
+    /// <summary>Keeps a meeting's <c>tracks.wav</c> as <c>Recordings\&lt;uuid&gt;.tracks.flac</c>.</summary>
+    public Task<bool> AttachTracksAsync(Guid id, string tracksWavPath) => RunAsync(s => s.AttachTracks(id, tracksWavPath));
+
+    /// <summary>The meeting's kept 2-channel file, if any.</summary>
+    public string? TracksPath(Guid id) =>
+        TracksExtensions
+            .Select(ext => Path.Combine(paths.RecordingsDirectory, $"{RecordingsLibraryStorage.UuidString(id)}.tracks.{ext}"))
+            .FirstOrDefault(File.Exists);
 
     /// <summary>Changes one row and saves it; false when the row is missing, the library is locked or the write failed.</summary>
     public Task<bool> UpdateAsync(Guid id, Func<Recording, Recording> change) => RunAsync(s => s.Update(id, change));
