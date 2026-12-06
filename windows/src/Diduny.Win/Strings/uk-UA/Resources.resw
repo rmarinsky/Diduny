@@ -1445,184 +1445,72 @@
   <data name="Languages_PairName" xml:space="preserve">
     <value>{0} ↔ {1}</value>
   </data>
-  <data name="Lang_af" xml:space="preserve">
-    <value>африкаанс</value>
+  <data name="TranslateWindow_From" xml:space="preserve">
+    <value>З:</value>
+    <comment>Source language picker label</comment>
   </data>
-  <data name="Lang_sq" xml:space="preserve">
-    <value>албанська</value>
+  <data name="TranslateWindow_To" xml:space="preserve">
+    <value>На:</value>
+    <comment>Target language picker label</comment>
   </data>
-  <data name="Lang_ar" xml:space="preserve">
-    <value>арабська</value>
+  <data name="TranslateWindow_Auto" xml:space="preserve">
+    <value>Автоматично</value>
+    <comment>Source picker: detect the language</comment>
   </data>
-  <data name="Lang_az" xml:space="preserve">
-    <value>азербайджанська</value>
+  <data name="TranslateWindow_Swap" xml:space="preserve">
+    <value>Поміняти мови й текст місцями</value>
+    <comment>Swap button tooltip</comment>
   </data>
-  <data name="Lang_eu" xml:space="preserve">
-    <value>баскська</value>
+  <data name="TranslateWindow_Translate" xml:space="preserve">
+    <value>Перекласти</value>
+    <comment>Primary button, Ctrl+Enter</comment>
   </data>
-  <data name="Lang_be" xml:space="preserve">
-    <value>білоруська</value>
+  <data name="TranslateWindow_TranslateShortcut" xml:space="preserve">
+    <value>Ctrl+Enter</value>
+    <comment>Translate button shortcut in the tooltip</comment>
   </data>
-  <data name="Lang_bn" xml:space="preserve">
-    <value>бенгальська</value>
+  <data name="TranslateWindow_Source" xml:space="preserve">
+    <value>Джерело</value>
+    <comment>Source text label</comment>
   </data>
-  <data name="Lang_bs" xml:space="preserve">
-    <value>боснійська</value>
+  <data name="TranslateWindow_Translation" xml:space="preserve">
+    <value>Переклад</value>
+    <comment>Translation text label</comment>
   </data>
-  <data name="Lang_bg" xml:space="preserve">
-    <value>болгарська</value>
+  <data name="TranslateWindow_Copy" xml:space="preserve">
+    <value>Копіювати</value>
+    <comment>Copy button</comment>
   </data>
-  <data name="Lang_ca" xml:space="preserve">
-    <value>каталонська</value>
+  <data name="TranslateWindow_Copied" xml:space="preserve">
+    <value>Скопійовано в буфер обміну</value>
+    <comment>Shows 2 s after a copy</comment>
   </data>
-  <data name="Lang_zh" xml:space="preserve">
-    <value>китайська</value>
+  <data name="TranslateWindow_Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+    <comment>Detected language when not known</comment>
   </data>
-  <data name="Lang_hr" xml:space="preserve">
-    <value>хорватська</value>
+  <data name="TranslateWindow_LimitReached" xml:space="preserve">
+    <value>Ліміт перекладу вичерпано</value>
+    <comment>HTTP 402. UK proposed: the Mac has none</comment>
   </data>
-  <data name="Lang_cs" xml:space="preserve">
-    <value>чеська</value>
+  <data name="TranslateWindow_Failed" xml:space="preserve">
+    <value>Не вдалося перекласти: {0}</value>
+    <comment>{0} = the error body of the server</comment>
   </data>
-  <data name="Lang_da" xml:space="preserve">
-    <value>данська</value>
+  <data name="TranslateWindow_FailedGeneric" xml:space="preserve">
+    <value>Не вдалося перекласти</value>
+    <comment>Any other error. UK proposed</comment>
   </data>
-  <data name="Lang_nl" xml:space="preserve">
-    <value>нідерландська</value>
+  <data name="TranslateWindow_EmptyResult" xml:space="preserve">
+    <value>Переклад повернув порожній результат</value>
+    <comment>Empty translation</comment>
   </data>
-  <data name="Lang_en" xml:space="preserve">
-    <value>англійська</value>
+  <data name="TranslateWindow_CouldNotConnect" xml:space="preserve">
+    <value>Не вдалося під’єднатися до сервера.</value>
+    <comment>No network (Mac: the URLError text). UK proposed</comment>
   </data>
-  <data name="Lang_et" xml:space="preserve">
-    <value>естонська</value>
-  </data>
-  <data name="Lang_fi" xml:space="preserve">
-    <value>фінська</value>
-  </data>
-  <data name="Lang_fr" xml:space="preserve">
-    <value>французька</value>
-  </data>
-  <data name="Lang_gl" xml:space="preserve">
-    <value>галісійська</value>
-  </data>
-  <data name="Lang_de" xml:space="preserve">
-    <value>німецька</value>
-  </data>
-  <data name="Lang_el" xml:space="preserve">
-    <value>грецька</value>
-  </data>
-  <data name="Lang_gu" xml:space="preserve">
-    <value>гуджараті</value>
-  </data>
-  <data name="Lang_he" xml:space="preserve">
-    <value>іврит</value>
-  </data>
-  <data name="Lang_hi" xml:space="preserve">
-    <value>гінді</value>
-  </data>
-  <data name="Lang_hu" xml:space="preserve">
-    <value>угорська</value>
-  </data>
-  <data name="Lang_id" xml:space="preserve">
-    <value>індонезійська</value>
-  </data>
-  <data name="Lang_it" xml:space="preserve">
-    <value>італійська</value>
-  </data>
-  <data name="Lang_ja" xml:space="preserve">
-    <value>японська</value>
-  </data>
-  <data name="Lang_kn" xml:space="preserve">
-    <value>каннада</value>
-  </data>
-  <data name="Lang_kk" xml:space="preserve">
-    <value>казахська</value>
-  </data>
-  <data name="Lang_ko" xml:space="preserve">
-    <value>корейська</value>
-  </data>
-  <data name="Lang_lv" xml:space="preserve">
-    <value>латиська</value>
-  </data>
-  <data name="Lang_lt" xml:space="preserve">
-    <value>литовська</value>
-  </data>
-  <data name="Lang_mk" xml:space="preserve">
-    <value>македонська</value>
-  </data>
-  <data name="Lang_ms" xml:space="preserve">
-    <value>малайська</value>
-  </data>
-  <data name="Lang_ml" xml:space="preserve">
-    <value>малаялам</value>
-  </data>
-  <data name="Lang_mr" xml:space="preserve">
-    <value>маратхі</value>
-  </data>
-  <data name="Lang_no" xml:space="preserve">
-    <value>норвезька</value>
-  </data>
-  <data name="Lang_fa" xml:space="preserve">
-    <value>перська</value>
-  </data>
-  <data name="Lang_pl" xml:space="preserve">
-    <value>польська</value>
-  </data>
-  <data name="Lang_pt" xml:space="preserve">
-    <value>португальська</value>
-  </data>
-  <data name="Lang_pa" xml:space="preserve">
-    <value>панджабі</value>
-  </data>
-  <data name="Lang_ro" xml:space="preserve">
-    <value>румунська</value>
-  </data>
-  <data name="Lang_ru" xml:space="preserve">
-    <value>російська</value>
-  </data>
-  <data name="Lang_sr" xml:space="preserve">
-    <value>сербська</value>
-  </data>
-  <data name="Lang_sk" xml:space="preserve">
-    <value>словацька</value>
-  </data>
-  <data name="Lang_sl" xml:space="preserve">
-    <value>словенська</value>
-  </data>
-  <data name="Lang_es" xml:space="preserve">
-    <value>іспанська</value>
-  </data>
-  <data name="Lang_sw" xml:space="preserve">
-    <value>суахілі</value>
-  </data>
-  <data name="Lang_sv" xml:space="preserve">
-    <value>шведська</value>
-  </data>
-  <data name="Lang_tl" xml:space="preserve">
-    <value>тагальська</value>
-  </data>
-  <data name="Lang_ta" xml:space="preserve">
-    <value>тамільська</value>
-  </data>
-  <data name="Lang_te" xml:space="preserve">
-    <value>телугу</value>
-  </data>
-  <data name="Lang_th" xml:space="preserve">
-    <value>тайська</value>
-  </data>
-  <data name="Lang_tr" xml:space="preserve">
-    <value>турецька</value>
-  </data>
-  <data name="Lang_uk" xml:space="preserve">
-    <value>українська</value>
-  </data>
-  <data name="Lang_ur" xml:space="preserve">
-    <value>урду</value>
-  </data>
-  <data name="Lang_vi" xml:space="preserve">
-    <value>вʼєтнамська</value>
-  </data>
-  <data name="Lang_cy" xml:space="preserve">
-    <value>валлійська</value>
+  <data name="TranslateWindow_TimedOut" xml:space="preserve">
+    <value>Час очікування запиту минув.</value>
+    <comment>20 s timeout (Mac: the URLError text). UK proposed</comment>
   </data>
 </root>

@@ -8,6 +8,7 @@ using Diduny.Win.Main;
 using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Overlay;
 using Diduny.Win.Native.Shell;
+using Diduny.Win.TextTranslation;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppNotifications;
@@ -51,6 +52,7 @@ public sealed class AppHost : IDisposable
     private DictationComposition? dictation;
     private InplaceTranslationComposition? inplaceTranslation;
     private ConvertComposition? convert;
+    private TextTranslationFlow? textTranslation;
     private NativeMicrophoneList? microphones;
     private KeyboardHook? hook;
     private ForegroundAppWatcher? foreground;
@@ -120,6 +122,7 @@ public sealed class AppHost : IDisposable
             _ = dictation.StartAsync();
             inplaceTranslation = new InplaceTranslationComposition(
                 dispatcher, settings, strings, dictation.Auth, ShowToast, () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
+            textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth);
         }
 
         mainWindow = new MainWindow(strings);
@@ -235,6 +238,12 @@ public sealed class AppHost : IDisposable
         {
             convert ??= new ConvertComposition(dispatcher, settings, strings);
             convert.Run();
+            return;
+        }
+
+        if (gesture.Kind == GestureKind.TranslateSelectedText && textTranslation is not null)
+        {
+            textTranslation.Run();
             return;
         }
 
@@ -502,6 +511,8 @@ public sealed class AppHost : IDisposable
         hook = null;
         inplaceTranslation?.Dispose();
         inplaceTranslation = null;
+        textTranslation?.Dispose();
+        textTranslation = null;
         dictation?.Dispose();
         dictation = null;
         convert?.Dispose();

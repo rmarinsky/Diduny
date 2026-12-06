@@ -1445,184 +1445,72 @@
   <data name="Languages_PairName" xml:space="preserve">
     <value>{0} ↔ {1}</value>
   </data>
-  <data name="Lang_af" xml:space="preserve">
-    <value>Afrikaans</value>
+  <data name="TranslateWindow_From" xml:space="preserve">
+    <value>From:</value>
+    <comment>Source language picker label</comment>
   </data>
-  <data name="Lang_sq" xml:space="preserve">
-    <value>Albanian</value>
+  <data name="TranslateWindow_To" xml:space="preserve">
+    <value>To:</value>
+    <comment>Target language picker label</comment>
   </data>
-  <data name="Lang_ar" xml:space="preserve">
-    <value>Arabic</value>
+  <data name="TranslateWindow_Auto" xml:space="preserve">
+    <value>Auto</value>
+    <comment>Source picker: detect the language</comment>
   </data>
-  <data name="Lang_az" xml:space="preserve">
-    <value>Azerbaijani</value>
+  <data name="TranslateWindow_Swap" xml:space="preserve">
+    <value>Swap languages and text</value>
+    <comment>Swap button tooltip</comment>
   </data>
-  <data name="Lang_eu" xml:space="preserve">
-    <value>Basque</value>
+  <data name="TranslateWindow_Translate" xml:space="preserve">
+    <value>Translate</value>
+    <comment>Primary button, Ctrl+Enter</comment>
   </data>
-  <data name="Lang_be" xml:space="preserve">
-    <value>Belarusian</value>
+  <data name="TranslateWindow_TranslateShortcut" xml:space="preserve">
+    <value>Ctrl+Enter</value>
+    <comment>Translate button shortcut in the tooltip</comment>
   </data>
-  <data name="Lang_bn" xml:space="preserve">
-    <value>Bengali</value>
+  <data name="TranslateWindow_Source" xml:space="preserve">
+    <value>Source</value>
+    <comment>Source text label</comment>
   </data>
-  <data name="Lang_bs" xml:space="preserve">
-    <value>Bosnian</value>
+  <data name="TranslateWindow_Translation" xml:space="preserve">
+    <value>Translation</value>
+    <comment>Translation text label</comment>
   </data>
-  <data name="Lang_bg" xml:space="preserve">
-    <value>Bulgarian</value>
+  <data name="TranslateWindow_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Copy button</comment>
   </data>
-  <data name="Lang_ca" xml:space="preserve">
-    <value>Catalan</value>
+  <data name="TranslateWindow_Copied" xml:space="preserve">
+    <value>Copied to clipboard</value>
+    <comment>Shows 2 s after a copy</comment>
   </data>
-  <data name="Lang_zh" xml:space="preserve">
-    <value>Chinese</value>
+  <data name="TranslateWindow_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>Detected language when not known</comment>
   </data>
-  <data name="Lang_hr" xml:space="preserve">
-    <value>Croatian</value>
+  <data name="TranslateWindow_LimitReached" xml:space="preserve">
+    <value>Translation limit reached</value>
+    <comment>HTTP 402. UK proposed: the Mac has none</comment>
   </data>
-  <data name="Lang_cs" xml:space="preserve">
-    <value>Czech</value>
+  <data name="TranslateWindow_Failed" xml:space="preserve">
+    <value>Translation failed: {0}</value>
+    <comment>{0} = the error body of the server</comment>
   </data>
-  <data name="Lang_da" xml:space="preserve">
-    <value>Danish</value>
+  <data name="TranslateWindow_FailedGeneric" xml:space="preserve">
+    <value>Translation failed</value>
+    <comment>Any other error. UK proposed</comment>
   </data>
-  <data name="Lang_nl" xml:space="preserve">
-    <value>Dutch</value>
+  <data name="TranslateWindow_EmptyResult" xml:space="preserve">
+    <value>Translation returned an empty result</value>
+    <comment>Empty translation</comment>
   </data>
-  <data name="Lang_en" xml:space="preserve">
-    <value>English</value>
+  <data name="TranslateWindow_CouldNotConnect" xml:space="preserve">
+    <value>Could not connect to the server.</value>
+    <comment>No network (Mac: the URLError text). UK proposed</comment>
   </data>
-  <data name="Lang_et" xml:space="preserve">
-    <value>Estonian</value>
-  </data>
-  <data name="Lang_fi" xml:space="preserve">
-    <value>Finnish</value>
-  </data>
-  <data name="Lang_fr" xml:space="preserve">
-    <value>French</value>
-  </data>
-  <data name="Lang_gl" xml:space="preserve">
-    <value>Galician</value>
-  </data>
-  <data name="Lang_de" xml:space="preserve">
-    <value>German</value>
-  </data>
-  <data name="Lang_el" xml:space="preserve">
-    <value>Greek</value>
-  </data>
-  <data name="Lang_gu" xml:space="preserve">
-    <value>Gujarati</value>
-  </data>
-  <data name="Lang_he" xml:space="preserve">
-    <value>Hebrew</value>
-  </data>
-  <data name="Lang_hi" xml:space="preserve">
-    <value>Hindi</value>
-  </data>
-  <data name="Lang_hu" xml:space="preserve">
-    <value>Hungarian</value>
-  </data>
-  <data name="Lang_id" xml:space="preserve">
-    <value>Indonesian</value>
-  </data>
-  <data name="Lang_it" xml:space="preserve">
-    <value>Italian</value>
-  </data>
-  <data name="Lang_ja" xml:space="preserve">
-    <value>Japanese</value>
-  </data>
-  <data name="Lang_kn" xml:space="preserve">
-    <value>Kannada</value>
-  </data>
-  <data name="Lang_kk" xml:space="preserve">
-    <value>Kazakh</value>
-  </data>
-  <data name="Lang_ko" xml:space="preserve">
-    <value>Korean</value>
-  </data>
-  <data name="Lang_lv" xml:space="preserve">
-    <value>Latvian</value>
-  </data>
-  <data name="Lang_lt" xml:space="preserve">
-    <value>Lithuanian</value>
-  </data>
-  <data name="Lang_mk" xml:space="preserve">
-    <value>Macedonian</value>
-  </data>
-  <data name="Lang_ms" xml:space="preserve">
-    <value>Malay</value>
-  </data>
-  <data name="Lang_ml" xml:space="preserve">
-    <value>Malayalam</value>
-  </data>
-  <data name="Lang_mr" xml:space="preserve">
-    <value>Marathi</value>
-  </data>
-  <data name="Lang_no" xml:space="preserve">
-    <value>Norwegian</value>
-  </data>
-  <data name="Lang_fa" xml:space="preserve">
-    <value>Persian</value>
-  </data>
-  <data name="Lang_pl" xml:space="preserve">
-    <value>Polish</value>
-  </data>
-  <data name="Lang_pt" xml:space="preserve">
-    <value>Portuguese</value>
-  </data>
-  <data name="Lang_pa" xml:space="preserve">
-    <value>Punjabi</value>
-  </data>
-  <data name="Lang_ro" xml:space="preserve">
-    <value>Romanian</value>
-  </data>
-  <data name="Lang_ru" xml:space="preserve">
-    <value>Russian</value>
-  </data>
-  <data name="Lang_sr" xml:space="preserve">
-    <value>Serbian</value>
-  </data>
-  <data name="Lang_sk" xml:space="preserve">
-    <value>Slovak</value>
-  </data>
-  <data name="Lang_sl" xml:space="preserve">
-    <value>Slovenian</value>
-  </data>
-  <data name="Lang_es" xml:space="preserve">
-    <value>Spanish</value>
-  </data>
-  <data name="Lang_sw" xml:space="preserve">
-    <value>Swahili</value>
-  </data>
-  <data name="Lang_sv" xml:space="preserve">
-    <value>Swedish</value>
-  </data>
-  <data name="Lang_tl" xml:space="preserve">
-    <value>Tagalog</value>
-  </data>
-  <data name="Lang_ta" xml:space="preserve">
-    <value>Tamil</value>
-  </data>
-  <data name="Lang_te" xml:space="preserve">
-    <value>Telugu</value>
-  </data>
-  <data name="Lang_th" xml:space="preserve">
-    <value>Thai</value>
-  </data>
-  <data name="Lang_tr" xml:space="preserve">
-    <value>Turkish</value>
-  </data>
-  <data name="Lang_uk" xml:space="preserve">
-    <value>Ukrainian</value>
-  </data>
-  <data name="Lang_ur" xml:space="preserve">
-    <value>Urdu</value>
-  </data>
-  <data name="Lang_vi" xml:space="preserve">
-    <value>Vietnamese</value>
-  </data>
-  <data name="Lang_cy" xml:space="preserve">
-    <value>Welsh</value>
+  <data name="TranslateWindow_TimedOut" xml:space="preserve">
+    <value>The request timed out.</value>
+    <comment>20 s timeout (Mac: the URLError text). UK proposed</comment>
   </data>
 </root>

@@ -183,8 +183,6 @@ public sealed partial class SettingsStore
 
     public static partial class Keys
     {
-        public const string TypingConvertEnabled = "typingConvertEnabled";
-        public const string TypingConvertPressCount = "typingConvertPressCount";
         public const string InplaceTranslationPressCount = "inplaceTranslationPressCount";
         public const string ShortcutPassThroughApps = "shortcutPassThroughApps";
     }
