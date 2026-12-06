@@ -9,6 +9,9 @@ public static class RecordingRowMapper
     /// The app localizes such a value; any other value is shown as stored.</summary>
     public const string MessageKeyPrefix = "Dictation_";
 
+    /// <summary>Meeting row details and errors (spec 03 section 1.3) are stored as keys too.</summary>
+    public const string MeetingMessageKeyPrefix = "Meeting_";
+
     /// <param name="hasPlayableAudio">The audio file exists (<c>RecordingsLibraryStorage.HasPlayableAudio</c>).</param>
     public static RecordingRowItem ToRow(Recording recording, bool hasPlayableAudio) => new(
         recording.Id,
@@ -28,7 +31,8 @@ public static class RecordingRowMapper
     public static IReadOnlyList<RecordingRowItem> ToRows(IEnumerable<Recording> recordings, Func<Recording, bool> hasPlayableAudio) =>
         [.. recordings.OrderByDescending(r => r.CreatedAt).Select(r => ToRow(r, hasPlayableAudio(r)))];
 
-    public static bool IsMessageKey(string? value) => value is not null && value.StartsWith(MessageKeyPrefix, StringComparison.Ordinal);
+    public static bool IsMessageKey(string? value) => value is not null
+        && (value.StartsWith(MessageKeyPrefix, StringComparison.Ordinal) || value.StartsWith(MeetingMessageKeyPrefix, StringComparison.Ordinal));
 
     public static RecordingRowKind Kind(RecordingType type) => type switch
     {

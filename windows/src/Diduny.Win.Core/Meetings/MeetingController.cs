@@ -137,6 +137,9 @@ public sealed class MeetingController
     /// <summary>Last Stop's plan (diagnostics and tests).</summary>
     public MeetingStopPlan? LastStopPlan { get; private set; }
 
+    /// <summary>The current (or last) meeting shows live text from Diduny Cloud; false = Record only.</summary>
+    public bool IsLive => target.IsLive;
+
     /// <summary>The Ctrl+Alt+B chord is active: a meeting records.</summary>
     public bool IsChapterHotkeyActive => State == MeetingState.Recording;
 
@@ -210,16 +213,16 @@ public sealed class MeetingController
             return;
         }
 
-        var myGeneration = ++generation;
-        phase = Phase.Starting;
-        SetState(MeetingState.Processing);
-        deps.Cloud.PrefetchAccessToken();
-
         // v1: Diduny Cloud when signed in and usage allows, else Record only (no live text, nothing after Stop).
+        // Resolved before the state change, so the panel opens in the right mode (IsLive).
         var cloud = deps.Cloud.CanOfferCloudTranscription;
         target = cloud && deps.Settings.RealtimeTranscriptionEnabled
             ? MeetingEngineTarget.Live(MeetingEngineIds.DidunyCloud)
             : MeetingEngineTarget.AfterStopOnly(MeetingEngineIds.DidunyCloud);
+        var myGeneration = ++generation;
+        phase = Phase.Starting;
+        SetState(MeetingState.Processing);
+        deps.Cloud.PrefetchAccessToken();
         silenceStopEnabled = deps.Settings.SilenceAutoStopEnabled;
         silenceStopSeconds = deps.Settings.SilenceAutoStopSeconds;
         BeginKeepAwake();
@@ -685,7 +688,7 @@ public sealed class MeetingController
         {
             if (link.Active && State == MeetingState.Recording)
             {
-                deps.Feedback.ShowLiveText(link.Transcript.FinalTranscriptText, link.Transcript.ProvisionalText);
+                deps.Feedback.ShowLiveText(link.Transcript.TimedSegments, link.Transcript.ProvisionalText);
             }
         }));
         link.TokensHandler = tokens =>

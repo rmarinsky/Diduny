@@ -1757,4 +1757,32 @@
     <value>Живий текст із хмари.</value>
     <comment>Meeting expander</comment>
   </data>
+  <data name="Meeting_NothingCanTranscribe" xml:space="preserve">
+    <value>Весь запис збережено. На цьому ПК поки нема рушія для транскрипту. Завантаж модель у Локальних моделях.</value>
+    <comment>Spec 03 section 1.3, notice; Windows wording (this PC)</comment>
+  </data>
+  <data name="Meeting_TranscriptionFailedAudioSaved" xml:space="preserve">
+    <value>Транскрибування не вдалося: {0}. Аудіо збережено в Записах.</value>
+    <comment>Spec 03 section 1.3, error state; {0} = reason</comment>
+  </data>
+  <data name="Meeting_RecoveryFailed" xml:space="preserve">
+    <value>Не вдалося відновити аудіо зустрічі</value>
+    <comment>Spec 03 section 1.3, row</comment>
+  </data>
+  <data name="Meeting_FileCreationFailed" xml:space="preserve">
+    <value>Не вдалося створити файл запису</value>
+    <comment>Spec 03 section 1.3, error state</comment>
+  </data>
+  <data name="Meeting_StartFailed" xml:space="preserve">
+    <value>Не вдалося почати запис</value>
+    <comment>Spec 03 section 1.3, error state</comment>
+  </data>
+  <data name="Meeting_CaptureFailed" xml:space="preserve">
+    <value>Запис зупинено. Відкрий Записи, щоб відновити аудіо.</value>
+    <comment>Spec 03 section 2.3, capture error mid-meeting</comment>
+  </data>
+  <data name="Meeting_StoppingIn" xml:space="preserve">
+    <value>Зупинка через {0} с</value>
+    <comment>Spec 03 section 1.3, silence countdown; {0} = seconds</comment>
+  </data>
 </root>

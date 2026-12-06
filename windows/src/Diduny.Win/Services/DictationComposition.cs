@@ -38,7 +38,8 @@ public sealed class DictationComposition : IDisposable
         Func<KeyboardHook?> hook,
         Func<bool> isRestartingForUpdate,
         Action<string> showToast,
-        Action? upgradeRequired)
+        Action? upgradeRequired,
+        Func<bool> isMeetingActive)
     {
         this.dispatcher = dispatcher;
         this.panel = panel;
@@ -49,18 +50,17 @@ public sealed class DictationComposition : IDisposable
         var transport = new ProxyTransport(http, () => settings.ProxyBaseUrl(channel)) { UpgradeRequired = upgradeRequired };
         Auth = new AuthService(transport, new CredentialSecretStore(CredentialTarget(channel)));
         var usage = new UsageService(Auth, transport);
-        var cloud = new CloudDictationServices(
-            Auth,
-            new CloudTranscriptionService(Auth, transport),
-            new TranscriptCleanupService(Auth, transport),
-            () => new CloudRealtimeClient(
-                () => settings.ProxyBaseUrl(channel).ToString(),
-                AccessTokenAsync,
-                identity));
+        Transcription = new CloudTranscriptionService(Auth, transport);
+        Cleanup = new TranscriptCleanupService(Auth, transport);
+        RealtimeClients = () => new CloudRealtimeClient(
+            () => settings.ProxyBaseUrl(channel).ToString(),
+            AccessTokenAsync,
+            identity);
+        var cloud = new CloudDictationServices(Auth, Transcription, Cleanup, RealtimeClients);
 
         Library = new RecordingsLibrary(paths, new RecordingsLibraryStorageOptions { RetentionPolicy = settings.HistoryRetentionPolicyFor });
-        var recovery = new RecoveryStateManager(paths);
-        var dictationSettings = new SettingsStoreDictationSettings(settings);
+        var recovery = RecoveryState = new RecoveryStateManager(paths);
+        var dictationSettings = DictationSettings = new SettingsStoreDictationSettings(settings);
         var delivery = new TrackingDelivery(new DictationDelivery());
         var panelAdapter = new EdgeDictationPanel(panel, strings, showToast);
         var feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome);
@@ -72,7 +72,7 @@ public sealed class DictationComposition : IDisposable
             Delivery = delivery,
             Feedback = feedback,
             Keyboard = new HookKeyboard(hook),
-            Host = new Host(isRestartingForUpdate, () => IsInProgress(Translation!)),
+            Host = new Host(isRestartingForUpdate, () => IsInProgress(Translation!) || isMeetingActive()),
             Settings = dictationSettings,
             Cloud = cloud,
             Library = Library,
@@ -91,7 +91,7 @@ public sealed class DictationComposition : IDisposable
             Delivery = delivery,
             Feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome, () => Translation?.TranslationTargetLanguage),
             Keyboard = new HookKeyboard(hook),
-            Host = new Host(isRestartingForUpdate, () => IsInProgress(Controller)),
+            Host = new Host(isRestartingForUpdate, () => IsInProgress(Controller) || isMeetingActive()),
             Settings = dictationSettings,
             Cloud = cloud,
             Library = Library,
@@ -147,6 +147,17 @@ public sealed class DictationComposition : IDisposable
     }
 
     public AuthService Auth { get; }
+
+    public CloudTranscriptionService Transcription { get; }
+
+    public TranscriptCleanupService Cleanup { get; }
+
+    /// <summary>A new realtime client per session (dictation, translation, meeting).</summary>
+    public Func<CloudRealtimeClient> RealtimeClients { get; }
+
+    public SettingsStoreDictationSettings DictationSettings { get; }
+
+    public RecoveryStateManager RecoveryState { get; }
 
     public RecordingsLibrary Library { get; }
 
@@ -281,7 +292,7 @@ public sealed class DictationComposition : IDisposable
         }
     }
 
-    /// <param name="isOtherModeActive">The other mode records or processes. Meetings (P3) join this check when they ship.</param>
+    /// <param name="isOtherModeActive">The other mode or a meeting records or processes.</param>
     private sealed class Host(Func<bool> isRestartingForUpdate, Func<bool> isOtherModeActive) : IDictationHost
     {
         // Port of: AppDelegate.canStartRecording: one recording at a time; the blocked start shows "Stop current recording first".

@@ -54,10 +54,10 @@ public static class MeetingMessageKeys
     public const string CaptureFailed = "Meeting_CaptureFailed";
 
     /// <summary>Row detail: "Reconnecting…".</summary>
-    public const string LiveReconnecting = "Meeting_LiveReconnecting";
+    public const string LiveReconnecting = "Meeting_DetailReconnecting";
 
     /// <summary>Row detail: "Live transcript interrupted — audio still recording".</summary>
-    public const string LiveInterrupted = "Meeting_LiveInterrupted";
+    public const string LiveInterrupted = "Meeting_DetailLiveLost";
 
     /// <summary>Silence countdown: "Stopping in {0}s". {0} = seconds.</summary>
     public const string StoppingIn = "Meeting_StoppingIn";

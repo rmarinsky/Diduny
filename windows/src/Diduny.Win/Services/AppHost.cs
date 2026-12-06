@@ -52,6 +52,7 @@ public sealed class AppHost : IDisposable
     private EdgePanelController? panel;
     private IDisposable? panelDemo;
     private DictationComposition? dictation;
+    private MeetingComposition? meeting;
     private InplaceTranslationComposition? inplaceTranslation;
     private ConvertComposition? convert;
     private TextTranslationFlow? textTranslation;
@@ -86,24 +87,6 @@ public sealed class AppHost : IDisposable
         updates = new UpdateService(AppInfo.Channel);
     }
 
-    /// <summary>The tray "Meeting" item: idle / recording / processing (spec 05 section 2.3). The meeting wiring sets it
-    /// on each state change of the meeting controller; the tray item, its blocking and the tooltip follow.</summary>
-    public MeetingTrayState MeetingState
-    {
-        get => meetingState;
-        set
-        {
-            meetingState = value;
-            UpdateTray();
-        }
-    }
-
-    /// <summary>The tray "Meeting" item was chosen: toggle the meeting (idle → start, recording → stop, processing → cancel).</summary>
-    public event Action? MeetingToggleRequested;
-
-    /// <summary>The edge panel; the meeting wiring calls its meeting API (SetMeetingMode, ShowRecording, ...).</summary>
-    public EdgePanelController? Panel => panel;
-
     private bool MeetingBusy => meetingState != MeetingTrayState.Idle;
 
     private DictationState DictationState => dictation?.Controller.State ?? DictationState.Idle;
@@ -134,19 +117,32 @@ public sealed class AppHost : IDisposable
                 () => hook,
                 () => restartingForUpdate,
                 ShowToast,
-                () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
-            void OnModeStateChanged(DictationState state)
+                () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()),
+                () => meeting?.IsActive == true);
+            meeting = new MeetingComposition(dispatcher, paths, settings, strings, panel!, dictation, () => hook, ShowToast);
+            void OnModeStateChanged()
             {
                 UpdateTray();
-                if (state == DictationState.Idle && updateWaitingForIdle)
+                if (updateWaitingForIdle)
                 {
                     dispatcher.TryEnqueue(ApplyUpdateWhenIdle);
                 }
             }
 
-            dictation.Controller.StateChanged += OnModeStateChanged;
-            dictation.Translation.StateChanged += OnModeStateChanged;
-            _ = dictation.StartAsync();
+            dictation.Controller.StateChanged += _ => OnModeStateChanged();
+            dictation.Translation.StateChanged += _ => OnModeStateChanged();
+            meeting.Controller.StateChanged += state =>
+            {
+                // Port of: MenuBarContentView.meetingTitle: success and error read as idle.
+                meetingState = state switch
+                {
+                    Core.Meetings.MeetingState.Recording => MeetingTrayState.Recording,
+                    Core.Meetings.MeetingState.Processing => MeetingTrayState.Processing,
+                    _ => MeetingTrayState.Idle,
+                };
+                OnModeStateChanged();
+            };
+            _ = StartLibraryAsync(dictation, meeting);
             inplaceTranslation = new InplaceTranslationComposition(
                 dispatcher, settings, strings, dictation.Auth, ShowToast, () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
             textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth);
@@ -203,6 +199,13 @@ public sealed class AppHost : IDisposable
         }
     }
 
+    /// <summary>The library loads once; then the dictation and the meeting recoveries run (spec 03 section 2.4).</summary>
+    private static async Task StartLibraryAsync(DictationComposition dictation, MeetingComposition meeting)
+    {
+        await dictation.StartAsync();
+        await meeting.PromoteOrphansAsync();
+    }
+
     private void StartKeyboardHook()
     {
         layoutToggleIsCtrlShift = LayoutToggle.IsCtrlShift();
@@ -250,7 +253,8 @@ public sealed class AppHost : IDisposable
     private void OnGesture(GestureEvent gesture)
     {
         Log.Input.Info($"gesture fired id={gesture.Kind} a={gesture.A} b={gesture.B} flag={gesture.Flag}");
-        if (dictation?.HandleGesture(gesture) == true)
+        // A meeting that records owns Esc ×3; Ctrl+Alt+M and Ctrl+Alt+B are always the meeting's.
+        if (meeting?.HandleGesture(gesture, strings["Live_EscKey"]) == true || dictation?.HandleGesture(gesture) == true)
         {
             return;
         }
@@ -274,8 +278,7 @@ public sealed class AppHost : IDisposable
             return;
         }
 
-        // Meeting and chapters (P3) and
-        // the history palette (P5) are not shipped yet: the gesture is only logged.
+        // The history palette (P5) is not shipped yet: the gesture is only logged.
         Log.Input.Info($"gesture not handled in this phase id={gesture.Kind}");
     }
 
@@ -333,7 +336,7 @@ public sealed class AppHost : IDisposable
         [
             new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null && !translationBusy && !MeetingBusy),
             new(CmdTranslation, WithHint(translationText, "Hint_Translation"), dictation is not null && !dictationBusy && !MeetingBusy),
-            new(CmdMeeting, meetingText, !dictationBusy && !translationBusy),
+            new(CmdMeeting, meetingText, meeting is not null && !dictationBusy && !translationBusy),
             TrayMenuItem.Separator,
             new(CmdOpen, strings["Tray_OpenDiduny"]),
             new(CmdRecordings, strings["Tray_Recordings"]),
@@ -356,7 +359,7 @@ public sealed class AppHost : IDisposable
                 break;
             case CmdMeeting:
                 Log.App.Info($"tray meeting state={meetingState}");
-                MeetingToggleRequested?.Invoke();
+                meeting?.Toggle();
                 break;
             case CmdOpen:
                 ShowMainWindow();
@@ -489,9 +492,9 @@ public sealed class AppHost : IDisposable
             return;
         }
 
-        if (DictationState != DictationState.Idle || TranslationState != DictationState.Idle)
+        if (DictationState != DictationState.Idle || TranslationState != DictationState.Idle || MeetingBusy)
         {
-            Log.App.Info($"update waits state={DictationState} translation={TranslationState}");
+            Log.App.Info($"update waits state={DictationState} translation={TranslationState} meeting={meetingState}");
             return;
         }
 
@@ -558,6 +561,8 @@ public sealed class AppHost : IDisposable
         inplaceTranslation = null;
         textTranslation?.Dispose();
         textTranslation = null;
+        meeting?.Dispose();
+        meeting = null;
         dictation?.Dispose();
         dictation = null;
         convert?.Dispose();

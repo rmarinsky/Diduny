@@ -1757,4 +1757,32 @@
     <value>Live text from the cloud.</value>
     <comment>Meeting expander</comment>
   </data>
+  <data name="Meeting_NothingCanTranscribe" xml:space="preserve">
+    <value>The whole recording is saved. No engine on this PC can make the transcript yet. Download a model in Local models.</value>
+    <comment>Spec 03 section 1.3, notice; Windows wording (this PC)</comment>
+  </data>
+  <data name="Meeting_TranscriptionFailedAudioSaved" xml:space="preserve">
+    <value>Transcription failed: {0}. Audio saved to Recordings.</value>
+    <comment>Spec 03 section 1.3, error state; {0} = reason</comment>
+  </data>
+  <data name="Meeting_RecoveryFailed" xml:space="preserve">
+    <value>Could not recover meeting audio</value>
+    <comment>Spec 03 section 1.3, row</comment>
+  </data>
+  <data name="Meeting_FileCreationFailed" xml:space="preserve">
+    <value>Failed to create recording file</value>
+    <comment>Spec 03 section 1.3, error state</comment>
+  </data>
+  <data name="Meeting_StartFailed" xml:space="preserve">
+    <value>Failed to start recording</value>
+    <comment>Spec 03 section 1.3, error state</comment>
+  </data>
+  <data name="Meeting_CaptureFailed" xml:space="preserve">
+    <value>Recording stopped. Open Recordings to recover audio.</value>
+    <comment>Spec 03 section 2.3, capture error mid-meeting</comment>
+  </data>
+  <data name="Meeting_StoppingIn" xml:space="preserve">
+    <value>Stopping in {0}s</value>
+    <comment>Spec 03 section 1.3, silence countdown; {0} = seconds</comment>
+  </data>
 </root>

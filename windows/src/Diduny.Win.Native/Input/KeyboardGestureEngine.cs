@@ -223,8 +223,20 @@ public sealed class KeyboardGestureEngine
         }
     }
 
-    /// <summary>A meeting records: Ctrl+Alt+B is armed. Call on the hook thread.</summary>
-    public void SetMeetingRecording(bool recording) => isMeetingRecording = recording;
+    /// <summary>A meeting records: Ctrl+Alt+B and Esc ×3 are armed (Ctrl+Enter is not: Force submit is dictation only).
+    /// Call on the hook thread.</summary>
+    public void SetMeetingRecording(bool recording)
+    {
+        isMeetingRecording = recording;
+        if (recording)
+        {
+            escape.Activate();
+        }
+        else if (!isRecording)
+        {
+            escape.Deactivate();
+        }
+    }
 
     /// <summary>External cancel or silence stop (Mac resetHandsFreeMode). Call on the hook thread.</summary>
     public void ResetHandsFreeMode()

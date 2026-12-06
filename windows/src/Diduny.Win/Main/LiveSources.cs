@@ -1,6 +1,7 @@
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Presentation;
 using Diduny.Win.Core.Session;
@@ -72,17 +73,45 @@ public sealed class LibraryRecordingsSource : IRecordingsSource
         Log.App.Info($"recordings deleted count={ids.Count}");
     }
 
-    public Task ProcessAsync(Guid id) => recovery.ProcessAsync(id);
+    /// <summary>Meeting rows (P3): recovery of the in-progress chunks and the after-Stop transcription.</summary>
+    public MeetingRecoveryService? MeetingRecovery { get; set; }
 
-    public Task SaveAudioOnlyAsync(Guid id) => recovery.SaveAudioOnlyAsync(id);
+    public IMeetingTranscriptionQueue? MeetingQueue { get; set; }
+
+    public Task ProcessAsync(Guid id)
+    {
+        if (Meeting(id) is not { } meeting)
+        {
+            return recovery.ProcessAsync(id);
+        }
+
+        if (meeting.Status == ProcessingStatus.NeedsRecovery)
+        {
+            return MeetingRecovery!.ResolveAsync(id, MeetingRecoveryService.RecoveryAction.ProcessNow);
+        }
+
+        MeetingQueue?.Enqueue(id, QueueJournalEntry.QueueAction.TranscribeDiarize);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveAudioOnlyAsync(Guid id) => Meeting(id) is { Status: ProcessingStatus.NeedsRecovery }
+        ? MeetingRecovery!.ResolveAsync(id, MeetingRecoveryService.RecoveryAction.SaveAudioOnly)
+        : recovery.SaveAudioOnlyAsync(id);
 
     public async Task DiscardAsync(Guid id)
     {
-        if (!await library.DeleteAsync([id]))
+        var deleted = Meeting(id) is not null
+            ? await MeetingRecovery!.ResolveAsync(id, MeetingRecoveryService.RecoveryAction.Discard) == MeetingRecoveryService.Outcome.Completed
+            : await library.DeleteAsync([id]);
+        if (!deleted)
         {
             throw new IOException("The recording could not be discarded.");
         }
     }
+
+    private Recording? Meeting(Guid id) => MeetingRecovery is null
+        ? null
+        : library.Items.FirstOrDefault(r => r.Id == id && r.Type.IsMeetingLike());
 
     private void Refresh()
     {

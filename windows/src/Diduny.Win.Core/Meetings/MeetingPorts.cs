@@ -78,7 +78,8 @@ public interface IMeetingFeedback
     /// <summary><paramref name="error"/> is set for <see cref="MeetingState.Error"/>.</summary>
     void ShowState(MeetingState state, DictationMessage? error);
 
-    void ShowLiveText(string finalText, string provisionalText);
+    /// <summary>The final turns (speaker, text) and the provisional tail. The text is shown only, never logged.</summary>
+    void ShowLiveText(IReadOnlyList<TimedTranscriptSegment> segments, string provisionalText);
 
     void ShowLevel(float level);
 

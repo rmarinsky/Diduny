@@ -240,7 +240,8 @@ internal sealed class FakeMeetingFeedback : IMeetingFeedback
         }
     }
 
-    public void ShowLiveText(string finalText, string provisionalText) => LiveText = finalText + provisionalText;
+    public void ShowLiveText(IReadOnlyList<TimedTranscriptSegment> segments, string provisionalText) =>
+        LiveText = string.Concat(segments.Select(s => s.Text)) + provisionalText;
 
     public void ShowLevel(float level)
     {
