@@ -376,6 +376,126 @@
     <value>Відкинути</value>
     <comment>Discard dialog primary button (Q16: one term)</comment>
   </data>
+  <data name="Detail_Close" xml:space="preserve">
+    <value>Закрити (Esc)</value>
+    <comment>Detail pane close button (spec 05 section 3.8)</comment>
+  </data>
+  <data name="Detail_More" xml:space="preserve">
+    <value>Ще</value>
+    <comment>Detail pane menu button</comment>
+  </data>
+  <data name="Detail_SaveTxt" xml:space="preserve">
+    <value>Зберегти транскрипт як TXT…</value>
+    <comment>Detail More menu</comment>
+  </data>
+  <data name="Detail_Delete" xml:space="preserve">
+    <value>Видалити запис…</value>
+    <comment>Detail More menu</comment>
+  </data>
+  <data name="Detail_Recovered" xml:space="preserve">
+    <value>. Відновлено з перерваної сесії</value>
+    <comment>Detail meta line suffix</comment>
+  </data>
+  <data name="Detail_InProgress" xml:space="preserve">
+    <value>Триває запис. Відтворення й транскрипція стануть доступними після завершення.</value>
+    <comment>Detail while recording</comment>
+  </data>
+  <data name="Detail_LeaveScreen" xml:space="preserve">
+    <value>Можна вийти з цього екрана.</value>
+    <comment>Detail while processing</comment>
+  </data>
+  <data name="Detail_ProcessingNoText" xml:space="preserve">
+    <value>Аудіо: {0}. Транскрипт зʼявиться тут, щойно буде готовий. Можна вийти з цього екрана.</value>
+    <comment>Detail while processing; {0} = m:ss</comment>
+  </data>
+  <data name="Detail_CurrentUntilNew" xml:space="preserve">
+    <value>Поточний транскрипт, доки не буде нового</value>
+    <comment>Detail while processing, above the old text</comment>
+  </data>
+  <data name="Detail_TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+    <comment>Detail failed state button</comment>
+  </data>
+  <data name="Detail_MakeTranscript" xml:space="preserve">
+    <value>Зробити транскрипт</value>
+    <comment>Detail without transcript</comment>
+  </data>
+  <data name="Detail_Copy" xml:space="preserve">
+    <value>Копіювати</value>
+    <comment>Detail transcript button</comment>
+  </data>
+  <data name="Detail_TranscribeAgain" xml:space="preserve">
+    <value>Транскрибувати знову</value>
+    <comment>Detail transcript button</comment>
+  </data>
+  <data name="Detail_SourceCloud" xml:space="preserve">
+    <value>Транскрипт у хмарі</value>
+    <comment>Detail source line</comment>
+  </data>
+  <data name="Detail_SourceLocal" xml:space="preserve">
+    <value>На цьому ПК</value>
+    <comment>[new] Detail source line (Mac: On this Mac)</comment>
+  </data>
+  <data name="Detail_SourceTranslation" xml:space="preserve">
+    <value>Перекладено на {0}</value>
+    <comment>[new] Detail source line of a translation; {0} = language name</comment>
+  </data>
+  <data name="Detail_Speaker" xml:space="preserve">
+    <value>Спікер {0}</value>
+    <comment>[new UK] Transcript speaker label; {0} = number</comment>
+  </data>
+  <data name="Detail_Chapters" xml:space="preserve">
+    <value>Розділи</value>
+    <comment>[new] Detail chapters heading</comment>
+  </data>
+  <data name="Detail_Chapter" xml:space="preserve">
+    <value>Розділ {0}</value>
+    <comment>[new UK] Stored chapter label; {0} = number</comment>
+  </data>
+  <data name="Detail_PlaybackPosition" xml:space="preserve">
+    <value>Позиція відтворення</value>
+    <comment>Detail slider name</comment>
+  </data>
+  <data name="Detail_RecoveryTitle" xml:space="preserve">
+    <value>Цей запис перервано</value>
+    <comment>Detail recovery</comment>
+  </data>
+  <data name="Detail_RecoveryFailedTitle" xml:space="preserve">
+    <value>Не вдалося відновити аудіо</value>
+    <comment>Detail recovery after a failure</comment>
+  </data>
+  <data name="Detail_RecoveryBody" xml:space="preserve">
+    <value>Diduny зберіг приблизно {0} аудіо шматками. Спочатку треба їх зібрати, тоді можна слухати й транскрибувати.</value>
+    <comment>Detail recovery; {0} = m:ss</comment>
+  </data>
+  <data name="Detail_RecoveryFailedBody" xml:space="preserve">
+    <value>Збережені шматки лишаються на цьому ПК. Нічого не видалено. Спробуй ще раз або напиши в підтримку, якщо не допоможе.</value>
+    <comment>[new] Detail recovery failure (Mac: on this Mac)</comment>
+  </data>
+  <data name="Detail_RecoveryStep1" xml:space="preserve">
+    <value>Відновити аудіо</value>
+    <comment>Detail recovery step 1</comment>
+  </data>
+  <data name="Detail_RecoveryStep2" xml:space="preserve">
+    <value>Вибрати, як транскрибувати</value>
+    <comment>Detail recovery step 2</comment>
+  </data>
+  <data name="Detail_RecoverAudio" xml:space="preserve">
+    <value>Відновити аудіо</value>
+    <comment>Detail recovery button</comment>
+  </data>
+  <data name="Detail_RecoverAndTranscribe" xml:space="preserve">
+    <value>Відновити й одразу транскрибувати</value>
+    <comment>Detail recovery link</comment>
+  </data>
+  <data name="Detail_Discard" xml:space="preserve">
+    <value>Відкинути…</value>
+    <comment>Detail recovery button (Q16: one term)</comment>
+  </data>
+  <data name="Detail_Recovering" xml:space="preserve">
+    <value>Відновлюю аудіо...</value>
+    <comment>Detail recovery in progress</comment>
+  </data>
   <data name="General_Title" xml:space="preserve">
     <value>Загальні</value>
     <comment>Page title</comment>

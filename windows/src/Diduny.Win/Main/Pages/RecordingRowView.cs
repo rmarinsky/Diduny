@@ -228,7 +228,7 @@ public sealed partial class RecordingRowView : Grid
         };
     }
 
-    private static string TypeBrushKey(RecordingRowKind kind) => kind switch
+    internal static string TypeBrushKey(RecordingRowKind kind) => kind switch
     {
         RecordingRowKind.Translation => "TypeTranslationBrush",
         RecordingRowKind.Meeting => "TypeMeetingBrush",

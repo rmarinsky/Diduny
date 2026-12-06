@@ -13,6 +13,7 @@ namespace Diduny.Win.Main;
 /// <item><c>--lang=en|uk</c> (default: the system language)</item>
 /// <item><c>--section=recordings|general|account|modes|modes-meeting|languages|meetings|audio</c> (default: recordings)</item>
 /// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c></item>
+/// <item><c>--detail=meeting|translation|recovery</c> (open that row in the detail pane)</item>
 /// </list>
 /// </summary>
 public static class MainWindowDemo
@@ -76,6 +77,21 @@ public static class MainWindowDemo
         {
             modes.Expand(Core.Shortcuts.ShortcutAction.Meeting);
         }
+        // --detail=meeting|translation|recovery opens that demo row in the detail pane.
+        if (Value("--detail") is { } detailKind && window.RecordingsPage is { } recordings)
+        {
+            var row = services.Recordings.Items.FirstOrDefault(i => detailKind switch
+            {
+                "translation" => i.Kind == Core.Presentation.RecordingRowKind.Translation,
+                "recovery" => i.Status == Core.Presentation.RecordingRowStatus.NeedsRecovery,
+                _ => i.Chapters is { Count: > 0 },
+            });
+            if (row is not null)
+            {
+                recordings.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => recordings.OpenDetail(row.Id));
+            }
+        }
+
         window.StartRecordingRequested += () => Core.Logging.Log.Ui.Info($"demo: start recording");
         // The demo exits on Close instead of hiding to the tray (it has no tray).
         window.IsExiting = true;

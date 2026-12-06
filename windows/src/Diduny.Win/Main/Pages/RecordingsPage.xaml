@@ -6,7 +6,14 @@
     xmlns:pages="using:Diduny.Win.Main.Pages"
     xmlns:automation="using:Microsoft.UI.Xaml.Automation"
     automation:AutomationProperties.AutomationId="section.recordings">
-    <!-- Spec 05 section 3 (v1: a simple list). Search, segments, Calendar view and the detail pane are later phases. -->
+    <!-- Spec 05 section 3 (v1: a simple list) and the detail pane on the right (3.8). Search, segments and the
+         Calendar view are later phases. -->
+    <Grid>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition x:Name="DetailColumn" Width="0" />
+    </Grid.ColumnDefinitions>
+    <Border x:Name="DetailHost" Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{ThemeResource SeparatorBrush}" Visibility="Collapsed" />
     <Grid Padding="24,18,24,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -17,7 +24,7 @@
         <Border x:Name="ListCard" Grid.Row="1" Margin="0,16,0,24" VerticalAlignment="Top" MaxWidth="{StaticResource ColumnMaxWidth}"
                 HorizontalAlignment="Stretch" Background="{ThemeResource CardFillBrush}" BorderBrush="{ThemeResource CardBorderBrush}"
                 BorderThickness="1" CornerRadius="{StaticResource CardRadius}">
-            <ListView x:Name="List" SelectionMode="Single" IsItemClickEnabled="False" KeyDown="OnListKeyDown"
+            <ListView x:Name="List" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnItemClick" KeyDown="OnListKeyDown"
                       ContainerContentChanging="OnContainerContentChanging" automation:AutomationProperties.AutomationId="recordings.list">
                 <ListView.Resources>
                     <ResourceDictionary>
@@ -68,5 +75,6 @@
             <TextBlock x:Name="EmptyMessage" HorizontalAlignment="Center" TextAlignment="Center" FontSize="12" TextWrapping="Wrap" MaxWidth="520"
                        Foreground="{ThemeResource SecondaryTextBrush}" />
         </StackPanel>
+    </Grid>
     </Grid>
 </UserControl>

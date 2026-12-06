@@ -104,6 +104,46 @@ public sealed class RecordingRowMapperTests
         Assert.Null(RecordingRowMapper.ToRow(recording, true).Title);
         Assert.Equal("Standup", RecordingRowMapper.ToRow(recording with { Title = "Standup" }, true).Title);
     }
+
+    [Fact]
+    public void Meeting_row_carries_segments_chapters_and_the_cloud_source()
+    {
+        TimedTranscriptSegment[] segments = [new() { StartMilliseconds = 0, Speaker = "1", Text = "Hi." }];
+        MeetingChapter[] chapters = [new() { Id = Guid.NewGuid(), TimestampSeconds = 5, Label = "Chapter 1", CreatedAt = Created }];
+        var recording = Make(ProcessingStatus.Transcribed, RecordingType.Meeting, "Hi.") with
+        {
+            TranscriptSegments = segments,
+            Chapters = chapters,
+            ProcessedAt = Created.AddMinutes(1),
+        };
+
+        var row = RecordingRowMapper.ToRow(recording, true);
+
+        Assert.Same(segments, row.Segments);
+        Assert.Same(chapters, row.Chapters);
+        Assert.Equal(TranscriptSourceKind.Cloud, row.TranscriptSource);
+        Assert.Equal(Created.AddMinutes(1), row.ProcessedAt);
+        Assert.Equal("[00:00] Speaker 1: Hi.", row.TranscriptText);
+    }
+
+    [Fact]
+    public void Translation_row_carries_the_target_and_the_translation_source()
+    {
+        var recording = Make(ProcessingStatus.Translated, RecordingType.Translation, "Привіт.") with { TranslationTargetLanguageCode = "uk" };
+
+        var row = RecordingRowMapper.ToRow(recording, true);
+
+        Assert.Equal("uk", row.TranslationTarget);
+        Assert.Equal(TranscriptSourceKind.Translation, row.TranscriptSource);
+        Assert.Equal(Created, row.ProcessedAt);
+    }
+
+    [Fact]
+    public void Local_provider_is_the_local_source() =>
+        Assert.Equal(TranscriptSourceKind.Local, RecordingRowMapper.ToRow(Make(ProcessingStatus.Transcribed, text: "x") with
+        {
+            GeneratedTranscriptProvenance = new GeneratedTranscriptProvenance { Provider = "whisper-local" },
+        }, true).TranscriptSource);
 }
 
 /// <summary>The Account page results from AuthService failures (AccountCallMapping).</summary>
