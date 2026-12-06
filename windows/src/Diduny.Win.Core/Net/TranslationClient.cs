@@ -65,6 +65,9 @@ public sealed class TranslationClient(AuthService auth, ProxyTransport transport
     /// <summary>Translate in place: the whole step (InplaceTranslationService.translationTimeoutSeconds).</summary>
     public static readonly TimeSpan InPlaceTimeout = TimeSpan.FromSeconds(8);
 
+    /// <summary>A 402 arrived: the host shows the quota message with the path to payment (P4).</summary>
+    public event EventHandler? UsageLimitReached;
+
     /// <summary>
     /// Translates <paramref name="text"/> into <paramref name="targetLanguage"/>. <paramref name="sourceLanguage"/> is a
     /// code or "auto"; an unknown code is sent as "auto". <paramref name="timeout"/> covers the whole call, the refresh
@@ -105,6 +108,7 @@ public sealed class TranslationClient(AuthService auth, ProxyTransport transport
         if (response.StatusCode == 402)
         {
             Log.Network.Warning($"[Translation] 402 quota exceeded");
+            UsageLimitReached?.Invoke(this, EventArgs.Empty);
             throw new TranslationException(TranslationError.QuotaExceeded, 402);
         }
 

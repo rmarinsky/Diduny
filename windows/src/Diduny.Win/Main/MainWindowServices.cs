@@ -28,6 +28,18 @@ public sealed class MainWindowServices
     /// <summary>Modes and shortcuts: records new keys through the hook (P2).</summary>
     public IShortcutRecorder ShortcutRecorder { get; init; } = new NoShortcutRecorder();
 
+    /// <summary>Account, Plan (P4): billing/me, checkout, renewal. Null hides the Plan group.</summary>
+    public Core.Billing.IBillingService? Billing { get; init; }
+
+    /// <summary>About (P4): runs the Velopack check (the host applies a downloaded update when idle).</summary>
+    public Func<Task<UpdateCheckResult>> CheckForUpdates { get; init; } = () => Task.FromResult(UpdateCheckResult.NotInstalled);
+
+    /// <summary>About (P4): the newest version the last update check found.</summary>
+    public Func<string?> LatestVersion { get; init; } = () => null;
+
+    /// <summary>About, Diagnostics (P4): where the settings file and the logs are.</summary>
+    public AppPaths Paths { get; init; } = AppPaths.ForChannel(AppInfo.Channel);
+
     /// <summary>Modes and shortcuts, "Add an app": apps with a window open now.</summary>
     public Func<IReadOnlyList<string>> RunningApps { get; init; } = Native.Shell.RunningApps.WithWindows;
 }

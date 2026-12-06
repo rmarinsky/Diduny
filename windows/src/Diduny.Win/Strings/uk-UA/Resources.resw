@@ -1157,7 +1157,7 @@
     <comment>Spec 01 1.3 info, 1.5 s</comment>
   </data>
   <data name="Dictation_CloudLimitNoLocalModel" xml:space="preserve">
-    <value>Хмарний ліміт вичерпано. Завантажте локальну модель у налаштуваннях, щоб продовжити.</value>
+    <value>Хмарний ліміт вичерпано. Онови тариф в обліковому записі, щоб продовжити.</value>
     <comment>Spec 01 1.3 error state</comment>
   </data>
   <data name="Dictation_MicrophoneDisconnected" xml:space="preserve">
@@ -1784,5 +1784,414 @@
   <data name="Meeting_StoppingIn" xml:space="preserve">
     <value>Зупинка через {0} с</value>
     <comment>Spec 03 section 1.3, silence countdown; {0} = seconds</comment>
+  </data>
+  <!-- P4: About, diagnostics, quota and billing -->
+  <data name="About_AppHeading" xml:space="preserve">
+    <value>Про застосунок</value>
+    <comment>P4 About hero (AboutSettingsView)</comment>
+  </data>
+  <data name="About_Description" xml:space="preserve">
+    <value>Натисни клавішу, скажи думку, отримай чистий текст. Записи зустрічей і бічна панель у комплекті.</value>
+    <comment>P4 Mac names Dynamic Notch; Windows has the edge panel [new]</comment>
+  </data>
+  <data name="About_UpdateAvailable" xml:space="preserve">
+    <value>Оновлення доступне</value>
+    <comment>P4 About update card</comment>
+  </data>
+  <data name="About_UpToDate" xml:space="preserve">
+    <value>Diduny оновлено до останньої версії</value>
+    <comment>P4 About update card</comment>
+  </data>
+  <data name="About_CheckForUpdates" xml:space="preserve">
+    <value>Перевірити оновлення</value>
+    <comment>P4 About update card headline and button</comment>
+  </data>
+  <data name="About_UpdateNow" xml:space="preserve">
+    <value>Оновити зараз</value>
+    <comment>P4 About update card button</comment>
+  </data>
+  <data name="About_Current" xml:space="preserve">
+    <value>Поточна</value>
+    <comment>P4 About version line</comment>
+  </data>
+  <data name="About_Latest" xml:space="preserve">
+    <value>Найновіша</value>
+    <comment>P4 About version line</comment>
+  </data>
+  <data name="About_Checked" xml:space="preserve">
+    <value>Перевірено</value>
+    <comment>P4 About version line</comment>
+  </data>
+  <data name="About_Today" xml:space="preserve">
+    <value>сьогодні</value>
+    <comment>P4 About version line value</comment>
+  </data>
+  <data name="About_Checking" xml:space="preserve">
+    <value>Перевіряю…</value>
+    <comment>P4 About version line value</comment>
+  </data>
+  <data name="About_Unavailable" xml:space="preserve">
+    <value>Недоступно</value>
+    <comment>P4 About version line value</comment>
+  </data>
+  <data name="About_CheckFailed" xml:space="preserve">
+    <value>Не вдалося перевірити оновлення. Спробуй ще раз.</value>
+    <comment>P4 About error banner</comment>
+  </data>
+  <data name="About_TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+    <comment>P4 About error banner button</comment>
+  </data>
+  <data name="About_Diagnostics" xml:space="preserve">
+    <value>Діагностика</value>
+    <comment>P4 About diagnostics card</comment>
+  </data>
+  <data name="About_DiagnosticsText" xml:space="preserve">
+    <value>Щось пішло не так? Експортуй файл діагностики й надішли його в підтримку. У ньому лише події застосунку та коди помилок з цього ПК: без аудіо, тексту, назв файлів, пошти чи ключів. Нічого не залишає твій ПК, доки ти сам його не надішлеш.</value>
+    <comment>P4 Mac text with PC for Mac</comment>
+  </data>
+  <data name="About_ExportDiagnostics" xml:space="preserve">
+    <value>Експортувати діагностику…</value>
+    <comment>P4 About diagnostics button</comment>
+  </data>
+  <data name="About_DiagnosticsFileType" xml:space="preserve">
+    <value>Архів ZIP</value>
+    <comment>P4 Save picker file type [new]</comment>
+  </data>
+  <data name="About_ExportFailed" xml:space="preserve">
+    <value>Не вдалося експортувати діагностику</value>
+    <comment>P4 About diagnostics failure</comment>
+  </data>
+  <data name="About_Author" xml:space="preserve">
+    <value>Автор</value>
+    <comment>P4 About author card</comment>
+  </data>
+  <data name="About_AuthorName" xml:space="preserve">
+    <value>Роман Марінський</value>
+    <comment>P4 About author card</comment>
+  </data>
+  <data name="About_AuthorText" xml:space="preserve">
+    <value>Я створюю практичні інструменти, які прибирають дрібні щоденні незручності з твоєї робочої рутини.</value>
+    <comment>P4 Mac says macOS tools; Windows drops macOS</comment>
+  </data>
+  <data name="About_LinkWebsite" xml:space="preserve">
+    <value>Вебсайт</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_LinkGitHub" xml:space="preserve">
+    <value>GitHub</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_LinkLinkedIn" xml:space="preserve">
+    <value>LinkedIn</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_LinkYoy" xml:space="preserve">
+    <value>YOY</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_YoyValue" xml:space="preserve">
+    <value>платформа для івентів</value>
+    <comment>P4 Author link value</comment>
+  </data>
+  <data name="About_LinkMonobase" xml:space="preserve">
+    <value>Monobase</value>
+    <comment>P4 Author link</comment>
+  </data>
+  <data name="About_MonobaseValue" xml:space="preserve">
+    <value>підтримати розробку</value>
+    <comment>P4 Author link value</comment>
+  </data>
+  <data name="About_Footer" xml:space="preserve">
+    <value>Створено в Україні · © 2024–2026 Роман Марінський</value>
+    <comment>P4 About footer</comment>
+  </data>
+  <data name="Account_QuotaUsedUp" xml:space="preserve">
+    <value>Хмарний ліміт вичерпано</value>
+    <comment>P4 Cloud usage, no time left [new]</comment>
+  </data>
+  <data name="Account_QuotaUsedUpCaption" xml:space="preserve">
+    <value>Онови тариф, щоб і далі цього місяця користуватися хмарним диктуванням, перекладом і зустрічами.</value>
+    <comment>P4 Cloud usage, no time left [new]</comment>
+  </data>
+  <data name="Account_Upgrade" xml:space="preserve">
+    <value>Оновити тариф</value>
+    <comment>P4 Mac Upgrade</comment>
+  </data>
+  <data name="Quota_Toast" xml:space="preserve">
+    <value>Хмарний ліміт вичерпано. Онови тариф, щоб і далі користуватися хмарою.</value>
+    <comment>P4 Toast after a 402 [new]</comment>
+  </data>
+  <data name="Quota_Upgrade" xml:space="preserve">
+    <value>Оновити тариф</value>
+    <comment>P4 Toast button, opens diduny://billing</comment>
+  </data>
+  <data name="Billing_Plan" xml:space="preserve">
+    <value>План</value>
+    <comment>P4 Account group heading</comment>
+  </data>
+  <data name="Billing_Loading" xml:space="preserve">
+    <value>Завантаження підписки…</value>
+    <comment>P4 Plan</comment>
+  </data>
+  <data name="Billing_CouldNotLoad" xml:space="preserve">
+    <value>Не вдалося завантажити підписку</value>
+    <comment>P4 Plan</comment>
+  </data>
+  <data name="Billing_Headline" xml:space="preserve">
+    <value>Диктуй. Стеж за зустрічами. Перекладай наживо.</value>
+    <comment>P4 Plan</comment>
+  </data>
+  <data name="Billing_SignInCaption" xml:space="preserve">
+    <value>Увійди, щоб переглянути ціни й оформити підписку.</value>
+    <comment>P4 Plan, signed out</comment>
+  </data>
+  <data name="Billing_NeedsEmail" xml:space="preserve">
+    <value>Щоб оплатити, додай email: туди прийде чек, і з ним можна повернути доступ, якщо зникне Telegram.</value>
+    <comment>P4 Plan, email_required</comment>
+  </data>
+  <data name="Billing_AlwaysFree" xml:space="preserve">
+    <value>Завжди безкоштовно: локальні моделі без обмеження часу та 2 години хмарної транскрипції на календарний місяць.</value>
+    <comment>P4 Plan note</comment>
+  </data>
+  <data name="Billing_Terms" xml:space="preserve">
+    <value>Умови, повернення коштів і приватність</value>
+    <comment>P4 Plan, opens the policy page in the browser</comment>
+  </data>
+  <data name="Billing_CheckStatus" xml:space="preserve">
+    <value>Перевірити статус оплати</value>
+    <comment>P4 Plan</comment>
+  </data>
+  <data name="Billing_PastDue" xml:space="preserve">
+    <value>Потрібно перевірити поновлення</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_SupportActive" xml:space="preserve">
+    <value>Дякуємо за підтримку Diduny</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_CloudActive" xml:space="preserve">
+    <value>Diduny Cloud активна</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_ProActive" xml:space="preserve">
+    <value>Diduny Pro активна</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_ContactSupport" xml:space="preserve">
+    <value>Написати в підтримку</value>
+    <comment>P4 Subscription, past due</comment>
+  </data>
+  <data name="Billing_PastDueCaption" xml:space="preserve">
+    <value>Платіж за поновлення ще не підтверджено. Оплачений доступ діє ще короткий пільговий період. Перевір статус оплати нижче або напиши в підтримку.</value>
+    <comment>P4 Subscription, past due</comment>
+  </data>
+  <data name="Billing_Billing" xml:space="preserve">
+    <value>Оплата</value>
+    <comment>P4 Subscription and offer row</comment>
+  </data>
+  <data name="Billing_Annual" xml:space="preserve">
+    <value>Річна</value>
+    <comment>P4 Billing period</comment>
+  </data>
+  <data name="Billing_Monthly" xml:space="preserve">
+    <value>Місячна</value>
+    <comment>P4 Billing period</comment>
+  </data>
+  <data name="Billing_LastPeriodEnded" xml:space="preserve">
+    <value>Останній оплачений період завершився</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_AccessUntil" xml:space="preserve">
+    <value>Доступ до</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_OneTimeNote" xml:space="preserve">
+    <value>Разова покупка. Без автоматичного поновлення та наступних списань за підписку.</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_Resume" xml:space="preserve">
+    <value>Відновити автоматичне поновлення</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_ResumeCaption" xml:space="preserve">
+    <value>Автоматичне поновлення вимкнено. Оплачений доступ діятиме до зазначеної дати.</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_NextPayment" xml:space="preserve">
+    <value>Наступний платіж</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_CancelRenewal" xml:space="preserve">
+    <value>Скасувати автоматичне поновлення</value>
+    <comment>P4 Subscription</comment>
+  </data>
+  <data name="Billing_CancelRenewalTitle" xml:space="preserve">
+    <value>Скасувати автоматичне поновлення?</value>
+    <comment>P4 Dialog</comment>
+  </data>
+  <data name="Billing_CancelRenewalButton" xml:space="preserve">
+    <value>Скасувати поновлення</value>
+    <comment>P4 Dialog primary</comment>
+  </data>
+  <data name="Billing_CancelRenewalText" xml:space="preserve">
+    <value>Наступних списань не буде. Оплачений доступ діятиме до кінця поточного періоду.</value>
+    <comment>P4 Dialog</comment>
+  </data>
+  <data name="Billing_ChangePlan" xml:space="preserve">
+    <value>Змінити план</value>
+    <comment>P4 Pending checkout</comment>
+  </data>
+  <data name="Billing_ChangePlanTitle" xml:space="preserve">
+    <value>Скасувати це неоплачене оформлення?</value>
+    <comment>P4 Dialog</comment>
+  </data>
+  <data name="Billing_ChangePlanText" xml:space="preserve">
+    <value>Сервер спочатку перевірить статус оплати. Якщо платіж уже обробляється, потрібно дочекатися результату. Закрий попередню вкладку оплати перед вибором іншого плану.</value>
+    <comment>P4 Dialog</comment>
+  </data>
+  <data name="Billing_FinishPayment" xml:space="preserve">
+    <value>Заверши оплату</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_FinishCaption" xml:space="preserve">
+    <value>Оплату ще не підтверджено. Продовж початкове замовлення або перевір його статус нижче.</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_Review" xml:space="preserve">
+    <value>Перевір покупку</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_OfferCaption" xml:space="preserve">
+    <value>Уся локальна обробка безкоштовна й без лімітів. Pro включає безлімітну хмарну обробку.</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_Benefit1" xml:space="preserve">
+    <value>Текст з’являється, поки ти говориш</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit1Caption" xml:space="preserve">
+    <value>Диктуй у своєму застосунку й стеж за хмарним транскриптом під час запису.</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit2" xml:space="preserve">
+    <value>Стеж за розмовою наживо</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit2Caption" xml:space="preserve">
+    <value>Бач транскрипт під час зустрічі й повертайся до запису згодом.</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit3" xml:space="preserve">
+    <value>Перекладай під час розмови</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_Benefit3Caption" xml:space="preserve">
+    <value>Читай переклад голосу й зустрічей наживо для мов, які підтримує хмарна модель.</value>
+    <comment>P4 Offer benefit</comment>
+  </data>
+  <data name="Billing_TwoMonthsFree" xml:space="preserve">
+    <value>2 місяці безкоштовно</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_PaymentPeriod" xml:space="preserve">
+    <value>Період оплати</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_ProName" xml:space="preserve">
+    <value>Diduny Pro</value>
+    <comment>P4 Plan name</comment>
+  </data>
+  <data name="Billing_CloudName" xml:space="preserve">
+    <value>Diduny Cloud</value>
+    <comment>P4 Plan name</comment>
+  </data>
+  <data name="Billing_SupportName" xml:space="preserve">
+    <value>Підтримати розробку</value>
+    <comment>P4 Plan name</comment>
+  </data>
+  <data name="Billing_ProMonthly" xml:space="preserve">
+    <value>{0} щомісяця. Поновлюється щомісяця.</value>
+    <comment>P4 Pro offer row; {0} = price</comment>
+  </data>
+  <data name="Billing_ProYearly" xml:space="preserve">
+    <value>{0} раз на рік. Поновлюється щороку.</value>
+    <comment>P4 Pro offer row; {0} = price</comment>
+  </data>
+  <data name="Billing_ChoosePro" xml:space="preserve">
+    <value>Обрати Pro</value>
+    <comment>P4 Offer</comment>
+  </data>
+  <data name="Billing_PlanRow" xml:space="preserve">
+    <value>План</value>
+    <comment>P4 Review row</comment>
+  </data>
+  <data name="Billing_Total" xml:space="preserve">
+    <value>Усього до сплати</value>
+    <comment>P4 Review row</comment>
+  </data>
+  <data name="Billing_12Months" xml:space="preserve">
+    <value>12 місяців</value>
+    <comment>P4 Review value</comment>
+  </data>
+  <data name="Billing_1Month" xml:space="preserve">
+    <value>1 місяць</value>
+    <comment>P4 Review value</comment>
+  </data>
+  <data name="Billing_PendingNote" xml:space="preserve">
+    <value>Перед оплатою перевір початкову суму й умови поновлення на WayForPay. Ціна цього замовлення не змінюється.</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_OneTimeTerms" xml:space="preserve">
+    <value>{0} разово за 12 місяців. Без автоматичного поновлення. Якщо вибрано оплату частинами, платежі відбуваються за графіком банку й не поновлюють Pro.</value>
+    <comment>P4 Review; {0} = price</comment>
+  </data>
+  <data name="Billing_RecurringTerms" xml:space="preserve">
+    <value>{0} списується {1}. Поновлюється автоматично. Скасуй поновлення будь-коли в обліковому записі; доступ діятиме до кінця оплаченого періоду.</value>
+    <comment>P4 Review; {0} = price, {1} = once a year / each month</comment>
+  </data>
+  <data name="Billing_OnceAYear" xml:space="preserve">
+    <value>раз на рік</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_EachMonth" xml:space="preserve">
+    <value>щомісяця</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_AcceptNote" xml:space="preserve">
+    <value>Продовжуючи, ти приймаєш умови цього плану й підтверджуєш ознайомлення з політикою конфіденційності. Додаткова статистика вимкнена, доки ти окремо не ввімкнеш її в обліковому записі. Оплата відкриється у браузері. Після оплати повернися сюди, щоб перевірити доступ.</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_ContinueToPay" xml:space="preserve">
+    <value>Перейти до WayForPay</value>
+    <comment>P4 Review primary</comment>
+  </data>
+  <data name="Billing_BackToPlans" xml:space="preserve">
+    <value>Назад до планів</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_Unavailable" xml:space="preserve">
+    <value>Оплата тимчасово недоступна. Ти можеш і далі користуватися безкоштовним планом і локальними моделями.</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_PricesUnavailable" xml:space="preserve">
+    <value>Не вдалося завантажити ціни. Натисни «Перевірити статус оплати», щоб повторити спробу.</value>
+    <comment>P4 Review</comment>
+  </data>
+  <data name="Billing_ErrorUnavailable" xml:space="preserve">
+    <value>Оплата тимчасово недоступна. Безкоштовний доступ не змінився. Спробуй пізніше.</value>
+    <comment>P4 BillingFailure.Unavailable</comment>
+  </data>
+  <data name="Billing_ErrorInvalidUrl" xml:space="preserve">
+    <value>Не вдалося перевірити посилання на оплату. Онови дані й повтори спробу.</value>
+    <comment>P4 BillingFailure.InvalidPaymentUrl</comment>
+  </data>
+  <data name="Billing_ErrorFailed" xml:space="preserve">
+    <value>Не вдалося оновити підписку. Перевір статус оплати або напиши в підтримку.</value>
+    <comment>P4 BillingFailure.Failed</comment>
+  </data>
+  <data name="Billing_ErrorNetwork" xml:space="preserve">
+    <value>Не вдалося з’єднатися із сервером.</value>
+    <comment>P4 BillingFailure.Network (Mac shows the URLSession text)</comment>
   </data>
 </root>

@@ -39,8 +39,12 @@ public sealed class UpdateService
         manager = new UpdateManager(source);
     }
 
+    /// <summary>The newest version the last check found (About "Latest"); null before a check or after a failure.</summary>
+    public string? LatestVersion { get; private set; }
+
     public async Task<UpdateCheckResult> CheckAndDownloadAsync()
     {
+        LatestVersion = null;
         if (!manager.IsInstalled)
         {
             Log.Update.Info($"update check skipped: not installed");
@@ -52,10 +56,12 @@ public sealed class UpdateService
             pending = await manager.CheckForUpdatesAsync();
             if (pending is null)
             {
+                LatestVersion = manager.CurrentVersion?.ToString();
                 Log.Update.Info($"up to date version={Log.Public(manager.CurrentVersion)}");
                 return UpdateCheckResult.UpToDate;
             }
 
+            LatestVersion = pending.TargetFullRelease.Version.ToString();
             Log.Update.Info($"downloading version={Log.Public(pending.TargetFullRelease.Version)}");
             await manager.DownloadUpdatesAsync(pending);
             return UpdateCheckResult.Ready;

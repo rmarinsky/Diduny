@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace Diduny.Win.Core.Billing;
 
 // Port of: BillingProduct, BillingInterval, BillingPaymentMode (Diduny/Core/Services/BillingService.swift)
+[JsonConverter(typeof(SnakeCaseEnumConverter<BillingProduct>))]
 public enum BillingProduct
 {
     Pro,
@@ -8,12 +11,14 @@ public enum BillingProduct
     Cloud,
 }
 
+[JsonConverter(typeof(SnakeCaseEnumConverter<BillingInterval>))]
 public enum BillingInterval
 {
     Monthly,
     Yearly,
 }
 
+[JsonConverter(typeof(SnakeCaseEnumConverter<BillingPaymentMode>))]
 public enum BillingPaymentMode
 {
     Recurring,

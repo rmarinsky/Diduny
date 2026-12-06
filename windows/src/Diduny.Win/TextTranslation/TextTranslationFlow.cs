@@ -30,12 +30,13 @@ internal sealed class TextTranslationFlow : IDisposable
     private TextTranslationWindow? window;
     private bool running;
 
-    public TextTranslationFlow(DispatcherQueue dispatcher, SettingsStore settings, Localizer strings, AuthService auth)
+    public TextTranslationFlow(DispatcherQueue dispatcher, SettingsStore settings, Localizer strings, AuthService auth, Action? quotaReached = null)
     {
         this.strings = strings;
         hint = new HintWindow(dispatcher);
         http = ProxyTransport.CreateHttpClient(AppInfo.Identity);
         var client = new TranslationClient(auth, new ProxyTransport(http, () => settings.ProxyBaseUrl(AppInfo.Channel)));
+        client.UsageLimitReached += (_, _) => quotaReached?.Invoke();
         var culture = CultureInfo.GetCultureInfo(strings.Language);
         viewModel = new TextTranslationViewModel(
             settings,
