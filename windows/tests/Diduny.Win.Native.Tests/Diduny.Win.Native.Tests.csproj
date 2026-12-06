@@ -19,6 +19,9 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="..\Diduny.Win.Core.Tests\TestSupport\ManualScheduler.cs" Link="TestSupport\ManualScheduler.cs" />
+    <!-- The WinUI app has no test project; its Velopack source is linked here (no XAML in it). -->
+    <Compile Include="..\..\src\Diduny.Win\Services\WindowsGithubSource.cs" Link="Update\WindowsGithubSource.cs" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Diduny.Win.Native\Diduny.Win.Native.csproj" />

@@ -29,7 +29,7 @@ public sealed class UpdateService
     {
         var overrideUrl = channel.AllowsEndpointOverride() ? Environment.GetEnvironmentVariable("DIDUNY_UPDATE_URL") : null;
         IUpdateSource source = string.IsNullOrEmpty(overrideUrl)
-            ? new GithubSource(RepositoryUrl, accessToken: null, prerelease: false)
+            ? new WindowsGithubSource(RepositoryUrl, prerelease: false)
             : new SimpleWebSource(overrideUrl);
         if (!string.IsNullOrEmpty(overrideUrl) && Directory.Exists(overrideUrl))
         {
