@@ -10,9 +10,10 @@ The Mac app stays in `Diduny/`. The Windows app goes in `windows/`. The data tha
 2. `README.md`. This file.
 3. `specs/00-plan.md`. The phase plan P0-P9 with exit checks, risks and open questions.
 4. `specs/01-*.md` to `specs/09-*.md`. The specs of the Mac app: screens, flows, behavior, strings, tokens. Each file title tells its subject.
-5. `screenshots/INDEX.md`. The list of reference screenshots. The screenshots show the correct design.
-6. `windows/AGENTS.md`. The manual for agents and engineers: stack, folders, commands, rules, agents.
-7. `shared/`. `shortcuts.json` (the v4 shortcuts with timings) and `api/` (proxy API fixtures for contract tests).
+5. `specs/10-p5-dictation-depth.md`. The P5 spec (draft): the gap after v1, the Windows design and the work split for parallel agents.
+6. `screenshots/INDEX.md`. The list of reference screenshots. The screenshots show the correct design.
+7. `windows/AGENTS.md`. The manual for agents and engineers: stack, folders, commands, rules, agents.
+8. `shared/`. `shortcuts.json` (the v4 shortcuts with timings) and `api/` (proxy API fixtures for contract tests).
 
 ## Phase plan
 
