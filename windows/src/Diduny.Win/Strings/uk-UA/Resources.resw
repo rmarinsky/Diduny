@@ -904,4 +904,32 @@
     <value>Не вдалося транскрибувати</value>
     <comment>Transcription error, any other</comment>
   </data>
+  <data name="SelectionHint_SelectText" xml:space="preserve">
+    <value>Виділіть текст для перекладу</value>
+    <comment>Hint, 2 s, nothing selected (spec 02 sections 1.B and 1.D). UK proposed: the Mac has none</comment>
+  </data>
+  <data name="SelectionHint_Translating" xml:space="preserve">
+    <value>Перекладаю…</value>
+    <comment>In-place badge, working (spec 02 section 1.B)</comment>
+  </data>
+  <data name="SelectionHint_Translated" xml:space="preserve">
+    <value>Перекладено</value>
+    <comment>In-place badge, done, 1.2 s (spec 02 section 1.B)</comment>
+  </data>
+  <data name="SelectionHint_TranslationFailed" xml:space="preserve">
+    <value>Переклад не вдався. Збережено оригінал.</value>
+    <comment>In-place badge, failure, 3 s (spec 02 section 1.B)</comment>
+  </data>
+  <data name="SelectionHint_TranslationQuota" xml:space="preserve">
+    <value>Ліміт перекладу вичерпано. Збережено оригінал.</value>
+    <comment>In-place badge, HTTP 402, 3 s (spec 02 section 1.B). UK proposed: the Mac has none</comment>
+  </data>
+  <data name="SelectionHint_Swapped" xml:space="preserve">
+    <value>Поміняв</value>
+    <comment>Hint after Convert (spec 02 section 1.C)</comment>
+  </data>
+  <data name="SelectionHint_LayoutNotSwitched" xml:space="preserve">
+    <value>Розкладку не змінено</value>
+    <comment>Hint when the window rejected the layout change (DECISIONS v4). UK proposed</comment>
+  </data>
 </root>

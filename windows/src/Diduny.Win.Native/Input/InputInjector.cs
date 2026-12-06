@@ -29,19 +29,25 @@ public static unsafe class InputInjector
     /// Ctrl down, V down, wait 12 ms, V up, Ctrl up (port of ClipboardService.paste). The key-ups are sent on
     /// every path, so Ctrl never stays down. Returns false when SendInput accepted fewer events than sent.
     /// </summary>
-    public static bool SendCtrlV()
+    public static bool SendCtrlV() => SendCtrlChord(VirtualKeys.V);
+
+    /// <summary>Ctrl+C for the selection capture (port of ClipboardService.captureSelectedText), with the same hold and
+    /// key-up rules as <see cref="SendCtrlV"/>.</summary>
+    public static bool SendCtrlC() => SendCtrlChord(VirtualKeys.C);
+
+    private static bool SendCtrlChord(uint letter)
     {
         var ctrlScan = PInvoke.MapVirtualKey(VirtualKeys.LeftControl, MAP_VIRTUAL_KEY_TYPE.MAPVK_VK_TO_VSC);
-        var vScan = PInvoke.MapVirtualKey(VirtualKeys.V, MAP_VIRTUAL_KEY_TYPE.MAPVK_VK_TO_VSC);
+        var letterScan = PInvoke.MapVirtualKey(letter, MAP_VIRTUAL_KEY_TYPE.MAPVK_VK_TO_VSC);
         uint sent = 0;
         try
         {
-            sent += Send([Key(VirtualKeys.LeftControl, ctrlScan, up: false, extended: false), Key(VirtualKeys.V, vScan, up: false, extended: false)]);
+            sent += Send([Key(VirtualKeys.LeftControl, ctrlScan, up: false, extended: false), Key(letter, letterScan, up: false, extended: false)]);
             Thread.Sleep(ShortcutKeyHold);
         }
         finally
         {
-            sent += Send([Key(VirtualKeys.V, vScan, up: true, extended: false), Key(VirtualKeys.LeftControl, ctrlScan, up: true, extended: false)]);
+            sent += Send([Key(letter, letterScan, up: true, extended: false), Key(VirtualKeys.LeftControl, ctrlScan, up: true, extended: false)]);
         }
 
         if (sent < 4)

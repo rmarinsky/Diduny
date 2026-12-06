@@ -12,7 +12,7 @@ namespace Diduny.Win.Core.Settings;
 /// means the default. Unknown keys are kept. On the first start the Mac first-run values are written
 /// (<c>applyNewUserDefaultsIfMissing</c>), so both platforms behave the same.
 /// </summary>
-public sealed class SettingsStore
+public sealed partial class SettingsStore
 {
     private readonly string path;
     private readonly object gate = new();
@@ -378,7 +378,7 @@ public sealed class SettingsStore
         File.Move(tmp, path, overwrite: true);
     }
 
-    public static class Keys
+    public static partial class Keys
     {
         public const string AppLanguage = "appLanguage";
         public const string AutoPaste = "autoPaste";

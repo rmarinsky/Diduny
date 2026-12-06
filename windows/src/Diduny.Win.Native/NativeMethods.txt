@@ -36,6 +36,9 @@ GlobalLock
 GlobalUnlock
 GlobalFree
 GlobalSize
+EnumClipboardFormats
+GetClipboardSequenceNumber
+GetAsyncKeyState
 GetForegroundWindow
 GetWindowThreadProcessId
 OpenProcess

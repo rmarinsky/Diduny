@@ -52,6 +52,45 @@ public static class SupportedLanguage
         return CloudSet.Contains(normalized) ? normalized : null;
     }
 
+    // Port of: SupportedLanguage.normalizedISOCode (Diduny/Core/Models/SupportedLanguage.swift)
+    /// <summary>
+    /// Any ISO 639 language code, for lists that may hold languages outside the 60 Cloud languages (Your languages,
+    /// Maltese). Codes in the 60 normalize exactly as <see cref="NormalizedCode"/>.
+    /// </summary>
+    public static string? NormalizedIsoCode(string? code)
+    {
+        if (NormalizedCode(code) is { } cloudCode)
+        {
+            return cloudCode;
+        }
+
+        var trimmed = code?.Trim().ToLowerInvariant().Replace('_', '-');
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        var baseCode = trimmed.Split('-')[0];
+        return baseCode.Length is >= 2 and <= 3 && baseCode.All(char.IsAsciiLetter) && IsoLanguageCodes.Value.Contains(baseCode)
+            ? baseCode
+            : null;
+    }
+
+    /// <summary>Locale.LanguageCode.isISOLanguage: the two- and three-letter codes of the neutral cultures.</summary>
+    private static readonly Lazy<HashSet<string>> IsoLanguageCodes = new(() =>
+    {
+        var codes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var culture in System.Globalization.CultureInfo.GetCultures(System.Globalization.CultureTypes.NeutralCultures))
+        {
+            codes.Add(culture.TwoLetterISOLanguageName.ToLowerInvariant());
+            codes.Add(culture.ThreeLetterISOLanguageName.ToLowerInvariant());
+        }
+
+        codes.Remove("iv");
+        codes.Remove("ivl");
+        return codes;
+    });
+
     /// <summary>Normalized, deduplicated in order; <paramref name="fallback"/> (uk, en) when nothing is left.</summary>
     public static IReadOnlyList<string> NormalizedCodes(IEnumerable<string> codes, bool allowAuto = false, IReadOnlyList<string>? fallback = null)
     {

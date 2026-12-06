@@ -25,6 +25,7 @@ public static class VirtualKeys
     public const uint RightControl = 0xA3;
     public const uint LeftMenu = 0xA4;
     public const uint RightMenu = 0xA5;
+    public const uint C = 0x43;
     public const uint V = 0x56;
 
     /// <summary>An unassigned virtual key. A press of it while Alt is down keeps the lone Alt release from

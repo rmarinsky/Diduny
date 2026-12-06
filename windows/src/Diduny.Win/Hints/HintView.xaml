@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A short hint near a point (spec 02 sections 1.B, 1.C, 1.D): "Select text to translate", the in-place badge
+     (Translating… / Translated / failure), "Swapped", "Layout not switched". Mac InplaceToastView: icon, 6 apart, one
+     line of text at most 320 wide, panel fill, tint border. Colours and sizes are tokens from Themes/Tokens.xaml. -->
+<UserControl
+    x:Class="Diduny.Win.Hints.HintView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource UiFontFamily}">
+    <Border x:Name="Surface" Background="{ThemeResource PanelBrush}" BorderBrush="{ThemeResource TintBorderBrush}" BorderThickness="1"
+            CornerRadius="{StaticResource WindowCornerRadius}" Padding="12,8">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+            <ProgressRing x:Name="WorkingRing" x:FieldModifier="internal" Width="14" Height="14" IsActive="False" Visibility="Collapsed"
+                          Foreground="{ThemeResource AccentBrush}" VerticalAlignment="Center" />
+            <FontIcon x:Name="InfoGlyph" x:FieldModifier="internal" FontFamily="{StaticResource IconFontFamily}" FontSize="14" Glyph="&#xE946;"
+                      Foreground="{ThemeResource SecondaryTextBrush}" VerticalAlignment="Center" Visibility="Collapsed" />
+            <FontIcon x:Name="SuccessGlyph" x:FieldModifier="internal" FontFamily="{StaticResource IconFontFamily}" FontSize="14" Glyph="&#xE73E;"
+                      Foreground="{ThemeResource OkBrush}" VerticalAlignment="Center" Visibility="Collapsed" />
+            <FontIcon x:Name="FailureGlyph" x:FieldModifier="internal" FontFamily="{StaticResource IconFontFamily}" FontSize="14" Glyph="&#xE7BA;"
+                      Foreground="{ThemeResource WarnBrush}" VerticalAlignment="Center" Visibility="Collapsed" />
+            <TextBlock x:Name="Message" x:FieldModifier="internal" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextBrush}"
+                       MaxWidth="320" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" />
+        </StackPanel>
+    </Border>
+</UserControl>

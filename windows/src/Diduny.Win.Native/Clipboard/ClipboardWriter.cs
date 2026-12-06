@@ -83,7 +83,7 @@ public static unsafe class ClipboardWriter
     /// <summary>True when the format is on the clipboard now.</summary>
     public static bool HasFormat(uint format) => PInvoke.IsClipboardFormatAvailable(format);
 
-    private static bool Open()
+    internal static bool Open()
     {
         for (var i = 0; i < OpenAttempts; i++)
         {
@@ -98,7 +98,7 @@ public static unsafe class ClipboardWriter
         return false;
     }
 
-    private static bool SetData(uint format, ReadOnlySpan<byte> bytes)
+    internal static bool SetData(uint format, ReadOnlySpan<byte> bytes)
     {
         var mem = PInvoke.GlobalAlloc(GLOBAL_ALLOC_FLAGS.GMEM_MOVEABLE, (nuint)bytes.Length);
         if (mem.IsNull)
