@@ -2,6 +2,7 @@ using Diduny.Win.Core.Billing;
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Gestures;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Presentation;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.EdgePanel;
 using Diduny.Win.Main;
@@ -26,6 +27,7 @@ public sealed class AppHost : IDisposable
 {
     private const uint CmdDictation = 1;
     private const uint CmdTranslation = 2;
+    private const uint CmdMeeting = 3;
     private const uint CmdOpen = 10;
     private const uint CmdRecordings = 11;
     private const uint CmdUpdates = 20;
@@ -61,6 +63,7 @@ public sealed class AppHost : IDisposable
     private bool notificationsRegistered;
     private bool restartingForUpdate;
     private bool updateWaitingForIdle;
+    private MeetingTrayState meetingState;
 
     public AppHost(SingleInstance instance, string[] args)
     {
@@ -75,9 +78,33 @@ public sealed class AppHost : IDisposable
         logSink = new FileLogSink(paths.LogsDirectory);
         Log.AddSink(logSink);
         settings = SettingsStore.Load(paths.SettingsFile);
-        strings = new Localizer(settings.AppLanguage);
+        // Dev and test builds: --panel-demo --lang=en|uk shows the panel in that language (parity captures).
+        var demoLanguage = AppInfo.Channel.AllowsEndpointOverride() && EdgePanelDemo.IsRequested(args)
+            ? args.FirstOrDefault(a => a.StartsWith("--lang=", StringComparison.Ordinal))?["--lang=".Length..]
+            : null;
+        strings = new Localizer(demoLanguage ?? settings.AppLanguage);
         updates = new UpdateService(AppInfo.Channel);
     }
+
+    /// <summary>The tray "Meeting" item: idle / recording / processing (spec 05 section 2.3). The meeting wiring sets it
+    /// on each state change of the meeting controller; the tray item, its blocking and the tooltip follow.</summary>
+    public MeetingTrayState MeetingState
+    {
+        get => meetingState;
+        set
+        {
+            meetingState = value;
+            UpdateTray();
+        }
+    }
+
+    /// <summary>The tray "Meeting" item was chosen: toggle the meeting (idle → start, recording → stop, processing → cancel).</summary>
+    public event Action? MeetingToggleRequested;
+
+    /// <summary>The edge panel; the meeting wiring calls its meeting API (SetMeetingMode, ShowRecording, ...).</summary>
+    public EdgePanelController? Panel => panel;
+
+    private bool MeetingBusy => meetingState != MeetingTrayState.Idle;
 
     private DictationState DictationState => dictation?.Controller.State ?? DictationState.Idle;
 
@@ -267,6 +294,9 @@ public sealed class AppHost : IDisposable
         panel = new EdgePanelController(edgeTab, strings);
         panel.SignInRequested += () => ShowSection(MainSection.Account);
         panel.OpenMainWindowRequested += page => ShowSection(page == EdgePanelPage.Recordings ? MainSection.Recordings : MainSection.General);
+        panel.OpenRecordingRequested += _ => ShowSection(MainSection.Recordings);
+        panel.SetMeetingAudioSource(settings.MeetingAudioSource);
+        settings.Changed += _ => dispatcher.TryEnqueue(() => panel?.SetMeetingAudioSource(settings.MeetingAudioSource));
         edgeTab.Show();
     }
 
@@ -288,13 +318,22 @@ public sealed class AppHost : IDisposable
             _ => strings.Format("Tray_Translation", TranslationTargetLabel()),
         };
 
-        // A mode is disabled while the other one records or processes (Mac isBlocked). Meeting (P3) comes with its feature.
+        // Port of: MenuBarContentView.meetingTitle. The hint shows the current binding; none when it was removed.
+        var meetingKeys = settings.ShortcutKeysFor(Core.Shortcuts.ShortcutAction.Meeting);
+        var meetingText = strings[MeetingPresentation.TrayTitleKey(meetingState)];
+        if (meetingKeys is not null)
+        {
+            meetingText += "\t" + ShortcutText.Keys(strings, meetingKeys);
+        }
+
+        // A mode is disabled while another one records or processes (Mac isBlocked).
         var dictationBusy = DictationState is DictationState.Recording or DictationState.Processing;
         var translationBusy = TranslationState is DictationState.Recording or DictationState.Processing;
         return
         [
-            new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null && !translationBusy),
-            new(CmdTranslation, WithHint(translationText, "Hint_Translation"), dictation is not null && !dictationBusy),
+            new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null && !translationBusy && !MeetingBusy),
+            new(CmdTranslation, WithHint(translationText, "Hint_Translation"), dictation is not null && !dictationBusy && !MeetingBusy),
+            new(CmdMeeting, meetingText, !dictationBusy && !translationBusy),
             TrayMenuItem.Separator,
             new(CmdOpen, strings["Tray_OpenDiduny"]),
             new(CmdRecordings, strings["Tray_Recordings"]),
@@ -314,6 +353,10 @@ public sealed class AppHost : IDisposable
                 break;
             case CmdTranslation:
                 dictation?.ToggleTranslation();
+                break;
+            case CmdMeeting:
+                Log.App.Info($"tray meeting state={meetingState}");
+                MeetingToggleRequested?.Invoke();
                 break;
             case CmdOpen:
                 ShowMainWindow();
@@ -339,6 +382,8 @@ public sealed class AppHost : IDisposable
         // which reads "-> → UK"; Windows shows one arrow: "Recording → UK…".
         var tooltip = (DictationState, TranslationState) switch
         {
+            _ when meetingState == MeetingTrayState.Recording => strings["Tooltip_Meeting"],
+            _ when meetingState == MeetingTrayState.Processing => strings["Tooltip_Processing"],
             (_, DictationState.Recording) => strings.Format("Translation_StatusRecording", TranslationTargetLabel()),
             (_, DictationState.Processing) => strings["Translation_StatusProcessing"],
             (DictationState.Recording, _) => strings["Tooltip_Listening"],

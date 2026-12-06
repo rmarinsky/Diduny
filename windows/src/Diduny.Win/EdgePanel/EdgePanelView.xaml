@@ -280,13 +280,33 @@
                 </Grid>
             </Border>
 
-            <!-- Tiles 2 x 2, gap 8. Transcribe and Translate (P2) keep their Mac cells; Record meeting (P3) and
-                 Translate meeting (P6) come with their features. -->
+            <!-- Tiles 2 x 2, gap 8. Transcribe, Translate (P2) and Record meeting (P3) keep their Mac cells;
+                 Translate meeting comes in P6 (OPEN-QUESTION Q4), so its cell stays empty. -->
             <Grid ColumnSpacing="8" RowSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <!-- Record meeting (P3): person.2, "System + mic" or "System audio" by the source. -->
+                <Button x:Name="RecordMeetingTile" x:FieldModifier="internal" Grid.Row="1" Style="{StaticResource TileButton}"
+                        AutomationProperties.AutomationId="commandPanel.tile.recordMeeting">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE716;" FontSize="16" Foreground="{ThemeResource AccentBrush}" />
+                        <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock x:Name="RecordMeetingTitle" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="19"
+                                       LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" MaxLines="2" />
+                            <TextBlock x:Name="RecordMeetingCaption" x:FieldModifier="internal" Style="{StaticResource CaptionText}" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
                 <Button x:Name="TranscribeTile" x:FieldModifier="internal" Style="{StaticResource TileButton}" AutomationProperties.AutomationId="commandPanel.tile.transcribe">
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
@@ -377,7 +397,7 @@
                     </Grid>
                     <!-- Output + Engine, 0.95 : 1.05, gap 6. Static in P1: no translation output (P2), one engine.
                          OPEN-QUESTION: the Mac screenshot shows them as interactive pickers (tint, chevron). -->
-                    <Grid Grid.Column="1" ColumnSpacing="6">
+                    <Grid x:Name="DictationFields" x:FieldModifier="internal" Grid.Column="1" ColumnSpacing="6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="0.95*" />
                             <ColumnDefinition Width="1.05*" />
@@ -399,20 +419,84 @@
                             </StackPanel>
                         </Border>
                     </Grid>
+                    <!-- Meeting (spec 04 section 5.4.2): two captioned segment groups, "Live text" (Local, Cloud) and
+                         "After Stop" (Record only); track 34, segments 30. They show the mode of this meeting.
+                         OPEN-QUESTION Q3: Local is not in v1 (cloud only), so it shows disabled; switching a segment
+                         during a meeting is P6 (spec 03 section 7), so the segments do not take input in v1. -->
+                    <Grid x:Name="MeetingSegments" x:FieldModifier="internal" Grid.Column="1" ColumnSpacing="6" Visibility="Collapsed"
+                          AutomationProperties.AutomationId="livePanel.meeting.segments">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="1">
+                            <TextBlock x:Name="LiveTextGroupLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Margin="2,0,0,0" />
+                            <Grid Height="{StaticResource SegmentTrackHeight}" CornerRadius="{StaticResource SegmentTrackRadius}" Background="{ThemeResource ChipBrush}" Padding="2"
+                                  ColumnSpacing="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="LocalSegment" x:FieldModifier="internal" Height="{StaticResource SegmentHeight}" CornerRadius="{StaticResource SegmentRadius}">
+                                    <TextBlock x:Name="LocalSegmentText" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Border x:Name="CloudSegment" x:FieldModifier="internal" Grid.Column="1" Height="{StaticResource SegmentHeight}" CornerRadius="{StaticResource SegmentRadius}">
+                                    <TextBlock x:Name="CloudSegmentText" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock x:Name="AfterStopGroupLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" HorizontalAlignment="Center" />
+                            <Grid Height="{StaticResource SegmentTrackHeight}" CornerRadius="{StaticResource SegmentTrackRadius}" Background="{ThemeResource ChipBrush}" Padding="2">
+                                <Border x:Name="RecordOnlySegment" x:FieldModifier="internal" Height="{StaticResource SegmentHeight}" CornerRadius="{StaticResource SegmentRadius}" Padding="10,0,10,0">
+                                    <TextBlock x:Name="RecordOnlySegmentText" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
+                <!-- Meeting engine block: "Engine" (Record only: "Transcript after Stop"), static: Diduny Cloud is the only
+                     engine in v1. OPEN-QUESTION Q4: the "Translate" field next to it is meeting translation (P6), not shown. -->
+                <Border x:Name="MeetingEngineField" x:FieldModifier="internal" Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}"
+                        Background="{ThemeResource BoxBrush}" Padding="9,5,9,5" Visibility="Collapsed" AutomationProperties.AutomationId="livePanel.meeting.engine">
+                    <StackPanel>
+                        <TextBlock x:Name="MeetingEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                        <TextBlock x:Name="MeetingEngineValue" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                   LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
                 <TextBlock x:Name="LiveCaption" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                            AutomationProperties.AutomationId="livePanel.caption" />
-                <!-- Transcript box 120: final text, then the provisional tail. -->
-                <Border Height="{StaticResource TranscriptDictationHeight}" CornerRadius="{StaticResource BoxRadius}" Background="{ThemeResource BoxBrush}">
-                    <ScrollViewer x:Name="TranscriptScroll" x:FieldModifier="internal" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
-                                  AutomationProperties.AutomationId="livePanel.transcript">
-                        <RichTextBlock x:Name="Transcript" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" LineHeight="19" LineStackingStrategy="BlockLineHeight"
-                                       Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="False">
-                            <Paragraph>
-                                <Run x:Name="FinalRun" x:FieldModifier="internal" /><Run x:Name="ProvisionalRun" x:FieldModifier="internal" />
-                            </Paragraph>
-                        </RichTextBlock>
-                    </ScrollViewer>
+                <!-- Transcript box: 120 dictation (final text, then the provisional tail), 170 meeting (speaker turns). -->
+                <Border x:Name="TranscriptBox" x:FieldModifier="internal" Height="{StaticResource TranscriptDictationHeight}" CornerRadius="{StaticResource BoxRadius}"
+                        Background="{ThemeResource BoxBrush}">
+                    <Grid>
+                        <ScrollViewer x:Name="TranscriptScroll" x:FieldModifier="internal" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
+                                      AutomationProperties.AutomationId="livePanel.transcript">
+                            <Grid>
+                                <RichTextBlock x:Name="Transcript" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" LineHeight="19" LineStackingStrategy="BlockLineHeight"
+                                               Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="False">
+                                    <Paragraph>
+                                        <Run x:Name="FinalRun" x:FieldModifier="internal" /><Run x:Name="ProvisionalRun" x:FieldModifier="internal" />
+                                    </Paragraph>
+                                </RichTextBlock>
+                                <!-- Meeting turns: speaker label (captionStrong, accentText), then the text. Selectable (spec 04 section 5.1). -->
+                                <RichTextBlock x:Name="MeetingTranscript" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" LineHeight="19"
+                                               LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                                               Visibility="Collapsed" AutomationProperties.AutomationId="livePanel.meeting.transcript" />
+                            </Grid>
+                        </ScrollViewer>
+                        <!-- Calm box: Record only with no text. Centred title body + detail meta secondary (max width 230). -->
+                        <StackPanel x:Name="CalmBox" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="230" Spacing="3"
+                                    Visibility="Collapsed" AutomationProperties.AutomationId="livePanel.calm">
+                            <TextBlock x:Name="CalmTitle" x:FieldModifier="internal" FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextBrush}"
+                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                            <TextBlock x:Name="CalmDetail" x:FieldModifier="internal" Style="{StaticResource MetaText}" HorizontalAlignment="Center" TextAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
                 <!-- Mic fallback warning line (spec 01 section 1.3), meta warn. -->
                 <TextBlock x:Name="MicNotice" x:FieldModifier="internal" Style="{StaticResource MetaText}" Foreground="{ThemeResource WarnBrush}" Visibility="Collapsed"
@@ -503,6 +587,11 @@
                 </Grid.ColumnDefinitions>
                 <Button x:Name="OutcomeCopy" x:FieldModifier="internal" Style="{StaticResource SecondaryPanelButton}" AutomationProperties.AutomationId="outcome.copy">
                     <TextBlock x:Name="OutcomeCopyLabel" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <!-- Meeting outcome: "Open recording" (primary; disabled without a recording id) instead of Copy. -->
+                <Button x:Name="OpenRecording" x:FieldModifier="internal" Style="{StaticResource PrimaryPanelButton}" Visibility="Collapsed"
+                        AutomationProperties.AutomationId="outcome.openRecording">
+                    <TextBlock x:Name="OpenRecordingLabel" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Button>
                 <Button x:Name="NewRecording" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource SecondaryPanelButton}" AutomationProperties.AutomationId="outcome.newRecording">
                     <TextBlock x:Name="NewRecordingLabel" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" />
