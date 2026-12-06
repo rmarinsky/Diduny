@@ -517,6 +517,42 @@ public sealed class RecordingsLibraryStorage
             .Select(ext => Path.Combine(paths.RecordingsDirectory, $"{UuidString(id)}.tracks.{ext}"))
             .FirstOrDefault(File.Exists);
 
+    /// <summary>
+    /// Keeps a meeting's 2-channel file as <c>Recordings\&lt;uuid&gt;.tracks.flac</c> (spec 08 section 5.1): header
+    /// repaired, compressed; a failed compression copies the WAV. Best effort, logged; false when nothing was kept.
+    /// </summary>
+    public bool AttachTracks(Guid id, string tracksWavPath)
+    {
+        if (!File.Exists(tracksWavPath) || !AllowsLibraryMutation())
+        {
+            return false;
+        }
+
+        Meetings.MeetingTracksWriter.RepairHeader(tracksWavPath);
+        var flac = Path.Combine(paths.RecordingsDirectory, $"{UuidString(id)}.tracks.flac");
+        try
+        {
+            Directory.CreateDirectory(paths.RecordingsDirectory);
+            Audio.FlacWriter.EncodeWav(tracksWavPath, flac);
+            return true;
+        }
+        catch (Exception ex) when (FsItem.IsIoError(ex) || ex is InvalidDataException)
+        {
+            Log.App.Warning($"Tracks compression failed, keeping the WAV: {Log.Error(ex)}");
+        }
+
+        try
+        {
+            File.Copy(tracksWavPath, Path.Combine(paths.RecordingsDirectory, $"{UuidString(id)}.tracks.wav"), overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (FsItem.IsIoError(ex))
+        {
+            Log.App.Error($"Tracks file could not be kept: {Log.Error(ex)}");
+            return false;
+        }
+    }
+
     // MARK: - Delete
 
     /// <summary>Deletes rows with their audio; their numbers stay in Overview. A <c>recording</c> row is refused.</summary>
