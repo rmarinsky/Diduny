@@ -142,3 +142,10 @@ IMMNotificationClient
 // Recycle Bin (spec 05 section 3.6, OPEN-QUESTIONS Q12)
 SHFileOperation
 FILEOPERATION_FLAGS
+// Pass-through apps and shortcut names (P2 Modes & shortcuts)
+SetWinEventHook
+UnhookWinEvent
+EVENT_SYSTEM_FOREGROUND
+WINEVENT_OUTOFCONTEXT
+QueryFullProcessImageName
+GetKeyNameText

@@ -116,6 +116,8 @@ public sealed partial class MainWindow : Window
         SetPage(MainSection.Recordings, RecordingsPage);
         SetPage(MainSection.General, GeneralPage);
         SetPage(MainSection.Account, AccountPage);
+        SetPage(MainSection.Modes, new ModesPage(services));
+        SetPage(MainSection.Languages, new LanguagesPage(services));
         Activated += (_, args) =>
         {
             // Spec 05 section 4.2: check the microphone switch again when the window gets focus.

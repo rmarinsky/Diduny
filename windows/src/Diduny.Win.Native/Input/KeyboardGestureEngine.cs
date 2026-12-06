@@ -1,43 +1,9 @@
 using Diduny.Win.Core.Gestures;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Shortcuts;
 using Diduny.Win.Core.Time;
 
 namespace Diduny.Win.Native.Input;
-
-/// <summary>Settings the engine reads. Changed only on the hook thread (KeyboardHook.Invoke).</summary>
-public sealed record GestureEngineConfig
-{
-    public Core.Settings.PushToTalkConfigurator.Config Dictation { get; init; } = new(ModifierKey.RightAlt, true, true, 2, 1.0);
-
-    public Core.Settings.PushToTalkConfigurator.Config VoiceTranslation { get; init; } = new(ModifierKey.RightShift, false, true, 2, 1.0);
-
-    public bool TranslateInPlaceEnabled { get; init; } = true;
-
-    public int TranslateInPlacePressCount { get; init; } = 2;
-
-    public bool ConvertEnabled { get; init; } = true;
-
-    public int ConvertPressCount { get; init; } = 2;
-
-    /// <summary>Windows switches layouts on Ctrl+Shift (HKCU\Keyboard Layout\Toggle).</summary>
-    public bool LayoutToggleIsCtrlShift { get; init; }
-
-    public bool EscapeCancelEnabled { get; init; } = true;
-
-    public int EscapeCancelPressCount { get; init; } = 3;
-
-    public bool EscapeCancelSaveAudio { get; init; } = true;
-
-    public bool MeetingEnabled { get; init; } = true;
-
-    public bool TranslateSelectedTextEnabled { get; init; } = true;
-
-    public bool AddChapterEnabled { get; init; } = true;
-
-    public bool HistoryPaletteEnabled { get; init; } = true;
-
-    public bool ForceSubmitEnabled { get; init; } = true;
-}
 
 /// <summary>
 /// The decisions of the one WH_KEYBOARD_LL hook (spec 01 section 3.2, spec 02 section 3.1, shared/shortcuts.json rules).
@@ -62,6 +28,10 @@ public sealed class KeyboardGestureEngine
     private GestureEngineConfig config = new();
     private volatile bool isRecording;
     private volatile bool isMeetingRecording;
+    private volatile bool passThrough;
+    private bool wasPassThrough;
+    private ShortcutCaptureMachine? capture;
+    private Action<CaptureOutput>? captureOutput;
 
     /// <summary>Modifier key-downs of a Ctrl+Shift tap that were swallowed to stop the second layout switch.</summary>
     private readonly List<RawKeyEvent> heldBackModifiers = [];
@@ -88,6 +58,7 @@ public sealed class KeyboardGestureEngine
             OnProgress = (n, of) => output.Post(new GestureEvent(GestureKind.CancelProgress, n, of)),
             OnCancel = keep => output.Post(new GestureEvent(GestureKind.Cancel, Flag: keep)),
         };
+        ApplyPushToTalk(config);
         Configure(config);
     }
 
@@ -96,16 +67,146 @@ public sealed class KeyboardGestureEngine
     public PushToTalkGesture VoiceTranslation => voiceTranslation;
 
     /// <summary>Apply settings. Call on the hook thread.</summary>
+    /// <summary>
+    /// Apply settings; a rebind works at once. Call on the hook thread. The push-to-talk gestures restart only when
+    /// their own settings changed, so another change does not end a hands-free recording.
+    /// </summary>
     public void Configure(GestureEngineConfig newConfig)
     {
+        ArgumentNullException.ThrowIfNull(newConfig);
+        var old = config;
         config = newConfig;
-        Core.Settings.PushToTalkConfigurator.Apply(config.Dictation, dictation);
-        Core.Settings.PushToTalkConfigurator.Apply(config.VoiceTranslation, voiceTranslation);
-        translateInPlace = new ModifierTapGesture(ModifierTapGesture.DefaultThreshold, ModifierTapGesture.Modifiers.CtrlAlt, config.TranslateInPlacePressCount);
-        convert = new ModifierTapGesture(ModifierTapGesture.ConvertThreshold, ModifierTapGesture.Modifiers.CtrlShift, config.ConvertPressCount);
+        if (old.Dictation != newConfig.Dictation || old.VoiceTranslation != newConfig.VoiceTranslation)
+        {
+            ApplyPushToTalk(newConfig);
+        }
+
+        translateInPlace = new ModifierTapGesture(ModifierTapGesture.DefaultThreshold, ToModifiers(config.TranslateInPlaceModifiers), config.TranslateInPlacePressCount);
+        convert = new ModifierTapGesture(ModifierTapGesture.ConvertThreshold, ToModifiers(config.ConvertModifiers), config.ConvertPressCount);
+        chordCounter.Reset();
         escape.Enabled = config.EscapeCancelEnabled;
         escape.RequiredPressCount = config.EscapeCancelPressCount;
         escape.SaveAudio = config.EscapeCancelSaveAudio;
+        Log.Input.Info($"gesture engine configured");
+    }
+
+    /// <summary>
+    /// The app in front is on the pass-through list: every key goes to it and no gesture or chord fires. Set from the
+    /// foreground watcher thread; read in the callback (a volatile flag, no lock).
+    /// </summary>
+    public bool PassThrough
+    {
+        get => passThrough;
+        set => passThrough = value;
+    }
+
+    /// <summary>Starts recording new keys (settings-shortcut-recorder). Gestures are off meanwhile; non-modifier keys
+    /// are swallowed so they do not type. <paramref name="onOutput"/> runs on the hook thread and must only post.</summary>
+    public void BeginCapture(ShortcutKind mode, Action<CaptureOutput> onOutput)
+    {
+        capture = new ShortcutCaptureMachine(mode);
+        captureOutput = onOutput;
+        captureSession.Begin();
+        translateInPlace.Reset();
+        convert.Reset();
+        Log.Input.Info($"shortcut capture started mode={mode}");
+    }
+
+    /// <summary>Stops recording (the field lost focus). Call on the hook thread.</summary>
+    public void CancelCapture()
+    {
+        if (capture is null)
+        {
+            return;
+        }
+
+        var report = captureOutput;
+        var output = capture.Abort();
+        EndCapture();
+        if (output != CaptureOutput.Pending)
+        {
+            report?.Invoke(output);
+        }
+    }
+
+    private void EndCapture()
+    {
+        capture = null;
+        captureOutput = null;
+        captureSession.End();
+    }
+
+    private void FeedCapture(uint vk, RawKeyEvent e, bool isDown, bool isRepeat)
+    {
+        if (capture is null)
+        {
+            return;
+        }
+
+        var key = new CaptureKey(KeyFor(vk), e.ScanCode & 0xFF, e.IsExtended, vk);
+        var result = capture.Handle(key, isDown, isRepeat);
+        if (result == CaptureOutput.Pending)
+        {
+            return;
+        }
+
+        var report = captureOutput;
+        if (capture.IsFinished)
+        {
+            EndCapture();
+            Log.Input.Info($"shortcut capture ended result={result.GetType().Name}");
+        }
+
+        report?.Invoke(result);
+    }
+
+    private void ApplyPushToTalk(GestureEngineConfig c)
+    {
+        Core.Settings.PushToTalkConfigurator.Apply(c.Dictation, dictation);
+        Core.Settings.PushToTalkConfigurator.Apply(c.VoiceTranslation, voiceTranslation);
+    }
+
+    /// <summary>Entering a pass-through app: drop every running gesture. A hold that started gets its stop, so the
+    /// recording does not run on with the key-up unseen.</summary>
+    // OPEN-QUESTION: pass-through turns off every gesture, Esc cancel included.
+    private void EnterPassThrough()
+    {
+        if (dictation.IsHoldingToRecord)
+        {
+            output.Post(new GestureEvent(GestureKind.DictationHoldStop));
+        }
+
+        ApplyPushToTalk(config);
+        translateInPlace.Reset();
+        convert.Reset();
+        chordCounter.Reset();
+        Log.Input.Info($"pass-through on");
+    }
+
+    private static ModifierTapGesture.Modifiers ToModifiers(ModifierFamilies families)
+    {
+        var m = ModifierTapGesture.Modifiers.None;
+        if (families.HasFlag(ModifierFamilies.Ctrl))
+        {
+            m |= ModifierTapGesture.Modifiers.Ctrl;
+        }
+
+        if (families.HasFlag(ModifierFamilies.Alt))
+        {
+            m |= ModifierTapGesture.Modifiers.Alt;
+        }
+
+        if (families.HasFlag(ModifierFamilies.Shift))
+        {
+            m |= ModifierTapGesture.Modifiers.Shift;
+        }
+
+        if (families.HasFlag(ModifierFamilies.Win))
+        {
+            m |= ModifierTapGesture.Modifiers.Win;
+        }
+
+        return m;
     }
 
     /// <summary>A dictation or voice translation records: Esc ×3 and Ctrl+Enter are armed. Call on the hook thread.</summary>
@@ -153,8 +254,37 @@ public sealed class KeyboardGestureEngine
             return false;
         }
 
+        // A pass-through app is in front (not while recording a shortcut): keep the key state, fire nothing, swallow
+        // only the ups of keys whose downs were swallowed before.
+        if (passThrough && !captureSession.IsActive)
+        {
+            if (!wasPassThrough)
+            {
+                wasPassThrough = true;
+                EnterPassThrough();
+            }
+
+            down[vk] = e.IsDown;
+            if (e.IsDown)
+            {
+                return swallowedUntilUp[vk];
+            }
+
+            var held = swallowedUntilUp[vk];
+            swallowedUntilUp[vk] = false;
+            heldBackModifiers.RemoveAll(k => Normalize(k) == vk);
+            return held;
+        }
+
+        wasPassThrough = false;
+
         if (!e.IsDown)
         {
+            if (capture is not null)
+            {
+                FeedCapture(vk, e, isDown: false, isRepeat: false);
+            }
+
             return ProcessUp(vk, e);
         }
 
@@ -163,6 +293,25 @@ public sealed class KeyboardGestureEngine
 
         if (swallowedUntilUp[vk])
         {
+            return true;
+        }
+
+        if (capture is not null)
+        {
+            FeedCapture(vk, e, isDown: true, isRepeat);
+            if (IsModifier(vk))
+            {
+                // Modifiers pass, so no key stays stuck; a lone Alt must not open menus while it is recorded.
+                ModifierChanged(vk, isDown: true, e.Time);
+                if (Family(vk) == ModifierFamilies.Alt && !isRepeat)
+                {
+                    output.SendMenuMask();
+                }
+
+                return false;
+            }
+
+            swallowedUntilUp[vk] = true;
             return true;
         }
 
@@ -198,6 +347,7 @@ public sealed class KeyboardGestureEngine
         // Ctrl+Shift layout switch: let the first tap switch, swallow the completing key of later taps,
         // so the layout moves at most one step (spec 02 section 1.C, P0 check).
         if (config.ConvertEnabled && config.LayoutToggleIsCtrlShift && !captureSession.IsActive
+            && config.ConvertModifiers == (ModifierFamilies.Ctrl | ModifierFamilies.Shift)
             && convert.ChordDownPress >= 2 && (Family(vk) is ModifierFamilies.Ctrl or ModifierFamilies.Shift))
         {
             swallow = true;
@@ -206,9 +356,14 @@ public sealed class KeyboardGestureEngine
         }
 
         // Menu mask: a tracked Alt went down (spec 01 sections 1.1 and 3.2, DECISIONS parity rules).
-        var dictationKeyIsThisAlt = Family(vk) == ModifierFamilies.Alt && KeyFor(vk) == config.Dictation.Key && dictation.IsMonitoring;
-        var ctrlAltChord = down[VirtualKeys.LeftControl] && down[VirtualKeys.LeftMenu] && (vk == VirtualKeys.LeftMenu || vk == VirtualKeys.LeftControl);
-        if (!captureSession.IsActive && (dictationKeyIsThisAlt || (ctrlAltChord && config.TranslateInPlaceEnabled)))
+        var thisAltIsAGestureKey = Family(vk) == ModifierFamilies.Alt
+            && ((KeyFor(vk) == config.Dictation.Key && dictation.IsMonitoring)
+                || (KeyFor(vk) == config.VoiceTranslation.Key && voiceTranslation.IsMonitoring));
+        var inplaceChordDown = config.TranslateInPlaceEnabled && config.TranslateInPlaceModifiers.HasFlag(ModifierFamilies.Alt)
+            && InplaceModifiers() == ToModifiers(config.TranslateInPlaceModifiers);
+        var convertChordDown = config.ConvertEnabled && config.ConvertModifiers.HasFlag(ModifierFamilies.Alt)
+            && ConvertModifiers() == ToModifiers(config.ConvertModifiers);
+        if (!captureSession.IsActive && (thisAltIsAGestureKey || inplaceChordDown || convertChordDown))
         {
             output.SendMenuMask();
         }
@@ -270,7 +425,7 @@ public sealed class KeyboardGestureEngine
             return swallow;
         }
 
-        if (vk == VirtualKeys.Escape)
+        if (config.CancelKey.IsKey(e.ScanCode & 0xFF, e.IsExtended) && FamiliesDown() == config.CancelKey.Modifiers)
         {
             // Observed, never swallowed.
             if (!isRepeat)
@@ -292,7 +447,7 @@ public sealed class KeyboardGestureEngine
             return true;
         }
 
-        if (MatchChord(e.ScanCode) is GestureKind chord)
+        if (MatchChord(e.ScanCode & 0xFF, e.IsExtended) is (GestureKind chord, int presses))
         {
             swallowedUntilUp[vk] = true;
             if (!isRepeat)
@@ -303,7 +458,7 @@ public sealed class KeyboardGestureEngine
                 }
 
                 lastChord = chord;
-                if (chordCounter.Register(e.Time, required: 1))
+                if (chordCounter.Register(e.Time, required: presses))
                 {
                     output.Post(new GestureEvent(chord));
                 }
@@ -315,25 +470,38 @@ public sealed class KeyboardGestureEngine
         return swallow;
     }
 
-    /// <summary>Ctrl+Alt+letter chords: physical Left Ctrl + Left Alt only, so AltGr+letter still types.</summary>
-    private GestureKind? MatchChord(uint scanCode)
+    /// <summary>The chord rows. A chord with Alt matches physical Left Alt only (and with Ctrl too, Left Ctrl only),
+    /// so AltGr+letter still types; families outside the chord must be up.</summary>
+    // OPEN-QUESTION: chords with Alt match the left keys only, so AltGr layouts keep typing.
+    private (GestureKind Kind, int Presses)? MatchChord(uint scanCode, bool extended)
     {
-        if (!down[VirtualKeys.LeftControl] || !down[VirtualKeys.LeftMenu]
-            || down[VirtualKeys.RightControl] || down[VirtualKeys.RightMenu]
-            || down[VirtualKeys.LeftShift] || down[VirtualKeys.RightShift]
-            || down[VirtualKeys.LeftWin] || down[VirtualKeys.RightWin])
+        var families = FamiliesDown();
+        bool Matches(ShortcutKeys.Chord c) =>
+            c.IsKey(scanCode, extended) && families == c.Modifiers
+            && (!c.Modifiers.HasFlag(ModifierFamilies.Alt) || !down[VirtualKeys.RightMenu])
+            && (!c.Modifiers.HasFlag(ModifierFamilies.Alt | ModifierFamilies.Ctrl) || !down[VirtualKeys.RightControl]);
+
+        if (config.MeetingEnabled && Matches(config.MeetingKeys))
         {
-            return null;
+            return (GestureKind.Meeting, 1);
         }
 
-        return scanCode switch
+        if (config.TranslateSelectedTextEnabled && Matches(config.TranslateSelectedTextKeys))
         {
-            ScanCodes.M when config.MeetingEnabled => GestureKind.Meeting,
-            ScanCodes.T when config.TranslateSelectedTextEnabled => GestureKind.TranslateSelectedText,
-            ScanCodes.H when config.HistoryPaletteEnabled => GestureKind.HistoryPalette,
-            ScanCodes.B when config.AddChapterEnabled && isMeetingRecording => GestureKind.AddChapter,
-            _ => null,
-        };
+            return (GestureKind.TranslateSelectedText, config.TranslateSelectedTextPressCount);
+        }
+
+        if (config.HistoryPaletteEnabled && Matches(config.HistoryPaletteKeys))
+        {
+            return (GestureKind.HistoryPalette, 1);
+        }
+
+        if (config.AddChapterEnabled && isMeetingRecording && Matches(config.AddChapterKeys))
+        {
+            return (GestureKind.AddChapter, 1);
+        }
+
+        return null;
     }
 
     private bool CtrlOnly() =>
@@ -342,7 +510,7 @@ public sealed class KeyboardGestureEngine
         && !down[VirtualKeys.LeftShift] && !down[VirtualKeys.RightShift]
         && !down[VirtualKeys.LeftWin] && !down[VirtualKeys.RightWin];
 
-    private ModifierFamilies? ConvertPair() => config.ConvertEnabled ? ModifierFamilies.Ctrl | ModifierFamilies.Shift : null;
+    private ModifierFamilies? ConvertPair() => config.ConvertEnabled ? config.ConvertModifiers : null;
 
     private ModifierFamilies FamiliesDown()
     {
@@ -370,8 +538,8 @@ public sealed class KeyboardGestureEngine
         return f;
     }
 
-    // Port of: InplaceTranslationHotkeyMonitor.modifiers(from:reserved:chord:) for Left Ctrl + Left Alt.
-    // Keys push-to-talk owns are "other". Right Ctrl and Right Alt (AltGr) are not part of the chord.
+    // Port of: InplaceTranslationHotkeyMonitor.modifiers(from:reserved:chord:), Windows keys. Ctrl and Alt count on
+    // the left only: Right Ctrl and Right Alt (AltGr) are "other". Keys push-to-talk owns are "other".
     private ModifierTapGesture.Modifiers InplaceModifiers()
     {
         var m = ModifierTapGesture.Modifiers.None;
@@ -383,18 +551,11 @@ public sealed class KeyboardGestureEngine
             }
         }
 
-        if (down[VirtualKeys.LeftControl])
-        {
-            m |= ModifierTapGesture.Modifiers.Ctrl;
-        }
-
-        if (down[VirtualKeys.LeftMenu])
-        {
-            m |= ModifierTapGesture.Modifiers.Alt;
-        }
-
-        if (down[VirtualKeys.RightControl] || down[VirtualKeys.RightMenu] || down[VirtualKeys.LeftShift]
-            || down[VirtualKeys.RightShift] || down[VirtualKeys.LeftWin] || down[VirtualKeys.RightWin])
+        var pair = config.TranslateInPlaceModifiers;
+        m |= Side(down[VirtualKeys.LeftControl], pair, ModifierFamilies.Ctrl, ModifierTapGesture.Modifiers.Ctrl);
+        m |= Side(down[VirtualKeys.LeftMenu], pair, ModifierFamilies.Alt, ModifierTapGesture.Modifiers.Alt);
+        m |= Side(down[VirtualKeys.LeftShift] || down[VirtualKeys.RightShift], pair, ModifierFamilies.Shift, ModifierTapGesture.Modifiers.Shift);
+        if (down[VirtualKeys.RightControl] || down[VirtualKeys.RightMenu] || down[VirtualKeys.LeftWin] || down[VirtualKeys.RightWin])
         {
             m |= ModifierTapGesture.Modifiers.Other;
         }
@@ -406,24 +567,23 @@ public sealed class KeyboardGestureEngine
     private ModifierTapGesture.Modifiers ConvertModifiers()
     {
         var f = FamiliesDown();
+        var pair = config.ConvertModifiers;
         var m = ModifierTapGesture.Modifiers.None;
-        if (f.HasFlag(ModifierFamilies.Ctrl))
-        {
-            m |= ModifierTapGesture.Modifiers.Ctrl;
-        }
-
-        if (f.HasFlag(ModifierFamilies.Shift))
-        {
-            m |= ModifierTapGesture.Modifiers.Shift;
-        }
-
-        if (f.HasFlag(ModifierFamilies.Alt) || f.HasFlag(ModifierFamilies.Win))
+        m |= Side(f.HasFlag(ModifierFamilies.Ctrl), pair, ModifierFamilies.Ctrl, ModifierTapGesture.Modifiers.Ctrl);
+        m |= Side(f.HasFlag(ModifierFamilies.Alt), pair, ModifierFamilies.Alt, ModifierTapGesture.Modifiers.Alt);
+        m |= Side(f.HasFlag(ModifierFamilies.Shift), pair, ModifierFamilies.Shift, ModifierTapGesture.Modifiers.Shift);
+        if (f.HasFlag(ModifierFamilies.Win))
         {
             m |= ModifierTapGesture.Modifiers.Other;
         }
 
         return m;
     }
+
+    /// <summary>A down key is its own bit when its family is in the pair, else "other".</summary>
+    private static ModifierTapGesture.Modifiers Side(bool isDown, ModifierFamilies pair, ModifierFamilies family, ModifierTapGesture.Modifiers bit) =>
+        !isDown ? ModifierTapGesture.Modifiers.None : pair.HasFlag(family) ? bit : ModifierTapGesture.Modifiers.Other;
+
 
     /// <summary>Generic VK_SHIFT/VK_CONTROL/VK_MENU (rare in LL hooks) become their side-specific key.</summary>
     internal static uint Normalize(RawKeyEvent e) => e.VirtualKey switch

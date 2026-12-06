@@ -39,12 +39,6 @@
             <c:SettingsRow x:Name="PanelRow">
                 <ToggleSwitch x:Name="PanelSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnPanelToggled" />
             </c:SettingsRow>
-            <c:SettingsRow x:Name="CancelRow">
-                <ComboBox x:Name="EscPicker" MinWidth="120" SelectionChanged="OnEscChanged" automation:AutomationProperties.AutomationId="general.escapeCancel" />
-            </c:SettingsRow>
-            <c:SettingsRow x:Name="KeepAudioRow">
-                <ToggleSwitch x:Name="KeepAudioSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnKeepAudioToggled" />
-            </c:SettingsRow>
 
             <TextBlock x:Name="PermissionsHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
             <c:SettingsRow x:Name="MicAccessRow">

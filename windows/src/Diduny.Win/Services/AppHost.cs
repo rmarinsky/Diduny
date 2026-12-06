@@ -51,6 +51,9 @@ public sealed class AppHost : IDisposable
     private DictationComposition? dictation;
     private NativeMicrophoneList? microphones;
     private KeyboardHook? hook;
+    private ForegroundAppWatcher? foreground;
+    private bool layoutToggleIsCtrlShift;
+    private bool shortcutsQueued;
     private bool notificationsRegistered;
     private bool restartingForUpdate;
     private bool updateWaitingForIdle;
@@ -128,6 +131,7 @@ public sealed class AppHost : IDisposable
                 Recordings = dictation.Recordings,
                 Account = dictation.Account,
                 Microphones = microphones,
+                ShortcutRecorder = new HookShortcutRecorder(() => hook, dispatcher),
             });
             mainWindow.StartRecordingRequested += () => dictation.Toggle();
             mainWindow.Activated += (_, e) =>
@@ -167,24 +171,46 @@ public sealed class AppHost : IDisposable
 
     private void StartKeyboardHook()
     {
-        var config = new GestureEngineConfig
-        {
-            Dictation = PushToTalkConfigurator.Dictation(settings),
-            VoiceTranslation = PushToTalkConfigurator.Translation(settings),
-            TranslateInPlaceEnabled = settings.InplaceTranslationEnabled,
-            LayoutToggleIsCtrlShift = LayoutToggle.IsCtrlShift(),
-            EscapeCancelEnabled = settings.EscapeCancelEnabled,
-            EscapeCancelPressCount = settings.EscapeCancelPressCount,
-            EscapeCancelSaveAudio = settings.EscapeCancelSaveAudio,
-            ForceSubmitEnabled = settings.ForceSubmitEnabled,
-        };
-        Log.Input.Info($"layout toggle is Ctrl+Shift: {config.LayoutToggleIsCtrlShift}");
+        layoutToggleIsCtrlShift = LayoutToggle.IsCtrlShift();
+        Log.Input.Info($"layout toggle is Ctrl+Shift: {layoutToggleIsCtrlShift}");
 
         hook = new KeyboardHook(
             gesture => dispatcher.TryEnqueue(() => OnGesture(gesture)),
             output => new KeyboardGestureEngine((Core.Time.IDelayScheduler)output, captureSession, output));
         hook.Start();
-        hook.Invoke(() => hook.Engine.Configure(config));
+
+        // Pass-through apps: the watcher thread publishes one flag the hook callback reads.
+        var engine = hook.Engine;
+        foreground = new ForegroundAppWatcher(on => engine.PassThrough = on);
+        foreground.Start();
+
+        ApplyShortcutSettings();
+        settings.Changed += _ => dispatcher.TryEnqueue(() =>
+        {
+            if (!shortcutsQueued)
+            {
+                shortcutsQueued = true;
+                dispatcher.TryEnqueue(DispatcherQueuePriority.Low, ApplyShortcutSettings);
+            }
+        });
+    }
+
+    /// <summary>A rebind works at once (00-plan P2): the stored settings go to the running hook, on its thread.</summary>
+    private void ApplyShortcutSettings()
+    {
+        shortcutsQueued = false;
+        if (hook is not { } h)
+        {
+            return;
+        }
+
+        var config = GestureEngineConfig.From(settings, layoutToggleIsCtrlShift);
+        h.Invoke(() => h.Engine.Configure(config));
+        foreground?.SetApps(settings.ShortcutPassThroughApps);
+        if (mainWindow is not null)
+        {
+            mainWindow.DictationShortcutText = ShortcutText.Keys(strings, settings.ShortcutKeysFor(Core.Shortcuts.ShortcutAction.Dictation));
+        }
     }
 
     private void OnGesture(GestureEvent gesture)
@@ -453,6 +479,8 @@ public sealed class AppHost : IDisposable
 
     public void Dispose()
     {
+        foreground?.Dispose();
+        foreground = null;
         hook?.Dispose();
         hook = null;
         dictation?.Dispose();
