@@ -8,6 +8,7 @@ using Diduny.Win.Main;
 using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Overlay;
 using Diduny.Win.Native.Shell;
+using Diduny.Win.TextTranslation;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppNotifications;
@@ -47,6 +48,7 @@ public sealed class AppHost : IDisposable
     private EdgePanelController? panel;
     private IDisposable? panelDemo;
     private DictationComposition? dictation;
+    private TextTranslationFlow? textTranslation;
     private NativeMicrophoneList? microphones;
     private KeyboardHook? hook;
     private bool notificationsRegistered;
@@ -106,6 +108,7 @@ public sealed class AppHost : IDisposable
                 }
             };
             _ = dictation.StartAsync();
+            textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth);
         }
 
         mainWindow = new MainWindow(strings);
@@ -185,6 +188,12 @@ public sealed class AppHost : IDisposable
         Log.Input.Info($"gesture fired id={gesture.Kind} a={gesture.A} b={gesture.B} flag={gesture.Flag}");
         if (dictation?.HandleGesture(gesture) == true)
         {
+            return;
+        }
+
+        if (gesture.Kind == GestureKind.TranslateSelectedText && textTranslation is not null)
+        {
+            textTranslation.Run();
             return;
         }
 
@@ -421,6 +430,8 @@ public sealed class AppHost : IDisposable
     {
         hook?.Dispose();
         hook = null;
+        textTranslation?.Dispose();
+        textTranslation = null;
         dictation?.Dispose();
         dictation = null;
         panelDemo?.Dispose();

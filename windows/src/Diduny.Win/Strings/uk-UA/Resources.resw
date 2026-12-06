@@ -932,4 +932,76 @@
     <value>Розкладку не змінено</value>
     <comment>Hint when the window rejected the layout change (DECISIONS v4). UK proposed</comment>
   </data>
+  <data name="TranslateWindow_Title" xml:space="preserve">
+    <value>Перекласти</value>
+    <comment>Translate window title (spec 02 section 1.D)</comment>
+  </data>
+  <data name="TranslateWindow_From" xml:space="preserve">
+    <value>З:</value>
+    <comment>Source language picker label</comment>
+  </data>
+  <data name="TranslateWindow_To" xml:space="preserve">
+    <value>На:</value>
+    <comment>Target language picker label</comment>
+  </data>
+  <data name="TranslateWindow_Auto" xml:space="preserve">
+    <value>Автоматично</value>
+    <comment>Source picker: detect the language</comment>
+  </data>
+  <data name="TranslateWindow_Swap" xml:space="preserve">
+    <value>Поміняти мови й текст місцями</value>
+    <comment>Swap button tooltip</comment>
+  </data>
+  <data name="TranslateWindow_Translate" xml:space="preserve">
+    <value>Перекласти</value>
+    <comment>Primary button, Ctrl+Enter</comment>
+  </data>
+  <data name="TranslateWindow_TranslateShortcut" xml:space="preserve">
+    <value>Ctrl+Enter</value>
+    <comment>Translate button shortcut in the tooltip</comment>
+  </data>
+  <data name="TranslateWindow_Source" xml:space="preserve">
+    <value>Джерело</value>
+    <comment>Source text label</comment>
+  </data>
+  <data name="TranslateWindow_Translation" xml:space="preserve">
+    <value>Переклад</value>
+    <comment>Translation text label</comment>
+  </data>
+  <data name="TranslateWindow_Copy" xml:space="preserve">
+    <value>Копіювати</value>
+    <comment>Copy button</comment>
+  </data>
+  <data name="TranslateWindow_Copied" xml:space="preserve">
+    <value>Скопійовано в буфер обміну</value>
+    <comment>Shows 2 s after a copy</comment>
+  </data>
+  <data name="TranslateWindow_Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+    <comment>Detected language when not known</comment>
+  </data>
+  <data name="TranslateWindow_LimitReached" xml:space="preserve">
+    <value>Ліміт перекладу вичерпано</value>
+    <comment>HTTP 402. UK proposed: the Mac has none</comment>
+  </data>
+  <data name="TranslateWindow_Failed" xml:space="preserve">
+    <value>Не вдалося перекласти: {0}</value>
+    <comment>{0} = the error body of the server</comment>
+  </data>
+  <data name="TranslateWindow_FailedGeneric" xml:space="preserve">
+    <value>Не вдалося перекласти</value>
+    <comment>Any other error. UK proposed</comment>
+  </data>
+  <data name="TranslateWindow_EmptyResult" xml:space="preserve">
+    <value>Переклад повернув порожній результат</value>
+    <comment>Empty translation</comment>
+  </data>
+  <data name="TranslateWindow_CouldNotConnect" xml:space="preserve">
+    <value>Не вдалося під’єднатися до сервера.</value>
+    <comment>No network (Mac: the URLError text). UK proposed</comment>
+  </data>
+  <data name="TranslateWindow_TimedOut" xml:space="preserve">
+    <value>Час очікування запиту минув.</value>
+    <comment>20 s timeout (Mac: the URLError text). UK proposed</comment>
+  </data>
 </root>

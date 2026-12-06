@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Port of: TextTranslationView (Diduny/Features/TextTranslation/TextTranslationView.swift). Spec 02 section 1.D.
+     The Mac window is a translucent HUD panel (screenshots translate.window): dark in both themes. Content 540 x 450,
+     padding 20, rows 14 apart; under it a 32 epx title bar with the close button on the right (DECISIONS 11).
+     The view only binds to TextTranslationViewModel; the texts come from Strings (set in code-behind). -->
+<Window
+    x:Class="Diduny.Win.TextTranslation.TextTranslationWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+>
+    <Window.SystemBackdrop>
+        <DesktopAcrylicBackdrop />
+    </Window.SystemBackdrop>
+    <!-- OPEN-QUESTION: the Mac HUD is dark in light mode too; the window follows the screenshot (always dark). -->
+    <UserControl x:Name="RootView" RequestedTheme="Dark" FontFamily="{StaticResource AppFontFamily}" PreviewKeyDown="OnPreviewKeyDown">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid x:Name="TitleBar" Background="Transparent">
+                <TextBlock x:Name="TitleText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{StaticResource MetaFontSize}"
+                           Foreground="{ThemeResource SecondaryTextBrush}" />
+            </Grid>
+
+            <Grid Grid.Row="1" Padding="20,8,20,20" RowSpacing="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- From: [picker] [swap] To: [picker] … [progress] [Translate] -->
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="FromLabel" VerticalAlignment="Center" FontSize="{StaticResource ContentFontSize}" Foreground="{ThemeResource TextBrush}" />
+                    <ComboBox x:Name="SourcePicker" Grid.Column="1" MinWidth="115" MaxWidth="190" FontSize="{StaticResource ContentFontSize}"
+                              ItemsSource="{x:Bind ViewModel.SourceLanguages}"
+                              SelectedItem="{x:Bind ViewModel.SourceLanguage, Mode=TwoWay}" />
+                    <Button x:Name="SwapButton" Grid.Column="2" Style="{StaticResource ChipButtonStyle}" Padding="10,4"
+                            IsEnabled="{x:Bind ViewModel.CanSwap, Mode=OneWay}" Click="OnSwapClick">
+                        <FontIcon Glyph="&#xE8AB;" FontSize="14" FontFamily="{StaticResource IconFontFamily}" />
+                    </Button>
+                    <TextBlock x:Name="ToLabel" Grid.Column="3" VerticalAlignment="Center" FontSize="{StaticResource ContentFontSize}" Foreground="{ThemeResource TextBrush}" />
+                    <ComboBox x:Name="TargetPicker" Grid.Column="4" MinWidth="105" MaxWidth="190" FontSize="{StaticResource ContentFontSize}"
+                              ItemsSource="{x:Bind ViewModel.TargetLanguages}"
+                              SelectedItem="{x:Bind ViewModel.TargetLanguage, Mode=TwoWay}" />
+                    <ProgressRing Grid.Column="6" Width="16" Height="16" Foreground="{ThemeResource AccentBrush}"
+                                  IsActive="{x:Bind ViewModel.IsTranslating, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsTranslating, Mode=OneWay}" />
+                    <Button x:Name="TranslateButton" Grid.Column="7" Style="{StaticResource BrandAccentButtonStyle}" MinWidth="104"
+                            IsEnabled="{x:Bind ViewModel.CanTranslate, Mode=OneWay}" Click="OnTranslateClick" />
+                </Grid>
+
+                <!-- Source [detected language] / text -->
+                <Grid Grid.Row="1" RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock x:Name="SourceLabel" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}"
+                                   VerticalAlignment="Center" />
+                        <Border CornerRadius="9" Padding="8,2" Background="{ThemeResource TintBrush}" VerticalAlignment="Center"
+                                Visibility="{x:Bind ViewModel.ShowsDetectedLanguage, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind ViewModel.DetectedLanguageName, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                                       Foreground="{ThemeResource AccentBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBox x:Name="SourceBox" Grid.Row="1" AcceptsReturn="True" TextWrapping="Wrap" FontSize="{StaticResource BodyFontSize}"
+                             Background="{ThemeResource BoxBrush}" BorderBrush="{ThemeResource LineBrush}"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             Text="{x:Bind ViewModel.SourceText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+
+                <!-- Translation … Copied to clipboard [Copy] / text / error -->
+                <Grid Grid.Row="2" RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TranslationLabel" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="CopiedText" Grid.Column="1" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                                   Foreground="{ThemeResource SecondaryTextBrush}" Visibility="{x:Bind ViewModel.ShowCopiedConfirmation, Mode=OneWay}" />
+                        <Button x:Name="CopyButton" Grid.Column="2" Style="{StaticResource ChipButtonStyle}"
+                                IsEnabled="{x:Bind ViewModel.CanCopy, Mode=OneWay}" Click="OnCopyClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8C8;" FontSize="13" FontFamily="{StaticResource IconFontFamily}" />
+                                <TextBlock x:Name="CopyText" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <TextBox x:Name="TranslationBox" Grid.Row="1" AcceptsReturn="True" TextWrapping="Wrap" FontSize="{StaticResource BodyFontSize}"
+                             Background="{ThemeResource BoxBrush}" BorderBrush="{ThemeResource LineBrush}"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             Text="{x:Bind ViewModel.TranslatedText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="2" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource NoBrush}" TextWrapping="Wrap"
+                               MaxLines="2" TextTrimming="CharacterEllipsis"
+                               Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </UserControl>
+</Window>
