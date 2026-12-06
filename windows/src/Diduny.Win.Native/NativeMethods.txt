@@ -169,3 +169,12 @@ SafeArrayDestroy
 GetGUIThreadInfo
 GUITHREADINFO
 ClientToScreen
+// Meeting capture and power events (spec 03 sections 3.2, 3.3, 3.6)
+PowerRegisterSuspendResumeNotification
+PowerUnregisterSuspendResumeNotification
+DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS
+REGISTER_NOTIFICATION_FLAGS
+PBT_APMSUSPEND
+PBT_APMRESUMEAUTOMATIC
+PBT_APMRESUMESUSPEND
+AUDCLNT_E_DEVICE_INVALIDATED
