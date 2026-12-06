@@ -47,6 +47,7 @@ public sealed class AppHost : IDisposable
     private EdgePanelController? panel;
     private IDisposable? panelDemo;
     private DictationComposition? dictation;
+    private InplaceTranslationComposition? inplaceTranslation;
     private NativeMicrophoneList? microphones;
     private KeyboardHook? hook;
     private bool notificationsRegistered;
@@ -106,6 +107,8 @@ public sealed class AppHost : IDisposable
                 }
             };
             _ = dictation.StartAsync();
+            inplaceTranslation = new InplaceTranslationComposition(
+                dispatcher, settings, strings, dictation.Auth, ShowToast, () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
         }
 
         mainWindow = new MainWindow(strings);
@@ -185,6 +188,12 @@ public sealed class AppHost : IDisposable
         Log.Input.Info($"gesture fired id={gesture.Kind} a={gesture.A} b={gesture.B} flag={gesture.Flag}");
         if (dictation?.HandleGesture(gesture) == true)
         {
+            return;
+        }
+
+        if (gesture.Kind == GestureKind.TranslateInPlace && inplaceTranslation is not null)
+        {
+            inplaceTranslation.Run();
             return;
         }
 
@@ -421,6 +430,8 @@ public sealed class AppHost : IDisposable
     {
         hook?.Dispose();
         hook = null;
+        inplaceTranslation?.Dispose();
+        inplaceTranslation = null;
         dictation?.Dispose();
         dictation = null;
         panelDemo?.Dispose();

@@ -142,3 +142,19 @@ IMMNotificationClient
 // Recycle Bin (spec 05 section 3.6, OPEN-QUESTIONS Q12)
 SHFileOperation
 FILEOPERATION_FLAGS
+// Translate in place: badge anchor (spec 02 section 3.2)
+CUIAutomation
+IUIAutomation
+IUIAutomationElement
+IUIAutomationTextPattern
+IUIAutomationTextRangeArray
+IUIAutomationTextRange
+UIA_PATTERN_ID
+SafeArrayGetLBound
+SafeArrayGetUBound
+SafeArrayAccessData
+SafeArrayUnaccessData
+SafeArrayDestroy
+GetGUIThreadInfo
+GUITHREADINFO
+ClientToScreen

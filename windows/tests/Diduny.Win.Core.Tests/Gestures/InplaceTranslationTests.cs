@@ -11,10 +11,9 @@ namespace Diduny.Win.Core.Tests.Gestures;
 //   .modifierMappingIgnoresCapsLockAndFlagsOtherModifiers: test InplaceTranslationHotkeyMonitor.modifiers(from:),
 //   the NSEvent flag mapping. On Windows that mapping is KeyboardGestureEngine.InplaceModifiers (Diduny.Win.Native).
 // - InplaceTranslationAnchorTests (6 tests): AppKit/AX screen geometry of the badge panel.
-// - InplaceTranslationPolicyTests (6 tests): InplaceTranslationService toasts and timeout, PushToTalkKey
-//   reserved/blocks helpers; none of these are ported to Core yet.
-// - InplaceTranslationDirectionTests, InplaceTranslationPairDirectionTests (T5-IP-09): language detection in
-//   InplaceTranslationService, not ported yet.
+// - InplaceTranslationPolicyTests: the toast mapping is in InplaceTranslation/InplaceTranslationServiceTests; the
+//   PushToTalkKey reserved/blocks helpers are not ported to Core yet.
+// - InplaceTranslationDirectionTests, InplaceTranslationPairDirectionTests (T5-IP-09): Languages/ScriptLanguageDetectorTests.
 // - InplaceTranslationConfiguredGestureTests.pushToTalkBlocksChordFamilies (T5-IP-07): PushToTalkKey helpers,
 //   not ported yet. The modifier-mapping half of T5-IP-03 is skipped for the same reason as above.
 // - InplaceTranslationMonitorTests (9 tests, T5-IP-01/06/08): InplaceTranslationHotkeyMonitor on a fake key
