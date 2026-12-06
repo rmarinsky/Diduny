@@ -2,6 +2,7 @@ using Diduny.Win.Core.Billing;
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Gestures;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Onboarding;
 using Diduny.Win.Core.Presentation;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.EdgePanel;
@@ -9,6 +10,7 @@ using Diduny.Win.Main;
 using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Overlay;
 using Diduny.Win.Native.Shell;
+using Diduny.Win.Onboarding;
 using Diduny.Win.TextTranslation;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -57,6 +59,7 @@ public sealed class AppHost : IDisposable
     private ConvertComposition? convert;
     private TextTranslationFlow? textTranslation;
     private NativeMicrophoneList? microphones;
+    private OnboardingManager? onboarding;
     private KeyboardHook? hook;
     private ForegroundAppWatcher? foreground;
     private bool layoutToggleIsCtrlShift;
@@ -153,7 +156,7 @@ public sealed class AppHost : IDisposable
         if (dictation is not null)
         {
             microphones = new NativeMicrophoneList();
-            mainWindow.UsePages(new MainWindowServices
+            var services = new MainWindowServices
             {
                 Strings = strings,
                 Settings = settings,
@@ -162,7 +165,9 @@ public sealed class AppHost : IDisposable
                 Account = dictation.Account,
                 Microphones = microphones,
                 ShortcutRecorder = new HookShortcutRecorder(() => hook, dispatcher),
-            });
+            };
+            mainWindow.UsePages(services);
+            onboarding = StartOnboarding(dictation, services);
             mainWindow.StartRecordingRequested += () => dictation.Toggle();
             mainWindow.Activated += (_, e) =>
             {
@@ -173,7 +178,7 @@ public sealed class AppHost : IDisposable
             };
         }
 
-        if (!startInBackground)
+        if (!startInBackground && onboarding?.ShouldShowSetupGuide != true)
         {
             mainWindow.ShowAndActivate();
         }
@@ -197,6 +202,52 @@ public sealed class AppHost : IDisposable
         {
             _ = CheckForUpdatesAsync();
         }
+    }
+
+    /// <summary>
+    /// The setup guide (spec 05 section 4): the first saved non-empty dictation completes it, wherever it starts; until
+    /// then it opens at each launch instead of the main window. "Set up later" hides it for this launch.
+    /// </summary>
+    private OnboardingManager StartOnboarding(DictationComposition composition, MainWindowServices services)
+    {
+        var manager = new OnboardingManager(settings);
+        composition.Controller.StateChanged += state =>
+        {
+            var text = composition.Controller.LastTranscription;
+            if (state != DictationState.Success || manager.HasCompletedOnboarding || string.IsNullOrWhiteSpace(text))
+            {
+                return;
+            }
+
+            var saved = composition.Library.Items.Any(r => r.TranscriptionText == text);
+            if (manager.DidSaveSuccessfulDictation(saved, text, services.MicrophonePermission.IsAllowed() != false))
+            {
+                Log.App.Info($"onboarding completed version={OnboardingManager.CurrentVersion}");
+            }
+        };
+
+        if (!manager.ShouldShowSetupGuide)
+        {
+            return manager;
+        }
+
+        // Dev and test builds: --onboarding=<screen> opens that screen (parity captures, like the Mac --ui-testing-open).
+        var start = AppInfo.Channel.AllowsEndpointOverride()
+            && args.FirstOrDefault(a => a.StartsWith("--onboarding=", StringComparison.Ordinal)) is { } arg
+            && Enum.TryParse<OnboardingScreen>(arg["--onboarding=".Length..], ignoreCase: true, out var parsed)
+            ? parsed
+            : OnboardingScreen.Welcome;
+        // OPEN-QUESTION Q10: billing (the Plans step) is built by P4 account-billing; until the host wires it, Plans is skipped.
+        var view = new OnboardingView(services, manager, composition.Controller, composition.Toggle, () => TrayIconPin.IsPromoted(Environment.ProcessPath ?? string.Empty), billingAvailable: false, start);
+        var window = new OnboardingWindow(strings["Onboarding_WindowTitle"], view);
+        window.Finished += () =>
+        {
+            manager.HideSetupGuideForSession();
+            ShowMainWindow();
+        };
+        Log.App.Info($"onboarding shown screen={start}");
+        window.Activate();
+        return manager;
     }
 
     /// <summary>The library loads once; then the dictation and the meeting recoveries run (spec 03 section 2.4).</summary>

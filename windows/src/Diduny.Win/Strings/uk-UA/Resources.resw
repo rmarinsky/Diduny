@@ -1785,4 +1785,173 @@
     <value>Зупинка через {0} с</value>
     <comment>Spec 03 section 1.3, silence countdown; {0} = seconds</comment>
   </data>
+  <data name="Onboarding_WindowTitle" xml:space="preserve">
+    <value>Вітаємо в Diduny</value>
+    <comment>Spec 05 section 4.1, window title</comment>
+  </data>
+  <data name="Onboarding_Progress" xml:space="preserve">
+    <value>Крок {0} із {1}</value>
+    <comment>Progress, {0} = step, {1} = steps</comment>
+  </data>
+  <data name="Onboarding_ProgressName" xml:space="preserve">
+    <value>Прогрес налаштування</value>
+  </data>
+  <data name="Onboarding_SetUpLater" xml:space="preserve">
+    <value>Налаштувати пізніше</value>
+  </data>
+  <data name="Onboarding_SetUpLaterHint" xml:space="preserve">
+    <value>Закриває налаштування до наступного запуску, не позначаючи його завершеним</value>
+  </data>
+  <data name="Onboarding_Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Onboarding_GetStarted" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="Onboarding_Continue" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="Onboarding_TryDictation" xml:space="preserve">
+    <value>Спробувати диктування</value>
+  </data>
+  <data name="Onboarding_OpenDiduny" xml:space="preserve">
+    <value>Відкрити Diduny</value>
+  </data>
+  <data name="Onboarding_WelcomeTitle" xml:space="preserve">
+    <value>Знайомся — Diduny</value>
+    <comment>Q16: ти form (Mac: Знайомтеся)</comment>
+  </data>
+  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve">
+    <value>Голосовий помічник, що перетворює мовлення на готову роботу.</value>
+  </data>
+  <data name="Onboarding_FeatureDictate" xml:space="preserve">
+    <value>Диктуй</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_FeatureTranslate" xml:space="preserve">
+    <value>Перекладай</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_FeatureMeetings" xml:space="preserve">
+    <value>Записуй зустрічі</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_SignInTitle" xml:space="preserve">
+    <value>Увійти</value>
+  </data>
+  <data name="Onboarding_SignInSubtitle" xml:space="preserve">
+    <value>Акаунт вмикає Diduny Cloud: текст наживо, переклад і 2 безкоштовні хмарні години щомісяця.</value>
+    <comment>OPEN-QUESTION Q3: no local models in v1, so the Mac sentence about local models is left out</comment>
+  </data>
+  <data name="Onboarding_PanelTitle" xml:space="preserve">
+    <value>Одна панель для роботи голосом</value>
+  </data>
+  <data name="Onboarding_PanelSubtitle" xml:space="preserve">
+    <value>Наведи вказівник на Diduny, щоб відкрити швидкі дії, або скористайся скороченням будь-де.</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_MicTitle" xml:space="preserve">
+    <value>Дозволь мікрофон</value>
+    <comment>[new] spec 05 section 4.2; Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_MicSubtitle" xml:space="preserve">
+    <value>Записує твій голос для диктування та зустрічей.</value>
+    <comment>Mac string; Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PinTitle" xml:space="preserve">
+    <value>Тримай Diduny на виду</value>
+    <comment>[new] spec 05 section 4.2; Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PinSubtitle" xml:space="preserve">
+    <value>Увімкни Diduny у розділі «Інші значки на панелі завдань». Тоді його значок показуватиме стан запису.</value>
+    <comment>[new] spec 05 section 4.2; the UK Windows label is [unverified]</comment>
+  </data>
+  <data name="Onboarding_PinPath" xml:space="preserve">
+    <value>Параметри &gt; Персоналізація &gt; Панель завдань &gt; Інші значки на панелі завдань</value>
+    <comment>[new] the UK Windows labels are [unverified]</comment>
+  </data>
+  <data name="Onboarding_PinOpenSettings" xml:space="preserve">
+    <value>Відкрити параметри панелі завдань</value>
+    <comment>[new] spec 05 section 4.2</comment>
+  </data>
+  <data name="Onboarding_PinDone" xml:space="preserve">
+    <value>Diduny видно на панелі завдань</value>
+    <comment>[new] the tray icon is promoted</comment>
+  </data>
+  <data name="Onboarding_CaptureQuestion" xml:space="preserve">
+    <value>Що хочеш записати?</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PracticeIdle" xml:space="preserve">
+    <value>Спробуй коротке диктування</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PracticeRecording" xml:space="preserve">
+    <value>Тепер говори</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PracticeProcessing" xml:space="preserve">
+    <value>Транскрибуємо…</value>
+  </data>
+  <data name="Onboarding_PracticeSuccess" xml:space="preserve">
+    <value>Усе вдалося</value>
+  </data>
+  <data name="Onboarding_PracticeError" xml:space="preserve">
+    <value>Спробуймо ще раз</value>
+  </data>
+  <data name="Onboarding_PracticeSubtitle" xml:space="preserve">
+    <value>Натисни «Транскрибувати» нижче або {0}, скажи коротку фразу й зупини запис.</value>
+    <comment>{0} = the dictation keys, for example Right Alt ×2; Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_PracticeFailed" xml:space="preserve">
+    <value>Не вдалося виконати диктування. Спробуй ще раз.</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_Transcribe" xml:space="preserve">
+    <value>Транскрибувати</value>
+  </data>
+  <data name="Onboarding_StopAndTranscribe" xml:space="preserve">
+    <value>Зупинити й транскрибувати</value>
+  </data>
+  <data name="Onboarding_Transcribed" xml:space="preserve">
+    <value>Транскрибовано</value>
+  </data>
+  <data name="Onboarding_TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Onboarding_Listening" xml:space="preserve">
+    <value>Слухаємо…</value>
+  </data>
+  <data name="Onboarding_VoiceToText" xml:space="preserve">
+    <value>Голос → текст</value>
+  </data>
+  <data name="Onboarding_ReadyTitle" xml:space="preserve">
+    <value>Diduny готова</value>
+  </data>
+  <data name="Onboarding_ReadySubtitle" xml:space="preserve">
+    <value>Перше диктування збережено в «Записах». Ці скорочення працюють будь-де.</value>
+    <comment>Windows lists every default shortcut (00-plan P4)</comment>
+  </data>
+  <data name="Onboarding_CloudOff" xml:space="preserve">
+    <value>Diduny Cloud вимкнено. Увійди, щоб отримати текст наживо та переклад.</value>
+    <comment>Q16: ти form</comment>
+  </data>
+  <data name="Onboarding_KeyTimes" xml:space="preserve">
+    <value>{0} ×{1}</value>
+    <comment>Keycap, {0} = keys, {1} = taps</comment>
+  </data>
+  <data name="Onboarding_GestureHoldOrTap" xml:space="preserve">
+    <value>Утримуй, щоб говорити, або натисни {0} рази</value>
+    <comment>{0} = 2 or 3</comment>
+  </data>
+  <data name="Onboarding_GestureHold" xml:space="preserve">
+    <value>Утримуй, щоб говорити</value>
+  </data>
+  <data name="Onboarding_GestureTap" xml:space="preserve">
+    <value>Натисни {0} рази</value>
+    <comment>{0} = 2 or 3</comment>
+  </data>
+  <data name="Onboarding_GesturePress" xml:space="preserve">
+    <value>Натисни разом</value>
+  </data>
 </root>

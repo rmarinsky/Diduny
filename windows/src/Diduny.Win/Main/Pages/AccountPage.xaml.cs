@@ -25,6 +25,7 @@ public sealed partial class AccountPage : UserControl
     private readonly CultureInfo culture;
     private string? pendingEmail;
     private bool busy;
+    private bool signInOnly;
 
     public AccountPage(MainWindowServices services)
     {
@@ -79,6 +80,15 @@ public sealed partial class AccountPage : UserControl
         }
     }
 
+    /// <summary>The setup guide's Sign in card (spec 05 section 4): only the sign-in and signed-in rows, no title or usage.</summary>
+    public void ShowSignInOnly()
+    {
+        signInOnly = true;
+        PageTitle.Visibility = PageSubtitle.Visibility = ProxyRow.Visibility = Visibility.Collapsed;
+        Root.Padding = new Thickness(0);
+        Render();
+    }
+
     /// <summary>"Continue with Google": the host runs the loopback PKCE flow (spec 07 section 4.3) and signs in.</summary>
     public event Action? GoogleSignInRequested;
 
@@ -95,7 +105,7 @@ public sealed partial class AccountPage : UserControl
         SignedOutPanel.Visibility = !signedIn && pendingEmail is null ? Visibility.Visible : Visibility.Collapsed;
         CodePanel.Visibility = !signedIn && pendingEmail is not null ? Visibility.Visible : Visibility.Collapsed;
         SignedInPanel.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
-        UsageGroup.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
+        UsageGroup.Visibility = signedIn && !signInOnly ? Visibility.Visible : Visibility.Collapsed;
         // OPEN-QUESTION: spec 05 does not say whether Google sign-in ships in P1; the row shows when the host says it is available.
         GoogleRow.Visibility = account.GoogleAvailable ? Visibility.Visible : Visibility.Collapsed;
 

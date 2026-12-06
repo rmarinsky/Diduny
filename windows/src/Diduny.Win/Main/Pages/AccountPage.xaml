@@ -8,7 +8,7 @@
     automation:AutomationProperties.AutomationId="section.account">
     <!-- Spec 05 section 5, Account (AccountSettingsView.swift, AccountSignInView.swift), P1 part: sign-in and cloud usage. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
-        <StackPanel Padding="24,18,24,24" MaxWidth="888" HorizontalAlignment="Stretch">
+        <StackPanel x:Name="Root" Padding="24,18,24,24" MaxWidth="888" HorizontalAlignment="Stretch">
             <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitleTextStyle}" automation:AutomationProperties.HeadingLevel="Level1" />
             <TextBlock x:Name="PageSubtitle" Style="{StaticResource PageSubtitleTextStyle}" Margin="0,4,0,8" />
 

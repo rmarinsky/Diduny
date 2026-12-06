@@ -145,6 +145,8 @@
     <x:Double x:Key="MetaFontSize">12</x:Double>
     <x:Double x:Key="CaptionFontSize">12</x:Double>
     <x:Double x:Key="FieldLabelFontSize">11</x:Double>
+    <!-- Setup guide welcome heading: the Mac largeTitle (OnboardingWindow.swift). -->
+    <x:Double x:Key="LargeTitleFontSize">26</x:Double>
 
     <!-- Layout (spec 06 section 3.4) -->
     <GridLength x:Key="SidebarWidth">238</GridLength>
