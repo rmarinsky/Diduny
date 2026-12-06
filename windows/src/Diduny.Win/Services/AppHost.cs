@@ -49,6 +49,7 @@ public sealed class AppHost : IDisposable
     private EdgePanelController? panel;
     private IDisposable? panelDemo;
     private DictationComposition? dictation;
+    private InplaceTranslationComposition? inplaceTranslation;
     private NativeMicrophoneList? microphones;
     private KeyboardHook? hook;
     private ForegroundAppWatcher? foreground;
@@ -116,6 +117,8 @@ public sealed class AppHost : IDisposable
             dictation.Controller.StateChanged += OnModeStateChanged;
             dictation.Translation.StateChanged += OnModeStateChanged;
             _ = dictation.StartAsync();
+            inplaceTranslation = new InplaceTranslationComposition(
+                dispatcher, settings, strings, dictation.Auth, ShowToast, () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()));
         }
 
         mainWindow = new MainWindow(strings);
@@ -221,7 +224,13 @@ public sealed class AppHost : IDisposable
             return;
         }
 
-        // Translate in place and the selection actions (P2), meeting and chapters (P3) and
+        if (gesture.Kind == GestureKind.TranslateInPlace && inplaceTranslation is not null)
+        {
+            inplaceTranslation.Run();
+            return;
+        }
+
+        // Meeting and chapters (P3) and
         // the history palette (P5) are not shipped yet: the gesture is only logged.
         Log.Input.Info($"gesture not handled in this phase id={gesture.Kind}");
     }
@@ -483,6 +492,8 @@ public sealed class AppHost : IDisposable
         foreground = null;
         hook?.Dispose();
         hook = null;
+        inplaceTranslation?.Dispose();
+        inplaceTranslation = null;
         dictation?.Dispose();
         dictation = null;
         panelDemo?.Dispose();

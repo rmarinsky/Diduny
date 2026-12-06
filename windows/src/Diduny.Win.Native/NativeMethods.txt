@@ -149,3 +149,19 @@ EVENT_SYSTEM_FOREGROUND
 WINEVENT_OUTOFCONTEXT
 QueryFullProcessImageName
 GetKeyNameText
+// Translate in place: badge anchor (spec 02 section 3.2)
+CUIAutomation
+IUIAutomation
+IUIAutomationElement
+IUIAutomationTextPattern
+IUIAutomationTextRangeArray
+IUIAutomationTextRange
+UIA_PATTERN_ID
+SafeArrayGetLBound
+SafeArrayGetUBound
+SafeArrayAccessData
+SafeArrayUnaccessData
+SafeArrayDestroy
+GetGUIThreadInfo
+GUITHREADINFO
+ClientToScreen
