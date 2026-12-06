@@ -108,7 +108,8 @@ public sealed class CloudRealtimeClientTests
 
         var error = await Assert.ThrowsAsync<RealtimeTranscriptionException>(() => connect);
         Assert.Equal(RealtimeErrorKind.ConnectionFailed, error.Kind);
-        Assert.Contains(RealtimeConnectionStatus.Failed(RealtimeFailureReason.ProxyError), harness.Statuses);
+        // The status arrives on the receive loop and can land just after the connect task faults.
+        await Wait.Until(() => harness.Statuses.Contains(RealtimeConnectionStatus.Failed(RealtimeFailureReason.ProxyError)));
         Assert.Single(harness.Errors);
         Assert.False(harness.Delays.HasPending(CloudRealtimeClient.ProxyReadyTimeout));
     }
