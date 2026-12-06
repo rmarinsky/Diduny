@@ -300,25 +300,9 @@ public sealed unsafe class MicCapture : IDisposable
             {
                 span.Clear();
             }
-            else if (format.IsFloat)
-            {
-                new ReadOnlySpan<float>(data, count).CopyTo(span);
-            }
-            else if (format.BitsPerSample == 16)
-            {
-                var src = new ReadOnlySpan<short>(data, count);
-                for (var i = 0; i < count; i++)
-                {
-                    span[i] = src[i] / 32768f;
-                }
-            }
             else
             {
-                var src = new ReadOnlySpan<int>(data, count);
-                for (var i = 0; i < count; i++)
-                {
-                    span[i] = src[i] / 2147483648f;
-                }
+                ToFloat(data, format, span);
             }
 
             capture.ReleaseBuffer(frames);
@@ -331,7 +315,33 @@ public sealed unsafe class MicCapture : IDisposable
         }
     }
 
-    private static CaptureFormat ReadFormat(WAVEFORMATEX* f)
+    /// <summary>Interleaved samples of a shared-mode buffer as float; <paramref name="span"/> holds frames x channels.</summary>
+    internal static void ToFloat(byte* data, CaptureFormat format, Span<float> span)
+    {
+        var count = span.Length;
+        if (format.IsFloat)
+        {
+            new ReadOnlySpan<float>(data, count).CopyTo(span);
+        }
+        else if (format.BitsPerSample == 16)
+        {
+            var src = new ReadOnlySpan<short>(data, count);
+            for (var i = 0; i < count; i++)
+            {
+                span[i] = src[i] / 32768f;
+            }
+        }
+        else
+        {
+            var src = new ReadOnlySpan<int>(data, count);
+            for (var i = 0; i < count; i++)
+            {
+                span[i] = src[i] / 2147483648f;
+            }
+        }
+    }
+
+    internal static CaptureFormat ReadFormat(WAVEFORMATEX* f)
     {
         var isFloat = f->wFormatTag == 3; // WAVE_FORMAT_IEEE_FLOAT
         var bits = f->wBitsPerSample;
@@ -353,5 +363,5 @@ public sealed unsafe class MicCapture : IDisposable
         return new CaptureFormat(f->nSamplesPerSec, f->nChannels, isFloat, bits);
     }
 
-    private readonly record struct CaptureFormat(uint Rate, int Channels, bool IsFloat, int BitsPerSample);
+    internal readonly record struct CaptureFormat(uint Rate, int Channels, bool IsFloat, int BitsPerSample);
 }
