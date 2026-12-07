@@ -4833,4 +4833,980 @@
   <data name="TrayCal_HideNamesCaption" xml:space="preserve">
     <value>Приховує назви, учасників і порядок денний у треї та нагадуваннях, наприклад під час показу екрана.</value>
   </data>
+  <data name="Clipboard_PageSubtitle" xml:space="preserve">
+    <value>Усе, що ви скопіювали, і все, що вставив Diduny, щоб можна було повернути попереднє.</value>
+    <comment>Clipboard page subtitle (P7)</comment>
+  </data>
+  <data name="Clipboard_Settings" xml:space="preserve">
+    <value>Налаштування</value>
+    <comment>Clipboard page: opens General (P7)</comment>
+  </data>
+  <data name="Clipboard_Search" xml:space="preserve">
+    <value>Пошук у буфері обміну</value>
+    <comment>Clipboard page search field name (P7)</comment>
+  </data>
+  <data name="Clipboard_SearchPlaceholder" xml:space="preserve">
+    <value>Пошук у тексті та застосунках</value>
+    <comment>Clipboard page search placeholder (P7)</comment>
+  </data>
+  <data name="Clipboard_Show" xml:space="preserve">
+    <value>Показати</value>
+    <comment>Clipboard page filter name (P7)</comment>
+  </data>
+  <data name="Clipboard_FilterAll" xml:space="preserve">
+    <value>Усе</value>
+    <comment>Clipboard page filter (P7)</comment>
+  </data>
+  <data name="Clipboard_FilterText" xml:space="preserve">
+    <value>Текст</value>
+    <comment>Clipboard page filter (P7)</comment>
+  </data>
+  <data name="Clipboard_FilterScreenshots" xml:space="preserve">
+    <value>Знімки екрана</value>
+    <comment>Clipboard page filter (P7)</comment>
+  </data>
+  <data name="Clipboard_FilterDiduny" xml:space="preserve">
+    <value>Від Diduny</value>
+    <comment>Clipboard page filter (P7)</comment>
+  </data>
+  <data name="Clipboard_Copy" xml:space="preserve">
+    <value>Копіювати</value>
+    <comment>Clipboard page row button (P7)</comment>
+  </data>
+  <data name="Clipboard_DeleteItem" xml:space="preserve">
+    <value>Видалити цей запис</value>
+    <comment>Clipboard page trash button name (P7)</comment>
+  </data>
+  <data name="Clipboard_EmptyPage" xml:space="preserve">
+    <value>Тут поки нічого немає. Скопіюйте щось або надиктуйте.</value>
+    <comment>Clipboard page empty state (P7)</comment>
+  </data>
+  <data name="Clipboard_Off" xml:space="preserve">
+    <value>Історію буфера обміну вимкнено</value>
+    <comment>Clipboard page and tray: retention Never (P7)</comment>
+  </data>
+  <data name="Clipboard_TurnOn" xml:space="preserve">
+    <value>Увімкнути в налаштуваннях</value>
+    <comment>Clipboard page: opens General (P7)</comment>
+  </data>
+  <data name="Clipboard_Today" xml:space="preserve">
+    <value>Сьогодні</value>
+    <comment>Clipboard page day heading (P7)</comment>
+  </data>
+  <data name="Clipboard_Yesterday" xml:space="preserve">
+    <value>Учора</value>
+    <comment>Clipboard page day heading (P7)</comment>
+  </data>
+  <data name="Clipboard_NothingCopied" xml:space="preserve">
+    <value>Ще нічого не скопійовано</value>
+    <comment>Tray Clipboard submenu, empty (P7)</comment>
+  </data>
+  <data name="Clipboard_ShowAll" xml:space="preserve">
+    <value>Показати всі записи ({0})</value>
+    <comment>Tray Clipboard submenu; {0} = count (P7)</comment>
+  </data>
+  <data name="Clipboard_MenuRows" xml:space="preserve">
+    <value>Кількість записів у списку трею</value>
+    <comment>General &gt; Clipboard (P7, Q25)</comment>
+  </data>
+  <data name="Tray_Notes" xml:space="preserve">
+    <value>Но&amp;татки</value>
+    <comment>Tray menu item (P7)</comment>
+  </data>
+  <data name="Tray_Clipboard" xml:space="preserve">
+    <value>&amp;Буфер обміну</value>
+    <comment>Tray menu submenu (P7)</comment>
+  </data>
+  <data name="Notes_Writer_off" xml:space="preserve">
+    <value>Ніхто</value>
+    <comment>Notes writer (P7)</comment>
+  </data>
+  <data name="Notes_Writer_openAICompatible" xml:space="preserve">
+    <value>Інший сервер, сумісний з OpenAI</value>
+    <comment>Notes writer (P7)</comment>
+  </data>
+  <data name="Notes_Writer_apiKey" xml:space="preserve">
+    <value>Ключ API</value>
+    <comment>Notes writer (P7)</comment>
+  </data>
+  <data name="Notes_Api_Other" xml:space="preserve">
+    <value>Інша адреса</value>
+    <comment>Notes API service (P7)</comment>
+  </data>
+  <data name="Notes_LocalServer" xml:space="preserve">
+    <value>Локальний сервер</value>
+    <comment>Notes writer name in the footer (P7)</comment>
+  </data>
+  <data name="Notes_Template_meeting" xml:space="preserve">
+    <value>Зустріч</value>
+    <comment>Notes template (P7)</comment>
+  </data>
+  <data name="Notes_Template_oneOnOne" xml:space="preserve">
+    <value>Розмова віч-на-віч</value>
+    <comment>Notes template (P7)</comment>
+  </data>
+  <data name="Notes_Template_interview" xml:space="preserve">
+    <value>Інтерв'ю</value>
+    <comment>Notes template (P7)</comment>
+  </data>
+  <data name="Notes_Template_voiceNote" xml:space="preserve">
+    <value>Голосова нотатка</value>
+    <comment>Notes template (P7)</comment>
+  </data>
+  <data name="Notes_Section_summary" xml:space="preserve">
+    <value>Підсумок</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Section_topics" xml:space="preserve">
+    <value>Теми</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Section_decisions" xml:space="preserve">
+    <value>Рішення</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Section_actionItems" xml:space="preserve">
+    <value>Завдання</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Section_openQuestions" xml:space="preserve">
+    <value>Відкриті питання</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Points" xml:space="preserve">
+    <value>Пункти</value>
+    <comment>Notes voice note list (P7)</comment>
+  </data>
+  <data name="Notes_AddedBy" xml:space="preserve">
+    <value>Додав(ла) {0}, {1}</value>
+    <comment>Notes addition heading; {0} = author, {1} = date (P7)</comment>
+  </data>
+  <data name="Notes_NoOwner" xml:space="preserve">
+    <value>Без відповідального</value>
+    <comment>Notes action item without owner (P7)</comment>
+  </data>
+  <data name="Notes_MeetingTiming_whenIdle" xml:space="preserve">
+    <value>Коли ПК не використовується</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_MeetingTiming_afterRecording" xml:space="preserve">
+    <value>Одразу після запису</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_MeetingTiming_onRequest" xml:space="preserve">
+    <value>Лише коли я попрошу</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_VoiceTiming_onRequest" xml:space="preserve">
+    <value>Лише коли я попрошу</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_VoiceTiming_over2" xml:space="preserve">
+    <value>Коли довша за 2 хв</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_VoiceTiming_over5" xml:space="preserve">
+    <value>Коли довша за 5 хв</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_Language_same" xml:space="preserve">
+    <value>Як у записі</value>
+    <comment>Notes language (P7)</comment>
+  </data>
+  <data name="Notes_Language_ukrainian" xml:space="preserve">
+    <value>Українська</value>
+    <comment>Notes language (P7)</comment>
+  </data>
+  <data name="Notes_Language_english" xml:space="preserve">
+    <value>Англійська</value>
+    <comment>Notes language (P7)</comment>
+  </data>
+  <data name="Notes_NoOwner_writeNoOwner" xml:space="preserve">
+    <value>Писати «Без відповідального»</value>
+    <comment>Notes no-owner choice (P7)</comment>
+  </data>
+  <data name="Notes_NoOwner_leaveOut" xml:space="preserve">
+    <value>Не включати завдання</value>
+    <comment>Notes no-owner choice (P7)</comment>
+  </data>
+  <data name="Notes_Length_short" xml:space="preserve">
+    <value>Коротко</value>
+    <comment>Notes length (P7)</comment>
+  </data>
+  <data name="Notes_Length_standard" xml:space="preserve">
+    <value>Стандартно</value>
+    <comment>Notes length (P7)</comment>
+  </data>
+  <data name="Notes_Length_detailed" xml:space="preserve">
+    <value>Детально</value>
+    <comment>Notes length (P7)</comment>
+  </data>
+  <data name="Notes_Tier_standard" xml:space="preserve">
+    <value>Sonnet, типова</value>
+    <comment>Notes Anthropic model (P7)</comment>
+  </data>
+  <data name="Notes_Tier_faster" xml:space="preserve">
+    <value>Haiku, швидша й дешевша</value>
+    <comment>Notes Anthropic model (P7)</comment>
+  </data>
+  <data name="Notes_Tier_capable" xml:space="preserve">
+    <value>Opus, найздібніша</value>
+    <comment>Notes Anthropic model (P7)</comment>
+  </data>
+  <data name="Notes_Error_noWriter" xml:space="preserve">
+    <value>Виберіть, хто пише нотатки, у налаштуваннях нотаток.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_noTranscript" xml:space="preserve">
+    <value>Цей запис ще не має транскрипту.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_notApproved" xml:space="preserve">
+    <value>{0} ще не дозволено. Дозвольте в налаштуваннях нотаток.</value>
+    <comment>Notes error; {0} = tool (P7)</comment>
+  </data>
+  <data name="Notes_Error_notFound" xml:space="preserve">
+    <value>{0} не знайдено на цьому ПК.</value>
+    <comment>Notes error; {0} = tool (P7)</comment>
+  </data>
+  <data name="Notes_Error_server" xml:space="preserve">
+    <value>Сервер не зміг написати нотатки.</value>
+    <comment>Notes error without a server message (P7)</comment>
+  </data>
+  <data name="Notes_Error_tool" xml:space="preserve">
+    <value>Інструмент зупинився.</value>
+    <comment>Notes error without a tool message (P7)</comment>
+  </data>
+  <data name="Notes_Error_unreadableAnswer" xml:space="preserve">
+    <value>Відповідь моделі не вдалося прочитати як нотатки. Спробуйте ще раз або виберіть іншу модель.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_timedOut" xml:space="preserve">
+    <value>Модель не відповіла вчасно.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_chooseModel" xml:space="preserve">
+    <value>Виберіть модель у налаштуваннях нотаток.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_invalidAddress" xml:space="preserve">
+    <value>Адреса неправильна.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_noAnswer" xml:space="preserve">
+    <value>Немає відповіді від {0}.</value>
+    <comment>Notes error; {0} = host (P7)</comment>
+  </data>
+  <data name="Notes_Error_serverStatus" xml:space="preserve">
+    <value>Сервер відповів помилкою {0}.</value>
+    <comment>Notes error; {0} = status code (P7)</comment>
+  </data>
+  <data name="Notes_Error_declined" xml:space="preserve">
+    <value>Модель відмовилася писати нотатки для цього запису.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_enterApiKey" xml:space="preserve">
+    <value>Введіть ключ API у налаштуваннях нотаток.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_enterModelName" xml:space="preserve">
+    <value>Введіть назву моделі в налаштуваннях нотаток.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_transcriptNotReady" xml:space="preserve">
+    <value>Транскрипт ще не готовий.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_unexpected" xml:space="preserve">
+    <value>Не вдалося написати нотатки ({0}).</value>
+    <comment>Notes error; {0} = error type (P7)</comment>
+  </data>
+  <data name="Notes_Error_notAvailableOnWindows" xml:space="preserve">
+    <value>{0} поки недоступний у Windows.</value>
+    <comment>Notes error; {0} = tool (P7, Q61)</comment>
+  </data>
+  <data name="Notes_StoreUnreadable" xml:space="preserve">
+    <value>Не вдалося прочитати файл нотаток. Його відкладено, нові нотатки починаються з порожнього.</value>
+    <comment>Notes store error (P7)</comment>
+  </data>
+  <data name="Notes_StoreSaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти нотатки ({0}).</value>
+    <comment>Notes store error (P7)</comment>
+  </data>
+  <data name="Notes_Wait_recording" xml:space="preserve">
+    <value>Чекає, поки ви записуєте.</value>
+    <comment>Notes wait reason (P7)</comment>
+  </data>
+  <data name="Notes_Wait_powerAdapter" xml:space="preserve">
+    <value>Чекає на живлення від мережі.</value>
+    <comment>Notes wait reason (P7)</comment>
+  </data>
+  <data name="Notes_Wait_idle" xml:space="preserve">
+    <value>Чекає, поки ПК не використовується.</value>
+    <comment>Notes wait reason (P7)</comment>
+  </data>
+  <data name="Notes_WaitsFor" xml:space="preserve">
+    <value>Чекає, поки завершиться «{0}», попереду {1}.</value>
+    <comment>Notes queue; {0} = title, {1} = count (P7)</comment>
+  </data>
+  <data name="Notes_Waiting" xml:space="preserve">
+    <value>Чекає</value>
+    <comment>Notes queue (P7)</comment>
+  </data>
+  <data name="Notes_WaitingToWrite" xml:space="preserve">
+    <value>Чекає на написання нотаток.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_WritingPart" xml:space="preserve">
+    <value>Пише нотатки, частина {0} з {1}.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_WritingOne" xml:space="preserve">
+    <value>Пише нотатки.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_CheckingTranscript" xml:space="preserve">
+    <value>Перевіряє нотатки за транскриптом.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_WritingPartShort" xml:space="preserve">
+    <value>Пише нотатки, частина {0} з {1}</value>
+    <comment>Notes list row (P7)</comment>
+  </data>
+  <data name="Notes_WritingShort" xml:space="preserve">
+    <value>Пише нотатки</value>
+    <comment>Notes list row (P7)</comment>
+  </data>
+  <data name="Notes_CheckingShort" xml:space="preserve">
+    <value>Перевіряє нотатки</value>
+    <comment>Notes list row (P7)</comment>
+  </data>
+  <data name="Notes_Failed" xml:space="preserve">
+    <value>Не вдалося: {0}</value>
+    <comment>Notes list row; {0} = error (P7)</comment>
+  </data>
+  <data name="Notes_ReadyToast" xml:space="preserve">
+    <value>Нотатки готові: {0}</value>
+    <comment>Toast; {0} = recording title (P7)</comment>
+  </data>
+  <data name="Notes_TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_OpenSettings" xml:space="preserve">
+    <value>Відкрити налаштування нотаток</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_Write" xml:space="preserve">
+    <value>Написати нотатки</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_Template" xml:space="preserve">
+    <value>Шаблон</value>
+    <comment>Notes template menu (P7)</comment>
+  </data>
+  <data name="Notes_TemplateBy" xml:space="preserve">
+    <value>Шаблон «{0}», пише {1}.</value>
+    <comment>Notes block; {0} = template, {1} = writer (P7)</comment>
+  </data>
+  <data name="Notes_NeedsTranscript" xml:space="preserve">
+    <value>Нотатки можна написати, коли запис матиме транскрипт.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_Copy" xml:space="preserve">
+    <value>Копіювати</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_More" xml:space="preserve">
+    <value>Більше</value>
+    <comment>Notes action menu (P7)</comment>
+  </data>
+  <data name="Notes_WriteAgain" xml:space="preserve">
+    <value>Написати знову</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_WriteAgainAs" xml:space="preserve">
+    <value>Написати знову як</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_SaveMarkdown" xml:space="preserve">
+    <value>Зберегти як Markdown…</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_Delete" xml:space="preserve">
+    <value>Видалити нотатки</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_HideRemoved" xml:space="preserve">
+    <value>Сховати вилучені пункти</value>
+    <comment>Notes body (P7)</comment>
+  </data>
+  <data name="Notes_ShowRemoved" xml:space="preserve">
+    <value>Перевірка вилучила пунктів: {0}. Показати</value>
+    <comment>Notes body; {0} = count (P7)</comment>
+  </data>
+  <data name="Notes_Footer" xml:space="preserve">
+    <value>Шаблон «{0}», {1}, {2}.</value>
+    <comment>Notes footer; {0} = template, {1} = writer, {2} = date (P7)</comment>
+  </data>
+  <data name="Notes_CheckNames" xml:space="preserve">
+    <value>Перевірте ці імена, їх немає в події календаря: {0}.</value>
+    <comment>Notes footer; {0} = names (P7)</comment>
+  </data>
+  <data name="Notes_ModelWarning" xml:space="preserve">
+    <value>Модель може помилитися в іменах і фактах.</value>
+    <comment>Notes footer (P7)</comment>
+  </data>
+  <data name="Notes_PlayFrom" xml:space="preserve">
+    <value>Відтворити з {0}</value>
+    <comment>Notes time link; {0} = time (P7)</comment>
+  </data>
+  <data name="Notes_UnknownOwner" xml:space="preserve">
+    <value>Цього імені немає в події календаря чи в термінах.</value>
+    <comment>Notes action item tooltip (P7)</comment>
+  </data>
+  <data name="Notes_PageSubtitle" xml:space="preserve">
+    <value>Підсумки, рішення та завдання з ваших записів.</value>
+    <comment>Notes page subtitle (P7)</comment>
+  </data>
+  <data name="Notes_Settings" xml:space="preserve">
+    <value>Налаштування</value>
+    <comment>Notes page button (P7)</comment>
+  </data>
+  <data name="Notes_Show" xml:space="preserve">
+    <value>Показати</value>
+    <comment>Notes page tabs name (P7)</comment>
+  </data>
+  <data name="Notes_Search" xml:space="preserve">
+    <value>Пошук</value>
+    <comment>Notes page search name (P7)</comment>
+  </data>
+  <data name="Notes_SearchPlaceholder" xml:space="preserve">
+    <value>Пошук у нотатках</value>
+    <comment>Notes page search placeholder (P7)</comment>
+  </data>
+  <data name="Notes_OpenRecording" xml:space="preserve">
+    <value>Відкрити запис</value>
+    <comment>Notes page (P7)</comment>
+  </data>
+  <data name="Notes_Empty" xml:space="preserve">
+    <value>Нотаток ще немає</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_EmptyIntro" xml:space="preserve">
+    <value>Нотатки є коротким записом зустрічі: підсумок, рішення і хто що робить. Виберіть, хто їх пише: модель на цьому ПК або підписка на ШІ, яка у вас уже є.</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_ChooseWriter" xml:space="preserve">
+    <value>Вибрати, хто пише нотатки</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_EmptyWaiting" xml:space="preserve">
+    <value>Зустрічей ({0}) і голосових нотаток ({1}) мають транскрипт, але не мають нотаток. {2} може їх написати.</value>
+    <comment>Notes page empty; {0}, {1} = counts, {2} = writer (P7)</comment>
+  </data>
+  <data name="Notes_WriteForMeetings" xml:space="preserve">
+    <value>Написати нотатки для зустрічей ({0})</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_WriteForVoice" xml:space="preserve">
+    <value>Написати нотатки для голосових нотаток ({0})</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_OpenARecording" xml:space="preserve">
+    <value>Відкрити запис</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_ConfirmEarlier" xml:space="preserve">
+    <value>Написати нотатки для попередніх записів ({0})?</value>
+    <comment>Notes backfill confirm (P7)</comment>
+  </data>
+  <data name="Notes_Start" xml:space="preserve">
+    <value>Почати</value>
+    <comment>Notes backfill confirm (P7)</comment>
+  </data>
+  <data name="Notes_Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+    <comment>Notes (P7)</comment>
+  </data>
+  <data name="Notes_PauseAnyTime" xml:space="preserve">
+    <value>Можна призупинити або зупинити будь-коли. Уже написані нотатки залишаться.</value>
+    <comment>Notes backfill confirm (P7)</comment>
+  </data>
+  <data name="Notes_EmptyAfter" xml:space="preserve">
+    <value>Нотатки з'являться тут після транскрибування зустрічі. Їх пише {0}.</value>
+    <comment>Notes page empty; {0} = writer (P7)</comment>
+  </data>
+  <data name="Notes_Done" xml:space="preserve">
+    <value>Готово</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Continue" xml:space="preserve">
+    <value>Продовжити</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Pause" xml:space="preserve">
+    <value>Призупинити</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Stop" xml:space="preserve">
+    <value>Зупинити</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_RetryFailed" xml:space="preserve">
+    <value>Спробувати невдалі ще раз</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WrittenOf" xml:space="preserve">
+    <value>Написано {0} з {1}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_PausedWritten" xml:space="preserve">
+    <value>Призупинено, написано {0} з {1}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WritingWritten" xml:space="preserve">
+    <value>Пише нотатки: написано {0} з {1}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_PauseFailures" xml:space="preserve">
+    <value>Призупинено після 3 невдач поспіль: {0}</value>
+    <comment>Notes backfill; {0} = error (P7)</comment>
+  </data>
+  <data name="Notes_PauseWriterChanged" xml:space="preserve">
+    <value>Призупинено, бо ви вибрали іншого автора. Зупиніть і почніть знову, щоб підтвердити, куди йдуть транскрипти.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WhereLocal" xml:space="preserve">
+    <value>Транскрипти залишаються на цьому ПК. Поки пишеться нотатка, ПК працює повільніше, тому нотатки пишуться лише тоді, коли він не використовується, і, якщо ви так вибрали, від мережі.</value>
+    <comment>Notes backfill where (P7)</comment>
+  </data>
+  <data name="Notes_WhereApiKey" xml:space="preserve">
+    <value>Кожен транскрипт іде до {0} з вашим ключем і оплачується за використання.</value>
+    <comment>Notes backfill where; {0} = service (P7)</comment>
+  </data>
+  <data name="Notes_WhereCli" xml:space="preserve">
+    <value>Кожен транскрипт іде до {0} у вашому обліковому записі й зараховується до плану {1}. Після 3 невдач поспіль, наприклад на ліміті плану, написання призупиняється.</value>
+    <comment>Notes backfill where; {0} = vendor, {1} = tool (P7)</comment>
+  </data>
+  <data name="Notes_DurationHours" xml:space="preserve">
+    <value>{0} год {1} хв</value>
+    <comment>Duration (P7)</comment>
+  </data>
+  <data name="Notes_DurationMinutes" xml:space="preserve">
+    <value>{0} хв {1} с</value>
+    <comment>Duration (P7)</comment>
+  </data>
+  <data name="Notes_DurationSeconds" xml:space="preserve">
+    <value>{0} с</value>
+    <comment>Duration (P7)</comment>
+  </data>
+  <data name="Notes_SettingsTitle" xml:space="preserve">
+    <value>Налаштування нотаток</value>
+    <comment>Notes settings title (P7)</comment>
+  </data>
+  <data name="Notes_SettingsSubtitle" xml:space="preserve">
+    <value>Diduny перетворює транскрипт на підсумок, рішення та завдання</value>
+    <comment>Notes settings subtitle (P7)</comment>
+  </data>
+  <data name="Notes_Footnote" xml:space="preserve">
+    <value>Модель лише читає транскрипт і пише текст.</value>
+    <comment>Notes settings footnote (P7)</comment>
+  </data>
+  <data name="Notes_WhoGroup" xml:space="preserve">
+    <value>Хто пише нотатки</value>
+    <comment>Notes settings group (P7)</comment>
+  </data>
+  <data name="Notes_GroupLocal" xml:space="preserve">
+    <value>Модель на цьому ПК</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupLocalCaption" xml:space="preserve">
+    <value>Транскрипт залишається на цьому ПК.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupSubscription" xml:space="preserve">
+    <value>Підписка на ШІ, яка у вас уже є</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupSubscriptionCaption" xml:space="preserve">
+    <value>Claude, ChatGPT чи Gemini або ваш ключ API. Транскрипт надсилається цій компанії у вашому обліковому записі.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupCloud" xml:space="preserve">
+    <value>Хмара Diduny</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_NotAvailableYet" xml:space="preserve">
+    <value>Поки недоступно.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupOffCaption" xml:space="preserve">
+    <value>Блок нотаток у записах приховано.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_NotOnWindows" xml:space="preserve">
+    <value>Поки недоступно у Windows.</value>
+    <comment>Notes settings CLI row (P7, Q61)</comment>
+  </data>
+  <data name="Notes_ApiKeyCaption" xml:space="preserve">
+    <value>Оплата за використання, а не за планом.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Server" xml:space="preserve">
+    <value>Сервер</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Address" xml:space="preserve">
+    <value>Адреса</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Checking" xml:space="preserve">
+    <value>Перевірка…</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Running" xml:space="preserve">
+    <value>Працює</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_NotRunning" xml:space="preserve">
+    <value>{0} не запущено на цьому ПК</value>
+    <comment>Notes settings; {0} = server (P7)</comment>
+  </data>
+  <data name="Notes_NoModels" xml:space="preserve">
+    <value>Немає моделей, що можуть писати нотатки. Завантажте одну в {0}.</value>
+    <comment>Notes settings; {0} = server (P7)</comment>
+  </data>
+  <data name="Notes_ModelCount" xml:space="preserve">
+    <value>Моделей, що можуть писати нотатки: {0}</value>
+    <comment>Notes settings; {0} = count (P7)</comment>
+  </data>
+  <data name="Notes_OpenOrInstall" xml:space="preserve">
+    <value>Відкрийте {0} або встановіть його та завантажте модель. Diduny сам модель не завантажує.</value>
+    <comment>Notes settings; {0} = server (P7)</comment>
+  </data>
+  <data name="Notes_OpenPage" xml:space="preserve">
+    <value>Відкрити {0}</value>
+    <comment>Notes settings; {0} = site (P7)</comment>
+  </data>
+  <data name="Notes_CheckAgain" xml:space="preserve">
+    <value>Перевірити ще раз</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Model" xml:space="preserve">
+    <value>Модель</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_MemoryNote" xml:space="preserve">
+    <value>Використовує приблизно {0} ГБ пам'яті, поки пише. На цьому ПК {1} ГБ.</value>
+    <comment>Notes settings; {0}, {1} = GB (P7)</comment>
+  </data>
+  <data name="Notes_LocalNote" xml:space="preserve">
+    <value>Довга зустріч читається частинами, тож її тривалість не обмежена. Моделі, менші за 4B, часто пропускають імена й рішення.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Service" xml:space="preserve">
+    <value>Сервіс</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Key" xml:space="preserve">
+    <value>Ключ</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_KeySaved" xml:space="preserve">
+    <value>Збережено в диспетчері облікових даних Windows.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_KeyKept" xml:space="preserve">
+    <value>Зберігається в диспетчері облікових даних Windows.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_KeyPlaceholder" xml:space="preserve">
+    <value>Вставте ключ</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_KeySavedPlaceholder" xml:space="preserve">
+    <value>Збережено</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Remove" xml:space="preserve">
+    <value>Видалити</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Save" xml:space="preserve">
+    <value>Зберегти</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_ModelName" xml:space="preserve">
+    <value>Назва моделі</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_WhenGroup" xml:space="preserve">
+    <value>Коли</value>
+    <comment>Notes settings group (P7)</comment>
+  </data>
+  <data name="Notes_MeetingTiming" xml:space="preserve">
+    <value>Писати нотатки для зустрічі</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_VoiceTiming" xml:space="preserve">
+    <value>Писати нотатки для голосової нотатки</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_WaitForPower" xml:space="preserve">
+    <value>Чекати на живлення від мережі</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_WaitForPowerCaption" xml:space="preserve">
+    <value>Від батареї нотатки чекають у черзі.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Notify" xml:space="preserve">
+    <value>Повідомляти, коли нотатки готові</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_WhenNote" xml:space="preserve">
+    <value>Написання завжди зупиняється, поки ви записуєте, і продовжується після. Автоматичні нотатки охоплюють записи, зроблені після їх увімкнення.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_ContentsGroup" xml:space="preserve">
+    <value>Що містять нотатки</value>
+    <comment>Notes settings group (P7)</comment>
+  </data>
+  <data name="Notes_TemplateCaption" xml:space="preserve">
+    <value>Для зустрічей. Для окремого запису можна вибрати інший.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Sections" xml:space="preserve">
+    <value>Розділи</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_LanguageRow" xml:space="preserve">
+    <value>Мова нотаток</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_LengthRow" xml:space="preserve">
+    <value>Довжина</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_CalendarNames" xml:space="preserve">
+    <value>Використовувати імена з події календаря</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_CalendarNamesCaption" xml:space="preserve">
+    <value>Імена учасників допомагають моделі правильно писати імена.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Terms" xml:space="preserve">
+    <value>Імена та терміни</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_TermsCaption" xml:space="preserve">
+    <value>Слова, які модель має писати саме так, через кому.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Instructions" xml:space="preserve">
+    <value>Інструкції для моделі</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_InstructionsChanged" xml:space="preserve">
+    <value>Змінено вами. Перевірте на записі, перш ніж покладатися.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_InstructionsDefault" xml:space="preserve">
+    <value>Типові для шаблону «{0}». Мова, люди й терміни підставляються з рядків вище.</value>
+    <comment>Notes settings; {0} = template (P7)</comment>
+  </data>
+  <data name="Notes_RestoreDefault" xml:space="preserve">
+    <value>Відновити типові</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_CheckingGroup" xml:space="preserve">
+    <value>Перевірка нотаток</value>
+    <comment>Notes settings group (P7)</comment>
+  </data>
+  <data name="Notes_Check" xml:space="preserve">
+    <value>Перевіряти рішення й завдання за транскриптом</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_CheckCaption" xml:space="preserve">
+    <value>Після написання модель ще раз читає кожен пункт із транскриптом. Пункти, яких транскрипт не підтверджує, вилучаються й показуються під нотатками. Займає більше часу.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_ShowTimes" xml:space="preserve">
+    <value>Показувати, де сказано кожен пункт</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_ShowTimesCaption" xml:space="preserve">
+    <value>Час біля пункту відтворює запис із цього місця.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_NoOwnerRow" xml:space="preserve">
+    <value>Коли для завдання нікого не названо</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_MarkNames" xml:space="preserve">
+    <value>Позначати імена, яких немає в події календаря чи в термінах</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_MarkNamesCaption" xml:space="preserve">
+    <value>Часто це неправильно почуті слова.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_TestTitle" xml:space="preserve">
+    <value>Написати тестові нотатки для одного запису</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestWrite" xml:space="preserve">
+    <value>Написати тестові нотатки</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_OpenTheNotes" xml:space="preserve">
+    <value>Відкрити нотатки</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_Recording" xml:space="preserve">
+    <value>Запис</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestNote" xml:space="preserve">
+    <value>Тест зберігає нотатки до цього запису, тож їх можна відкрити й прочитати.</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestLabel" xml:space="preserve">
+    <value>{0}, {1}, {2} хв</value>
+    <comment>Notes test run recording; {0} = title, {1} = date, {2} = minutes (P7)</comment>
+  </data>
+  <data name="Notes_TestWritingPart" xml:space="preserve">
+    <value>Пише, частина {0} з {1}.</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestWriting" xml:space="preserve">
+    <value>Пише.</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestChecking" xml:space="preserve">
+    <value>Перевіряє за транскриптом.</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_LastRun" xml:space="preserve">
+    <value>Написано за {0} за допомогою {1} для запису на {2} хв.</value>
+    <comment>Notes test run; {0} = duration, {1} = writer, {2} = minutes (P7)</comment>
+  </data>
+  <data name="Notes_NotRunYet" xml:space="preserve">
+    <value>Ще не запускали з {0}.</value>
+    <comment>Notes test run; {0} = writer (P7)</comment>
+  </data>
+  <data name="Notes_EarlierGroup" xml:space="preserve">
+    <value>Попередні записи</value>
+    <comment>Notes backfill group (P7)</comment>
+  </data>
+  <data name="Notes_EarlierCount" xml:space="preserve">
+    <value>Без нотаток: зустрічей {0}, голосових нотаток {1}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Which" xml:space="preserve">
+    <value>Які записи</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WhichMeetings" xml:space="preserve">
+    <value>Зустрічі, {0}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WhichAll" xml:space="preserve">
+    <value>Зустрічі та голосові нотатки, {0}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_From" xml:space="preserve">
+    <value>Від</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Last30" xml:space="preserve">
+    <value>Останні 30 днів</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Last90" xml:space="preserve">
+    <value>Останні 90 днів</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_AllTime" xml:space="preserve">
+    <value>Увесь час</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Order" xml:space="preserve">
+    <value>Порядок</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_NewestFirst" xml:space="preserve">
+    <value>Спершу нові</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_OldestFirst" xml:space="preserve">
+    <value>Спершу старі</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_HowLong" xml:space="preserve">
+    <value>Скільки це триває</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_EstimateNone" xml:space="preserve">
+    <value>Спершу запустіть тест, щоб побачити оцінку. Написання зупиняється, поки ви записуєте.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Estimate" xml:space="preserve">
+    <value>Приблизно {0}, за вашим останнім тестом. Написання зупиняється, поки ви записуєте.</value>
+    <comment>Notes backfill; {0} = duration (P7)</comment>
+  </data>
+  <data name="Notes_WriteForRecordings" xml:space="preserve">
+    <value>Написати нотатки для записів ({0})</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_EarlierNote" xml:space="preserve">
+    <value>Нові нотатки з'являються в «Нотатках», щойно написані. Записи, що вже мають нотатки, лишаються як є.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Finished" xml:space="preserve">
+    <value>Завершено о {0}</value>
+    <comment>Notes backfill; {0} = time (P7)</comment>
+  </data>
+  <data name="Notes_Left" xml:space="preserve">
+    <value>Залишилося: {0}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_AboutLeft" xml:space="preserve">
+    <value>Залишилося приблизно {0}</value>
+    <comment>Notes backfill; {0} = duration (P7)</comment>
+  </data>
+  <data name="Notes_OpenNotesToRead" xml:space="preserve">
+    <value>Відкрийте «Нотатки», щоб прочитати їх.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_PausedByYou" xml:space="preserve">
+    <value>Призупинено вами. Нічого не надсилається, поки ви не продовжите.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Now" xml:space="preserve">
+    <value>Зараз: {0}. Чекає, поки ви записуєте.</value>
+    <comment>Notes backfill; {0} = title (P7)</comment>
+  </data>
+  <data name="Notes_WaitingToStart" xml:space="preserve">
+    <value>Чекає на початок. Написання зупиняється, поки ви записуєте.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_FailedCount" xml:space="preserve">
+    <value>Не вдалося: {0}.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_ShowFailed" xml:space="preserve">
+    <value>Показати</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Hide" xml:space="preserve">
+    <value>Сховати</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_DeletedRecording" xml:space="preserve">
+    <value>Видалений запис</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
 </root>

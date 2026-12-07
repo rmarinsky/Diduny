@@ -57,10 +57,13 @@
                 <Button x:Name="DeleteNowButton" Style="{StaticResource ChipButtonStyle}" Click="OnDeleteNow" automation:AutomationProperties.AutomationId="general.deleteExpired" />
             </c:SettingsRow>
 
-            <!-- P5 S4: Clipboard (GeneralSettingsView.clipboardGroup). "Items shown in the menu bar list" is P7 (Q25). -->
+            <!-- P5 S4: Clipboard (GeneralSettingsView.clipboardGroup). P7 E: "Items shown in the tray list" (Q25). -->
             <TextBlock x:Name="ClipboardHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
             <c:SettingsRow x:Name="ClipboardKeepRow">
                 <ComboBox x:Name="ClipboardKeepPicker" MinWidth="140" SelectionChanged="OnClipboardKeepChanged" automation:AutomationProperties.AutomationId="clipboard.retention" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="ClipboardRowsRow">
+                <ComboBox x:Name="ClipboardRowsPicker" MinWidth="140" SelectionChanged="OnClipboardRowsChanged" automation:AutomationProperties.AutomationId="clipboard.menuVisibleRows" />
             </c:SettingsRow>
             <c:SettingsRow x:Name="ScreenshotsRow">
                 <ToggleSwitch x:Name="ScreenshotsSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnClipboardToggled" automation:AutomationProperties.AutomationId="clipboard.keepScreenshots" />
