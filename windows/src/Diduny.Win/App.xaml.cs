@@ -25,6 +25,13 @@ public partial class App : Application
             return;
         }
 
+        // Dev and test builds: --onboarding-demo shows the setup guide on fakes, with no tray, hook or dictation.
+        if (Core.Settings.AppChannelExtensions.AllowsEndpointOverride(AppInfo.Channel) && Onboarding.OnboardingDemo.IsRequested(launchArgs))
+        {
+            Onboarding.OnboardingDemo.Show(launchArgs);
+            return;
+        }
+
         host = new AppHost(instance, launchArgs);
         host.Start();
     }

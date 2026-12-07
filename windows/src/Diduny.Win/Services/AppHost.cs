@@ -312,13 +312,34 @@ public sealed partial class AppHost : IDisposable
             && args.FirstOrDefault(a => a.StartsWith("--onboarding=", StringComparison.Ordinal)) is { } arg
             && Enum.TryParse<OnboardingScreen>(arg["--onboarding=".Length..], ignoreCase: true, out var parsed)
             ? parsed
-            : OnboardingScreen.Welcome;
+            : manager.StartScreen(services.Account.SignedIn); // resume at the furthest screen (Mac currentStep)
         // OPEN-QUESTION Q10: billing is wired (dictation.Billing, Account page), but the onboarding has no Plans screen yet
         // (spec 05 section 4.2 step 7). Until that screen is built, Plans stays skipped.
-        var view = new OnboardingView(services, manager, composition.Controller, composition.Toggle, () => TrayIconPin.IsPromoted(Environment.ProcessPath ?? string.Empty), billingAvailable: false, start);
+        var view = new OnboardingView(
+            services,
+            manager,
+            new ControllerOnboardingDictation(composition.Controller, composition.Toggle),
+            () => TrayIconPin.IsPromoted(Environment.ProcessPath ?? string.Empty),
+            () => panel?.CreateHomePreview(),
+            billingAvailable: false,
+            start);
+        view.ScreenShown += shown =>
+        {
+            manager.DidShowScreen(shown);
+            // From Capture panel on, the real edge tab stays on screen so the user can hover it and open the panel.
+            if (edgeTab is not null)
+            {
+                edgeTab.KeepVisible = OnboardingFlow.KeepsEdgeTabVisible(shown);
+            }
+        };
         var window = new OnboardingWindow(strings["Onboarding_WindowTitle"], view);
         window.Finished += () =>
         {
+            if (edgeTab is not null)
+            {
+                edgeTab.KeepVisible = false;
+            }
+
             manager.HideSetupGuideForSession();
             ShowMainWindow();
         };

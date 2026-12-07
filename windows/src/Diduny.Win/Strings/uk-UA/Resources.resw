@@ -2654,6 +2654,10 @@
     <value>Наведи вказівник на Diduny, щоб відкрити швидкі дії, або скористайся скороченням будь-де.</value>
     <comment>Q16: ти form</comment>
   </data>
+  <data name="Onboarding_EdgeControlName" xml:space="preserve">
+    <value>Бічна панель Diduny</value>
+    <comment>Accessible name of the edge tab picture in the Capture panel preview (Mac string).</comment>
+  </data>
   <data name="Onboarding_MicTitle" xml:space="preserve">
     <value>Дозволь мікрофон</value>
     <comment>[new] spec 05 section 4.2; Q16: ти form</comment>

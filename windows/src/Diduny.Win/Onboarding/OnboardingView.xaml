@@ -110,6 +110,9 @@
                         <TextBlock x:Name="CaptureTitle" Style="{StaticResource HeadingTitleStyle}" automation:AutomationProperties.HeadingLevel="Level1" />
                         <TextBlock x:Name="CaptureSubtitle" Style="{StaticResource MetaTextStyle}" />
                     </StackPanel>
+                    <!-- Mac OnboardingPanelReveal: the edge tab, a cursor, then the real panel home (OnboardingPanelReveal.cs). -->
+                    <ContentPresenter x:Name="PanelRevealHost" HorizontalContentAlignment="Stretch" />
+                    <!-- Onboarding GIF: the upcoming panel GIF goes here, between the panel preview and the badges (not yet). -->
                     <Grid x:Name="CaptureBadges" ColumnSpacing="12" RowSpacing="10" />
                 </StackPanel>
 

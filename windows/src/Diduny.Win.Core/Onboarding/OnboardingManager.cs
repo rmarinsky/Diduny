@@ -4,8 +4,9 @@ namespace Diduny.Win.Core.Onboarding;
 
 /// <summary>
 /// Port of: OnboardingManager (Diduny/Features/Onboarding/OnboardingManager.swift), the parts Windows uses: the
-/// completion rule (onboarding.completed and onboarding.version = 1), "Set up later" for this launch, and the first saved
-/// non-empty dictation that completes setup. Not ported: the legacy step enum, prepareForLaunch (SettingsStore.Load
+/// completion rule (onboarding.completed and onboarding.version = 1), "Set up later" for this launch, the first saved
+/// non-empty dictation that completes setup, and currentStep as the furthest Windows screen reached (onboarding.screen,
+/// see <see cref="OnboardingFlow.ResumeScreen"/>). Not ported: the legacy step enum, prepareForLaunch (SettingsStore.Load
 /// already writes the first-run values), showFromSettings, update highlights and the local-engine provider switch
 /// (no local engines in v1, OPEN-QUESTIONS Q3).
 /// </summary>
@@ -33,6 +34,27 @@ public sealed class OnboardingManager(SettingsStore settings)
     }
 
     public bool ShouldShowSetupGuide => DidCompleteSetupThisSession || (!HasCompletedOnboarding && !SetupGuideHiddenForSession);
+
+    /// <summary>The furthest screen stored; null before the guide first showed (or an unknown name).</summary>
+    public OnboardingScreen? ReachedScreen =>
+        Enum.TryParse<OnboardingScreen>(settings.OnboardingScreenReached, ignoreCase: false, out var screen)
+        && Enum.IsDefined(screen)
+            ? screen
+            : null;
+
+    /// <summary>A screen showed: store it when it is further than the stored one. "Set up later" keeps it.</summary>
+    public void DidShowScreen(OnboardingScreen screen)
+    {
+        var furthest = OnboardingFlow.Furthest(ReachedScreen, screen);
+        if (furthest != ReachedScreen)
+        {
+            settings.OnboardingScreenReached = furthest.ToString();
+        }
+    }
+
+    /// <summary>Where the guide opens at launch (Swift currentStep): the furthest screen, never Welcome or Sign in when
+    /// signed in.</summary>
+    public OnboardingScreen StartScreen(bool signedIn) => OnboardingFlow.ResumeScreen(ReachedScreen, signedIn);
 
     public void HideSetupGuideForSession()
     {

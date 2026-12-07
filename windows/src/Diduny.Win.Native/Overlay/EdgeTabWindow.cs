@@ -53,6 +53,8 @@ public sealed unsafe class EdgeTabWindow : IDisposable
     private long fadeStart;
     private int fadeMs;
     private bool hidden;
+    private bool concealed;
+    private bool keepVisible;
 
     public EdgeTabWindow(Dock? savedDock, string? savedMonitorDevice, string accessibleName)
     {
@@ -108,7 +110,40 @@ public sealed unsafe class EdgeTabWindow : IDisposable
         PInvoke.KillTimer(hwnd, FadeTimer);
         PInvoke.KillTimer(hwnd, RevealTimer);
         hovering = false;
+        concealed = true;
         PInvoke.ShowWindow(hwnd, SHOW_WINDOW_CMD.SW_HIDE);
+    }
+
+    /// <summary>
+    /// The setup guide from Capture panel on: the tab stays on screen (no auto-hide) so the user can find it and open
+    /// the panel. False: the 3 s auto-hide comes back. While the expanded panel shows, the tab stays concealed.
+    /// </summary>
+    public bool KeepVisible
+    {
+        get => keepVisible;
+        set
+        {
+            if (keepVisible == value)
+            {
+                return;
+            }
+
+            keepVisible = value;
+            Log.Ui.Info($"edge tab keepVisible={value}");
+            if (concealed)
+            {
+                return;
+            }
+
+            if (value)
+            {
+                Show();
+            }
+            else if (!hidden)
+            {
+                ArmAutoHide();
+            }
+        }
     }
 
     /// <summary>The live-minimized look: the red dot replaces the grip; hover does nothing.</summary>
@@ -125,6 +160,7 @@ public sealed unsafe class EdgeTabWindow : IDisposable
     public void Show()
     {
         hidden = false;
+        concealed = false;
         PInvoke.KillTimer(hwnd, RevealTimer);
         Place();
         PInvoke.ShowWindow(hwnd, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
@@ -295,6 +331,11 @@ public sealed unsafe class EdgeTabWindow : IDisposable
         {
             case AutoHideTimer:
                 PInvoke.KillTimer(hwnd, AutoHideTimer);
+                if (keepVisible)
+                {
+                    break;
+                }
+
                 if (hovering || pressed || dragging)
                 {
                     ArmAutoHide();

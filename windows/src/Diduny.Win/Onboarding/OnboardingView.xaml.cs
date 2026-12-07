@@ -2,6 +2,7 @@ using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Onboarding;
 using Diduny.Win.Core.Shortcuts;
+using Diduny.Win.EdgePanel;
 using Diduny.Win.Main;
 using Diduny.Win.Main.Controls;
 using Diduny.Win.Main.Pages;
@@ -23,28 +24,27 @@ public sealed partial class OnboardingView : UserControl
 {
     private readonly MainWindowServices services;
     private readonly OnboardingManager manager;
-    private readonly DictationController dictation;
-    private readonly Action toggleDictation;
+    private readonly IOnboardingDictation dictation;
     private readonly Func<bool?> trayPromoted;
     private readonly bool billingAvailable;
     private readonly DispatcherQueue dispatcher;
     private readonly AccountPage signIn;
+    private readonly OnboardingPanelReveal panelReveal;
     private OnboardingScreen screen = OnboardingScreen.Welcome;
     private bool loadingInputs;
 
     public OnboardingView(
         MainWindowServices services,
         OnboardingManager manager,
-        DictationController dictation,
-        Action toggleDictation,
+        IOnboardingDictation dictation,
         Func<bool?> trayPromoted,
+        Func<EdgePanelView?> panelPreview,
         bool billingAvailable,
         OnboardingScreen start = OnboardingScreen.Welcome)
     {
         this.services = services;
         this.manager = manager;
         this.dictation = dictation;
-        this.toggleDictation = toggleDictation;
         this.trayPromoted = trayPromoted;
         this.billingAvailable = billingAvailable;
         dispatcher = DispatcherQueue.GetForCurrentThread();
@@ -66,6 +66,16 @@ public sealed partial class OnboardingView : UserControl
 
         CaptureTitle.Text = s["Onboarding_PanelTitle"];
         CaptureSubtitle.Text = s["Onboarding_PanelSubtitle"];
+        panelReveal = new OnboardingPanelReveal(panelPreview(), s["Onboarding_EdgeControlName"]);
+        // Mac: any action in the preview moves on to the next screen (move(to: .permissions)).
+        panelReveal.ActionInvoked += () =>
+        {
+            if (screen == OnboardingScreen.CapturePanel)
+            {
+                Move(OnboardingFlow.Next(screen, services.Account.SignedIn, billingAvailable));
+            }
+        };
+        PanelRevealHost.Content = panelReveal;
 
         MicTitle.Text = s["Onboarding_MicTitle"];
         MicSubtitle.Text = s["Onboarding_MicSubtitle"];
@@ -107,8 +117,18 @@ public sealed partial class OnboardingView : UserControl
         RenderShortcuts();
         Render();
         // The primary button takes the first focus, without a focus rectangle (the Mac shows none).
-        Loaded += (_, _) => PrimaryButton.Focus(FocusState.Pointer);
+        Loaded += (_, _) =>
+        {
+            PrimaryButton.Focus(FocusState.Pointer);
+            DidShow();
+        };
     }
+
+    /// <summary>A screen showed (the first one, then each move): the host stores the furthest one and shows the edge tab.</summary>
+    public event Action<OnboardingScreen>? ScreenShown;
+
+    /// <summary>The screen shown now.</summary>
+    public OnboardingScreen Screen => screen;
 
     /// <summary>The title bar strip: the window makes it the drag region.</summary>
     public UIElement DragRegion => TitleBarDragRegion;
@@ -126,6 +146,7 @@ public sealed partial class OnboardingView : UserControl
         services.Microphones.Changed -= OnMicrophonesChanged;
         services.Settings.Changed -= OnSettingsChanged;
         dictation.StateChanged -= OnDictationStateChanged;
+        panelReveal.Stop();
     }
 
     private void OnAccountChanged(object? sender, EventArgs e) => dispatcher.TryEnqueue(Render);
@@ -343,6 +364,22 @@ public sealed partial class OnboardingView : UserControl
         Log.Ui.Info($"onboarding screen={destination}");
         screen = destination;
         Render();
+        DidShow();
+    }
+
+    private void DidShow()
+    {
+        // Onboarding GIF: when the panel GIF ships, it starts here with the Capture panel screen (no GIF yet).
+        if (screen == OnboardingScreen.CapturePanel)
+        {
+            panelReveal.Play();
+        }
+        else
+        {
+            panelReveal.Stop();
+        }
+
+        ScreenShown?.Invoke(screen);
     }
 
     private void OnDictationState(DictationState state)
@@ -362,7 +399,7 @@ public sealed partial class OnboardingView : UserControl
         switch (screen)
         {
             case OnboardingScreen.Practice:
-                toggleDictation();
+                dictation.Toggle();
                 break;
             case OnboardingScreen.Ready:
                 Finished?.Invoke();
@@ -379,7 +416,7 @@ public sealed partial class OnboardingView : UserControl
 
     private void OnSetUpLater(object sender, RoutedEventArgs e) => Finished?.Invoke();
 
-    private void OnTranscribe(object sender, RoutedEventArgs e) => toggleDictation();
+    private void OnTranscribe(object sender, RoutedEventArgs e) => dictation.Toggle();
 
     private void OnCloudOffSignIn(object sender, RoutedEventArgs e) => Move(OnboardingScreen.SignIn);
 

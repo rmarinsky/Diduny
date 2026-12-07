@@ -369,6 +369,10 @@ Tray pin check [unverified]: Windows 11 stores per-icon state in `HKCU\Control P
 
 Window on Windows: 1040 x 700 default, min 900 x 650. Dark only, like the Mac [unverified: or follow the system theme]. Close = "Set up later".
 
+Capture panel (Roman, after the manual test): above the badges, a 250 epx area plays the Mac `OnboardingPanelReveal`: an accent capsule (8 x 72) at the trailing edge and a cursor that moves to it (800 ms easeInOut), then after 900 ms the real panel home (in the signed-in look, its 364 epx layout scaled into 286 x 250) fades in and scales 0.96 to 1 from the top-right corner (spring 350 ms, damping 0.86). Reduce motion: shown at once. A tile or a header link in the preview moves to Microphone. From Capture panel on, the real edge tab stays on screen (no auto-hide) until the guide closes.
+
+Resume (Mac `OnboardingManager.currentStep`): `onboarding.screen` stores the furthest screen reached. An unfinished guide opens there at the next launch; "Set up later" and Back keep it. Signed in, it never opens on Welcome or Sign in (Capture panel instead). Plans and Ready reopen as Practice (the guide completes only after the first dictation).
+
 ```mermaid
 flowchart LR
   W[welcome] --> S[signIn]
