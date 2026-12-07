@@ -11,9 +11,10 @@ The Mac app stays in `Diduny/`. The Windows app goes in `windows/`. The data tha
 3. `specs/00-plan.md`. The phase plan P0-P9 with exit checks, risks and open questions.
 4. `specs/01-*.md` to `specs/09-*.md`. The specs of the Mac app: screens, flows, behavior, strings, tokens. Each file title tells its subject.
 5. `specs/10-p5-dictation-depth.md`. The P5 spec (draft): the gap after v1, the Windows design and the work split for parallel agents.
+   `specs/13-p8-papuga.md`. The P8 Papuga spec (draft): typing engine port, corpus, work split.
 6. `screenshots/INDEX.md`. The list of reference screenshots. The screenshots show the correct design.
 7. `windows/AGENTS.md`. The manual for agents and engineers: stack, folders, commands, rules, agents.
-8. `shared/`. `shortcuts.json` (the v4 shortcuts with timings) and `api/` (proxy API fixtures for contract tests).
+8. `shared/`. `shortcuts.json` (the v4 shortcuts with timings), `api/` (proxy API fixtures for contract tests) and `papuga/` (the typing corpus exported from the Mac by `tools/export_papuga_corpus.py`).
 
 ## Phase plan
 
