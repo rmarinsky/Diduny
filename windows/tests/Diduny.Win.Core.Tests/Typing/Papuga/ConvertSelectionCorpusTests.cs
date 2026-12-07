@@ -1,14 +1,14 @@
 using System.Text.Json.Nodes;
 using Diduny.Win.Core.Tests.TestSupport;
 using Diduny.Win.Core.Typing;
+using Diduny.Win.Core.Typing.Papuga.Data;
 
 namespace Diduny.Win.Core.Tests.Typing.Papuga;
 
 /// <summary>
 /// Spec 13 section 1.4: <c>shared/papuga/convert-selection.json</c> (266 cases) through the P2 Convert
 /// (<see cref="LayoutConversion"/>) with the installed layouts [00000409, 00020422] and the current layout = the case's
-/// source. Maps: the fake en-US and Ukrainian (Enhanced) tables until S1's layout snapshots are merged
-/// (S1 merge: load shared/papuga/layouts/*.json here instead).
+/// source. Maps: S1's layout snapshots <c>shared/papuga/layouts/*.json</c> (the real Windows layouts).
 /// </summary>
 public sealed class ConvertSelectionCorpusTests
 {
@@ -23,8 +23,13 @@ public sealed class ConvertSelectionCorpusTests
 
     public static TheoryData<string> CaseIds => [.. Cases.Value.Select(c => c.Id)];
 
+    private static readonly Lazy<IReadOnlyDictionary<string, KeyboardLayoutMap>> Maps = new(() => Installed.ToDictionary(
+        id => id,
+        id => LayoutSnapshot.Load(File.ReadAllText(SharedFiles.Path("papuga", "layouts", id + ".json"))).Map,
+        StringComparer.Ordinal));
+
     private static LayoutConversionResult? Convert(string text, string current) =>
-        LayoutConversion.Convert(text, Installed, current, PapugaTestLayouts.MapById);
+        LayoutConversion.Convert(text, Installed, current, id => Maps.Value.GetValueOrDefault(id));
 
     [Fact]
     public void Fixture_has_266_cases() => Assert.Equal(266, Cases.Value.Count);

@@ -2,6 +2,7 @@ using Diduny.Win.Core.Tests.TestSupport;
 using Diduny.Win.Core.Typing.Papuga.Spelling;
 using Diduny.Win.Core.Typing;
 using Diduny.Win.Core.Typing.Papuga;
+using Diduny.Win.Core.Typing.Papuga.Data;
 
 namespace Diduny.Win.Core.Tests.Typing.Papuga;
 
@@ -63,12 +64,18 @@ internal static class PapugaTestLayouts
 /// <summary>
 /// The real inputs of the Mac corpus run: the Windows layout snapshots (S1 layout dump,
 /// <c>shared/papuga/layouts/*.json</c>), the n-gram scorer over the bundled frequency lists and the hybrid spell checker
-/// over Hunspell (spec 13 sections 1.3, 4). Until S1 is merged, <see cref="TryCreate"/> returns null and the tests that
-/// need it skip at run time with the reason.
+/// over the bundled SymSpell indexes and Hunspell (spec 13 sections 1.3, 4). Built once per test run.
 /// </summary>
 internal sealed class CorpusEnvironment
 {
-    public const string PendingReason = "pending S1 (layout dump, NGramScorer, HybridSpellChecker)";
+    public const string PendingReason = "the layout snapshots shared/papuga/layouts/*.json are missing";
+
+    private static readonly Lazy<IReadOnlyList<(string Language, IReadOnlyList<(string Word, int Count)> Words)>> BaseLists = new(() =>
+        [("uk", DictionaryBuilder.LoadBundledBase("uk")), ("en", DictionaryBuilder.LoadBundledBase("en"))]);
+
+    private static readonly Lazy<HybridSpellChecker> SharedChecker = new(() => Checker(new Dictionary<string, IReadOnlyList<string>>()));
+
+    private static readonly Lazy<CorpusEnvironment?> Shared = new(Create);
 
     private CorpusEnvironment(LayoutInfo en, LayoutInfo uk, ISpellCheckingClient spellChecker, ILanguageScorer scorer)
     {
@@ -88,29 +95,45 @@ internal sealed class CorpusEnvironment
 
     public AutoFixWordEvaluator Evaluator(PersonalLayoutModel? model = null) => new(SpellChecker, Scorer, model);
 
-    /// <summary>The checker with extra learned-known words (Mac <c>HybridSpellChecker(indexes:learnedKnown:)</c>);
-    /// null until S1.</summary>
-    public static ISpellCheckingClient? SpellCheckerWithLearned(IReadOnlyDictionary<string, IReadOnlyList<string>> learnedKnown)
-    {
-        // S1 merge: build HybridSpellChecker over the bundled indexes with learnedKnown.
-        _ = learnedKnown;
-        return null;
-    }
+    /// <summary>The checker with extra learned-known words (Mac <c>HybridSpellChecker(indexes:learnedKnown:)</c>).</summary>
+    public static ISpellCheckingClient? SpellCheckerWithLearned(IReadOnlyDictionary<string, IReadOnlyList<string>> learnedKnown) =>
+        Checker(learnedKnown);
 
     public static CorpusEnvironment? TryCreate(out string reason)
+    {
+        var environment = Shared.Value;
+        reason = environment is null ? PendingReason : string.Empty;
+        return environment;
+    }
+
+    private static CorpusEnvironment? Create()
     {
         var enPath = SharedFiles.Path("papuga", "layouts", PapugaTestLayouts.EnId + ".json");
         var ukPath = SharedFiles.Path("papuga", "layouts", PapugaTestLayouts.UkId + ".json");
         if (!File.Exists(enPath) || !File.Exists(ukPath))
         {
-            reason = PendingReason;
             return null;
         }
 
-        // S1 merge: load the two layout snapshots into KeyboardLayoutMap (S1's loader), then
-        //   return new CorpusEnvironment(new LayoutInfo(EnId, "en", enMap), new LayoutInfo(UkId, "uk", ukMap),
-        //       <HybridSpellChecker over the bundled en/uk indexes + Hunspell>, <NGramScorer>);
-        reason = PendingReason;
-        return null;
+        var en = LayoutSnapshot.Load(File.ReadAllText(enPath));
+        var uk = LayoutSnapshot.Load(File.ReadAllText(ukPath));
+        NGramScorer.Prepare();
+        return new CorpusEnvironment(
+            new LayoutInfo(PapugaTestLayouts.EnId, "en", en.Map),
+            new LayoutInfo(PapugaTestLayouts.UkId, "uk", uk.Map),
+            SharedChecker.Value,
+            new NGramScorer());
+    }
+
+    // Port of: HybridSpellChecker.production with learnedKnown (the bundled en/uk frequency indexes plus the learned
+    // words, over the Hunspell authority).
+    private static HybridSpellChecker Checker(IReadOnlyDictionary<string, IReadOnlyList<string>> learnedKnown)
+    {
+        var baseLists = BaseLists.Value.ToDictionary(pair => pair.Language, pair => pair.Words, StringComparer.Ordinal);
+        var learned = DictionaryBuilder.LearnedFrequencies(learnedKnown.SelectMany(pair => pair.Value.Select(word => (word, pair.Key))));
+        var indexes = DictionaryBuilder.Build(baseLists, learned);
+        return new HybridSpellChecker(
+            indexes: indexes,
+            learnedKnown: learnedKnown.ToDictionary(pair => pair.Key, pair => (IReadOnlySet<string>)pair.Value.ToHashSet(StringComparer.Ordinal)));
     }
 }

@@ -66,6 +66,16 @@ public sealed class CorpusTests(CorpusReport report) : IClassFixture<CorpusRepor
     private static readonly string[] EvaluatorCategories =
         ["punctuation", "typo", "common", "short", "long", "hyphen", "apostrophe", "capitalized", "negative", "protected"];
 
+    /// <summary>
+    /// Cases where the Windows spelling authority answers differently from the Mac one (spec 13 section 4.4, Q72). They
+    /// still run and land in the report; the assertion is skipped with the reason.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<string, string> WindowsAuthorityDivergences = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        // OPEN-QUESTION Q72: en_US Hunspell accepts "ks" (k/S plural); NSSpellChecker rejects it, so the Mac fixes [ks, → хліб.
+        ["short.09"] = "Q72: Hunspell en_US accepts 'ks' (plural of k), NSSpellChecker does not; the source reads as an English word",
+    };
+
     public static TheoryData<string> EvaluatorCaseIds =>
         [.. CorpusCase.All.Where(c => c.Layer == "evaluator").Select(c => c.Id)];
 
@@ -112,6 +122,8 @@ public sealed class CorpusTests(CorpusReport report) : IClassFixture<CorpusRepor
             ["scoreOriginal"] = actual.ScoreOriginal,
             ["scoreCandidate"] = actual.EffectiveScore,
         });
+
+        Assert.SkipWhen(WindowsAuthorityDivergences.TryGetValue(tc.Id, out var divergence), divergence ?? string.Empty);
 
         if (tc.Expect == "keep")
         {

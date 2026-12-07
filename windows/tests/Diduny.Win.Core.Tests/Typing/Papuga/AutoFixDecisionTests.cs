@@ -177,7 +177,7 @@ public sealed class AutoFixDecisionTests
         Assert.True(AutoFixDecision.IsInAllowlist("п'ять", ["п'ять"]));
     }
 
-    [Fact(Skip = "Needs S1 spelling data (HybridSpellChecker as AutoFixDecision.SystemSpelling)")]
+    [Fact]
     public void IsCorrectlySpelled_recognises_real_words_in_each_language()
     {
         Assert.True(AutoFixDecision.IsCorrectlySpelled("faster", "en"));

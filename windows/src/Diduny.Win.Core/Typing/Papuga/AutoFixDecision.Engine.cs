@@ -83,7 +83,7 @@ public static partial class AutoFixDecision
     /// and of the typo guard's suggestions. The host sets S1's HybridSpellChecker. Null: every word reads misspelled
     /// and has no guesses (no automatic suppression from an absent dictionary).
     /// </summary>
-    public static ISpellCheckingClient? SystemSpelling { get; set; }
+    public static ISpellCheckingClient? SystemSpelling { get; set; } = HunspellSpellChecker.Shared;
 
     /// <summary>Preserves fail-closed for a rejected target while a word-like target in a language without a
     /// dictionary becomes a proposal.</summary>
