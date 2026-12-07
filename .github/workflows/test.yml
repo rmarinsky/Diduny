@@ -9,7 +9,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The Mac tests run only when a PR changes something they test. Windows-only work (windows/, shared/ fixtures,
+  # docs, Markdown, workflows) skips them; a skipped job counts as passed for the required unit-tests check.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      mac: ${{ steps.filter.outputs.mac }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "$BASE" ]; then echo "mac=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          mac=$(git diff --name-only "$BASE...$HEAD" \
+            | grep -vE '^(windows/|shared/|docs/|\.github/)|\.md$|^scripts/build_windows_handoff_pdf\.py$|^\.gitignore$' || true)
+          echo "Mac files changed: $(printf '%s\n' "$mac" | grep -c . || true)"
+          if [ -n "$mac" ]; then echo "mac=true" >> "$GITHUB_OUTPUT"; else echo "mac=false" >> "$GITHUB_OUTPUT"; fi
+
   unit-tests:
+    needs: changes
+    if: needs.changes.outputs.mac == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -96,6 +119,8 @@ jobs:
           if-no-files-found: ignore
 
   ui-tests:
+    needs: changes
+    if: needs.changes.outputs.mac == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
