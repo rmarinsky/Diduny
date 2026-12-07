@@ -692,10 +692,6 @@
     <value>Continue with Google</value>
     <comment>Button</comment>
   </data>
-  <data name="Account_EmailTitleOnly" xml:space="preserve">
-    <value>Sign in with an email code</value>
-    <comment>Row, when email is the only sign-in method</comment>
-  </data>
   <data name="Account_EmailTitle" xml:space="preserve">
     <value>Or use an email code</value>
     <comment>Row</comment>
@@ -760,10 +756,6 @@
     <value>Too many attempts. Try again in a few minutes.</value>
     <comment>Error (429, spec 07 section 3)</comment>
   </data>
-  <data name="Account_SignedIn" xml:space="preserve">
-    <value>Signed in</value>
-    <comment>[new] Signed in without an email</comment>
-  </data>
   <data name="Account_Credentials" xml:space="preserve">
     <value>Credentials are stored in Windows Credential Manager.</value>
     <comment>[new] Mac: macOS Keychain</comment>
@@ -771,6 +763,142 @@
   <data name="Account_SignOut" xml:space="preserve">
     <value>Sign Out</value>
     <comment>Button</comment>
+  </data>
+  <data name="Account_TelegramSignInTitle" xml:space="preserve">
+    <value>Sign in with Telegram</value>
+    <comment>Row (Mac AccountSignInView.telegramRow)</comment>
+  </data>
+  <data name="Account_TelegramSignInCaption" xml:space="preserve">
+    <value>Opens the Diduny bot in Telegram. Press Start, and it sends you a code. The bot also turns voice messages into text.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="Account_TelegramSignInButton" xml:space="preserve">
+    <value>Continue with Telegram</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_TelegramCodeTitle" xml:space="preserve">
+    <value>Enter the code from Telegram</value>
+    <comment>Row, after the bot opened</comment>
+  </data>
+  <data name="Account_TelegramCodeCaption" xml:space="preserve">
+    <value>The Diduny bot sends 6 digits after you press Start. Diduny checks the code when you type the sixth digit.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="Account_TelegramCodePlaceholder" xml:space="preserve">
+    <value>6-digit code</value>
+    <comment>Field placeholder</comment>
+  </data>
+  <data name="Account_TelegramCodeName" xml:space="preserve">
+    <value>Code from Telegram</value>
+    <comment>Field name (Narrator)</comment>
+  </data>
+  <data name="Account_TelegramReopen" xml:space="preserve">
+    <value>Open Telegram again</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Button (Telegram code row, Google waiting row)</comment>
+  </data>
+  <data name="Account_SignedInTelegram" xml:space="preserve">
+    <value>Signed in with Telegram</value>
+    <comment>Signed-in header of an account without email and without a known username</comment>
+  </data>
+  <data name="Account_Signing" xml:space="preserve">
+    <value>Signing in</value>
+    <comment>Progress ring name (Narrator)</comment>
+  </data>
+  <data name="Account_GoogleWaitingTitle" xml:space="preserve">
+    <value>Finish in your browser</value>
+    <comment>Row while Google is open in the browser</comment>
+  </data>
+  <data name="Account_GoogleWaitingCaption" xml:space="preserve">
+    <value>Google is open in a new tab. Diduny comes back to the front when you finish.</value>
+    <comment>Row caption</comment>
+  </data>
+  <data name="Account_GoogleWaitingName" xml:space="preserve">
+    <value>Waiting for Google</value>
+    <comment>Progress ring name (Narrator)</comment>
+  </data>
+  <data name="Account_GoogleReopen" xml:space="preserve">
+    <value>Open the browser again</value>
+    <comment>[new] Button; the Mac has a browser menu (Open in another browser)</comment>
+  </data>
+  <data name="Account_GoogleCopyLink" xml:space="preserve">
+    <value>Copy the link</value>
+    <comment>Button: the Google page link, to paste into any browser</comment>
+  </data>
+  <data name="Account_Google" xml:space="preserve">
+    <value>Google</value>
+    <comment>Sign-in methods row</comment>
+  </data>
+  <data name="Account_GoogleLinkedCaption" xml:space="preserve">
+    <value>{0}. Sign in with one click.</value>
+    <comment>Sign-in methods row caption; {0} = the Google email</comment>
+  </data>
+  <data name="Account_GoogleLinkCaption" xml:space="preserve">
+    <value>Sign in with one click, and show your name and photo here. Opens in your browser.</value>
+    <comment>[new] Sign-in methods row caption (the Mac names the chosen browser)</comment>
+  </data>
+  <data name="Account_GoogleLink" xml:space="preserve">
+    <value>Link Google</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_GoogleUnlink" xml:space="preserve">
+    <value>Unlink</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Account_ErrorGoogleUnavailable" xml:space="preserve">
+    <value>Google sign-in isn't available now. Use an email code.</value>
+    <comment>Error: no Google client id</comment>
+  </data>
+  <data name="Account_ErrorGoogleFailed" xml:space="preserve">
+    <value>Google sign-in didn't finish. Try again.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorGoogleCannotConfirm" xml:space="preserve">
+    <value>Google can't confirm this address. Use an email code.</value>
+    <comment>Error: POST /auth/google 403</comment>
+  </data>
+  <data name="Account_ErrorGoogleTaken" xml:space="preserve">
+    <value>This Google account is used by another Diduny account.</value>
+    <comment>Error: POST /auth/google/link 409</comment>
+  </data>
+  <data name="Account_ErrorGoogleUnlink" xml:space="preserve">
+    <value>Couldn't unlink Google. Try again.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorTelegramUnavailable" xml:space="preserve">
+    <value>Telegram sign-in isn't available right now. Use Google or an email code.</value>
+    <comment>Error: messenger/start 404</comment>
+  </data>
+  <data name="Account_ErrorTelegramOpen" xml:space="preserve">
+    <value>Couldn't open Telegram. Try again.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Account_ErrorTelegramWrongCode" xml:space="preserve">
+    <value>Wrong code. Check the latest message from the Diduny bot.</value>
+    <comment>Error: messenger/verify 401 wrong_code</comment>
+  </data>
+  <data name="Account_ErrorTelegramNotStarted" xml:space="preserve">
+    <value>Press Start in the Diduny bot first. It then sends the code.</value>
+    <comment>Error: messenger/verify 401 not_started</comment>
+  </data>
+  <data name="Account_ErrorTelegramExpired" xml:space="preserve">
+    <value>This sign-in has expired. Start again.</value>
+    <comment>Error: messenger/verify 401, other reason</comment>
+  </data>
+  <data name="Account_ErrorCodeCheck" xml:space="preserve">
+    <value>Couldn't check the code. Try again.</value>
+    <comment>Error: messenger/verify outage</comment>
+  </data>
+  <data name="Google_RedirectDone" xml:space="preserve">
+    <value>Done. Go back to Diduny. You can close this tab.</value>
+    <comment>Browser page after the Google redirect</comment>
+  </data>
+  <data name="Google_RedirectCancelled" xml:space="preserve">
+    <value>Google sign-in was cancelled. You can close this tab.</value>
+    <comment>Browser page after a cancel on the Google page</comment>
   </data>
   <data name="Account_CloudUsage" xml:space="preserve">
     <value>Cloud usage</value>

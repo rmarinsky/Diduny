@@ -72,3 +72,16 @@ Status: pending review by Roman.
 | `notifications.prefs.response.json` | `GET` and `PUT /api/v1/notifications/prefs`: every kind, `{"<kind>": bool}` | `NotificationPrefsServiceTests` |
 
 The Telegram fixtures (`telegram.link.response.json`, `telegram.link-code.response.json`) existed before; `AuthServiceTests` now decodes them too.
+
+## Fixtures added for Windows Google and Telegram sign-in (spec 07 sections 4.3, 4.5)
+
+Status: pending review by Roman. Copied from the Mac `AuthServiceTests` messenger and Google tests.
+
+| File | Call | Windows test |
+|---|---|---|
+| `auth.messenger.start.request.json` | `POST /api/v1/auth/messenger/start` body | `SignInMethodsAuthServiceTests` |
+| `auth.messenger.start.response.json` | its answer: the bot link (`https://t.me/...` only), the login id and its expiry (Unix ms) | `SignInMethodsAuthServiceTests` |
+| `auth.messenger.verify.request.json` | `POST /api/v1/auth/messenger/verify` body: the login id and the 6 digits from the bot | `SignInMethodsAuthServiceTests` |
+| `auth.messenger.verify.response.json` | its 2xx answer: the token response of an account made through Telegram (`email` null) | `SignInMethodsAuthServiceTests` |
+| `auth.messenger.verify.error.response.json` | 401 from verify; `reason` is `wrong_code`, `not_started` or another value (expired) | `SignInMethodsAuthServiceTests` |
+| `auth.google.link.response.json` | `POST /api/v1/auth/google/link` answer (Bearer): the user with the linked `googleEmail` | `SignInMethodsAuthServiceTests` |

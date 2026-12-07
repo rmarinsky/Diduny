@@ -46,11 +46,50 @@ public interface IAccountSource
     /// <summary>The last usage answer; null when not loaded or failed.</summary>
     CloudUsage? Usage { get; }
 
-    /// <summary>Google sign-in is available (GET /auth/google/config answered with a client id).</summary>
+    /// <summary>
+    /// Google sign-in is available: GET /auth/google/config answered with a client id. True until a check says it is off
+    /// or fails (<see cref="RefreshGoogleAvailabilityAsync"/>).
+    /// </summary>
     bool GoogleAvailable { get; }
+
+    /// <summary>The linked Google account (name, email, photo) for the signed-in header and Sign-in methods; null when none.</summary>
+    Core.Session.GoogleAccount? Google { get; }
+
+    /// <summary>The Telegram username of the bot link, for the header of an account without email; null when unknown.</summary>
+    string? TelegramUsername { get; }
+
+    /// <summary>Google is open in a browser and the app waits for the redirect (sign-in or link).</summary>
+    bool IsWaitingForGoogle { get; }
+
+    /// <summary>While waiting: the Google page, to copy into any browser. Never log it.</summary>
+    Uri? GoogleAuthorizationUrl { get; }
 
     /// <summary>Raised when any property changed. Any thread.</summary>
     event EventHandler? Changed;
+
+    /// <summary>GET /auth/google/config: sets <see cref="GoogleAvailable"/>.</summary>
+    Task RefreshGoogleAvailabilityAsync();
+
+    /// <summary>Opens Google in the browser and signs in (spec 07 section 4.3). Null on success; GoogleCancelled is silent.</summary>
+    Task<Core.Session.AuthError?> SignInWithGoogleAsync();
+
+    /// <summary>Links Google to the signed-in account (POST /auth/google/link). Null on success.</summary>
+    Task<Core.Session.AuthError?> LinkGoogleAsync();
+
+    /// <summary>DELETE /auth/google/link. Null on success.</summary>
+    Task<Core.Session.AuthError?> UnlinkGoogleAsync();
+
+    /// <summary>While waiting: opens the Google page in the browser again.</summary>
+    void ReopenGoogle();
+
+    /// <summary>Stops waiting for Google.</summary>
+    void CancelGoogle();
+
+    /// <summary>POST /auth/messenger/start for Telegram: the bot link (https://t.me only) or the failure. Never log the link.</summary>
+    Task<(Core.Session.MessengerSignIn? Login, Core.Session.AuthError? Error)> StartTelegramSignInAsync();
+
+    /// <summary>POST /auth/messenger/verify with the 6 digits from the bot. Null on success (signed in).</summary>
+    Task<Core.Session.AuthError?> VerifyTelegramSignInAsync(string loginId, string code);
 
     /// <summary>POST /api/v1/auth/send-otp.</summary>
     Task<AccountCallResult> SendCodeAsync(string email);

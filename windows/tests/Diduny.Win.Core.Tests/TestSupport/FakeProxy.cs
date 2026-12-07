@@ -10,7 +10,7 @@ namespace Diduny.Win.Core.Tests.TestSupport;
 // Port of: MockAuthURLProtocol, MemoryAuthTokenStore (DidunyTests/AuthServiceTests.swift)
 
 /// <summary>A request as the fake proxy saw it, with the body read before the request was disposed.</summary>
-internal sealed record SeenRequest(HttpMethod Method, string Path, string? Authorization, string? ContentType, byte[] Body)
+internal sealed record SeenRequest(HttpMethod Method, string Path, string? Authorization, string? ContentType, byte[] Body, string? Platform = null)
 {
     public string BodyText => Encoding.UTF8.GetString(Body);
 }
@@ -46,7 +46,8 @@ internal sealed class FakeProxyHandler : HttpMessageHandler
             request.RequestUri!.AbsolutePath,
             request.Headers.Authorization?.ToString(),
             request.Content?.Headers.ContentType?.ToString(),
-            body);
+            body,
+            request.Headers.TryGetValues("X-App-Platform", out var platform) ? platform.FirstOrDefault() : null);
         Requests.Enqueue(seen);
         return await Handler(seen, cancellationToken);
     }
@@ -83,17 +84,17 @@ internal sealed class FakeProxy
 {
     public static readonly ClientIdentity Identity = new("1.0.0", "112", AppChannel.Release, "10.0.26100", "x86_64");
 
-    public FakeProxy(Func<SeenRequest, HttpResponseMessage> handler, MemorySecretStore? store = null)
-        : this(new FakeProxyHandler(handler), store)
+    public FakeProxy(Func<SeenRequest, HttpResponseMessage> handler, MemorySecretStore? store = null, Func<string, IGoogleAuthorization>? google = null)
+        : this(new FakeProxyHandler(handler), store, google)
     {
     }
 
-    public FakeProxy(FakeProxyHandler handler, MemorySecretStore? store = null)
+    public FakeProxy(FakeProxyHandler handler, MemorySecretStore? store = null, Func<string, IGoogleAuthorization>? google = null)
     {
         Handler = handler;
         Store = store ?? new MemorySecretStore();
         Transport = new ProxyTransport(ProxyTransport.CreateHttpClient(Identity, handler), () => new Uri("https://api.test/"));
-        Auth = new AuthService(Transport, Store, Clock);
+        Auth = new AuthService(Transport, Store, Clock, google);
     }
 
     public FakeProxyHandler Handler { get; }
