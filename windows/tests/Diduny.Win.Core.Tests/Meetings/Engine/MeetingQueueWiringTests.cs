@@ -165,6 +165,45 @@ public sealed class MeetingQueueWiringTests : LibraryTestBase
         Assert.Equal(MeetingTranslationKeys.StepFailed, Saved(id).ErrorMessage);
     }
 
+    [Fact]
+    public async Task Queued_cloud_run_gets_the_linked_calendar_meeting_for_user_context()
+    {
+        // P7 B (spec 12 section 3.5, Mac transcribeViaJobs(calendarMeeting:)).
+        var id = await MeetingAsync();
+        var start = DateTimeOffset.UtcNow;
+        var meeting = new Core.Calendar.CalendarMeeting { Id = "e1", CalendarId = "work", Title = "Standup", Start = start, End = start.AddMinutes(30) };
+        Assert.True(await library.LinkCalendarMeetingAsync(id, meeting));
+        var seen = new List<Core.Calendar.CalendarMeeting?>();
+        var queue = new MeetingTranscriptionQueue(new MeetingQueueDependencies
+        {
+            Library = library,
+            Runner = new MeetingQueueEngineRunner(
+                (_, _, _, _) => Task.FromResult(MeetingRunTranscript.Of("without meeting")),
+                (_, _, _, _) => Task.FromResult(MeetingRunTranscript.Of("local")))
+            {
+                CloudForMeeting = (_, _, _, linked, _) =>
+                {
+                    lock (seen)
+                    {
+                        seen.Add(linked);
+                    }
+
+                    return Task.FromResult(MeetingRunTranscript.Of("with meeting"));
+                },
+            },
+            HasSession = () => true,
+            LocalModelIsAvailable = _ => true,
+            HasElevenLabsKey = () => true,
+            WorkDirectory = Path.Combine(Root, "work"),
+        });
+
+        Assert.True(queue.Enqueue(id, new MeetingQueueRequest(MeetingQueueAction.TranscribeDiarize)));
+        await UntilIdleAsync(queue);
+
+        Assert.Equal("e1", Assert.Single(seen)?.Id);
+        Assert.Equal("with meeting", Saved(id).TranscriptionText);
+    }
+
     private sealed class FakeBoard : IProcessingBoard
     {
         private readonly Lock gate = new();

@@ -265,6 +265,34 @@ public sealed class KeyboardGestureEngineTests
         Assert.True(output.Gestures[^1].Flag);
     }
 
+    // P7 B (spec 12 section 4.2, Q58): the full-screen reminder takes one Esc, also while a recording counts Esc ×3.
+    [Fact]
+    public void Armed_reminder_swallows_one_plain_Esc_and_it_does_not_count_toward_cancel()
+    {
+        engine.SetRecording(true);
+        engine.ReminderEscapeArmed = true;
+
+        Down("lctrl");
+        Assert.False(Down("esc")); // Ctrl+Esc is not the dismiss.
+        Up("esc");
+        Up("lctrl");
+        Wait(5); // Past the Esc ×3 window.
+        output.Gestures.Clear();
+
+        Assert.True(Down("esc", 0.3));
+        Assert.True(Up("esc"));
+        Assert.False(engine.ReminderEscapeArmed);
+        Assert.Equal([GestureKind.ReminderDismiss], output.Kinds);
+
+        foreach (var _ in Enumerable.Range(0, 3))
+        {
+            Assert.False(Down("esc", 0.3));
+            Up("esc");
+        }
+
+        Assert.Equal([GestureKind.ReminderDismiss, GestureKind.CancelProgress, GestureKind.CancelProgress, GestureKind.Cancel], output.Kinds);
+    }
+
     [Fact]
     public void Esc_when_not_recording_does_nothing()
     {

@@ -53,4 +53,6 @@ public sealed class MainWindowServices
     public CalendarComposition? Calendar { get; init; }
     /// <summary>P7 D: trim, versions, transcribe again, Translate (spec 12 section 9); null hides them.</summary>
     public IRecordingTools? RecordingTools { get; init; }
+    /// <summary>P7 B: the calendar reminder settings (Meetings page groups, Vocabulary "Meetings"); null hides them.</summary>
+    public Calendar.CalendarSettingsSource? CalendarReminders { get; init; }
 }

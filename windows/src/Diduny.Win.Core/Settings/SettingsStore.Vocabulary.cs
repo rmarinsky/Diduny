@@ -3,8 +3,7 @@ using Diduny.Win.Core.Net;
 
 namespace Diduny.Win.Core.Settings;
 
-// Port of: SettingsStorage+SpeechContext (Diduny/Core/Storage/SettingsStorage+SpeechContext.swift), without
-// speechUsesCalendarContext (P7, spec 10 section 6.3).
+// Port of: SettingsStorage+SpeechContext (Diduny/Core/Storage/SettingsStorage+SpeechContext.swift).
 /// <summary>Vocabulary: what Diduny Cloud receives as <c>user_context</c>. Personal words: never logged.</summary>
 public sealed partial class SettingsStore
 {
@@ -34,6 +33,13 @@ public sealed partial class SettingsStore
         set => SetNode(Keys.SpeechTranslationTerms, new JsonArray([.. value.Select(t => (JsonNode)new JsonObject { ["source"] = t.Source, ["target"] = t.Target })]));
     }
 
+    /// <summary>The linked calendar meeting's title and attendee names go into <c>user_context</c> (spec 12 section 3.5).</summary>
+    public bool SpeechUsesCalendarContext
+    {
+        get => GetBool(Keys.SpeechUsesCalendarContext) ?? true;
+        set => Set(Keys.SpeechUsesCalendarContext, value);
+    }
+
     private static string? JsonText(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     public static partial class Keys
@@ -41,5 +47,6 @@ public sealed partial class SettingsStore
         public const string SpeechVocabularyTerms = "speechVocabularyTerms";
         public const string SpeechDomain = "speechDomain";
         public const string SpeechTranslationTerms = "speechTranslationTerms";
+        public const string SpeechUsesCalendarContext = "speechUsesCalendarContext";
     }
 }

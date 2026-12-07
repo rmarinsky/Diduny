@@ -46,6 +46,12 @@ public sealed partial class MeetingsPage : UserControl
             calendar.ConnectingChanged += () => dispatcher.TryEnqueue(QueueReload);
         }
 
+        if (services.CalendarReminders is { } reminders) // P7 B
+        {
+            reminders.Changed += () => dispatcher.TryEnqueue(QueueReload);
+            reminders.Reminders.Changed += () => dispatcher.TryEnqueue(QueueReload);
+        }
+
         Build();
     }
 
@@ -118,6 +124,7 @@ public sealed partial class MeetingsPage : UserControl
         openAudio.Click += (_, _) => ShowAudio(true);
         audio.Controls.Add(openAudio);
         column.Children.Add(audio);
+
         return root;
     }
 
@@ -131,6 +138,13 @@ public sealed partial class MeetingsPage : UserControl
             (root, column) = Page(s["Meetings_Title"], s["Calendar_PageSubtitle"], "section.meetings");
             column.Children.Add(TabBar());
             calendarSection!.Build(column, () => loading);
+
+            // P7 B: Reminders, Joining and Tray (spec 12 section 3.3), only when a calendar is connected.
+            if (services.CalendarReminders is { } reminders)
+            {
+                Calendar.CalendarReminderGroups.Add(column, reminders, s, () => loading, () => OpenModesRequested?.Invoke());
+            }
+
             return root;
         }
 

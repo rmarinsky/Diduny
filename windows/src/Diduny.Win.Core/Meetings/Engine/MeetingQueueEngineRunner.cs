@@ -29,10 +29,18 @@ public sealed class MeetingQueueEngineRunner(
     /// <summary>Any other engine: <c>(engine, model, wav path)</c>.</summary>
     public Func<string, string?, string, CancellationToken, Task<MeetingRunTranscript>> Batch { get; } = batch;
 
-    public Task<MeetingRunTranscript> TranscribeAsync(string engine, string? model, string audioPath, bool diarize, IReadOnlyList<string> hints, CancellationToken cancellationToken) =>
-        engine == MeetingEngineIds.DidunyCloud
-            ? Cloud(audioPath, diarize, hints, cancellationToken)
-            : Batch(engine, model, audioPath, cancellationToken);
+    /// <summary>
+    /// P7 B: Diduny Cloud with the recording's linked calendar meeting, so <c>user_context</c> carries its title and names
+    /// (Mac <c>transcribeViaJobs(calendarMeeting:)</c>, spec 12 section 3.5). Null: <see cref="Cloud"/>.
+    /// </summary>
+    public Func<string, bool, IReadOnlyList<string>, Calendar.CalendarMeeting?, CancellationToken, Task<MeetingRunTranscript>>? CloudForMeeting { get; init; }
+
+    public Task<MeetingRunTranscript> TranscribeAsync(string engine, string? model, string audioPath, bool diarize, IReadOnlyList<string> hints, CancellationToken cancellationToken, Calendar.CalendarMeeting? calendarMeeting = null) =>
+        engine != MeetingEngineIds.DidunyCloud
+            ? Batch(engine, model, audioPath, cancellationToken)
+            : CloudForMeeting is { } withMeeting
+                ? withMeeting(audioPath, diarize, hints, calendarMeeting, cancellationToken)
+                : Cloud(audioPath, diarize, hints, cancellationToken);
 
     /// <summary>The run's translation into <paramref name="target"/>: the app's translate step when given, else the
     /// engine's transcript then Diduny's text translation.</summary>

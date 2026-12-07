@@ -369,7 +369,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
 
         if (request.Action is MeetingQueueAction.TranscribeParts or MeetingQueueAction.TranslateParts)
         {
-            await ProcessPartsAsync(item, audioPath);
+            await ProcessPartsAsync(item, audioPath, recording.CalendarMeeting);
             return null;
         }
 
@@ -402,7 +402,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
             else
             {
                 var diarize = request.Action == MeetingQueueAction.TranscribeDiarize;
-                transcript = await deps.Runner.TranscribeAsync(engine, request.WhisperModelOverride, path, diarize, deps.LanguageHints(), CancellationToken.None);
+                transcript = await deps.Runner.TranscribeAsync(engine, request.WhisperModelOverride, path, diarize, deps.LanguageHints(), CancellationToken.None, recording.CalendarMeeting);
                 status = ProcessingStatus.Transcribed;
             }
 
@@ -447,7 +447,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
     }
 
     // Port of: processParts. Each range is cut from the 16 kHz WAV and run on its engine; cloud ranges keep their turns.
-    private async Task ProcessPartsAsync(Item item, string audioPath)
+    private async Task ProcessPartsAsync(Item item, string audioPath, Calendar.CalendarMeeting? calendarMeeting)
     {
         var request = item.Request;
         var target = request.Action == MeetingQueueAction.TranslateParts ? request.TargetLanguage ?? "en" : null;
@@ -469,7 +469,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
                         return (await deps.Runner.TranslateAsync(engine, model, path, target, CancellationToken.None)).Text;
                     }
 
-                    var transcript = await deps.Runner.TranscribeAsync(engine, model, path, diarize: true, deps.LanguageHints(), CancellationToken.None);
+                    var transcript = await deps.Runner.TranscribeAsync(engine, model, path, diarize: true, deps.LanguageHints(), CancellationToken.None, calendarMeeting);
                     var offset = (int)Math.Round((range?.StartSeconds ?? 0) * 1000);
                     var segments = transcript.Segments.Select(s => s with
                     {

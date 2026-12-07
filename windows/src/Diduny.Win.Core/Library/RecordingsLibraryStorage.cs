@@ -479,6 +479,43 @@ public sealed class RecordingsLibraryStorage
         return true;
     }
 
+    // P7 B
+    // Port of: RecordingsLibraryStorage.linkCalendarMeeting (Diduny/Core/Storage/RecordingsLibraryStorage.swift).
+    /// <summary>
+    /// Links <paramref name="meeting"/> (null unlinks and marks the row declined, so automatic linking leaves it). A row
+    /// linked to another event is refused; only meeting-like rows link.
+    /// </summary>
+    public bool LinkCalendarMeeting(Guid id, Calendar.CalendarMeeting? meeting)
+    {
+        var index = AllowsLibraryMutation() ? IndexOf(id) : -1;
+        if (index < 0 || !recordings[index].Type.IsMeetingLike())
+        {
+            return false;
+        }
+
+        var previous = recordings[index];
+        if (meeting is not null && previous.CalendarMeeting is { } linked && Calendar.CalendarMeetingRules.ReminderKey(linked) != Calendar.CalendarMeetingRules.ReminderKey(meeting))
+        {
+            return false;
+        }
+
+        recordings[index] = previous with
+        {
+            CalendarMeeting = meeting,
+            CalendarCandidates = null,
+            CalendarLinkDeclined = meeting is null ? true : null,
+        };
+        if (!SaveMetadataSynchronously())
+        {
+            recordings[index] = previous;
+            return false;
+        }
+
+        return true;
+    }
+
+    // End P7 B
+
     // P7 A end
 
     public bool UpdateDetails(Guid id, string title, string description)

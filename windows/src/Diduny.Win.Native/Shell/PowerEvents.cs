@@ -54,6 +54,12 @@ public sealed unsafe class PowerEvents : IPowerEvents
 
     public event Action? Resumed;
 
+    /// <summary>P7 B: the session was locked (WTS_SESSION_LOCK). Raised on the power thread.</summary>
+    public event Action? SessionLocked;
+
+    /// <summary>P7 B: the session was unlocked (WTS_SESSION_UNLOCK). Raised on the power thread.</summary>
+    public event Action? SessionUnlocked;
+
     /// <summary>The hidden window that gets <c>WM_POWERBROADCAST</c>.</summary>
     internal nint WindowHandle => (nint)Window.Value;
 
@@ -102,6 +108,23 @@ public sealed unsafe class PowerEvents : IPowerEvents
         }
     }
 
+    /// <summary>One <c>WM_WTSSESSION_CHANGE</c> code: <c>WTS_SESSION_LOCK</c> (7) or <c>WTS_SESSION_UNLOCK</c> (8).</summary>
+    internal void ReportSession(uint code)
+    {
+        const uint WtsSessionLock = 0x7;
+        const uint WtsSessionUnlock = 0x8;
+        if (code == WtsSessionLock)
+        {
+            Log.App.Info($"session locked");
+            Raise(SessionLocked);
+        }
+        else if (code == WtsSessionUnlock)
+        {
+            Log.App.Info($"session unlocked");
+            Raise(SessionUnlocked);
+        }
+    }
+
     private static void Raise(Action? handler)
     {
         try
@@ -127,6 +150,13 @@ public sealed unsafe class PowerEvents : IPowerEvents
         {
             Report((uint)wParam.Value, "window");
             return new LRESULT(1);
+        }
+
+        // P7 B: lock pauses the calendar reminders; unlock offers them again (spec 12 section 4.1).
+        if (msg == PInvoke.WM_WTSSESSION_CHANGE)
+        {
+            ReportSession((uint)wParam.Value);
+            return default;
         }
 
         return PInvoke.DefWindowProc(hwnd, msg, wParam, lParam);
@@ -155,11 +185,18 @@ public sealed unsafe class PowerEvents : IPowerEvents
             Log.App.Warning($"power window unavailable {Marshal.GetLastPInvokeError()}");
         }
 
+        // P7 B: session lock and unlock (NOTIFY_FOR_THIS_SESSION).
+        var sessionNotifications = !Window.IsNull && PInvoke.WTSRegisterSessionNotification(Window, 0);
         started.Set();
         while (PInvoke.GetMessage(out var msg, HWND.Null, 0, 0) > 0)
         {
             PInvoke.TranslateMessage(msg);
             PInvoke.DispatchMessage(msg);
+        }
+
+        if (sessionNotifications)
+        {
+            PInvoke.WTSUnRegisterSessionNotification(Window);
         }
 
         if (!Window.IsNull)

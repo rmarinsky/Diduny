@@ -82,6 +82,8 @@ public sealed class AppHost : IDisposable
     private bool restartingForUpdate;
     private bool updateWaitingForIdle;
     private MeetingTrayState meetingState;
+    private Calendar.CalendarReminderComposition? calendarReminders; // P7 B
+    private Calendar.CalendarSettingsSource? calendarSettings; // P7 B
 
     public AppHost(SingleInstance instance, string[] args)
     {
@@ -168,6 +170,7 @@ public sealed class AppHost : IDisposable
                 text => clipboardHistory.RecordDelivery(text, Core.Clipboard.ClipboardEntryOrigin.Translated, pasted: true)); // P5 S4
             textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth, OnQuotaReached);
             dictation.Transcription.UsageLimitReached += (_, _) => OnQuotaReached();
+            StartCalendar(dictation, meeting); // P7 B
         }
 
         mainWindow = new MainWindow(strings);
@@ -175,9 +178,6 @@ public sealed class AppHost : IDisposable
         if (dictation is not null)
         {
             microphones = new NativeMicrophoneList();
-            // P7 A: calendar providers, the connection and the recording linker (spec 12 sections 1, 2, 6.2).
-            var window = mainWindow;
-            calendar = new CalendarComposition(dispatcher, paths, settings, strings, dictation.Library, () => WinRT.Interop.WindowNative.GetWindowHandle(window));
             var services = new MainWindowServices
             {
                 Strings = strings,
@@ -195,9 +195,10 @@ public sealed class AppHost : IDisposable
                 AccountExtras = new AuthAccountExtrasSource(dictation.Auth), // P6 S5
                 Calendar = calendar, // P7 A
                 RecordingTools = RecordingToolsFor(dictation), // P7 D
+                CalendarReminders = calendarSettings, // P7 B
             };
             mainWindow.UsePages(services);
-            calendar.Start(); // P7 A
+            calendar?.Start(); // P7 A
             mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
             mainWindow.RecordingsPage!.Editor = new Main.Pages.Recordings.LibraryRecordingsEditor(dictation.Library); // P7 C
             onboarding = StartOnboarding(dictation, services);
@@ -311,6 +312,64 @@ public sealed class AppHost : IDisposable
         return manager;
     }
 
+    // P7 B: calendar reminders, join, the tray calendar block and the detail's calendar line (spec 12 sections 4-6), over
+    // stream A's connection (P7 A: providers, the connection and the recording linker, sections 1, 2, 6.2).
+    private void StartCalendar(DictationComposition d, MeetingComposition m)
+    {
+        calendar = new CalendarComposition(
+            dispatcher, paths, settings, strings, d.Library, () => mainWindow is { } w ? WinRT.Interop.WindowNative.GetWindowHandle(w) : 0);
+        var connection = calendar.Connection;
+        var reminders = new Core.Calendar.Reminders.ConnectionReminderSettings(connection);
+        var actions = new Calendar.CalendarAppActions(
+            () => ShowSection(MainSection.Account),
+            () => ShowSection(MainSection.Recordings),
+            () =>
+            {
+                mainWindow?.EnginesPage?.ShowProviders(false);
+                ShowSection(MainSection.Models);
+            },
+            () => ShowSection(MainSection.Meetings));
+        var providers = calendar.Config.AnyConfigured;
+        calendarReminders = new Calendar.CalendarReminderComposition(
+            dispatcher, strings, m, d, () => hook, ShowToast, actions, providers ? connection : null, reminders, _ => connection.RefreshAsync(force: true));
+        calendarReminders.TrayChanged += UpdateTray;
+        connection.Changed += () => dispatcher.TryEnqueue(() => calendarSettings?.NotifyChanged());
+        calendarSettings = new Calendar.CalendarSettingsSource
+        {
+            Reminders = reminders,
+            IsConnected = () => connection.IsConnected,
+            ProvidersConfigured = () => providers,
+            MeetingDefaults = () => Core.Meetings.Detection.MeetingPromptDefaults.From(d.Engines.Modes),
+        };
+        Main.Pages.Detail.CalendarLineView.Source = providers
+            ? new Calendar.LibraryCalendarLineSource(d.Library, () => connection, () => reminders.Preferences, new Calendar.CalendarTextFormatter(strings))
+            : null;
+
+        // Q56: read again on wake, unlock and network return (the 120 s timer covers the rest). The power and network
+        // threads report; the read runs on the UI thread.
+        if (providers)
+        {
+            void Reread() => dispatcher.TryEnqueue(() =>
+            {
+                if (calendar is not null)
+                {
+                    _ = connection.RefreshAsync(); // Honors a provider Retry-After.
+                }
+            });
+            m.Power.Resumed += Reread;
+            m.Power.SessionUnlocked += Reread;
+            System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += (_, e) =>
+            {
+                if (e.IsAvailable)
+                {
+                    Reread();
+                }
+            };
+        }
+    }
+
+    // P7 B end.
+
     /// <summary>The library loads once; then the dictation and the meeting recoveries run (spec 03 section 2.4).</summary>
     private static async Task StartLibraryAsync(DictationComposition dictation, MeetingComposition meeting)
     {
@@ -365,6 +424,11 @@ public sealed class AppHost : IDisposable
     private void OnGesture(GestureEvent gesture)
     {
         Log.Input.Info($"gesture fired id={gesture.Kind} a={gesture.A} b={gesture.B} flag={gesture.Flag}");
+        if (calendarReminders?.HandleGesture(gesture) == true) // P7 B: Esc on the full-screen reminder (Q58)
+        {
+            return;
+        }
+
         // A meeting that records owns Esc ×3; Ctrl+Alt+M and Ctrl+Alt+B are always the meeting's.
         if (meeting?.HandleGesture(gesture, strings["Live_EscKey"]) == true || dictation?.HandleGesture(gesture) == true)
         {
@@ -476,6 +540,7 @@ public sealed class AppHost : IDisposable
         var translationBusy = TranslationState is DictationState.Recording or DictationState.Processing;
         return
         [
+            .. calendarReminders?.TrayItems() ?? [], // P7 B: timeline, next meeting, Today / Tomorrow, then a separator (spec 12 section 5.2)
             new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null && !translationBusy && !MeetingBusy),
             new(CmdTranslation, WithHint(translationText, "Hint_Translation"), dictation is not null && !dictationBusy && !MeetingBusy),
             new(CmdMeeting, meetingText, meeting is not null && !dictationBusy && !translationBusy && !translationRuns),
@@ -538,7 +603,11 @@ public sealed class AppHost : IDisposable
                 Exit();
                 break;
             default:
-                OnTrayWorkOrInputCommand(command); // P6 S4
+                if (calendarReminders?.HandleTrayCommand(command) != true) // P7 B
+                {
+                    OnTrayWorkOrInputCommand(command); // P6 S4
+                }
+
                 break;
         }
     }
@@ -681,7 +750,7 @@ public sealed class AppHost : IDisposable
             (_, DictationState.Processing) => strings["Translation_StatusProcessing"],
             (DictationState.Recording, _) => strings["Tooltip_Listening"],
             (DictationState.Processing, _) => strings["Tooltip_Processing"],
-            _ => strings["Tooltip_Idle"],
+            _ => calendarReminders?.Tooltip() ?? strings["Tooltip_Idle"], // P7 B: "Diduny · title · 12m" (spec 12 section 5.3)
         };
         // Only the idle brand mark ships so far; the state icons follow (spec 05 section 2.1).
         tray?.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "tray-idle.ico"), tooltip);
@@ -873,6 +942,7 @@ public sealed class AppHost : IDisposable
         inplaceTranslation = null;
         textTranslation?.Dispose();
         textTranslation = null;
+        calendarReminders?.Dispose(); // P7 B
         meeting?.Dispose();
         meeting = null;
         dictation?.Dispose();

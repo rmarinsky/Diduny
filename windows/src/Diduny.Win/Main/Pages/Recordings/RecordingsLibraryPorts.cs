@@ -66,17 +66,18 @@ public sealed class LibraryRecordingsEditor(RecordingsLibrary library) : IRecord
 
     public Task<bool> UpdateOrganizationAsync(Guid id, Func<Recording, Recording> change) => library.UpdateOrganizationAsync(id, change);
 
-    // P7 C: integration swaps these two for stream B's LinkCalendarMeeting once A types Recording.CalendarMeeting.
+    // Port of: RecordingsLibraryStorage.linkCalendarMeeting (stream B's storage call): attach stores the full event and
+    // clears the candidates; detach marks the row declined so automatic linking leaves it alone.
     public async Task<bool> AttachAsync(Guid id, CalendarMeeting meeting)
     {
-        var saved = await library.UpdateAsync(id, r => r with { CalendarMeeting = meeting, CalendarCandidates = null });
+        var saved = await library.LinkCalendarMeetingAsync(id, meeting);
         Log.Ui.Info($"recording attach saved={saved}");
         return saved;
     }
 
     public async Task<bool> DetachAsync(Guid id)
     {
-        var saved = await library.UpdateAsync(id, r => r with { CalendarMeeting = null, CalendarLinkDeclined = true });
+        var saved = await library.LinkCalendarMeetingAsync(id, null);
         Log.Ui.Info($"recording detach saved={saved}");
         return saved;
     }

@@ -123,6 +123,23 @@ public sealed class RecordingsLibrary : IDisposable
         return true;
     });
 
+    // P7 B: the calendar link (spec 12 sections 4.5, 6.3).
+
+    /// <summary>
+    /// Port of: RecordingsLibraryStorage.linkCalendarMeeting: sets <c>calendarMeeting</c> (full copy with attendees),
+    /// clears the candidates; null unlinks and sets <c>calendarLinkDeclined</c>.
+    /// </summary>
+    public Task<bool> LinkCalendarMeetingAsync(Guid id, Calendar.CalendarMeeting? meeting) => RunAsync(s => s.LinkCalendarMeeting(id, meeting));
+
+    /// <summary>The linked calendar meeting of a row, or null.</summary>
+    public static Calendar.CalendarMeeting? LinkedCalendarMeeting(Recording recording)
+    {
+        ArgumentNullException.ThrowIfNull(recording);
+        return recording.CalendarMeeting;
+    }
+
+    // P7 B end.
+
     /// <summary>The audio file of a row (it may not exist; see <see cref="Recording.HasAttachedAudio"/>).</summary>
     public string AudioPath(Recording recording) => Path.Combine(paths.RecordingsDirectory, recording.AudioFileName);
 

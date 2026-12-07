@@ -4546,4 +4546,291 @@
     <value>Видалити…</value>
     <comment>Recordings detail (P7 D)</comment>
   </data>
+  <data name="Reminder_Meeting" xml:space="preserve">
+    <value>Зустріч</value>
+    <comment>Title when meeting names are hidden (P7 B)</comment>
+  </data>
+  <data name="Reminder_UpcomingMeeting" xml:space="preserve">
+    <value>Майбутня зустріч</value>
+  </data>
+  <data name="Reminder_MeetingStarting" xml:space="preserve">
+    <value>Зустріч починається</value>
+    <comment>Accessible name of the start reminder (P7 B)</comment>
+  </data>
+  <data name="Reminder_PeopleTitle" xml:space="preserve">
+    <value>Учасники</value>
+  </data>
+  <data name="Reminder_OrganizedBy" xml:space="preserve">
+    <value>Організатор: {0}</value>
+  </data>
+  <data name="Reminder_AndMore" xml:space="preserve">
+    <value>і ще {0}</value>
+  </data>
+  <data name="Reminder_You" xml:space="preserve">
+    <value>(ви)</value>
+  </data>
+  <data name="Reminder_Agenda" xml:space="preserve">
+    <value>Порядок денний</value>
+  </data>
+  <data name="Reminder_AlsoStarting" xml:space="preserve">
+    <value>Також починаються</value>
+  </data>
+  <data name="Reminder_ResponseAccepted" xml:space="preserve">
+    <value>Прийнято</value>
+  </data>
+  <data name="Reminder_ResponseDeclined" xml:space="preserve">
+    <value>Відхилено</value>
+  </data>
+  <data name="Reminder_ResponseMaybe" xml:space="preserve">
+    <value>Можливо</value>
+  </data>
+  <data name="Reminder_ResponseNone" xml:space="preserve">
+    <value>Без відповіді</value>
+  </data>
+  <data name="Reminder_Join" xml:space="preserve">
+    <value>Приєднатися</value>
+  </data>
+  <data name="Reminder_JoinAndRecord" xml:space="preserve">
+    <value>Приєднатися й записати</value>
+  </data>
+  <data name="Reminder_CopyLink" xml:space="preserve">
+    <value>Скопіювати посилання</value>
+  </data>
+  <data name="Reminder_RecordMeeting" xml:space="preserve">
+    <value>Записати зустріч</value>
+  </data>
+  <data name="Reminder_ProcessingCloud" xml:space="preserve">
+    <value>Запис із живою транскрипцією у хмарі</value>
+  </data>
+  <data name="Reminder_ProcessingLocal" xml:space="preserve">
+    <value>Запис на цьому ПК · транскрипція після зустрічі</value>
+  </data>
+  <data name="Reminder_ProcessingRecordOnly" xml:space="preserve">
+    <value>Лише запис аудіо · завантажте модель для транскрипції</value>
+  </data>
+  <data name="Reminder_Change" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="Reminder_OnThisPc" xml:space="preserve">
+    <value>На цьому ПК, після зустрічі</value>
+  </data>
+  <data name="Reminder_LiveInCloud" xml:space="preserve">
+    <value>Жива транскрипція у хмарі</value>
+  </data>
+  <data name="Reminder_AppliesToThisMeeting" xml:space="preserve">
+    <value>Лише для цієї зустрічі</value>
+  </data>
+  <data name="Reminder_DownloadModel" xml:space="preserve">
+    <value>Завантажити модель</value>
+  </data>
+  <data name="Reminder_Snooze" xml:space="preserve">
+    <value>Відкласти</value>
+  </data>
+  <data name="Reminder_Snooze1" xml:space="preserve">
+    <value>На 1 хвилину</value>
+  </data>
+  <data name="Reminder_Snooze5" xml:space="preserve">
+    <value>На 5 хвилин</value>
+  </data>
+  <data name="Reminder_Dismiss" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Reminder_DismissEsc" xml:space="preserve">
+    <value>Закрити (Esc)</value>
+  </data>
+  <data name="Reminder_RefreshFailed" xml:space="preserve">
+    <value>Не вдалося оновити доступ до календаря. Відкрийте налаштування календаря та спробуйте знову.</value>
+  </data>
+  <data name="Reminder_MeetingChanged" xml:space="preserve">
+    <value>Ця зустріч змінилася або більше недоступна. Відкрийте меню Diduny у треї та виберіть її знову.</value>
+  </data>
+  <data name="Reminder_JoinSignIn" xml:space="preserve">
+    <value>Зустріч відкрита. Щоб почати запис, увійдіть у Diduny в налаштуваннях облікового запису.</value>
+  </data>
+  <data name="Reminder_JoinOpenFailed" xml:space="preserve">
+    <value>Не вдалося відкрити посилання зустрічі. Запис не розпочато.</value>
+  </data>
+  <data name="Reminder_JoinBusy" xml:space="preserve">
+    <value>Зустріч відкрито. Завершіть поточне завдання запису, перш ніж починати інше.</value>
+  </data>
+  <data name="Reminder_JoinLinkFailed" xml:space="preserve">
+    <value>Не вдалося пов’язати поточний запис. Попереднє посилання на зустріч збережено.</value>
+  </data>
+  <data name="Reminder_LinkSaveFailed" xml:space="preserve">
+    <value>Запис розпочато, але не вдалося зберегти посилання на календар.</value>
+  </data>
+  <data name="Reminder_MeetingEnded" xml:space="preserve">
+    <value>«{0}» завершилася</value>
+  </data>
+  <data name="Reminder_StillRecording" xml:space="preserve">
+    <value>Diduny досі записує цю зустріч.</value>
+  </data>
+  <data name="Reminder_GroupReminders" xml:space="preserve">
+    <value>Нагадування</value>
+  </data>
+  <data name="Reminder_BeforeMeeting" xml:space="preserve">
+    <value>Перед зустріччю</value>
+  </data>
+  <data name="Reminder_BeforeMeetingCaption" xml:space="preserve">
+    <value>Невелике вікно посередині екрана з подробицями зустрічі.</value>
+  </data>
+  <data name="Reminder_Off" xml:space="preserve">
+    <value>Вимкнено</value>
+  </data>
+  <data name="Reminder_Lead1" xml:space="preserve">
+    <value>За 1 хвилину</value>
+  </data>
+  <data name="Reminder_Lead5" xml:space="preserve">
+    <value>За 5 хвилин</value>
+  </data>
+  <data name="Reminder_Lead15" xml:space="preserve">
+    <value>За 15 хвилин</value>
+  </data>
+  <data name="Reminder_Lead60" xml:space="preserve">
+    <value>За годину</value>
+  </data>
+  <data name="Reminder_WhenStarts" xml:space="preserve">
+    <value>Коли починається зустріч</value>
+  </data>
+  <data name="Reminder_StyleFullScreen" xml:space="preserve">
+    <value>На весь екран</value>
+  </data>
+  <data name="Reminder_StyleWindow" xml:space="preserve">
+    <value>Невелике вікно</value>
+  </data>
+  <data name="Reminder_RepeatRow" xml:space="preserve">
+    <value>Показувати знову, поки триває зустріч</value>
+  </data>
+  <data name="Reminder_RepeatCaption" xml:space="preserve">
+    <value>Доки ви не приєднаєтеся або не закриєте нагадування, зокрема після пробудження чи розблокування ПК. Повноекранне нагадування завжди можна закрити клавішею Esc.</value>
+  </data>
+  <data name="Reminder_GroupJoining" xml:space="preserve">
+    <value>Приєднання</value>
+  </data>
+  <data name="Reminder_OpenLinksIn" xml:space="preserve">
+    <value>Відкривати посилання на зустрічі в</value>
+  </data>
+  <data name="Reminder_DefaultBrowser" xml:space="preserve">
+    <value>Браузер за замовчуванням</value>
+  </data>
+  <data name="Reminder_OpenInApps" xml:space="preserve">
+    <value>Відкривати Zoom і Teams у їхніх застосунках</value>
+  </data>
+  <data name="Reminder_RecordOnJoin" xml:space="preserve">
+    <value>Записувати, коли я натискаю «Приєднатися»</value>
+  </data>
+  <data name="Reminder_TranscribeRow" xml:space="preserve">
+    <value>Транскрибувати календарні записи</value>
+  </data>
+  <data name="Reminder_TranscribeCaption" xml:space="preserve">
+    <value>Зустрічі з календаря йдуть за Налаштування › Режими › Зустріч.</value>
+  </data>
+  <data name="Reminder_TranscribeLocal" xml:space="preserve">
+    <value>Локально</value>
+  </data>
+  <data name="Reminder_TranscribeCloud" xml:space="preserve">
+    <value>Хмара</value>
+  </data>
+  <data name="Reminder_TranscribeRecordOnly" xml:space="preserve">
+    <value>Лише запис</value>
+  </data>
+  <data name="Reminder_VocabGroup" xml:space="preserve">
+    <value>Зустрічі</value>
+    <comment>Vocabulary group (P7 B)</comment>
+  </data>
+  <data name="Reminder_VocabUseCalendar" xml:space="preserve">
+    <value>Використовувати назву зустрічі й імена учасників з календаря</value>
+  </data>
+  <data name="Reminder_VocabUseCalendarHint" xml:space="preserve">
+    <value>Назва й імена йдуть у Diduny Cloud лише для запису цієї зустрічі.</value>
+  </data>
+  <data name="Reminder_LineEvent" xml:space="preserve">
+    <value>Подія: {0}, {1}.</value>
+    <comment>Detail calendar line; {0} title, {1} time range (P7 B)</comment>
+  </data>
+  <data name="Reminder_LineSameTime" xml:space="preserve">
+    <value>У той самий час: {0}.</value>
+  </data>
+  <data name="Reminder_LineWhich" xml:space="preserve">
+    <value>Яка це була зустріч?</value>
+  </data>
+  <data name="Reminder_LineNone" xml:space="preserve">
+    <value>Немає події календаря.</value>
+  </data>
+  <data name="Reminder_LineNoOverlap" xml:space="preserve">
+    <value>Жодна подія календаря не збігається за часом із цим записом.</value>
+  </data>
+  <data name="Reminder_LineReadFailed" xml:space="preserve">
+    <value>Diduny не вдалося прочитати календар. Перевірте доступ до календаря в Налаштування › Зустрічі.</value>
+  </data>
+  <data name="Reminder_FindOne" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="Reminder_Attach" xml:space="preserve">
+    <value>Привʼязати</value>
+  </data>
+  <data name="Reminder_Detach" xml:space="preserve">
+    <value>Відвʼязати</value>
+  </data>
+  <data name="Reminder_OpenMeetingLink" xml:space="preserve">
+    <value>Відкрити посилання зустрічі</value>
+  </data>
+  <data name="Reminder_AttachedTo" xml:space="preserve">
+    <value>Привʼязано до {0}.</value>
+  </data>
+  <data name="Reminder_DetachedFrom" xml:space="preserve">
+    <value>Відвʼязано від {0}.</value>
+  </data>
+  <data name="Reminder_Undo" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Reminder_LinkSaveError" xml:space="preserve">
+    <value>Не вдалося зберегти зв'язок із календарем.</value>
+  </data>
+  <data name="Reminder_LinkRemoveFailed" xml:space="preserve">
+    <value>Не вдалося видалити посилання на календар.</value>
+  </data>
+  <data name="TrayCal_Timeline" xml:space="preserve">
+    <value>Шкала сьогоднішніх зустрічей</value>
+  </data>
+  <data name="TrayCal_NowEnds" xml:space="preserve">
+    <value>Зараз · до {0}</value>
+  </data>
+  <data name="TrayCal_Next" xml:space="preserve">
+    <value>Далі</value>
+  </data>
+  <data name="TrayCal_Today" xml:space="preserve">
+    <value>Сьогодні ({0})</value>
+  </data>
+  <data name="TrayCal_Tomorrow" xml:space="preserve">
+    <value>Завтра ({0})</value>
+  </data>
+  <data name="TrayCal_NoUpcoming" xml:space="preserve">
+    <value>Немає майбутніх зустрічей</value>
+  </data>
+  <data name="TrayCal_CopyMeetingLink" xml:space="preserve">
+    <value>Скопіювати посилання на зустріч</value>
+  </data>
+  <data name="TrayCal_Group" xml:space="preserve">
+    <value>Трей</value>
+    <comment>Meetings page group (Mac "Menu bar") (P7 B)</comment>
+  </data>
+  <data name="TrayCal_ShowNext" xml:space="preserve">
+    <value>Показувати наступну зустріч у треї</value>
+  </data>
+  <data name="TrayCal_AllDay" xml:space="preserve">
+    <value>Увесь день</value>
+  </data>
+  <data name="TrayCal_ShowTomorrow" xml:space="preserve">
+    <value>Показувати завтрашні зустрічі</value>
+  </data>
+  <data name="TrayCal_ShowWithoutLink" xml:space="preserve">
+    <value>Показувати зустрічі без посилання</value>
+  </data>
+  <data name="TrayCal_HideNames" xml:space="preserve">
+    <value>Приховати назви зустрічей</value>
+  </data>
+  <data name="TrayCal_HideNamesCaption" xml:space="preserve">
+    <value>Приховує назви, учасників і порядок денний у треї та нагадуваннях, наприклад під час показу екрана.</value>
+  </data>
 </root>

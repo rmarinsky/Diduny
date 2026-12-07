@@ -9,7 +9,6 @@ namespace Diduny.Win.Core.Net;
 public sealed record SpeechTranslationTerm(string Source, string Target);
 
 // Port of: SpeechUserContext (Diduny/Core/Services/SpeechUserContext.swift)
-// The calendar part of SpeechUserContext.current (meeting title and attendees) arrives with the calendar (P7).
 /// <summary>
 /// What the person told Diduny Cloud to expect, sent in the config as <c>user_context</c> (spec 07 section 6.1).
 /// Personal words: never write it to a log.
@@ -30,15 +29,26 @@ public sealed record SpeechUserContext
 
     public IReadOnlyList<SpeechTranslationTerm> TranslationTerms { get; init; } = [];
 
-    // Port of: SpeechUserContext.current(calendarMeeting:settings:), without the calendar meeting (P7).
-    /// <summary>From Settings: the person's words, then Diduny's built-in names (the protected lexicon).</summary>
-    public static SpeechUserContext Current(SettingsStore settings, ProtectedLexiconMatcher? lexicon = null)
+    // Port of: SpeechUserContext.current(calendarMeeting:settings:) (spec 12 section 3.5).
+    /// <summary>
+    /// From Settings: the person's words, then Diduny's built-in names (the protected lexicon), then the linked calendar
+    /// meeting's attendee names. With "Use meeting title and attendee names from the calendar" on, the text is
+    /// "Meeting: &lt;title&gt;" (not localized). Attendees with only an email give no spoken name.
+    /// </summary>
+    public static SpeechUserContext Current(SettingsStore settings, ProtectedLexiconMatcher? lexicon = null, Calendar.CalendarMeeting? calendarMeeting = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        var meeting = settings.SpeechUsesCalendarContext ? calendarMeeting : null;
+        IEnumerable<string> attendees = meeting?.Attendees?
+            .Select(a => a.Name?.Trim() ?? string.Empty)
+            .Where(name => name.Length > 0 && !name.Contains('@', StringComparison.Ordinal))
+            ?? [];
+        var title = meeting?.Title.Trim();
         return new SpeechUserContext
         {
             Domain = settings.SpeechDomain,
-            Terms = [.. settings.SpeechVocabularyTerms, .. (lexicon ?? ProtectedLexiconService.Shared).VocabularyHints(null, TermsLimit)],
+            Text = string.IsNullOrEmpty(title) ? string.Empty : "Meeting: " + title,
+            Terms = [.. settings.SpeechVocabularyTerms, .. (lexicon ?? ProtectedLexiconService.Shared).VocabularyHints(null, TermsLimit), .. attendees],
             TranslationTerms = settings.SpeechTranslationTerms,
         };
     }

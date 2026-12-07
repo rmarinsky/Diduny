@@ -44,6 +44,7 @@ public sealed partial class VocabularyPage : UserControl
         BuildWords();
         BuildDomain();
         BuildGlossary();
+        Calendar.CalendarReminderGroups.AddVocabulary(column, services.CalendarReminders, Settings, s, () => Heading(s["Reminder_VocabGroup"]), Hint); // P7 B
     }
 
     // MARK: Words and names

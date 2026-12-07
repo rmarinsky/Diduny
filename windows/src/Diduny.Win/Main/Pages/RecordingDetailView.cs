@@ -214,6 +214,7 @@ public sealed partial class RecordingDetailView : Grid
         AutomationProperties.SetAutomationId(delete, "recordings.detail.delete");
         delete.Click += async (_, _) => await page.ConfirmDeleteAsync([item]);
         menu.Items.Add(save);
+        Detail.CalendarLineView.AddDetachMenuItem(menu, item.Id, S); // P7 B: "Detach from event" (spec 12 section 9.5)
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(delete);
         more.Flyout = menu;
@@ -266,6 +267,7 @@ public sealed partial class RecordingDetailView : Grid
         }
 
         AddChapters();
+        Detail.CalendarLineView.AddTo(content, item.Id, S); // P7 B: the calendar line (spec 12 section 6.3)
     }
 
     // MARK: - Blocks

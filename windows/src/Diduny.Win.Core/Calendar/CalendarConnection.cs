@@ -253,6 +253,9 @@ public sealed class CalendarConnection : ICalendarConnection
         _ = RefreshAsync(force: true);
     }
 
+    /// <summary>Writes the blob after a ledger change (Mac <c>persist()</c>) without raising <see cref="Changed"/>.</summary>
+    public void PersistLedger() => Persist();
+
     public void UpdatePreferences(Action<CalendarConfiguration> update)
     {
         update(Configuration);

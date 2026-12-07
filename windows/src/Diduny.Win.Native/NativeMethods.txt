@@ -222,3 +222,31 @@ MF_MT_MAJOR_TYPE
 MF_MT_SUBTYPE
 MF_MT_AUDIO_SAMPLES_PER_SECOND
 MF_MT_AUDIO_NUM_CHANNELS
+// P7 B: owner-drawn tray menu items (spec 12 section 5.1)
+MEASUREITEMSTRUCT
+DRAWITEMSTRUCT
+OpenThemeDataForDpi
+DrawThemeBackground
+CloseThemeData
+GetSysColor
+GetSysColorBrush
+FillRect
+CreateFontIndirect
+DrawText
+SetTextColor
+SetBkMode
+AlphaBlend
+// P7 B: session lock, meeting links (spec 12 sections 4.1, 4.4)
+WTSRegisterSessionNotification
+WTSUnRegisterSessionNotification
+WM_WTSSESSION_CHANGE
+AssocQueryString
+// P7 B: tray calendar art, reminder windows (spec 12 sections 4.2, 5.2)
+CreateSolidBrush
+CreatePen
+RoundRect
+MoveToEx
+LineTo
+AttachThreadInput
+MONITORINFO
+GetStockObject

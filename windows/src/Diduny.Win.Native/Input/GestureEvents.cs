@@ -38,6 +38,9 @@ public enum GestureKind
 
     /// <summary>P6 S2: the Translate meeting shortcut (no default).</summary>
     MeetingTranslation,
+
+    /// <summary>P7 B: the one Esc that dismisses the full-screen calendar reminder (spec 12 section 4.2, Q58).</summary>
+    ReminderDismiss,
 }
 
 public readonly record struct GestureEvent(GestureKind Kind, int A = 0, int B = 0, bool Flag = false);
