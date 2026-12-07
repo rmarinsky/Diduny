@@ -2487,4 +2487,412 @@
   <data name="Onboarding_GesturePress" xml:space="preserve">
     <value>Натисни разом</value>
   </data>
+  <data name="Engines_LocalEngineNotReady" xml:space="preserve">
+    <value>Вибраний локальний рушій не готовий на цьому ПК. Завантаж його в «Локальних моделях» або обери інший рушій у Налаштуваннях › Режими.</value>
+    <comment>Dictation error (P5 S1)</comment>
+  </data>
+  <data name="Engines_EngineUnavailable" xml:space="preserve">
+    <value>Вибраний рушій недоступний. Перевір Налаштування › Способи обробки.</value>
+    <comment>Dictation error (P5 S1)</comment>
+  </data>
+  <data name="Engines_CloudLimitSwitching" xml:space="preserve">
+    <value>Хмарний ліміт вичерпано. Перемикаюся на локальну модель.</value>
+    <comment>Panel info, 2 s (P5 S1)</comment>
+  </data>
+  <data name="Engines_LocalModelsTab" xml:space="preserve">
+    <value>Локальні моделі</value>
+    <comment>Engines sub-page (P5 S1)</comment>
+  </data>
+  <data name="Engines_ProvidersTab" xml:space="preserve">
+    <value>Способи обробки</value>
+    <comment>Engines sub-page (P5 S1)</comment>
+  </data>
+  <data name="Models_Title" xml:space="preserve">
+    <value>Локальні моделі</value>
+    <comment>Page title (P5 S1)</comment>
+  </data>
+  <data name="Models_Subtitle" xml:space="preserve">
+    <value>Працюють на цьому ПК. Аудіо нікуди не передається.</value>
+    <comment>Page subtitle (P5 S1)</comment>
+  </data>
+  <data name="Models_ShowModelsThatCan" xml:space="preserve">
+    <value>Показати моделі, які можуть</value>
+    <comment>Filter label (P5 S1)</comment>
+  </data>
+  <data name="Models_In" xml:space="preserve">
+    <value>мовою</value>
+    <comment>Filter label (P5 S1)</comment>
+  </data>
+  <data name="Models_FilterAnything" xml:space="preserve">
+    <value>що завгодно</value>
+    <comment>Filter value (P5 S1)</comment>
+  </data>
+  <data name="Models_FilterLiveText" xml:space="preserve">
+    <value>показувати текст наживо</value>
+    <comment>Filter value (P5 S1)</comment>
+  </data>
+  <data name="Models_FilterTranslateItself" xml:space="preserve">
+    <value>перекладати англійською без Diduny</value>
+    <comment>Filter value (P5 S1)</comment>
+  </data>
+  <data name="Models_AnyLanguage" xml:space="preserve">
+    <value>будь-якою</value>
+    <comment>Filter value (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnModel" xml:space="preserve">
+    <value>Модель</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnLive" xml:space="preserve">
+    <value>Текст наживо</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnTranslation" xml:space="preserve">
+    <value>Переклад</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnLanguages" xml:space="preserve">
+    <value>Мови</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnSpeed" xml:space="preserve">
+    <value>Швидкість</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnAccuracy" xml:space="preserve">
+    <value>Точність</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnSize" xml:space="preserve">
+    <value>Розмір</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_Yes" xml:space="preserve">
+    <value>Так</value>
+    <comment>Cell (P5 S1)</comment>
+  </data>
+  <data name="Models_ItselfEnglishOnly" xml:space="preserve">
+    <value>Сама: лише англійською</value>
+    <comment>Cell (P5 S1)</comment>
+  </data>
+  <data name="Models_ByDidunyAnyLanguage" xml:space="preserve">
+    <value>Будь-якою мовою</value>
+    <comment>Cell (P5 S1)</comment>
+  </data>
+  <data name="Models_English" xml:space="preserve">
+    <value>Англійська</value>
+    <comment>Cell (P5 S1)</comment>
+  </data>
+  <data name="Models_Recommended" xml:space="preserve">
+    <value>Рекомендовано</value>
+    <comment>Badge (P5 S1)</comment>
+  </data>
+  <data name="Models_NoMatch" xml:space="preserve">
+    <value>Немає відповідних моделей.</value>
+    <comment>Empty table (P5 S1)</comment>
+  </data>
+  <data name="Models_Download" xml:space="preserve">
+    <value>Завантажити</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Use" xml:space="preserve">
+    <value>Вибрати</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Active" xml:space="preserve">
+    <value>Активна</value>
+    <comment>State (P5 S1)</comment>
+  </data>
+  <data name="Models_Failed" xml:space="preserve">
+    <value>Помилка</value>
+    <comment>State (P5 S1)</comment>
+  </data>
+  <data name="Models_Retry" xml:space="preserve">
+    <value>Повторити</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Delete" xml:space="preserve">
+    <value>Видалити {0}</value>
+    <comment>Button, {0} = size (P5 S1)</comment>
+  </data>
+  <data name="Models_DeleteName" xml:space="preserve">
+    <value>Видалити</value>
+    <comment>Trash button name (P5 S1)</comment>
+  </data>
+  <data name="Models_Keep" xml:space="preserve">
+    <value>Залишити</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_ErrorDamaged" xml:space="preserve">
+    <value>Завантажена модель пошкоджена. Спробуйте ще раз.</value>
+    <comment>Download error (P5 S1)</comment>
+  </data>
+  <data name="Models_ErrorDiskSpace" xml:space="preserve">
+    <value>Недостатньо вільного місця для цієї моделі.</value>
+    <comment>Download error (P5 S1)</comment>
+  </data>
+  <data name="Models_ErrorFailed" xml:space="preserve">
+    <value>Не вдалося завантажити. Спробуй ще раз або завантаж пізніше в Налаштуваннях &gt; Локальні моделі.</value>
+    <comment>Download error (P5 S1)</comment>
+  </data>
+  <data name="Models_WhisperOptions" xml:space="preserve">
+    <value>Параметри Whisper</value>
+    <comment>Group (P5 S1)</comment>
+  </data>
+  <data name="Models_Language" xml:space="preserve">
+    <value>Мова</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Models_LanguageCaption" xml:space="preserve">
+    <value>Лише для Whisper.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Models_LanguageAuto" xml:space="preserve">
+    <value>Автовизначення</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Prompt" xml:space="preserve">
+    <value>Початкова підказка</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Models_PromptCaption" xml:space="preserve">
+    <value>Імена й терміни, які Whisper має очікувати.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Models_Edit" xml:space="preserve">
+    <value>Змінити</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Save" xml:space="preserve">
+    <value>Зберегти</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_UnloadAfter" xml:space="preserve">
+    <value>Вивантажувати модель через</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Models_UnloadCaption" xml:space="preserve">
+    <value>Звільняє пам'ять, коли ви не записуєте.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload30" xml:space="preserve">
+    <value>30 секунд</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload60" xml:space="preserve">
+    <value>1 хвилину</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload120" xml:space="preserve">
+    <value>2 хвилини</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload300" xml:space="preserve">
+    <value>5 хвилин</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload600" xml:space="preserve">
+    <value>10 хвилин</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_UnloadNever" xml:space="preserve">
+    <value>Не вивантажувати</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_CompareGroup" xml:space="preserve">
+    <value>Порівняння і тест</value>
+    <comment>Group (P5 S1)</comment>
+  </data>
+  <data name="Models_CompareEngines" xml:space="preserve">
+    <value>Порівняти рушії…</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_ProvidersTitle" xml:space="preserve">
+    <value>Способи обробки</value>
+    <comment>Page title (P5 S1)</comment>
+  </data>
+  <data name="Engines_ProvidersSubtitle" xml:space="preserve">
+    <value>Що кожен рушій робить сам і що додає Diduny.</value>
+    <comment>Page subtitle (P5 S1)</comment>
+  </data>
+  <data name="Engines_AddElevenLabs" xml:space="preserve">
+    <value>Додати ElevenLabs</value>
+    <comment>Group (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyPlaceholder" xml:space="preserve">
+    <value>Вставте ваш API-ключ ElevenLabs</value>
+    <comment>Field (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyFieldName" xml:space="preserve">
+    <value>API-ключ ElevenLabs</value>
+    <comment>Field name (P5 S1)</comment>
+  </data>
+  <data name="Engines_Save" xml:space="preserve">
+    <value>Зберегти</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Checking" xml:space="preserve">
+    <value>Перевірка...</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyRejected" xml:space="preserve">
+    <value>ElevenLabs відхилив цей ключ. Перевірте його й вставте ще раз.</value>
+    <comment>Error (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyStoreFailed" xml:space="preserve">
+    <value>Не вдалося зберегти ключ у Диспетчері облікових даних Windows.</value>
+    <comment>Error (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyBilling" xml:space="preserve">
+    <value>ElevenLabs транскрибує з вашим ключем і виставляє рахунок вам. Аудіо та ключ не надсилаються до Diduny.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Engines_Retention" xml:space="preserve">
+    <value>Diduny просить ElevenLabs видаляти кожен транскрипт файлу після використання. ElevenLabs може зберігати резервні копії до 30 днів та у своїх журналах; режим нульового зберігання не підтримується. Транскрипти наживо (realtime) не заявляються як видалені. Аудіо надсилається до ElevenLabs лише для завдань, налаштованих на ElevenLabs.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Engines_BeforeYouStart" xml:space="preserve">
+    <value>Перед початком</value>
+    <comment>Expander (P5 S1)</comment>
+  </data>
+  <data name="Engines_Step1" xml:space="preserve">
+    <value>1. Створіть API-ключ у вашій панелі ElevenLabs.</value>
+    <comment>Step (P5 S1)</comment>
+  </data>
+  <data name="Engines_Step2" xml:space="preserve">
+    <value>2. Якщо ви обмежуєте ключ, увімкніть Speech to Text і User (читання), щоб бачити кредити.</value>
+    <comment>Step (P5 S1)</comment>
+  </data>
+  <data name="Engines_Step3" xml:space="preserve">
+    <value>3. Прийміть умови Scribe в панелі ElevenLabs перед першим записом. Без цього ElevenLabs відхилятиме транскрибування наживо.</value>
+    <comment>Step (P5 S1)</comment>
+  </data>
+  <data name="Engines_OpenDashboard" xml:space="preserve">
+    <value>Відкрити панель ElevenLabs</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_UseByDefault" xml:space="preserve">
+    <value>Використовувати {0} за замовчуванням?</value>
+    <comment>Dialog title, {0} = engine (P5 S1)</comment>
+  </data>
+  <data name="Engines_UseByDefaultBody" xml:space="preserve">
+    <value>Нічого не зміниться, доки ви не оберете. Перемкнути назад можна будь-коли у відповідних списках.</value>
+    <comment>Dialog body (P5 S1)</comment>
+  </data>
+  <data name="Engines_NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Apply" xml:space="preserve">
+    <value>Застосувати</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_JobDictation" xml:space="preserve">
+    <value>Диктування</value>
+    <comment>Job (P5 S1)</comment>
+  </data>
+  <data name="Engines_JobDictationTranslation" xml:space="preserve">
+    <value>Переклад під час диктування</value>
+    <comment>Job (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeySaved" xml:space="preserve">
+    <value>Ключ збережено</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Engines_UsedThisMonth" xml:space="preserve">
+    <value>Використано цього місяця</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Engines_Key" xml:space="preserve">
+    <value>Ключ</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Engines_Replace" xml:space="preserve">
+    <value>Замінити</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Connection" xml:space="preserve">
+    <value>З’єднання</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Engines_Test" xml:space="preserve">
+    <value>Перевірити</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Remove" xml:space="preserve">
+    <value>Видалити</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_RemoveTheKey" xml:space="preserve">
+    <value>Видалити ключ</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Keep" xml:space="preserve">
+    <value>Залишити</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_NotTested" xml:space="preserve">
+    <value>Ще не перевірено.</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_Testing" xml:space="preserve">
+    <value>Перевірка...</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_Works" xml:space="preserve">
+    <value>Працює</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_InvalidKey" xml:space="preserve">
+    <value>Недійсний ключ</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_MissingPermission" xml:space="preserve">
+    <value>Бракує дозволу</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_TermsNotAccepted" xml:space="preserve">
+    <value>Умови не прийнято</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_NetworkError" xml:space="preserve">
+    <value>Помилка мережі</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_TestFailed" xml:space="preserve">
+    <value>Перевірка не вдалася</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_DetailMissingPermission" xml:space="preserve">
+    <value>Цьому ключу бракує дозволу speech_to_text. Увімкніть його для ключа в панелі ElevenLabs.</value>
+    <comment>Detail (P5 S1)</comment>
+  </data>
+  <data name="Engines_DetailTerms" xml:space="preserve">
+    <value>Прийміть умови Scribe в панелі ElevenLabs і перевірте ще раз.</value>
+    <comment>Detail (P5 S1)</comment>
+  </data>
+  <data name="Engines_DetailNetwork" xml:space="preserve">
+    <value>Не вдалося звʼязатися з ElevenLabs. Ключ не змінено.</value>
+    <comment>Detail (P5 S1)</comment>
+  </data>
+  <data name="Engines_UsageUnavailable" xml:space="preserve">
+    <value>Дані про використання зараз недоступні.</value>
+    <comment>Usage (P5 S1)</comment>
+  </data>
+  <data name="Engines_Credits" xml:space="preserve">
+    <value>Кредитів: {0}</value>
+    <comment>Usage (P5 S1)</comment>
+  </data>
+  <data name="Engines_CreditsOf" xml:space="preserve">
+    <value>{0} з {1} кредитів</value>
+    <comment>Usage (P5 S1)</comment>
+  </data>
 </root>

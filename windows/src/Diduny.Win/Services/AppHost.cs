@@ -170,6 +170,7 @@ public sealed class AppHost : IDisposable
                 CheckForUpdates = CheckForUpdatesAsync,
                 LatestVersion = () => updates.LatestVersion,
                 Paths = paths,
+                Engines = dictation.EnginePages, // P5 S1
             };
             mainWindow.UsePages(services);
             onboarding = StartOnboarding(dictation, services);

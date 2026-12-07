@@ -42,4 +42,7 @@ public sealed class MainWindowServices
 
     /// <summary>Modes and shortcuts, "Add an app": apps with a window open now.</summary>
     public Func<IReadOnlyList<string>> RunningApps { get; init; } = Native.Shell.RunningApps.WithWindows;
+
+    /// <summary>P5 S1: the Engines page (Local models, Providers); null hides it.</summary>
+    public Pages.Engines.EnginePageServices? Engines { get; init; }
 }

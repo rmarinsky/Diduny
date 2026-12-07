@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.Engines.Whisper;
 using Diduny.Win.Core.Logging;
 
 namespace Diduny.Win.Native.Whisper;
@@ -16,9 +17,6 @@ public sealed class WhisperException(WhisperErrorKind kind) : Exception(kind.ToS
 {
     public WhisperErrorKind Kind { get; } = kind;
 }
-
-/// <summary>Whisper's text and its segments (times in seconds).</summary>
-public sealed record WhisperResult(string Text, IReadOnlyList<EngineSegment> Segments);
 
 // Port of: WhisperContext (Diduny/Core/Whisper/WhisperContext.swift)
 /// <summary>

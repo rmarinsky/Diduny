@@ -1,7 +1,11 @@
 using Diduny.Win.Core.Billing;
 using Diduny.Win.Core.Dictation;
+using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.Engines.ElevenLabs;
+using Diduny.Win.Core.Engines.Whisper;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Core.Session;
@@ -13,6 +17,7 @@ using Diduny.Win.Native.Clipboard;
 using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Security;
 using Diduny.Win.Native.Shell;
+using Diduny.Win.Native.Whisper;
 using Microsoft.UI.Dispatching;
 
 namespace Diduny.Win.Services;
@@ -27,6 +32,8 @@ public sealed class DictationComposition : IDisposable
     private readonly DispatcherQueue dispatcher;
     private readonly EdgePanelController panel;
     private readonly HttpClient http;
+    private readonly HttpClient vendorHttp;
+    private readonly WhisperRuntime whisperRuntime;
     private readonly DictationGestureRouter router;
     private readonly DictationGestureRouter translationRouter;
 
@@ -67,6 +74,22 @@ public sealed class DictationComposition : IDisposable
         var feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome);
         var microphone = new WasapiMicrophoneSource();
 
+        // P5 S1: own engines (Whisper on this PC, own ElevenLabs key), spec 10 sections 8, 9.
+        vendorHttp = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        Keys = new ProviderKeyStore(new CredentialSecretStore(CredentialTarget(channel)));
+        WhisperModels = new WhisperModelManager(settings, vendorHttp);
+        whisperRuntime = new WhisperRuntime(() => settings.WhisperModelUnloadAfter);
+        var remoteDeletes = new RemoteDeletionQueue(
+            RemoteDeletionQueue.DefaultFilePath,
+            new Dictionary<string, IRemoteTranscriptDeleter> { [MeetingEngineIds.ElevenLabs] = new ElevenLabsTranscriptDeleter(vendorHttp) },
+            Keys.Key);
+        Engines = new TranscriptionEngines(settings, WhisperModels, whisperRuntime, Keys, vendorHttp, remoteDeletes);
+        var translations = new TranslationClient(Auth, transport);
+        var dictationEngines = new DictationEngines(Engines, settings, (text, target, ct) => translations.TranslateAsync(text, "auto", target, null, ct));
+        EnginePages = new Main.Pages.Engines.EnginePageServices(
+            WhisperModels, Keys, Engines.Modes, new ElevenLabsAccount(new ElevenLabsAccountService(vendorHttp)), remoteDeletes);
+        _ = remoteDeletes.ProcessAsync();
+
         Controller = new DictationController(new DictationControllerDependencies
         {
             Microphone = microphone,
@@ -76,6 +99,7 @@ public sealed class DictationComposition : IDisposable
             Host = new Host(isRestartingForUpdate, () => IsInProgress(Translation!) || isMeetingActive()),
             Settings = dictationSettings,
             Cloud = cloud,
+            Engines = dictationEngines,
             Library = Library,
             Recovery = recovery,
             Post = action => dispatcher.TryEnqueue(() => action()),
@@ -95,6 +119,7 @@ public sealed class DictationComposition : IDisposable
             Host = new Host(isRestartingForUpdate, () => IsInProgress(Controller) || isMeetingActive()),
             Settings = dictationSettings,
             Cloud = cloud,
+            Engines = dictationEngines,
             Library = Library,
             Recovery = recovery,
             Post = action => dispatcher.TryEnqueue(() => action()),
@@ -149,6 +174,18 @@ public sealed class DictationComposition : IDisposable
     }
 
     public AuthService Auth { get; }
+
+    /// <summary>P5 S1: own provider keys (Credential Manager).</summary>
+    public ProviderKeyStore Keys { get; }
+
+    /// <summary>P5 S1: the Whisper model catalog and downloads.</summary>
+    public WhisperModelManager WhisperModels { get; }
+
+    /// <summary>P5 S1: engine readiness and routing.</summary>
+    public TranscriptionEngines Engines { get; }
+
+    /// <summary>P5 S1: what the Engines page needs.</summary>
+    public Main.Pages.Engines.EnginePageServices EnginePages { get; }
 
     public CloudTranscriptionService Transcription { get; }
 
@@ -253,6 +290,8 @@ public sealed class DictationComposition : IDisposable
         }
 
         Library.Dispose();
+        whisperRuntime.Dispose();
+        vendorHttp.Dispose();
         http.Dispose();
     }
 
