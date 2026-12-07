@@ -1,6 +1,8 @@
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Meetings;
+using Diduny.Win.Core.Meetings.Speakers;
+using Diduny.Win.Core.Processing;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.EdgePanel;
 using Diduny.Win.Native.Audio;
@@ -53,11 +55,17 @@ public sealed class MeetingComposition : IDisposable
             Recovery = dictation.RecoveryState,
             Scheduler = new DispatcherDelayScheduler(dispatcher),
             Post = Post,
+            // P6 S4: the tray "Working on" rows and Me / Others after a local engine (spec 11 sections 6, 9).
+            ProcessingBoard = Board,
+            SpeakerLabeler = new MeetingSpeakerLabeler(dictation.Library.TracksPath, () => new SpeakerSideNames(strings["Speakers_Me"], strings["Speakers_Others"])),
         });
         dictation.Recordings.MeetingRecovery = Recovery;
         dictation.Recordings.MeetingQueue = Queue;
         panel.MeetingToggleRequested += Toggle;
     }
+
+    /// <summary>P6 S4: what the queues work on, for the tray "Working on" block.</summary>
+    public ProcessingBoard Board { get; } = new();
 
     public MeetingController Controller { get; }
 

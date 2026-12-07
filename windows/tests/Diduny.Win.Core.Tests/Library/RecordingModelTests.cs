@@ -332,6 +332,26 @@ public sealed class RecordingModelTests
         "[00:00] Speaker 1: Hello team.\n\n[01:05] Speaker 2: Hi there.",
         TimedTranscriptRenderer.Render([Segment(0, "1", "Hello team."), Segment(65_000, "2", "Hi there.")], "Hello team. Hi there."));
 
+    // Windows rule (spec 11 section 6.3): only a bare number gets "Speaker "; local Me / Others stay as stored.
+    [Theory]
+    [InlineData("1", "Speaker 1")]
+    [InlineData(" 12 ", "Speaker 12")]
+    [InlineData("Speaker 3", "Speaker 3")]
+    [InlineData("Me", "Me")]
+    [InlineData("Others", "Others")]
+    [InlineData("Я", "Я")]
+    [InlineData("Інші", "Інші")]
+    [InlineData("-1", "-1")]
+    [InlineData("  ", null)]
+    [InlineData(null, null)]
+    public void SpeakerLabel_prefixesOnlyABareNumber(string? speaker, string? expected) =>
+        Assert.Equal(expected, Segment(0, speaker, "x").SpeakerLabel);
+
+    [Fact]
+    public void Render_showsMeAndOthersWithoutSpeakerPrefix() => Assert.Equal(
+        "[00:00] Me: Hi.\n\n[00:05] Others: Hello.",
+        TimedTranscriptRenderer.Render([Segment(0, "Me", "Hi."), Segment(5_000, "Others", "Hello.")], "Hi. Hello."));
+
     [Fact]
     public void Render_keepsProviderSuppliedSpeakerNameAsIs() => Assert.Equal(
         "[1:00:00] Speaker A: Wrapping up.",

@@ -4,9 +4,11 @@ using Diduny.Win.Core.Gestures;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Onboarding;
 using Diduny.Win.Core.Presentation;
+using Diduny.Win.Core.Processing;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.EdgePanel;
 using Diduny.Win.Main;
+using Diduny.Win.Native.Audio;
 using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Overlay;
 using Diduny.Win.Native.Shell;
@@ -36,6 +38,13 @@ public sealed class AppHost : IDisposable
     private const uint CmdSettings = 21;
     private const uint CmdExit = 22;
 
+    // P6 S4: Input submenu and work rows (ids per menu open).
+    private const uint CmdProcessingCloud = 30;
+    private const uint CmdProcessingLocal = 31;
+    private const uint CmdMicDefault = 32;
+    private const uint CmdWorkBase = 100;
+    private const uint CmdMicBase = 1000;
+
     private readonly SingleInstance instance;
     private readonly string[] args;
     private readonly bool startInBackground;
@@ -48,6 +57,8 @@ public sealed class AppHost : IDisposable
     private readonly Localizer strings;
     private readonly ShortcutCaptureSession captureSession = new();
     private readonly UpdateService updates;
+    private readonly List<Guid> trayWorkIds = []; // P6 S4
+    private readonly List<string> trayMicIds = []; // P6 S4
     private MainWindow? mainWindow;
     private TrayIcon? tray;
     private EdgeTabWindow? edgeTab;
@@ -446,7 +457,9 @@ public sealed class AppHost : IDisposable
             new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null && !translationBusy && !MeetingBusy),
             new(CmdTranslation, WithHint(translationText, "Hint_Translation"), dictation is not null && !dictationBusy && !MeetingBusy),
             new(CmdMeeting, meetingText, meeting is not null && !dictationBusy && !translationBusy),
-            TrayMenuItem.Separator,
+
+            // P6 S2: the Meeting Translation item goes here (spec 11 section 9.2 item 1).
+            .. TrayWorkAndInputItems(),
             new(CmdOpen, strings["Tray_OpenDiduny"]),
             new(CmdRecordings, strings["Tray_Recordings"]),
             TrayMenuItem.Separator,
@@ -484,6 +497,135 @@ public sealed class AppHost : IDisposable
                 break;
             case CmdExit:
                 Exit();
+                break;
+            default:
+                OnTrayWorkOrInputCommand(command); // P6 S4
+                break;
+        }
+    }
+
+    // P6 S4: the tray "Working on" block and the Input submenu (spec 11 sections 9.2, 9.3).
+    // Port of: StatusMenuBuilder.workItems and inputItem (Diduny/Features/MenuBar/MenuBarContentView.swift).
+
+    /// <summary>The work rows (when the board is not empty), then the Input submenu between separators.</summary>
+    private List<TrayMenuItem> TrayWorkAndInputItems()
+    {
+        // Dynamic text: "&" would be an access key in a Win32 menu.
+        static string Plain(string text) => text.Replace("&", "&&", StringComparison.Ordinal);
+
+        var items = new List<TrayMenuItem>();
+        trayWorkIds.Clear();
+        var ordered = meeting?.Board.Ordered ?? [];
+        if (ordered.Count > 0)
+        {
+            items.Add(TrayMenuItem.Separator);
+            items.Add(TrayMenuItem.Header(strings["Tray_WorkingOn"]));
+            foreach (var (id, work) in ordered)
+            {
+                var title = dictation?.Library.Items.FirstOrDefault(r => r.Id == id)?.CustomTitle;
+                var line = strings.Format(ProcessingBoard.LineKey(work), ProcessingBoard.ShortTitle(title, strings["Tray_WorkUntitled"]));
+                if (ProcessingBoard.Percent(work) is { } percent)
+                {
+                    line += ", " + strings.Format("Tray_WorkPercent", percent);
+                }
+
+                items.Add(new(CmdWorkBase + (uint)trayWorkIds.Count, Plain(line)));
+                trayWorkIds.Add(id);
+            }
+        }
+
+        items.Add(TrayMenuItem.Separator);
+        if (dictation is not null)
+        {
+            items.Add(TrayInputItem(Plain));
+            items.Add(TrayMenuItem.Separator);
+        }
+
+        return items;
+    }
+
+    private TrayMenuItem TrayInputItem(Func<string, string> plain)
+    {
+        var mode = ProcessingModeSelection.Displayed(settings);
+        IReadOnlyList<MicDevice> devices;
+        string? defaultId;
+        try
+        {
+            devices = MicCapture.ListDevices();
+            defaultId = MicCapture.DefaultDeviceId();
+        }
+        catch (Exception ex) when (ex is MicUnavailableException or System.Runtime.InteropServices.COMException)
+        {
+            Log.Audio.Warning($"tray microphone list failed {Log.Error(ex)}");
+            devices = [];
+            defaultId = null;
+        }
+
+        trayMicIds.Clear();
+        var effective = ProcessingModeSelection.EffectiveDeviceId(settings.PreferredDeviceUid, devices.Select(d => d.Id));
+        var micName = devices.FirstOrDefault(d => d.Id == effective)?.Name ?? strings["Tray_SystemDefault"];
+        List<TrayMenuItem> children =
+        [
+            TrayMenuItem.Header(strings["Tray_Processing"]),
+            new(CmdProcessingCloud, strings["Tray_Cloud"]) { Checked = mode == ProcessingMode.Cloud },
+            new(CmdProcessingLocal, strings["Tray_Local"]) { Checked = mode == ProcessingMode.Local },
+            TrayMenuItem.Header(strings["Tray_Microphone"]),
+            new(CmdMicDefault, strings["Tray_SystemDefault"]) { Checked = effective is null },
+        ];
+        foreach (var device in devices)
+        {
+            // OPEN-QUESTION Q40: the friendly name only, no transport suffix.
+            var label = device.Id == defaultId ? strings.Format("Tray_DeviceDefault", device.Name) : device.Name;
+            children.Add(new(CmdMicBase + (uint)trayMicIds.Count, plain(label)) { Checked = effective == device.Id });
+            trayMicIds.Add(device.Id);
+        }
+
+        // Port of: inputItem title: Local whenever the modes are not all on Cloud.
+        var processing = mode == ProcessingMode.Cloud ? strings["Tray_Cloud"] : strings["Tray_Local"];
+        return new(0, strings.Format("Tray_Input", plain(micName), processing)) { Children = children };
+    }
+
+    private void OnTrayWorkOrInputCommand(uint command)
+    {
+        switch (command)
+        {
+            case >= CmdWorkBase and < CmdMicBase when command - CmdWorkBase < trayWorkIds.Count:
+                var id = trayWorkIds[(int)(command - CmdWorkBase)];
+                ShowSection(MainSection.Recordings);
+                mainWindow?.RecordingsPage?.OpenDetail(id);
+                break;
+            case >= CmdMicBase when command - CmdMicBase < trayMicIds.Count:
+                // The next recording uses it; a running recording is not changed (spec 11 section 9.3).
+                settings.PreferredDeviceUid = trayMicIds[(int)(command - CmdMicBase)];
+                Log.Audio.Info($"tray microphone picked");
+                break;
+            case CmdMicDefault:
+                settings.PreferredDeviceUid = null;
+                Log.Audio.Info($"tray microphone system default");
+                break;
+            case CmdProcessingCloud:
+                if (dictation?.Account.SignedIn != true)
+                {
+                    panel?.ShowInfo(strings["Tray_LogInForCloud"], TimeSpan.FromSeconds(3));
+                    ShowSection(MainSection.Account);
+                    break;
+                }
+
+                ProcessingModeSelection.Select(settings, ProcessingMode.Cloud);
+                Log.App.Info($"tray processing mode={ProcessingMode.Cloud}");
+                break;
+            case CmdProcessingLocal:
+                // OPEN-QUESTION (spec 11 section 9.3, unverified Mac): with no Whisper model, open Engines › Local models
+                // and keep the engines as they are.
+                if (dictation is { } d && d.WhisperModels.Downloaded.Count == 0)
+                {
+                    mainWindow?.EnginesPage?.ShowProviders(false);
+                    ShowSection(MainSection.Models);
+                    break;
+                }
+
+                ProcessingModeSelection.Select(settings, ProcessingMode.Local);
+                Log.App.Info($"tray processing mode={ProcessingMode.Local}");
                 break;
         }
     }

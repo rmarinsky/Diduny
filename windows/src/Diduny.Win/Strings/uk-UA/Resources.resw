@@ -3374,4 +3374,84 @@
     <value>{0} з {1} кредитів</value>
     <comment>Usage (P5 S1)</comment>
   </data>
+  <data name="Speakers_Group" xml:space="preserve">
+    <value>Мітки мовців на цьому ПК</value>
+    <comment>Meetings &gt; Audio group (spec 11 section 6.4). [Win text] Mac: Speaker labels on this Mac (P6 S4)</comment>
+  </data>
+  <data name="Speakers_Identify" xml:space="preserve">
+    <value>Розпізнавати мовців</value>
+    <comment>Switch, disabled and off in P6 (Q33)</comment>
+  </data>
+  <data name="Speakers_Caption" xml:space="preserve">
+    <value>Зустрічі, розпізнані на цьому ПК, позначаються як «Я» та «Інші».</value>
+    <comment>Caption under the switch [new, no Mac string]</comment>
+  </data>
+  <data name="Speakers_Me" xml:space="preserve">
+    <value>Я</value>
+    <comment>Speaker label for the microphone side; stored in the transcript (Q34)</comment>
+  </data>
+  <data name="Speakers_Others" xml:space="preserve">
+    <value>Інші</value>
+    <comment>Speaker label for the system side; stored in the transcript (Q34)</comment>
+  </data>
+  <data name="Tray_WorkingOn" xml:space="preserve">
+    <value>Зараз у роботі</value>
+    <comment>Tray menu header above the work rows (spec 11 section 9.2) (P6 S4)</comment>
+  </data>
+  <data name="Tray_WorkTranscribingOnThisPc" xml:space="preserve">
+    <value>Транскрибуємо "{0}" на цьому ПК</value>
+    <comment>Tray work row; {0} = recording title. [Win text] Mac: on this Mac</comment>
+  </data>
+  <data name="Tray_WorkTranscribingInCloud" xml:space="preserve">
+    <value>Транскрибуємо "{0}" у хмарі</value>
+    <comment>Tray work row; {0} = recording title</comment>
+  </data>
+  <data name="Tray_WorkTranslatingOnThisPc" xml:space="preserve">
+    <value>Перекладаємо "{0}" на цьому ПК</value>
+    <comment>Tray work row; {0} = recording title. [Win text]</comment>
+  </data>
+  <data name="Tray_WorkTranslatingInCloud" xml:space="preserve">
+    <value>Перекладаємо "{0}" у хмарі</value>
+    <comment>Tray work row; {0} = recording title</comment>
+  </data>
+  <data name="Tray_WorkPercent" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Tray work row progress, after a comma</comment>
+  </data>
+  <data name="Tray_WorkUntitled" xml:space="preserve">
+    <value>Запис</value>
+    <comment>Tray work row title when the recording has none</comment>
+  </data>
+  <data name="Tray_Input" xml:space="preserve">
+    <value>Вв&amp;едення: {0} · {1}</value>
+    <comment>Tray submenu parent; {0} = microphone, {1} = Cloud or Local (spec 11 section 9.3)</comment>
+  </data>
+  <data name="Tray_Processing" xml:space="preserve">
+    <value>Обробка</value>
+    <comment>Tray Input submenu header</comment>
+  </data>
+  <data name="Tray_Cloud" xml:space="preserve">
+    <value>Хмара</value>
+    <comment>Tray Input radio item and parent value</comment>
+  </data>
+  <data name="Tray_Local" xml:space="preserve">
+    <value>Локально</value>
+    <comment>Tray Input radio item and parent value</comment>
+  </data>
+  <data name="Tray_Microphone" xml:space="preserve">
+    <value>Мікрофон</value>
+    <comment>Tray Input submenu header</comment>
+  </data>
+  <data name="Tray_SystemDefault" xml:space="preserve">
+    <value>Як у системі</value>
+    <comment>Tray Input radio item</comment>
+  </data>
+  <data name="Tray_DeviceDefault" xml:space="preserve">
+    <value>{0} - за замовчуванням</value>
+    <comment>Tray Input device row; {0} = device name (Mac text as found)</comment>
+  </data>
+  <data name="Tray_LogInForCloud" xml:space="preserve">
+    <value>Увійдіть для хмарної обробки</value>
+    <comment>Overlay for 3 s when Cloud is picked signed out</comment>
+  </data>
 </root>

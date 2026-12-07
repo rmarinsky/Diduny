@@ -186,3 +186,8 @@ IUIAutomationTextPattern2
 TextUnit
 TextPatternRangeEndpoint
 UIA_CONTROLTYPE_ID
+// P6 S4: tray submenus, radio checks, headers (spec 11 section 9.4)
+InsertMenuItem
+GetMenuItemInfo
+GetMenuItemCount
+MENUITEMINFOW

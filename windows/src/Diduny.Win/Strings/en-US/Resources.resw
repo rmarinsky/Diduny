@@ -3374,4 +3374,84 @@
     <value>{0} of {1} credits</value>
     <comment>Usage (P5 S1)</comment>
   </data>
+  <data name="Speakers_Group" xml:space="preserve">
+    <value>Speaker labels on this PC</value>
+    <comment>Meetings &gt; Audio group (spec 11 section 6.4). [Win text] Mac: Speaker labels on this Mac (P6 S4)</comment>
+  </data>
+  <data name="Speakers_Identify" xml:space="preserve">
+    <value>Identify speakers</value>
+    <comment>Switch, disabled and off in P6 (Q33)</comment>
+  </data>
+  <data name="Speakers_Caption" xml:space="preserve">
+    <value>Meetings recorded on this PC are labelled Me and Others.</value>
+    <comment>Caption under the switch [new, no Mac string]</comment>
+  </data>
+  <data name="Speakers_Me" xml:space="preserve">
+    <value>Me</value>
+    <comment>Speaker label for the microphone side; stored in the transcript (Q34)</comment>
+  </data>
+  <data name="Speakers_Others" xml:space="preserve">
+    <value>Others</value>
+    <comment>Speaker label for the system side; stored in the transcript (Q34)</comment>
+  </data>
+  <data name="Tray_WorkingOn" xml:space="preserve">
+    <value>Working on</value>
+    <comment>Tray menu header above the work rows (spec 11 section 9.2) (P6 S4)</comment>
+  </data>
+  <data name="Tray_WorkTranscribingOnThisPc" xml:space="preserve">
+    <value>Transcribing "{0}" on this PC</value>
+    <comment>Tray work row; {0} = recording title. [Win text] Mac: on this Mac</comment>
+  </data>
+  <data name="Tray_WorkTranscribingInCloud" xml:space="preserve">
+    <value>Transcribing "{0}" in the cloud</value>
+    <comment>Tray work row; {0} = recording title</comment>
+  </data>
+  <data name="Tray_WorkTranslatingOnThisPc" xml:space="preserve">
+    <value>Translating "{0}" on this PC</value>
+    <comment>Tray work row; {0} = recording title. [Win text]</comment>
+  </data>
+  <data name="Tray_WorkTranslatingInCloud" xml:space="preserve">
+    <value>Translating "{0}" in the cloud</value>
+    <comment>Tray work row; {0} = recording title</comment>
+  </data>
+  <data name="Tray_WorkPercent" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Tray work row progress, after a comma</comment>
+  </data>
+  <data name="Tray_WorkUntitled" xml:space="preserve">
+    <value>Recording</value>
+    <comment>Tray work row title when the recording has none</comment>
+  </data>
+  <data name="Tray_Input" xml:space="preserve">
+    <value>&amp;Input: {0} · {1}</value>
+    <comment>Tray submenu parent; {0} = microphone, {1} = Cloud or Local (spec 11 section 9.3)</comment>
+  </data>
+  <data name="Tray_Processing" xml:space="preserve">
+    <value>Processing</value>
+    <comment>Tray Input submenu header</comment>
+  </data>
+  <data name="Tray_Cloud" xml:space="preserve">
+    <value>Cloud</value>
+    <comment>Tray Input radio item and parent value</comment>
+  </data>
+  <data name="Tray_Local" xml:space="preserve">
+    <value>Local</value>
+    <comment>Tray Input radio item and parent value</comment>
+  </data>
+  <data name="Tray_Microphone" xml:space="preserve">
+    <value>Microphone</value>
+    <comment>Tray Input submenu header</comment>
+  </data>
+  <data name="Tray_SystemDefault" xml:space="preserve">
+    <value>System Default</value>
+    <comment>Tray Input radio item</comment>
+  </data>
+  <data name="Tray_DeviceDefault" xml:space="preserve">
+    <value>{0} — Default</value>
+    <comment>Tray Input device row; {0} = device name (Mac text as found)</comment>
+  </data>
+  <data name="Tray_LogInForCloud" xml:space="preserve">
+    <value>Log in to use cloud processing</value>
+    <comment>Overlay for 3 s when Cloud is picked signed out</comment>
+  </data>
 </root>

@@ -53,7 +53,11 @@ public sealed record TimedTranscriptSegment
         }
     }
 
-    /// <summary>"Speaker 1"; a provider name that already starts with "speaker" stays as it is. Null without diarization.</summary>
+    /// <summary>
+    /// "Speaker 1" for a bare number; any other label ("Speaker 2", "Me", "Others", "Я") stays as stored. Null without
+    /// diarization. Windows rule (spec 11 section 6.3): the Mac prefixes "Speaker " to every label that does not start
+    /// with "speaker", which would show "Speaker Me" for the local Me / Others labels.
+    /// </summary>
     public string? SpeakerLabel
     {
         get
@@ -64,7 +68,7 @@ public sealed record TimedTranscriptSegment
                 return null;
             }
 
-            return trimmed.StartsWith("speaker", StringComparison.OrdinalIgnoreCase) ? trimmed : "Speaker " + trimmed;
+            return int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out _) ? "Speaker " + trimmed : trimmed;
         }
     }
 

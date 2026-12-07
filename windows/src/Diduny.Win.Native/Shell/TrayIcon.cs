@@ -11,7 +11,21 @@ namespace Diduny.Win.Native.Shell;
 public sealed record TrayMenuItem(uint Id, string? Text, bool Enabled = true)
 {
     public static TrayMenuItem Separator { get; } = new(0, null);
+
+    /// <summary>A submenu (MF_POPUP); the item itself sends no command.</summary>
+    public IReadOnlyList<TrayMenuItem>? Children { get; init; }
+
+    /// <summary>A radio item with its dot (MFT_RADIOCHECK + MFS_CHECKED).</summary>
+    public bool Checked { get; init; }
+
+    /// <summary>A section title ("Working on", "Processing"): Win32 menus have no headers, so a disabled row.</summary>
+    public bool IsHeader { get; init; }
+
+    public static TrayMenuItem Header(string text) => new(0, text, Enabled: false) { IsHeader = true };
 }
+
+/// <summary>What <c>GetMenuItemInfo</c> reads back from a built menu (tests).</summary>
+internal sealed record TrayMenuItemInfo(uint Id, uint Type, uint State, IReadOnlyList<TrayMenuItemInfo>? Children);
 
 /// <summary>
 /// The tray icon (spec 05 section 2): Shell_NotifyIcon with NOTIFYICON_VERSION_4 and NIF_SHOWTIP, a Win32 popup
@@ -160,23 +174,7 @@ public sealed unsafe class TrayIcon : IDisposable
 
     private void ShowMenu(int x, int y)
     {
-        var items = BuildMenu?.Invoke() ?? [];
-        var menu = PInvoke.CreatePopupMenu();
-        foreach (var item in items)
-        {
-            if (item.Text is null)
-            {
-                PInvoke.AppendMenu(menu, MENU_ITEM_FLAGS.MF_SEPARATOR, 0, default(PCWSTR));
-            }
-            else
-            {
-                var flags = MENU_ITEM_FLAGS.MF_STRING | (item.Enabled ? 0 : MENU_ITEM_FLAGS.MF_GRAYED);
-                fixed (char* text = item.Text)
-                {
-                    PInvoke.AppendMenu(menu, flags, item.Id, text);
-                }
-            }
-        }
+        var menu = CreateMenu(BuildMenu?.Invoke() ?? []);
 
         // So the menu closes on an outside click (spec 05 section 2.2 note).
         PInvoke.SetForegroundWindow(hwnd);
@@ -185,6 +183,75 @@ public sealed unsafe class TrayIcon : IDisposable
         if (chosen.Value != 0)
         {
             Command?.Invoke((uint)chosen.Value);
+        }
+    }
+
+    /// <summary>A popup menu with its submenus. DestroyMenu on the root destroys the submenus too.</summary>
+    internal static HMENU CreateMenu(IReadOnlyList<TrayMenuItem> items)
+    {
+        var menu = PInvoke.CreatePopupMenu();
+        uint position = 0;
+        foreach (var item in items)
+        {
+            var info = new MENUITEMINFOW { cbSize = (uint)sizeof(MENUITEMINFOW) };
+            if (item.Text is null)
+            {
+                info.fMask = MENU_ITEM_MASK.MIIM_FTYPE;
+                info.fType = MENU_ITEM_TYPE.MFT_SEPARATOR;
+                PInvoke.InsertMenuItem(menu, position++, true, &info);
+                continue;
+            }
+
+            info.fMask = MENU_ITEM_MASK.MIIM_FTYPE | MENU_ITEM_MASK.MIIM_STRING | MENU_ITEM_MASK.MIIM_ID | MENU_ITEM_MASK.MIIM_STATE;
+            info.fType = MENU_ITEM_TYPE.MFT_STRING | (item.Checked ? MENU_ITEM_TYPE.MFT_RADIOCHECK : 0);
+            info.fState = (item.Enabled && !item.IsHeader ? MENU_ITEM_STATE.MFS_ENABLED : MENU_ITEM_STATE.MFS_DISABLED)
+                | (item.Checked ? MENU_ITEM_STATE.MFS_CHECKED : 0);
+            info.wID = item.IsHeader || item.Children is not null ? 0 : item.Id;
+            if (item.Children is { } children)
+            {
+                info.fMask |= MENU_ITEM_MASK.MIIM_SUBMENU;
+                info.hSubMenu = CreateMenu(children);
+            }
+
+            fixed (char* text = item.Text)
+            {
+                info.dwTypeData = text;
+                PInvoke.InsertMenuItem(menu, position++, true, &info);
+            }
+        }
+
+        return menu;
+    }
+
+    /// <summary>Builds the menu, reads every item back with GetMenuItemInfo and destroys it (tests).</summary>
+    internal static IReadOnlyList<TrayMenuItemInfo> Inspect(IReadOnlyList<TrayMenuItem> items)
+    {
+        var menu = CreateMenu(items);
+        try
+        {
+            return Read(menu);
+        }
+        finally
+        {
+            PInvoke.DestroyMenu(menu);
+        }
+
+        static IReadOnlyList<TrayMenuItemInfo> Read(HMENU menu)
+        {
+            var count = PInvoke.GetMenuItemCount(menu);
+            var result = new List<TrayMenuItemInfo>();
+            for (uint i = 0; i < count; i++)
+            {
+                var info = new MENUITEMINFOW
+                {
+                    cbSize = (uint)sizeof(MENUITEMINFOW),
+                    fMask = MENU_ITEM_MASK.MIIM_FTYPE | MENU_ITEM_MASK.MIIM_STATE | MENU_ITEM_MASK.MIIM_ID | MENU_ITEM_MASK.MIIM_SUBMENU,
+                };
+                PInvoke.GetMenuItemInfo(menu, i, true, &info);
+                result.Add(new TrayMenuItemInfo(info.wID, (uint)info.fType, (uint)info.fState, info.hSubMenu.IsNull ? null : Read(info.hSubMenu)));
+            }
+
+            return result;
         }
     }
 
