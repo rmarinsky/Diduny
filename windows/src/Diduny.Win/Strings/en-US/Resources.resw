@@ -2654,6 +2654,10 @@
     <value>Move the pointer to Diduny to open quick actions, or use a shortcut from anywhere.</value>
     <comment>Q16: ти form</comment>
   </data>
+  <data name="Onboarding_EdgeControlName" xml:space="preserve">
+    <value>Diduny edge control</value>
+    <comment>Accessible name of the edge tab picture in the Capture panel preview (Mac string).</comment>
+  </data>
   <data name="Onboarding_MicTitle" xml:space="preserve">
     <value>Allow the microphone</value>
     <comment>[new] spec 05 section 4.2; Q16: ти form</comment>

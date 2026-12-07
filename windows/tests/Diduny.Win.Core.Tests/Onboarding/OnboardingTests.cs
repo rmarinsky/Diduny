@@ -145,6 +145,70 @@ public sealed class OnboardingTests : IDisposable
     }
 
     [Fact]
+    public void Resume_opens_the_furthest_screen_and_skips_welcome_and_sign_in_when_signed_in()
+    {
+        // Nothing stored: Welcome, or Capture panel for a signed-in user.
+        Assert.Equal(OnboardingScreen.Welcome, OnboardingFlow.ResumeScreen(null, signedIn: false));
+        Assert.Equal(OnboardingScreen.CapturePanel, OnboardingFlow.ResumeScreen(null, signedIn: true));
+        Assert.Equal(OnboardingScreen.SignIn, OnboardingFlow.ResumeScreen(OnboardingScreen.SignIn, signedIn: false));
+        Assert.Equal(OnboardingScreen.CapturePanel, OnboardingFlow.ResumeScreen(OnboardingScreen.SignIn, signedIn: true));
+        Assert.Equal(OnboardingScreen.CapturePanel, OnboardingFlow.ResumeScreen(OnboardingScreen.Welcome, signedIn: true));
+        // A later screen stays, signed in or not.
+        Assert.Equal(OnboardingScreen.Microphone, OnboardingFlow.ResumeScreen(OnboardingScreen.Microphone, signedIn: true));
+        Assert.Equal(OnboardingScreen.PinTray, OnboardingFlow.ResumeScreen(OnboardingScreen.PinTray, signedIn: false));
+        Assert.Equal(OnboardingScreen.Practice, OnboardingFlow.ResumeScreen(OnboardingScreen.Practice, signedIn: true));
+        // Plans and Ready follow the dictation that completes the guide: unfinished, it goes back to Practice.
+        Assert.Equal(OnboardingScreen.Practice, OnboardingFlow.ResumeScreen(OnboardingScreen.Plans, signedIn: true));
+        Assert.Equal(OnboardingScreen.Practice, OnboardingFlow.ResumeScreen(OnboardingScreen.Ready, signedIn: false));
+    }
+
+    [Fact]
+    public void Furthest_screen_is_stored_and_back_or_set_up_later_keep_it()
+    {
+        var settings = Settings();
+        var manager = new OnboardingManager(settings);
+        Assert.Null(manager.ReachedScreen);
+        Assert.Equal(OnboardingScreen.Welcome, manager.StartScreen(signedIn: false));
+
+        manager.DidShowScreen(OnboardingScreen.Welcome);
+        manager.DidShowScreen(OnboardingScreen.SignIn);
+        manager.DidShowScreen(OnboardingScreen.CapturePanel);
+        manager.DidShowScreen(OnboardingScreen.Microphone);
+        manager.DidShowScreen(OnboardingScreen.CapturePanel); // Back
+        manager.HideSetupGuideForSession(); // Set up later
+        Assert.Equal(OnboardingScreen.Microphone, manager.ReachedScreen);
+        Assert.Equal("Microphone", settings.OnboardingScreenReached);
+
+        // The next launch opens there, not on Welcome.
+        var next = new OnboardingManager(Settings());
+        Assert.True(next.ShouldShowSetupGuide);
+        Assert.Equal(OnboardingScreen.Microphone, next.StartScreen(signedIn: false));
+        Assert.Equal(OnboardingScreen.Microphone, next.StartScreen(signedIn: true));
+    }
+
+    [Fact]
+    public void Unknown_stored_screen_reads_as_nothing_stored()
+    {
+        var settings = Settings();
+        settings.OnboardingScreenReached = "permissions";
+        var manager = new OnboardingManager(settings);
+        Assert.Null(manager.ReachedScreen);
+        Assert.Equal(OnboardingScreen.CapturePanel, manager.StartScreen(signedIn: true));
+        settings.OnboardingScreenReached = "42";
+        Assert.Null(manager.ReachedScreen);
+    }
+
+    [Fact]
+    public void Edge_tab_stays_on_screen_from_capture_panel_on()
+    {
+        Assert.False(OnboardingFlow.KeepsEdgeTabVisible(OnboardingScreen.Welcome));
+        Assert.False(OnboardingFlow.KeepsEdgeTabVisible(OnboardingScreen.SignIn));
+        Assert.True(OnboardingFlow.KeepsEdgeTabVisible(OnboardingScreen.CapturePanel));
+        Assert.True(OnboardingFlow.KeepsEdgeTabVisible(OnboardingScreen.Practice));
+        Assert.True(OnboardingFlow.KeepsEdgeTabVisible(OnboardingScreen.Ready));
+    }
+
+    [Fact]
     public void Ready_lists_every_v4_default_shortcut()
     {
         var rows = OnboardingShortcuts.Rows(Settings());

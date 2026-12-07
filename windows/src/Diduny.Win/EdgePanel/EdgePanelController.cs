@@ -926,6 +926,66 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
     }
 
     /// <summary>Back to the idle tab: the panel folds away (content fade, then the tab shows).</summary>
+    /// <summary>
+    /// The setup guide's panel preview (Mac OnboardingProductionPanelPreview): a new home view with this panel's current
+    /// texts (Translate into, the meeting captions), in the signed-in look so the tiles read as active. It has no window
+    /// and no handlers: the caller decides what a click does. Nothing here changes the real panel.
+    /// </summary>
+    public EdgePanelView CreateHomePreview()
+    {
+        var preview = new EdgePanelView();
+        foreach (var part in new UIElement[] { preview.Live, preview.Outcome, preview.Prompt })
+        {
+            part.Visibility = Visibility.Collapsed;
+        }
+
+        preview.Home.Visibility = Visibility.Visible;
+        preview.SignInNotice.Visibility = Visibility.Collapsed;
+        foreach (var (from, to) in new (TextBlock From, TextBlock To)[]
+        {
+            (view.HomeTitle, preview.HomeTitle),
+            (view.HomeEngineLabel, preview.HomeEngineLabel),
+            (view.HomeEngineValue, preview.HomeEngineValue),
+            (view.TranslateIntoLabel, preview.TranslateIntoLabel),
+            (view.TranslateIntoValue, preview.TranslateIntoValue),
+            (view.TranscribeTitle, preview.TranscribeTitle),
+            (view.TranscribeCaption, preview.TranscribeCaption),
+            (view.TranslateTitle, preview.TranslateTitle),
+            (view.TranslateCaption, preview.TranslateCaption),
+            (view.RecordMeetingTitle, preview.RecordMeetingTitle),
+            (view.RecordMeetingCaption, preview.RecordMeetingCaption),
+            (view.TranslateMeetingTitle, preview.TranslateMeetingTitle),
+            (view.TranslateMeetingCaption, preview.TranslateMeetingCaption),
+        })
+        {
+            to.Text = from.Text;
+        }
+
+        foreach (var (from, to) in new (Button From, Button To)[]
+        {
+            (view.RecordingsLink, preview.RecordingsLink),
+            (view.SettingsLink, preview.SettingsLink),
+            (view.BatchLink, preview.BatchLink),
+            (view.HomeClose, preview.HomeClose),
+            (view.TranslateIntoField, preview.TranslateIntoField),
+            (view.TranscribeTile, preview.TranscribeTile),
+            (view.TranslateTile, preview.TranslateTile),
+            (view.RecordMeetingTile, preview.RecordMeetingTile),
+            (view.TranslateMeetingTile, preview.TranslateMeetingTile),
+        })
+        {
+            if (from.Content is string text)
+            {
+                to.Content = text;
+            }
+
+            AutomationProperties.SetName(to, AutomationProperties.GetName(from));
+        }
+
+        AutomationProperties.SetName(preview.Home, AutomationProperties.GetName(view.Home));
+        return preview;
+    }
+
     public void SetIdle()
     {
         Log.Ui.Info($"edge panel idle");

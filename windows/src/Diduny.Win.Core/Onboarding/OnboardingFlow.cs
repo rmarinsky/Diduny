@@ -63,6 +63,30 @@ public static class OnboardingFlow
         return index <= 0 ? OnboardingScreen.Welcome : screens[index - 1];
     }
 
+    /// <summary>
+    /// Where the guide opens when it was not finished (port of the idea of Swift <c>OnboardingManager.currentStep</c>):
+    /// the furthest screen reached. A signed-in user never lands on Welcome or Sign in; Plans and Ready come only after
+    /// the first dictation, which completes the guide, so an unfinished guide goes back to Practice.
+    /// </summary>
+    public static OnboardingScreen ResumeScreen(OnboardingScreen? reached, bool signedIn)
+    {
+        var screen = reached ?? OnboardingScreen.Welcome;
+        if (screen is OnboardingScreen.Plans or OnboardingScreen.Ready)
+        {
+            return OnboardingScreen.Practice;
+        }
+
+        return signedIn && screen < OnboardingScreen.CapturePanel ? OnboardingScreen.CapturePanel : screen;
+    }
+
+    /// <summary>The screen to store after <paramref name="current"/> shows: the further of the two (Back keeps the
+    /// furthest).</summary>
+    public static OnboardingScreen Furthest(OnboardingScreen? reached, OnboardingScreen current) =>
+        reached is { } r && r > current ? r : current;
+
+    /// <summary>From Capture panel on, the real edge tab stays on screen (no auto-hide) so the user can open the panel.</summary>
+    public static bool KeepsEdgeTabVisible(OnboardingScreen screen) => screen >= OnboardingScreen.CapturePanel;
+
     /// <summary>"Set up later" shows on every screen but Ready.</summary>
     public static bool ShowsSetUpLater(OnboardingScreen screen) => screen != OnboardingScreen.Ready;
 

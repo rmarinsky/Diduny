@@ -17,7 +17,8 @@ namespace Diduny.Win.Onboarding;
 /// <summary>
 /// Port of: OnboardingPanelReveal and OnboardingProductionPanelPreview (Diduny/Features/Onboarding/OnboardingWindow.swift).
 /// A 250 epx area on the Capture panel screen: an accent capsule (8 x 72, the edge tab) at the trailing edge and a cursor
-/// that moves to it (800 ms easeInOut); 900 ms after the start the real panel home fades in and scales 0.96 to 1 from the
+/// that moves to it (800 ms easeInOut); 900 ms after the start the real panel home (its 364 epx layout scaled into the
+/// Mac 286 x 250 frame) fades in and scales 0.96 to 1 from the
 /// top-right corner (spring, period 350 ms, damping 0.86; opacity easeOut, spec 06 section 5.3). Reduce motion: the
 /// panel shows at once. Any action in the preview raises <see cref="ActionInvoked"/>; the preview itself does nothing.
 /// </summary>
@@ -55,14 +56,19 @@ internal sealed partial class OnboardingPanelReveal : Grid
             Height = AreaHeight,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
-            Child = preview,
+            // The real home at its own 364 epx width, scaled down to fit the Mac preview frame (286 x 250), so no label is
+            // cut or wraps as it would if the panel had to reflow into 286.
+            Child = new Viewbox
+            {
+                Stretch = Stretch.Uniform,
+                StretchDirection = StretchDirection.DownOnly,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = preview,
+            },
         };
         if (preview is not null)
         {
-            // The real home at the Mac preview frame (286 x 250): the panel's fixed width gives way, the content reflows.
-            preview.Width = PreviewWidth;
-            preview.Height = AreaHeight;
-            preview.Home.VerticalAlignment = VerticalAlignment.Top;
             Wire(preview);
         }
 
