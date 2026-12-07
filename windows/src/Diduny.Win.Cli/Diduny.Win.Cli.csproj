@@ -12,6 +12,11 @@
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile Condition="'$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
+    <!-- Trim the .NET runtime out of the single file. Core stays whole: its JSON models use reflection. -->
+    <PublishTrimmed Condition="'$(SelfContained)' == 'true'">true</PublishTrimmed>
+    <!-- Core is rooted whole (below), so its reflection-based JSON keeps every member it reads. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
     <ApplicationIcon>..\Diduny.Win\Assets\Diduny.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -22,5 +27,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Diduny.Win.Core\Diduny.Win.Core.csproj" />
+    <TrimmerRootAssembly Include="Diduny.Win.Core" />
   </ItemGroup>
 </Project>
