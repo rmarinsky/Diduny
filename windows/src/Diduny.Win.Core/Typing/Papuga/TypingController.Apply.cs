@@ -171,7 +171,8 @@ public sealed partial class TypingController
         UpdateSpellingDecision(suggestion, original, 1);
         var applied = ApplyProposal(
             new AutoFixProposal(original, suggestion, boundaryToPreserve, layoutId, layoutId, 0, 1, 0, language, language, appId, clock.Now,
-                anchor, AutoFixProposalKind.Spelling) { Algorithm = algorithm },
+                anchor, AutoFixProposalKind.Spelling)
+            { Algorithm = algorithm },
             "spelling_auto");
         if (applied)
         {
@@ -207,7 +208,8 @@ public sealed partial class TypingController
         MarkDecision(AutoFixDecisionOutcome.Proposed, AutoFixSkipReason.LikelySpellingTypo.RawValue(), original,
             AutoFixDecisionSignalKind.SpellingSuggestion, AutoFixDecisionCandidateOrigin.Spelling);
         PresentProposal(new AutoFixProposal(original, suggestion, boundaryToPreserve, layoutId, layoutId, 0, 1, 0, language, language, appId,
-            clock.Now, anchor, AutoFixProposalKind.Spelling) { Algorithm = algorithm });
+            clock.Now, anchor, AutoFixProposalKind.Spelling)
+        { Algorithm = algorithm });
     }
 
     private void ShowCompoundProposal(
@@ -234,7 +236,8 @@ public sealed partial class TypingController
         // Compound proposals used to record no decision at all: invisible in history and aggregates alike.
         MarkDecision(AutoFixDecisionOutcome.Proposed, null, original, AutoFixDecisionSignalKind.Proposal, AutoFixDecisionCandidateOrigin.KeyboardLayout);
         PresentProposal(new AutoFixProposal(original, suggestion, boundaryToPreserve, fromLayoutId, targetLayoutId, scoreOriginal, 0.74,
-            threshold, currentLang, targetLang, appId, clock.Now, anchor, AutoFixProposalKind.Compound) { Algorithm = algorithm });
+            threshold, currentLang, targetLang, appId, clock.Now, anchor, AutoFixProposalKind.Compound)
+        { Algorithm = algorithm });
     }
 
     private void ShowRuleProposal(

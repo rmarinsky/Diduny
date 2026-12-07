@@ -6,12 +6,21 @@ namespace Diduny.Win.Core.Tests.Typing.Papuga;
 // Port of: AutoFixProposalPolicyTests (Packages/PapugaKit/Tests/PapugaKitTests/AutoFixProposalPolicyTests.swift), 11 tests.
 public sealed class AutoFixProposalPolicyTests
 {
-    [Fact(Skip = "Needs the ported TypingController and AutoFixDecisionHistoryStore (S2 controller step)")]
+    [Fact]
     public void Controller_persists_the_presented_candidate_and_its_identity()
     {
-        // Mac: controller.recordProposalPresentation(proposal) writes one jsonl line whose id is the proposal id,
-        // selectedCandidate "привіт", proposalContext.kind "compound", originalScore 0.12, threshold 0.5 and no
-        // effectiveCandidateScore. Ported with the controller.
+        using var harness = new ControllerHarness(withDecisionStore: true);
+        var proposal = MakeProposal(AutoFixProposalKind.Compound, "ghbdsn", "привіт", scoreOriginal: 0.12, threshold: 0.5);
+
+        harness.Controller.RecordProposalPresentation(proposal);
+
+        var observation = Assert.Single(harness.DecisionEntries());
+        Assert.Equal(proposal.Id, observation.Id);
+        Assert.Equal("привіт", observation.SelectedCandidate);
+        Assert.Equal("compound", observation.ProposalContext?.Kind);
+        Assert.Equal(0.12, observation.OriginalScore);
+        Assert.Equal(0.5, observation.Threshold);
+        Assert.Null(observation.EffectiveCandidateScore);
     }
 
     [Fact]
