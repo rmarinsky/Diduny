@@ -70,6 +70,12 @@
   <!-- P10 CLI (spec 15 section 5): `dotnet publish` also puts the `diduny` tool in bin\diduny.exe, one self-contained
        file, so Velopack packs and signs it with the app. Not next to Diduny.exe: file names ignore case on Windows. -->
   <Target Name="PublishDidunyCli" AfterTargets="Publish">
-    <MSBuild Projects="..\Diduny.Win.Cli\Diduny.Win.Cli.csproj" Targets="Publish" Properties="Configuration=$(Configuration);Platform=AnyCPU;RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishDir=$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))bin\;Version=$(Version)" />
+    <PropertyGroup>
+      <_DidunyCliProps>Configuration=$(Configuration);Platform=AnyCPU;RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true</_DidunyCliProps>
+    </PropertyGroup>
+    <!-- The app restore does not cover the tool (no reference), so restore it here for this RID; a fresh session id
+         keeps MSBuild from reusing a cached restore result. Without it a clean CI runner has no assets file. -->
+    <MSBuild Projects="..\Diduny.Win.Cli\Diduny.Win.Cli.csproj" Targets="Restore" Properties="$(_DidunyCliProps);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="..\Diduny.Win.Cli\Diduny.Win.Cli.csproj" Targets="Publish" Properties="$(_DidunyCliProps);PublishDir=$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))bin\;Version=$(Version)" />
   </Target>
 </Project>
