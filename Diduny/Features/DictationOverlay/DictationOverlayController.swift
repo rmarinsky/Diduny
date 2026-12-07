@@ -17,6 +17,8 @@ final class DictationOverlayController {
         outcomeRecordingID = id
     }
     private var autoHideTask: Task<Void, Never>?
+    /// The phase a during-recording hint covers; a second hint in a row returns to it, not to the first hint.
+    private var phaseUnderHint: LiveDictationOverlayPhase?
     private var outputPreviewTask: Task<Void, Never>?
     private var onStopRequested: (@MainActor () async -> Void)?
 
@@ -401,7 +403,13 @@ final class DictationOverlayController {
             return
         }
         autoHideTask?.cancel()
-        let savedPhase = store.phase
+        let savedPhase: LiveDictationOverlayPhase
+        if case .info = store.phase, let underHint = phaseUnderHint {
+            savedPhase = underHint
+        } else {
+            savedPhase = store.phase
+        }
+        phaseUnderHint = savedPhase
         let savedStart = store.startedAt
         store.mode = mode
         store.phase = .info(message)
@@ -411,6 +419,7 @@ final class DictationOverlayController {
             guard !Task.isCancelled else { return }
             await MainActor.run {
                 guard let self else { return }
+                self.phaseUnderHint = nil
                 self.store.startedAt = savedStart
                 self.store.phase = savedPhase
                 self.showPanel()

@@ -74,6 +74,26 @@ final class AutoFixControllerSeamTests: XCTestCase {
         XCTAssertTrue(ReplacementHistoryStore(directory: directory).loadEntriesSync().isEmpty)
     }
 
+    func test_anyKeyAfterABlindFixEndsItsUndo() {
+        func anchor(blind: Bool) -> TextReplacementAnchor {
+            TextReplacementAnchor(
+                targetPID: 1, bundleID: "com.t3tools.t3code",
+                focusedElementIdentity: FocusedElementSignature(pid: 1, role: "AXTextArea", subrole: nil, windowTitleHash: 1, elementIdentifier: nil, frameHash: 1, selectedRangeLocation: nil).stableIdentity,
+                sourceRange: blind ? nil : AXTextRange(location: 0, length: 6), boundaryUTF16Length: 1,
+                caretAfterBoundary: blind ? nil : 7, expectedSource: "привіт", allowsKeyboardFallback: blind
+            )
+        }
+        let controller = AutoFixControllerHarness(directory: directory).controller
+
+        controller.setPendingUndoForTesting(anchor(blind: true))
+        controller.processKeyDownForTesting(keyCode: UInt16(kVK_ANSI_A), typedString: "a")
+        XCTAssertFalse(controller.hasPendingUndoForTesting)
+
+        controller.setPendingUndoForTesting(anchor(blind: false))
+        controller.processKeyDownForTesting(keyCode: UInt16(kVK_ANSI_A), typedString: "a")
+        XCTAssertTrue(controller.hasPendingUndoForTesting, "an undo that reads its range back survives typing")
+    }
+
     func test_noteExternalEditClearsTheTypingBuffer() {
         let harness = AutoFixControllerHarness(directory: directory)
         let controller = harness.controller

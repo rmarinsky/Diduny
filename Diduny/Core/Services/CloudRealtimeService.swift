@@ -270,7 +270,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         // The person's vocabulary and meeting names stay out of the log.
         let loggedConfig = try JSONSerialization.data(withJSONObject: config.filter { $0.key != "user_context" })
         Log.transcription.info(
-            "Cloud RT: sending config \(String(decoding: loggedConfig, as: UTF8.self)), user_context: \(config["user_context"] == nil ? "none" : "set", privacy: .public)"
+            "Cloud RT: sending config \(String(decoding: loggedConfig, as: UTF8.self)), user_context: \(SpeechUserContext.logSummary(of: config), privacy: .public)"
         )
         metrics.begin(.configSend)
         do {

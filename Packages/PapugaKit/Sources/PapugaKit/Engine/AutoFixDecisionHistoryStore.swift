@@ -122,6 +122,9 @@ final class AutoFixDecisionHistoryStore: AutoFixDecisionRecording {
     func record(_ entry: AutoFixDecisionObservation) {
         guard isEnabled else { return }
         guard entry.reason != AutoFixSkipReason.blocklist.rawValue else { return }
+        // A password or key typed in an ordinary field is never written down, not even as a count.
+        guard !([entry.source, entry.selectedCandidate].compactMap(\.self) + entry.candidates.map(\.text))
+            .contains(where: SecretFilter.looksSecret) else { return }
 
         guard entry.isReviewableSignal else {
             recordAggregate(for: entry)

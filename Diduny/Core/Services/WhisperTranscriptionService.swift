@@ -187,7 +187,7 @@ final class WhisperTranscriptionService: TranscriptionServiceProtocol {
             ProtectedLexiconPromptBuilder.mergedPrompt(
                 userPrompt: settings.whisperPrompt,
                 language: language,
-                userTerms: settings.speechVocabularyTerms
+                userTerms: SpeechUserContext.vocabularyTerms(settings: settings)
             )
         )
     }

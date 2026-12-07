@@ -177,6 +177,8 @@ struct VocabularyDecisionsView: View {
     static func label(_ decision: TypingDecision) -> LocalizedStringKey {
         switch (decision.kind, decision.origin) {
         case (.undone, _): "Undone"
+        case (.declined, _): "Declined"
+        case (.manualSwitch, _): "Manual switch"
         case (.hint, _): "Hint"
         case (.replaced, .rule?): "Rule"
         case (.replaced, .spelling?): "Spelling fix"
@@ -199,6 +201,8 @@ struct VocabularyDecisionsView: View {
         case .hints: "Hints"
         case .replacements: "Replacements"
         case .undone: "Undone"
+        case .declined: "Declined"
+        case .manualSwitches: "Manual switches"
         }
     }
 

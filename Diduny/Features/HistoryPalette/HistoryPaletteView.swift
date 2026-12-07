@@ -21,7 +21,6 @@ struct HistoryPaletteView: View {
                     .textFieldStyle(.plain)
                     .font(DS.Font.body)
                     .focused($searchFocused)
-                    .onSubmit { model.pickSelected() }
                     // The panel is kept between openings, so the field takes the keys each time it becomes key.
                     .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
                         searchFocused = true

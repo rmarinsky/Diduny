@@ -115,6 +115,47 @@ struct FileTranscriptionSettingsSnapshot {
         }
         return snapshot
     }
+
+    /// An engine the batch window offers. It lists only what can run on this Mac now.
+    enum EngineOption: Hashable {
+        case parakeet
+        /// A downloaded Whisper model, by file name such as `ggml-large-v3-turbo`.
+        case whisper(String)
+        case appleSpeech
+    }
+
+    /// Parakeet, then the downloaded Whisper models in catalog order, then Apple Speech.
+    static func availableOptions(parakeetReady: Bool, downloadedWhisper: Set<String>, appleSpeechReady: Bool)
+        -> [EngineOption]
+    {
+        var options: [EngineOption] = parakeetReady ? [.parakeet] : []
+        options += WhisperModelManager.availableModels
+            .filter { downloadedWhisper.contains($0.name) }
+            .map { .whisper($0.name) }
+        if appleSpeechReady { options.append(.appleSpeech) }
+        return options
+    }
+
+    /// The option that matches the Files engine in Settings › Modes, else the first one.
+    static func defaultOption(for current: Self, in options: [EngineOption]) -> EngineOption? {
+        let preferred: EngineOption = switch current.onDeviceEngineID {
+        case STTProviderID.parakeet?: .parakeet
+        case STTProviderID.appleSpeech?: .appleSpeech
+        default: .whisper(current.localModelName)
+        }
+        return options.contains(preferred) ? preferred : options.first
+    }
+
+    static func snapshot(for option: EngineOption, languageHints: [String]) -> Self {
+        switch option {
+        case .parakeet:
+            Self(provider: .local, languageHints: languageHints, localModelName: "", onDeviceEngineID: STTProviderID.parakeet)
+        case let .whisper(model):
+            Self(provider: .local, languageHints: languageHints, localModelName: model)
+        case .appleSpeech:
+            Self(provider: .local, languageHints: languageHints, localModelName: "", onDeviceEngineID: STTProviderID.appleSpeech)
+        }
+    }
 }
 
 struct ImportedMediaIdentity: Codable, Equatable {
@@ -503,12 +544,14 @@ final class FileTranscriptionBatchService {
         remoteSources: [YouTubeRemoteMediaSource],
         name: String,
         description: String,
-        existingRecordingIDs: [UUID]
+        existingRecordingIDs: [UUID],
+        settings: FileTranscriptionSettingsSnapshot? = nil
     ) -> Bool {
         guard !isProcessing else { return false }
         guard !urls.isEmpty || !remoteSources.isEmpty || !existingRecordingIDs.isEmpty else {
             return false
         }
+        batchError = nil
         if !remoteSources.isEmpty {
             guard remoteMediaAuthorized() else {
                 batchError = "Confirm that you own this content or have permission to transcribe it."
@@ -521,11 +564,19 @@ final class FileTranscriptionBatchService {
         }
         resetFinishedBatchIfNeeded()
         guard currentBatchID == nil else { return false }
+        // Check the engine before the batch exists: a refused batch would stay open with queued items
+        // and block every new batch until the app restarts.
+        let snapshot = settings ?? settingsSnapshot()
+        if !urls.isEmpty || !remoteSources.isEmpty, let error = transcriber.preflightError(for: snapshot) {
+            batchError = error
+            return false
+        }
         guard createPersistentBatch(
             name: name,
             description: description,
             existingRecordingIDs: existingRecordingIDs
         ) else { return false }
+        if settings != nil { activeSettingsSnapshot = snapshot }
         add(urls: urls)
         add(remoteSources: remoteSources)
         startIfNeeded()

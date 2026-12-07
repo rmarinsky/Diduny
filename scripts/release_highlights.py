@@ -54,6 +54,77 @@ def render(arguments):
     output.write_text(render_markdown(payload), encoding="utf-8")
 
 
+ARTICLE_SECTIONS_WITHOUT_MEDIA = {"виправлення", "як оновитися", "fixes", "how to update"}
+GIF_NAME = re.compile(r"[a-z0-9][a-z0-9.-]*\.gif")
+MEDIA_SLOT = re.compile(r"<!--\s*media:\s*(\w+)\s*\|\s*([^|]*?)\s*(?:\|\s*(.*?)\s*)?-->")
+
+
+def article_parts(path):
+    """Return [(language, front matter fields, body)] of the release-article skill format."""
+    text = Path(path).read_text(encoding="utf-8")
+    match = re.search(r"^=== UK ===\n(.*?)^=== EN ===\n(.*)", text, re.S | re.M)
+    if match is None:
+        raise ValueError("the article must have an '=== UK ===' part and then an '=== EN ===' part")
+    parts = []
+    for language, part in (("uk", match.group(1)), ("en", match.group(2))):
+        front = re.match(r"\s*---\n(.*?)\n---\n", part, re.S)
+        if front is None:
+            raise ValueError(f"{language}: the article must start with a --- front matter block")
+        fields = dict(re.findall(r"^(\w+):\s*(.*?)\s*$", front.group(1), re.M))
+        parts.append((language, fields, part[front.end():]))
+    return parts
+
+
+def article_gifs(path):
+    """GIF files that the article's media slots name, in the release-article/ folder next to it."""
+    folder = Path(path).parent / "release-article"
+    names = {slot[1] for _, _, body in article_parts(path) for slot in MEDIA_SLOT.findall(body)
+             if slot[0] == "gif" and slot[1].endswith(".gif")}
+    # The release uploads these files and the site shows them: plain names, no links out of the folder.
+    for name in names:
+        if not GIF_NAME.fullmatch(name) or (folder / name).is_symlink():
+            raise ValueError(f"GIF '{name}' must be a plain file name in release-article/ (a-z, 0-9, '-', '.')")
+    return [folder / name for name in sorted(names)]
+
+
+def validate_article(arguments):
+    """Check the release-article skill format. With --version, also check that the article is for
+    that version and that each feature section shows a GIF from release-article/."""
+    for language, fields, body in article_parts(arguments.input):
+        for name in ("product", "versions", "title", "summary"):
+            if not fields.get(name):
+                raise ValueError(f"{language}: front matter needs a non-empty {name}")
+        if len(fields["title"]) > 70:
+            raise ValueError(f"{language}: title is longer than 70 characters")
+        if len(fields["summary"]) > 160:
+            raise ValueError(f"{language}: summary is longer than 160 characters")
+        last = re.split(r"\s*[–-]\s*", fields["versions"])[-1]
+        if arguments.version and last != arguments.version:
+            raise ValueError(f"{language}: versions is '{fields['versions']}', not an article for {arguments.version}")
+        sections = re.split(r"^## ", body, flags=re.M)[1:]
+        if not sections:
+            raise ValueError(f"{language}: the article has no ## sections")
+        for section in sections:
+            heading = section.splitlines()[0].strip()
+            if heading.lower() in ARTICLE_SECTIONS_WITHOUT_MEDIA:
+                continue
+            slots = MEDIA_SLOT.findall(section)
+            if not slots:
+                raise ValueError(f"{language}: section '{heading}' has no <!-- media: ... --> slot")
+            if arguments.version and not any(kind == "gif" and name.endswith(".gif") for kind, name, _ in slots):
+                raise ValueError(f"{language}: section '{heading}' needs <!-- media: gif | <name>.gif | ... -->")
+    if arguments.version:
+        missing = [str(gif) for gif in article_gifs(arguments.input) if not gif.is_file()]
+        if missing:
+            raise ValueError("the article names GIFs that are not in the PR: " + ", ".join(missing))
+
+
+def print_article_gifs(arguments):
+    for gif in article_gifs(arguments.input):
+        if gif.is_file():
+            print(gif)
+
+
 def set_text(parent, tag, value):
     element = parent.find(tag)
     if element is None:
@@ -149,6 +220,16 @@ def build_parser():
     validate = commands.add_parser("validate")
     validate.add_argument("input")
     validate.set_defaults(handler=lambda arguments: load_payload(arguments.input))
+
+    article = commands.add_parser("validate-article")
+    article.add_argument("input")
+    article.add_argument("--version", help="release check: the article is for this version and shows its GIFs")
+    article.set_defaults(handler=validate_article)
+
+    gifs = commands.add_parser("article-gifs", help="print the GIF files that the article names")
+    gifs.add_argument("input")
+    gifs.set_defaults(handler=print_article_gifs)
+
 
     render_command = commands.add_parser("render")
     render_command.add_argument("input")

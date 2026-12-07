@@ -287,6 +287,33 @@ final class AutoFixDecisionObservationTests: XCTestCase {
     }
 
     @MainActor
+    func test_storeNeverRecordsSecretLookingWords() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = AutoFixDecisionHistoryStore(testFileURL: directory.appendingPathComponent("decision-history.jsonl"))
+        store.isEnabled = true
+        store.retention = .forever
+        store.record(makeObservation(outcome: .proposed, originalScore: 0.1, effectiveCandidateScore: 0.4,
+                                     threshold: 0.3, selectedCandidate: "пароль", source: "P@ssw0rd!2024"))
+        store.record(makeObservation(outcome: .replaced, originalScore: 0.1, effectiveCandidateScore: 0.9,
+                                     threshold: 0.3, selectedCandidate: "roman@example.com"))
+        store.waitForPendingWritesForTesting()
+
+        XCTAssertEqual(store.loadEntriesSync(), [])
+
+        let history = ReplacementHistoryStore(directory: directory)
+        history.record(ReplacementHistoryEntry(kind: .manualSwitch, original: "P@ssw0rd!2024", converted: "З\"ыы0кв!2024"))
+        history.record(ReplacementHistoryEntry(kind: .autoFixApplied, original: "ghbdsn", converted: "привіт"))
+        let expectation = expectation(description: "main queue")
+        DispatchQueue.main.async { expectation.fulfill() }
+        wait(for: [expectation], timeout: 1)
+        XCTAssertEqual(history.entries.map(\.converted), ["привіт"])
+    }
+
+    @MainActor
     func test_storePersistsSignalsAndAggregatesObviousChecksWithoutText() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

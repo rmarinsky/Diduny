@@ -154,6 +154,75 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("uk must be an object", result.stderr)
 
+    ARTICLE = (
+        "=== UK ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\ntitle: Заголовок\nsummary: Підсумок.\n---\n\n"
+        "Вступ.\n\n## Історія буфера\n\nТекст.\n\n<!-- media: gif | clipboard.gif | ⌥⌘H, вибір, вставка -->\n\n"
+        "## Виправлення\n\n- Фікс (2.27.1)\n"
+        "=== EN ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\ntitle: Title\nsummary: Summary.\n---\n\n"
+        "Lead.\n\n## Clipboard history\n\nText.\n\n<!-- media: gif | clipboard.gif | ⌥⌘H, pick, paste -->\n\n## Fixes\n\n- Fix (2.27.1)\n"
+    )
+
+    def run_on_article(self, text, *arguments, gifs=("clipboard.gif",)):
+        with tempfile.TemporaryDirectory() as directory:
+            article = Path(directory) / "ReleaseArticle.md"
+            article.write_text(text, encoding="utf-8")
+            (Path(directory) / "release-article").mkdir()
+            for name in gifs:
+                (Path(directory) / "release-article" / name).write_bytes(b"GIF89a")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), *[str(article) if a == "ARTICLE" else a for a in arguments]],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+            )
+            return result
+
+    def test_validate_article_accepts_the_skill_format_for_its_version(self):
+        self.assertEqual(self.run_on_article(self.ARTICLE, "validate-article", "ARTICLE").returncode, 0)
+        result = self.run_on_article(self.ARTICLE, "validate-article", "ARTICLE", "--version", "2.28.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_validate_article_rejects_an_article_for_another_version(self):
+        result = self.run_on_article(self.ARTICLE, "validate-article", "ARTICLE", "--version", "2.29.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not an article for 2.29.0", result.stderr)
+
+    def test_validate_article_requires_a_media_slot_in_each_feature_section(self):
+        text = self.ARTICLE.replace("<!-- media: gif | clipboard.gif | ⌥⌘H, pick, paste -->", "")
+        result = self.run_on_article(text, "validate-article", "ARTICLE")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("section 'Clipboard history' has no", result.stderr)
+
+    def test_release_check_requires_a_gif_not_a_screenshot(self):
+        text = self.ARTICLE.replace("<!-- media: gif | clipboard.gif | ⌥⌘H, pick, paste -->", "<!-- media: screenshot | the window -->")
+        self.assertEqual(self.run_on_article(text, "validate-article", "ARTICLE").returncode, 0)
+        result = self.run_on_article(text, "validate-article", "ARTICLE", "--version", "2.28.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("needs <!-- media: gif", result.stderr)
+
+    def test_release_check_requires_the_named_gif_files(self):
+        result = self.run_on_article(self.ARTICLE, "validate-article", "ARTICLE", "--version", "2.28.0", gifs=())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("clipboard.gif", result.stderr)
+
+    def test_validate_article_requires_both_languages(self):
+        result = self.run_on_article(self.ARTICLE.split("=== EN ===")[0], "validate-article", "ARTICLE")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("'=== EN ===' part", result.stderr)
+
+    def test_gif_names_cannot_leave_the_release_article_folder(self):
+        text = self.ARTICLE.replace("clipboard.gif", "../secret.gif")
+        result = self.run_on_article(text, "article-gifs", "ARTICLE")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("plain file name", result.stderr)
+
+    def test_article_gifs_lists_the_named_gif(self):
+        listed = self.run_on_article(self.ARTICLE, "article-gifs", "ARTICLE")
+        self.assertTrue(listed.stdout.strip().endswith("release-article/clipboard.gif"))
+
+    def test_repository_article_is_valid(self):
+        self.assertEqual(self.run_on_article((ROOT / "ReleaseArticle.md").read_text(encoding="utf-8"), "validate-article", "ARTICLE").returncode, 0)
+
     def test_release_workflow_serializes_gh_pages_writers(self):
         workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(
             encoding="utf-8"

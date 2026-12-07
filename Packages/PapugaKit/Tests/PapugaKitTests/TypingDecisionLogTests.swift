@@ -56,6 +56,19 @@ final class TypingDecisionLogTests: XCTestCase {
         XCTAssertEqual([counts.signals, counts.replaced, counts.hints, counts.undone], [4, 2, 1, 1])
     }
 
+    func test_loadShowsManualSwitchesAndDeclinedSuggestionsOutsideTheSignalCount() throws {
+        try write([
+            ReplacementHistoryEntry(timestamp: Date(timeIntervalSince1970: 1_700_000_200), kind: .manualSwitch, original: "ghbdtn", converted: "привіт"),
+            ReplacementHistoryEntry(timestamp: Date(timeIntervalSince1970: 1_700_000_100), kind: .proposalDeclined, original: "SIRET", converted: "ЫШКУЕ")
+        ], to: "replacement-history.jsonl")
+
+        let decisions = TypingDecisionLog.load(directory: directory)
+
+        XCTAssertEqual(decisions.map(\.kind), [.manualSwitch, .declined])
+        XCTAssertEqual(decisions.map(\.origin), [.layout, nil])
+        XCTAssertEqual(TypingDecisionCounts(decisions).signals, 0)
+    }
+
     func test_loadOfAnEmptyDirectoryIsEmptyAndClearRemovesTheFiles() throws {
         XCTAssertTrue(TypingDecisionLog.load(directory: directory).isEmpty)
         try write([observation(.replaced, source: "ghbdtn", to: "привіт", at: 1_700_000_100)], to: "auto-fix-decisions.jsonl")

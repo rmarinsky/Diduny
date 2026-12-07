@@ -46,6 +46,7 @@ jobs:
         run: |
           python3 scripts/test_release_highlights.py
           python3 scripts/release_highlights.py validate Diduny/Resources/ReleaseHighlights.json
+          python3 scripts/release_highlights.py validate-article ReleaseArticle.md
 
       - name: Require updated release highlights
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'release:skip') }}
@@ -63,6 +64,22 @@ jobs:
             echo "::error::Release PRs must update Diduny/Resources/ReleaseDemo.gif (edit release-demo/scenario.js, run scripts/render_release_gif.py)"
             exit 1
           fi
+
+      # The release workflow attaches the article to the release, and the blog on rmarinsky.com.ua shows it.
+      - name: Require a release article for minor and major releases
+        if: ${{ contains(github.event.pull_request.labels.*.name, 'release:minor') || contains(github.event.pull_request.labels.*.name, 'release:major') }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          IS_MAJOR: ${{ contains(github.event.pull_request.labels.*.name, 'release:major') }}
+        run: |
+          if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- ReleaseArticle.md; then
+            echo "::error::Minor and major release PRs must update ReleaseArticle.md (write it with the release-article skill)"
+            exit 1
+          fi
+          if [ "$IS_MAJOR" = "true" ]; then bump=major; else bump=minor; fi
+          TAG="$(scripts/next-version.sh "$bump")"
+          python3 scripts/release_highlights.py validate-article ReleaseArticle.md --version "${TAG#v}"
 
       - name: Comment next version
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'release:skip') }}

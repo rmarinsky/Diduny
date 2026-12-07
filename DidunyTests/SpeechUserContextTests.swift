@@ -1,5 +1,6 @@
 @testable import Diduny
 import Foundation
+import PapugaKit
 import Testing
 
 /// `user_context` for Diduny Cloud (Soniox v6): clamped to the backend limits, omitted when empty.
@@ -110,5 +111,30 @@ struct SpeechUserContextTests {
         let off = SpeechUserContext.current(calendarMeeting: meeting, settings: settings)
         #expect(off.text.isEmpty)
         #expect(!off.terms.contains("Olena Petrenko"))
+    }
+
+    @Test("Log summary gives sizes only, never the words")
+    func logSummaryHasNoWords() throws {
+        var config: [String: Any] = ["mode": "transcribe"]
+        #expect(SpeechUserContext.logSummary(of: config) == "none")
+        SpeechUserContext(text: "Private", terms: ["Saqara", "SIRET"]).apply(to: &config)
+        let payload = try #require(config["user_context"] as? [String: Any])
+        let bytes = try JSONSerialization.data(withJSONObject: payload).count
+        let summary = SpeechUserContext.logSummary(of: config)
+        #expect(summary == "terms=2 bytes=\(bytes)")
+        #expect(!summary.contains("Saqara"))
+    }
+
+    @Test("Replacement targets join the vocabulary after the person's words")
+    func replacementTargetsAreTerms() throws {
+        let defaults = try #require(UserDefaults(suiteName: "SpeechUserContextTests.\(UUID().uuidString)"))
+        let settings = SettingsStorage(defaults: defaults)
+        settings.speechVocabularyTerms = ["Opportunity"]
+        settings.typingCustomReplaceRules = [
+            CustomAutoReplaceRule(source: "Сакара", target: " Saqara ", createdAt: Date()),
+            CustomAutoReplaceRule(source: "опочюніті", target: "opportunity", createdAt: Date()),
+        ]
+        #expect(SpeechUserContext.vocabularyTerms(settings: settings) == ["Opportunity", "Saqara"])
+        #expect(Array(SpeechUserContext.current(settings: settings).terms.prefix(2)) == ["Opportunity", "Saqara"])
     }
 }

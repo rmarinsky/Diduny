@@ -37,19 +37,14 @@ final class ElevenLabsBatchService: @unchecked Sendable {
         audioURL: URL,
         isPCM16kMono: Bool = false,
         languageCode: String? = nil,
-        diarize: Bool = false
+        diarize: Bool = false,
+        keyterms: [String] = []
     ) async throws -> ElevenLabsBatchResult {
         guard let key = apiKey() else { throw ElevenLabsError.invalidKey }
 
-        var fields: [(String, String)] = [
-            ("model_id", ElevenLabsProvider.batchModelID),
-            ("timestamps_granularity", "word"),
-            ("tag_audio_events", "false"),
-        ]
-        if let languageCode, languageCode.lowercased() != "auto" { fields.append(("language_code", languageCode)) }
-        if diarize { fields.append(("diarize", "true")) }
-        if isPCM16kMono { fields.append(("file_format", "pcm_s16le_16")) }
-
+        let fields = Self.makeFields(
+            languageCode: languageCode, diarize: diarize, isPCM16kMono: isPCM16kMono, keyterms: keyterms
+        )
         let boundary = "diduny-\(UUID().uuidString)"
         let bodyURL = try Self.makeMultipartBody(fields: fields, audioURL: audioURL, boundary: boundary)
         defer { try? FileManager.default.removeItem(at: bodyURL) }
@@ -78,6 +73,22 @@ final class ElevenLabsBatchService: @unchecked Sendable {
         } catch {
             throw ElevenLabsError.from(transportError: error)
         }
+    }
+
+    /// Form fields; each keyterm is its own `keyterms` field.
+    static func makeFields(
+        languageCode: String?, diarize: Bool, isPCM16kMono: Bool, keyterms: [String]
+    ) -> [(String, String)] {
+        var fields: [(String, String)] = [
+            ("model_id", ElevenLabsProvider.batchModelID),
+            ("timestamps_granularity", "word"),
+            ("tag_audio_events", "false"),
+        ]
+        if let languageCode, languageCode.lowercased() != "auto" { fields.append(("language_code", languageCode)) }
+        if diarize { fields.append(("diarize", "true")) }
+        if isPCM16kMono { fields.append(("file_format", "pcm_s16le_16")) }
+        fields += keyterms.map { ("keyterms", $0) }
+        return fields
     }
 
     /// Writes the multipart body to a temp file so long recordings are not held in memory twice.

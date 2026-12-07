@@ -14,9 +14,9 @@ struct NotesQueueTests {
     // MARK: - Fix 1: a requested note does not wait behind an automatic one
 
     @Test func requestedJobRunsPastAWaitingAutomaticJob() {
-        let automatic = NotesService.blocker(automatic: true, waitsForIdle: true, isCapturing: false,
+        let automatic = NotesService.blocker(automatic: true, waitsForIdle: true,
                                              waitForPower: true, isOnPower: false, idleSeconds: 0)
-        let requested = NotesService.blocker(automatic: false, waitsForIdle: false, isCapturing: false,
+        let requested = NotesService.blocker(automatic: false, waitsForIdle: false,
                                              waitForPower: true, isOnPower: false, idleSeconds: 0)
         #expect(automatic != nil)
         #expect(requested == nil)
@@ -88,13 +88,14 @@ struct NotesQueueTests {
         #expect(CLIWriter.parseClaudeModels("not json") == nil)
     }
 
-    // MARK: - Fix 9: only a live capture blocks notes
+    // MARK: - Fix 9: a recording in progress does not hold notes back
 
-    @Test func liveCaptureBlocksEveryJobAndNothingElseBlocksRequestedOnes() {
-        #expect(NotesService.blocker(automatic: false, waitsForIdle: false, isCapturing: true,
-                                     waitForPower: false, isOnPower: true, idleSeconds: 999) != nil)
-        #expect(NotesService.blocker(automatic: true, waitsForIdle: true, isCapturing: false,
-                                     waitForPower: true, isOnPower: true, idleSeconds: 999) == nil)
+    /// Back-to-back meetings held the notes of the first one until the second stopped.
+    @Test func onlyPowerAndIdleRulesHoldAnAutomaticJob() {
+        #expect(NotesService.blocker(automatic: true, waitsForIdle: false,
+                                     waitForPower: false, isOnPower: false, idleSeconds: 0) == nil)
+        #expect(NotesService.blocker(automatic: false, waitsForIdle: true,
+                                     waitForPower: true, isOnPower: false, idleSeconds: 0) == nil)
     }
 
     // MARK: - Fix 4: notes from a transcript that changed

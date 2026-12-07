@@ -50,6 +50,12 @@ jobs:
           { echo "![What's new in ${GITHUB_REF_NAME}](https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/whats-new.gif)"; echo; cat build/release-notes.md; } > build/notes-with-gif.md
           mv build/notes-with-gif.md build/release-notes.md
           cp Diduny/Resources/ReleaseDemo.gif build/whats-new.gif
+          # Minor and major releases carry the blog article; a patch release keeps the last one off its assets.
+          if python3 scripts/release_highlights.py validate-article ReleaseArticle.md --version "${GITHUB_REF_NAME#v}"; then
+            cp ReleaseArticle.md build/article.md
+          else
+            echo "ReleaseArticle.md is not for ${GITHUB_REF_NAME}; this release has no blog article"
+          fi
 
       - name: Select Xcode
         run: |
@@ -271,6 +277,12 @@ jobs:
           VERSION=${GITHUB_REF_NAME#v}
           DELTA_ASSETS=()
           if [ -n "${DELTA_PATH:-}" ]; then DELTA_ASSETS=("$DELTA_PATH"); fi
+          # The blog on rmarinsky.com.ua reads article.md and the GIFs it names from the release (hourly build).
+          ARTICLE_ASSETS=()
+          if [ -f build/article.md ]; then
+            ARTICLE_ASSETS=(build/article.md)
+            while IFS= read -r gif; do ARTICLE_ASSETS+=("$gif"); done < <(python3 scripts/release_highlights.py article-gifs ReleaseArticle.md)
+          fi
 
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" \
@@ -278,6 +290,7 @@ jobs:
               "build/${DISPLAY_NAME}-${VERSION}.sha256" \
               build/whats-new.gif \
               "${DELTA_ASSETS[@]}" \
+              "${ARTICLE_ASSETS[@]}" \
               --clobber
             gh release edit "${GITHUB_REF_NAME}" \
               --title "${APP_NAME} ${VERSION}" \
@@ -288,6 +301,7 @@ jobs:
               "build/${DISPLAY_NAME}-${VERSION}.sha256" \
               build/whats-new.gif \
               "${DELTA_ASSETS[@]}" \
+              "${ARTICLE_ASSETS[@]}" \
               --title "${APP_NAME} ${VERSION}" \
               --notes-file build/release-notes.md
           fi

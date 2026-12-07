@@ -174,6 +174,9 @@ struct LogoPill: View {
     var isVisible: Bool
     var flipsOnAppear = false
     var isHighlighted = false
+    /// A button's words after the title ("Undo"), drawn while `showsAction`; the pill as a whole is the button.
+    var action: String?
+    var showsAction = false
 
     static let disc: CGFloat = 32
     static let height: CGFloat = 40
@@ -196,7 +199,18 @@ struct LogoPill: View {
                 .id(title)
                 .transition(.opacity)
                 .opacity(isOpen ? 1 : 0)
+            if let action, showsAction {
+                Text(verbatim: action)
+                    .font(DS.Font.calloutStrong)
+                    .foregroundStyle(Color.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, DS.Space.sm)
+                    .frame(height: 24)
+                    .background(Capsule().fill(DS.Palette.accentFill))
+                    .transition(.opacity)
+            }
         }
+        .animation(DS.Motion.easeOut(0.15), value: showsAction)
         .padding(.leading, DS.Space.xs)
         .padding(.trailing, DS.Space.md)
         .frame(height: Self.height)
