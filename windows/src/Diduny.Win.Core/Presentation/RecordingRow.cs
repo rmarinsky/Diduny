@@ -64,6 +64,7 @@ public enum RecordingDayKind
 /// <param name="TranslationTarget">Target language code of a translation row.</param>
 /// <param name="TranscriptSource">Who made the current transcript, for the detail's source line.</param>
 /// <param name="ProcessedAt">When the current transcript was made.</param>
+/// <param name="Source">P7 C: the library row it came from (search, day view, organize); null in older fakes.</param>
 public sealed record RecordingRowItem(
     Guid Id,
     DateTimeOffset CreatedAt,
@@ -83,7 +84,8 @@ public sealed record RecordingRowItem(
     IReadOnlyList<Library.MeetingChapter>? Chapters = null,
     string? TranslationTarget = null,
     TranscriptSourceKind TranscriptSource = TranscriptSourceKind.Cloud,
-    DateTimeOffset? ProcessedAt = null);
+    DateTimeOffset? ProcessedAt = null,
+    Library.Recording? Source = null);
 
 /// <summary>Port of: RecordingRowView (Diduny/Features/RecordingsLibrary/RecordingRowView.swift), the parts without UI.</summary>
 public static class RecordingRowRules

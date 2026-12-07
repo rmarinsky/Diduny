@@ -39,7 +39,8 @@ public static class RecordingRowMapper
                 TranscriptVersion.VersionKind.Translation => TranscriptSourceKind.Translation,
                 _ => TranscriptSourceKind.Cloud,
             },
-            ProcessedAt: current?.CreatedAt ?? recording.ProcessedAt);
+            ProcessedAt: current?.CreatedAt ?? recording.ProcessedAt,
+            Source: recording);
     }
 
     /// <summary>Rows newest first.</summary>
