@@ -1,0 +1,9 @@
+{
+  "user": {
+    "id": "usr_7f3c2a91",
+    "email": "olena.test@example.com",
+    "name": "Olena Test",
+    "pictureUrl": "https://example.com/avatar/olena.png",
+    "googleEmail": "olena.google@example.com"
+  }
+}
