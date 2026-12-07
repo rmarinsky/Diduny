@@ -6371,4 +6371,64 @@
     <value>Транскрипція триває задовго. Спробуйте ще раз, щоб продовжити те саме завдання.</value>
     <comment>Recording row error of a cloud meeting job (P9 S4)</comment>
   </data>
+  <data name="Batch_RightsRequired" xml:space="preserve">
+    <value>Підтвердьте, що вам належить цей вміст або ви маєте дозвіл його транскрибувати.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_SelectBrowserSession" xml:space="preserve">
+    <value>Виберіть сеанс браузера, щоб транскрибувати посилання YouTube.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_CreateFailed" xml:space="preserve">
+    <value>Не вдалося створити пакет транскрипцій.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_UpdateFailed" xml:space="preserve">
+    <value>Не вдалося оновити пакет транскрипцій.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_ReopenFailed" xml:space="preserve">
+    <value>Не вдалося знову відкрити пакет транскрипцій.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти пакет транскрипцій.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_FinishSaveFailed" xml:space="preserve">
+    <value>Не вдалося завершити збереження пакета транскрипцій.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_NotFound" xml:space="preserve">
+    <value>Пакет не знайдено.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_MembershipClosed" xml:space="preserve">
+    <value>Склад завершеного пакета не можна змінити.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_Unreadable" xml:space="preserve">
+    <value>Не вдалося завантажити дані пакета, тому їх залишено без змін.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_CaptionsUnavailable" xml:space="preserve">
+    <value>Не вдалося отримати вихідні субтитри.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_NothingReady" xml:space="preserve">
+    <value>Жоден локальний рушій не готовий для файлів. Завантаж модель Whisper у Налаштуваннях › Рушії › Локальні моделі.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_SignInRequired" xml:space="preserve">
+    <value>Увійдіть, щоб користуватися транскрипцією Diduny.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_DownloadWhisper" xml:space="preserve">
+    <value>Завантажте локальну модель Whisper у налаштуваннях для транскрипції файлів і YouTube.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_Failed" xml:space="preserve">
+    <value>Не вдалося транскрибувати файл.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
 </root>

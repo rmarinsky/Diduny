@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Diduny.Win.Core.Batches;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.Core.Time;
@@ -23,6 +24,10 @@ public sealed class RecordingsLibraryStorageOptions
     public Func<IReadOnlyList<Recording>, string, bool>? MetadataWriter { get; init; }
 
     public Func<IReadOnlyList<UsageStatRow>, string, bool>? UsageStatsArchiveWriter { get; init; }
+
+    // P9 S1
+    /// <summary>Batches and groups that lose the ids of deleted rows (spec 14 section 13). Null: no batches (tests).</summary>
+    public TranscriptionBatchStorage? BatchStorage { get; init; }
 }
 
 // Port of: RecordingsLibraryStorage (Diduny/Core/Storage/RecordingsLibraryStorage.swift)
@@ -41,6 +46,7 @@ public sealed class RecordingsLibraryStorage
     private readonly Func<RecordingDeletionRecovery, string, bool> deletionCommitWriter;
     private readonly Func<IReadOnlyList<Recording>, string, bool> metadataWriter;
     private readonly Func<IReadOnlyList<UsageStatRow>, string, bool> usageStatsArchiveWriter;
+    private readonly TranscriptionBatchStorage? batchStorage;
     private static readonly string[] TracksExtensions = ["flac", "wav"];
     private readonly List<Recording> recordings = [];
     private List<UsageStatRow> archivedUsageStats = [];
@@ -62,6 +68,7 @@ public sealed class RecordingsLibraryStorage
         deletionCommitWriter = options.DeletionCommitWriter ?? WriteDeletionRecovery;
         metadataWriter = options.MetadataWriter ?? WriteMetadataSnapshot;
         usageStatsArchiveWriter = options.UsageStatsArchiveWriter ?? WriteUsageStatsArchive;
+        batchStorage = options.BatchStorage;
 
         TryCreateDirectory(paths.Root);
         TryCreateDirectory(paths.RecordingsDirectory);
@@ -789,13 +796,40 @@ public sealed class RecordingsLibraryStorage
             return false;
         }
 
-        return DeleteStoredRecordings(ids, allowInProgressCapture: false);
+        return DeleteStoredRecordings(ids, allowInProgressCapture: false, () => RemoveBatchReferences(ids));
     }
 
     /// <summary>Removes a cancelled live meeting row and its in-progress folder (allowed while <c>recording</c>).</summary>
-    public bool DeleteCancelledInProgressRecording(Guid id) => DeleteStoredRecordings([id], allowInProgressCapture: true);
+    public bool DeleteCancelledInProgressRecording(Guid id) =>
+        DeleteStoredRecordings([id], allowInProgressCapture: true, () => RemoveBatchReferences([id]));
 
-    private bool DeleteStoredRecordings(IReadOnlyCollection<Guid> ids, bool allowInProgressCapture)
+    // P9 S1
+    // Port of: RecordingsLibraryStorage.deleteBatch (Diduny/Core/Storage/RecordingsLibraryStorage.swift)
+    /// <summary>Deletes a batch with its rows; their numbers stay in Overview. False without batch storage.</summary>
+    public bool DeleteBatch(TranscriptionBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (batchStorage is null)
+        {
+            return false;
+        }
+
+        if (!ArchiveUsageStats([.. recordings.Where(r => batch.RecordingIds.Contains(r.Id)).Select(UsageStatRow.From)]))
+        {
+            return false;
+        }
+
+        return DeleteStoredRecordings(
+            batch.RecordingIds.ToHashSet(),
+            allowInProgressCapture: false,
+            () => batchStorage.Delete(batch.Id, allowDuringRecordingRecovery: true, deferDownloadedArtifactRemoval: true).RemovedItems);
+    }
+
+    private IReadOnlyList<BatchTranscriptionItem> RemoveBatchReferences(IReadOnlyCollection<Guid> ids) =>
+        batchStorage?.RemoveRecordingReferences(ids.ToHashSet(), allowDuringRecordingRecovery: true, deferDownloadedArtifactRemoval: true) ?? [];
+
+    private bool DeleteStoredRecordings(
+        IReadOnlyCollection<Guid> ids, bool allowInProgressCapture, Func<IReadOnlyList<BatchTranscriptionItem>> updateBatchMetadata)
     {
         if (File.Exists(paths.DeleteCommitJournalFile))
         {
@@ -812,6 +846,7 @@ public sealed class RecordingsLibraryStorage
         }
 
         var previousRecordings = recordings.ToList();
+        var previousBatches = batchStorage?.Batches;
         var targets = recordings.Where(r => ids.Contains(r.Id)).ToList();
         if (!allowInProgressCapture && targets.Any(r => r.Status == ProcessingStatus.Recording))
         {
@@ -852,7 +887,7 @@ public sealed class RecordingsLibraryStorage
             }
         }
 
-        var recovery = new RecordingDeletionRecovery { Recordings = previousRecordings, StagedFiles = stagedFiles };
+        var recovery = new RecordingDeletionRecovery { Recordings = previousRecordings, Batches = previousBatches, StagedFiles = stagedFiles };
 
         // Step 1: the journal with the whole library before the delete.
         if (!WriteDeletionRecovery(recovery, paths.DeleteRecoveryJournalFile))
@@ -916,7 +951,7 @@ public sealed class RecordingsLibraryStorage
             return false;
         }
 
-        // Step 4: the library without the rows. (Batches: none on Windows v1.)
+        // Step 4: the library without the rows, then the batches without their ids.
         recordings.RemoveAll(r => ids.Contains(r.Id));
         if (!SaveMetadataSynchronously())
         {
@@ -927,13 +962,64 @@ public sealed class RecordingsLibraryStorage
             return false;
         }
 
-        // Step 5: the commit journal.
-        if (!deletionCommitWriter(recovery, paths.DeleteCommitJournalFile))
+        bool RestoreBatches()
+        {
+            if (batchStorage is null || previousBatches is null)
+            {
+                return true;
+            }
+
+            try
+            {
+                batchStorage.RestoreSnapshot(previousBatches);
+                return true;
+            }
+            catch (Exception ex) when (ex is BatchStorageException || FsItem.IsIoError(ex))
+            {
+                Log.App.Error($"Failed to restore transcription batches: {Log.Error(ex)}");
+                return false;
+            }
+        }
+
+        IReadOnlyList<BatchTranscriptionItem> deferredBatchArtifacts;
+        try
+        {
+            deferredBatchArtifacts = updateBatchMetadata();
+        }
+        catch (Exception ex) when (ex is BatchStorageException || FsItem.IsIoError(ex))
         {
             ReplaceRecordings(previousRecordings);
             var restoredMetadata = SaveMetadataSynchronously();
+            var restoredBatches = RestoreBatches();
             var restoredFiles = RestoreStagedFiles();
-            var restored = restoredMetadata && restoredFiles;
+            var restored = restoredMetadata && restoredBatches && restoredFiles;
+            FinishRollback(restored);
+            if (!restored)
+            {
+                Log.App.Error($"Failed to restore recording deletion transaction");
+            }
+
+            Log.App.Error($"Failed to update transcription batches during deletion: {Log.Error(ex)}");
+            return false;
+        }
+
+        // Step 5: the commit journal, with the downloaded checkpoints of the removed batch items.
+        var committedRecovery = recovery with
+        {
+            DeferredBatchArtifactPaths = [.. deferredBatchArtifacts
+                .Select(i => i.DownloadedAudioUrl)
+                .OfType<Uri>()
+                .Select(TranscriptionBatchStorage.ArtifactPath)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)],
+        };
+        if (!deletionCommitWriter(committedRecovery, paths.DeleteCommitJournalFile))
+        {
+            ReplaceRecordings(previousRecordings);
+            var restoredMetadata = SaveMetadataSynchronously();
+            var restoredBatches = RestoreBatches();
+            var restoredFiles = RestoreStagedFiles();
+            var restored = restoredMetadata && restoredBatches && restoredFiles;
             FinishRollback(restored);
             if (!restored)
             {
@@ -1206,7 +1292,19 @@ public sealed class RecordingsLibraryStorage
             Log.App.Error($"Recording deletion recovery has {missing.Count} missing media files; restoring the rest");
         }
 
-        // OPEN-QUESTION: recovery.Batches (P9) is not restored; Windows v1 has no batch storage.
+        if (recovery.Batches is { } batches && batchStorage is not null)
+        {
+            try
+            {
+                batchStorage.RestoreSnapshot(batches);
+            }
+            catch (Exception ex) when (ex is BatchStorageException || FsItem.IsIoError(ex))
+            {
+                Log.App.Error($"Failed to restore batch deletion recovery: {Log.Error(ex)}");
+                return null;
+            }
+        }
+
         var restoredData = LibraryJson.Serialize(recovery.Recordings);
         try
         {
@@ -1253,9 +1351,10 @@ public sealed class RecordingsLibraryStorage
         }
 
         var stagedPaths = commit.StagedFiles.Select(f => f.StagedPath).ToList();
-        if (!stagedPaths.All(p => DeletionJournalPaths.IsOwnedStagedPath(p, paths)) || (commit.DeferredBatchArtifactPaths?.Count ?? 0) > 0)
+        var batchArtifactPaths = commit.DeferredBatchArtifactPaths ?? [];
+        if (!stagedPaths.All(p => DeletionJournalPaths.IsOwnedStagedPath(p, paths))
+            || !batchArtifactPaths.All(TranscriptionBatchStorage.IsValidDownloadedArtifactPath))
         {
-            // OPEN-QUESTION: batch artifact paths (P9) are never valid on Windows v1; such a journal stays and locks the library.
             Log.App.Error($"Committed recording deletion contains invalid paths");
             return false;
         }
@@ -1278,7 +1377,8 @@ public sealed class RecordingsLibraryStorage
         }
 
         RetryPendingDeletionCleanup();
-        if (!File.Exists(paths.DeleteRecoveryJournalFile) && stagedPaths.All(p => !FsItem.Exists(p)))
+        var removedBatchArtifacts = TranscriptionBatchStorage.RemoveDownloadedArtifacts(batchArtifactPaths);
+        if (!File.Exists(paths.DeleteRecoveryJournalFile) && stagedPaths.All(p => !FsItem.Exists(p)) && removedBatchArtifacts)
         {
             TryRemove(paths.DeleteCommitJournalFile);
         }
@@ -1353,7 +1453,7 @@ public sealed class RecordingsLibraryStorage
         {
             return TryReadJournal(paths.DeleteCommitJournalFile) is { } commit
                 && commit.StagedFiles.All(f => DeletionJournalPaths.IsOwnedStagedPath(f.StagedPath, paths))
-                && (commit.DeferredBatchArtifactPaths?.Count ?? 0) == 0;
+                && (commit.DeferredBatchArtifactPaths ?? []).All(TranscriptionBatchStorage.IsValidDownloadedArtifactPath);
         }
 
         if (!File.Exists(paths.DeleteRecoveryJournalFile))
