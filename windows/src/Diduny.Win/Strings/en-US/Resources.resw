@@ -6431,4 +6431,100 @@
     <value>The file could not be transcribed.</value>
     <comment>Batch error (P9 S1)</comment>
   </data>
+  <data name="Media_NoAudioTrack" xml:space="preserve">
+    <value>The selected file does not contain an audio track.</value>
+  </data>
+  <data name="Media_InvalidDuration" xml:space="preserve">
+    <value>The selected file has an invalid duration.</value>
+  </data>
+  <data name="Media_DurationLimitExceeded" xml:space="preserve">
+    <value>The selected file is longer than the {0}-minute transcription limit.</value>
+  </data>
+  <data name="Media_UnsupportedFormat" xml:space="preserve">
+    <value>Could not extract audio: this file format is not supported.</value>
+  </data>
+  <data name="Media_MediaFoundationMissing" xml:space="preserve">
+    <value>Windows media features are missing on this PC. Install the Media Feature Pack, then try again.</value>
+  </data>
+  <data name="Media_ExtractionFailed" xml:space="preserve">
+    <value>Could not extract audio: {0}</value>
+  </data>
+  <data name="Remote_UrlMalformed" xml:space="preserve">
+    <value>Enter a valid HTTPS YouTube URL.</value>
+  </data>
+  <data name="Remote_UrlUnsupportedProvider" xml:space="preserve">
+    <value>Only YouTube URLs are supported.</value>
+  </data>
+  <data name="Remote_UrlPlaylist" xml:space="preserve">
+    <value>YouTube playlists are not supported. Add individual video URLs instead.</value>
+  </data>
+  <data name="Remote_UrlMissingVideoId" xml:space="preserve">
+    <value>This YouTube URL does not identify a supported video.</value>
+  </data>
+  <data name="Remote_RuntimeUnavailable" xml:space="preserve">
+    <value>Diduny could not download the YouTube tools. Check your connection and try again.</value>
+  </data>
+  <data name="Remote_MalformedMetadata" xml:space="preserve">
+    <value>Diduny could not verify this YouTube video.</value>
+  </data>
+  <data name="Remote_UnsupportedLiveStream" xml:space="preserve">
+    <value>Active YouTube livestreams are not supported.</value>
+  </data>
+  <data name="Remote_UnsupportedDrm" xml:space="preserve">
+    <value>This rental or DRM-protected video is not supported.</value>
+  </data>
+  <data name="Remote_NoAudioOnlyStream" xml:space="preserve">
+    <value>Unsupported — no audio-only stream available.</value>
+  </data>
+  <data name="Remote_AuthorizationRequired" xml:space="preserve">
+    <value>YouTube requires sign-in. Open the video in the selected browser profile, sign in, then check access.</value>
+  </data>
+  <data name="Remote_BrowserCookiesUnavailable" xml:space="preserve">
+    <value>Diduny cannot read this browser profile’s cookies. Choose another profile, or close the browser and check access again.</value>
+  </data>
+  <data name="Remote_BotVerificationRequired" xml:space="preserve">
+    <value>YouTube requires a verification check. Open the video in the selected browser profile, complete the check, then check access again.</value>
+  </data>
+  <data name="Remote_SourceUnavailable" xml:space="preserve">
+    <value>This video is private, removed, or unavailable in your region. Open YouTube to check whether the selected profile can play it.</value>
+  </data>
+  <data name="Remote_ExtractorOutdated" xml:space="preserve">
+    <value>YouTube compatibility requires a Diduny update.</value>
+  </data>
+  <data name="Remote_InsufficientDiskSpace" xml:space="preserve">
+    <value>There is not enough free disk space to prepare this audio.</value>
+  </data>
+  <data name="Remote_AcquisitionFailed" xml:space="preserve">
+    <value>Diduny could not retrieve audio from this video.</value>
+  </data>
+  <data name="Remote_RuntimeFirstUse" xml:space="preserve">
+    <value>Diduny downloads the YouTube tools (about {0}) the first time.</value>
+  </data>
+  <data name="Remote_NoBrowser" xml:space="preserve">
+    <value>No browser (public videos only)</value>
+  </data>
+  <data name="Remote_BrowserBrave" xml:space="preserve">
+    <value>Brave</value>
+  </data>
+  <data name="Remote_BrowserChrome" xml:space="preserve">
+    <value>Google Chrome</value>
+  </data>
+  <data name="Remote_BrowserEdge" xml:space="preserve">
+    <value>Microsoft Edge</value>
+  </data>
+  <data name="Remote_BrowserFirefox" xml:space="preserve">
+    <value>Firefox</value>
+  </data>
+  <data name="Remote_BrowserZen" xml:space="preserve">
+    <value>Zen</value>
+  </data>
+  <data name="Remote_BrowserSessionName" xml:space="preserve">
+    <value>{0} — {1}</value>
+  </data>
+  <data name="Remote_BrowserUnavailable" xml:space="preserve">
+    <value>This browser is no longer available. Select another browser profile.</value>
+  </data>
+  <data name="Remote_CloseFirefoxFirst" xml:space="preserve">
+    <value>Close Firefox or Zen before opening a specific profile, then try Open YouTube again.</value>
+  </data>
 </root>

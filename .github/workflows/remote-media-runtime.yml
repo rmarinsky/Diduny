@@ -1,0 +1,147 @@
+name: Windows remote media runtime
+
+# Spec 14 section 7.3 / Q104: the Windows app downloads yt-dlp and QuickJS-NG at first use, checked against
+# windows/remote-media-runtime.json. This workflow looks for a new upstream release every week, downloads the
+# official GitHub release files, computes SHA-256 and sizes, runs a smoke test on a Windows runner and opens a PR
+# that changes the manifest. It never publishes: the copy on gh-pages (windows/remote-media-runtime.json) is
+# updated by Roman after the PR is merged. The pin in RemoteMediaRuntimeManifest.cs must match the manifest
+# (RemoteMediaRuntimeManagerTests checks it), so the PR also needs the pin change before it can merge.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      ytdlp_version:
+        description: "yt-dlp tag (empty = latest release)"
+        required: false
+      qjs_version:
+        description: "QuickJS-NG version without v (empty = latest release)"
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: remote-media-runtime
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find releases
+        id: versions
+        run: |
+          $yt = "${{ github.event.inputs.ytdlp_version }}"
+          if (-not $yt) { $yt = gh release view --repo yt-dlp/yt-dlp --json tagName -q .tagName }
+          $qjs = "${{ github.event.inputs.qjs_version }}"
+          if (-not $qjs) { $qjs = (gh release view --repo quickjs-ng/quickjs --json tagName -q .tagName).TrimStart('v') }
+          $current = Get-Content windows/remote-media-runtime.json -Raw | ConvertFrom-Json
+          $changed = ($current.ytdlp.version -ne $yt) -or ($current.qjs.version -ne $qjs)
+          "ytdlp=$yt" >> $env:GITHUB_OUTPUT
+          "qjs=$qjs" >> $env:GITHUB_OUTPUT
+          "changed=$($changed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "yt-dlp $yt, QuickJS-NG $qjs, changed: $changed"
+
+      - name: Download and hash
+        if: steps.versions.outputs.changed == 'true'
+        run: |
+          $yt = "${{ steps.versions.outputs.ytdlp }}"
+          $qjs = "${{ steps.versions.outputs.qjs }}"
+          $dir = Join-Path $env:RUNNER_TEMP "runtime"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          function Get-Asset($url, $name) {
+            $path = Join-Path $dir $name
+            Invoke-WebRequest -Uri $url -OutFile $path
+            [ordered]@{ url = $url; sha256 = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower(); size = (Get-Item $path).Length }
+          }
+          function Get-License($url, $name) {
+            $a = Get-Asset $url $name
+            [ordered]@{ name = $name; url = $a.url; sha256 = $a.sha256 }
+          }
+          $ytBase = "https://github.com/yt-dlp/yt-dlp/releases/download/$yt"
+          $qjsBase = "https://github.com/quickjs-ng/quickjs/releases/download/v$qjs"
+          $ytX64 = Get-Asset "$ytBase/yt-dlp_win.zip" "yt-dlp_win.zip"
+          $ytArm = Get-Asset "$ytBase/yt-dlp_win_arm64.zip" "yt-dlp_win_arm64.zip"
+          # QuickJS-NG has no Windows arm64 build; arm64 runs the x64 exe under emulation (Q94).
+          $qjsX64 = Get-Asset "$qjsBase/qjs-windows-x86_64.exe" "qjs.exe"
+
+          # Cross-check against the digests GitHub publishes for each release asset.
+          $published = @{}
+          foreach ($repo in @(@("yt-dlp/yt-dlp", $yt), @("quickjs-ng/quickjs", "v$qjs"))) {
+            (gh release view $repo[1] --repo $repo[0] --json assets | ConvertFrom-Json).assets |
+              Where-Object { $_.digest } | ForEach-Object { $published[$_.name] = $_.digest -replace '^sha256:', '' }
+          }
+          foreach ($check in @(@("yt-dlp_win.zip", $ytX64), @("yt-dlp_win_arm64.zip", $ytArm), @("qjs-windows-x86_64.exe", $qjsX64))) {
+            $expected = $published[$check[0]]
+            if ($expected -and $expected -ne $check[1].sha256) { throw "SHA-256 mismatch for $($check[0])" }
+          }
+
+          $manifest = [ordered]@{
+            schema = 1
+            ytdlp = [ordered]@{
+              version = $yt; x64 = $ytX64; arm64 = $ytArm
+              licenses = @(
+                (Get-License "https://raw.githubusercontent.com/yt-dlp/yt-dlp/$yt/LICENSE" "yt-dlp-LICENSE.txt"),
+                (Get-License "https://raw.githubusercontent.com/yt-dlp/yt-dlp/$yt/THIRD_PARTY_LICENSES.txt" "yt-dlp-THIRD-PARTY-LICENSES.txt")
+              )
+            }
+            qjs = [ordered]@{
+              version = $qjs; x64 = $qjsX64; arm64 = $qjsX64
+              licenses = @((Get-License "https://raw.githubusercontent.com/quickjs-ng/quickjs/v$qjs/LICENSE" "qjs-LICENSE.txt"))
+            }
+          }
+          ($manifest | ConvertTo-Json -Depth 6) -replace "`r`n", "`n" | Set-Content windows/remote-media-runtime.json -NoNewline
+          Add-Content windows/remote-media-runtime.json "`n" -NoNewline
+          Expand-Archive (Join-Path $dir "yt-dlp_win.zip") (Join-Path $dir "yt-dlp")
+
+      - name: Smoke test
+        if: steps.versions.outputs.changed == 'true'
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "runtime"
+          $ytdlp = Join-Path $dir "yt-dlp\yt-dlp.exe"
+          $qjs = Join-Path $dir "qjs.exe"
+          $version = & $ytdlp --no-config --version
+          if ($version -ne "${{ steps.versions.outputs.ytdlp }}") { throw "yt-dlp reports $version" }
+          if ((& $qjs -e "print(6*7)") -ne "42") { throw "qjs smoke test failed" }
+          # One short public video (the first YouTube upload), metadata only, no cookies, no download.
+          $json = & $ytdlp --no-config --no-playlist --skip-download --dump-single-json `
+            --js-runtimes "quickjs:$qjs" "https://www.youtube.com/watch?v=jNQXAC9IVRw" | ConvertFrom-Json
+          if ($json.id -ne "jNQXAC9IVRw" -or -not $json.duration) { throw "metadata smoke test failed" }
+          Write-Host "Smoke test passed: duration $($json.duration) s"
+
+      - name: Open PR
+        if: steps.versions.outputs.changed == 'true'
+        run: |
+          $yt = "${{ steps.versions.outputs.ytdlp }}"
+          $qjs = "${{ steps.versions.outputs.qjs }}"
+          $branch = "remote-media-runtime/$yt-qjs-$qjs"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b $branch
+          git add windows/remote-media-runtime.json
+          git commit -m "chore(windows): remote media runtime yt-dlp $yt, QuickJS-NG $qjs"
+          git push --force origin $branch
+          $body = @"
+          Updates ``windows/remote-media-runtime.json`` to yt-dlp $yt and QuickJS-NG $qjs.
+          Hashes come from the official GitHub release files and match the digests GitHub publishes. The smoke test
+          (version, qjs, metadata of one public video) passed on windows-latest.
+
+          Before merge: update the pin in ``windows/src/Diduny.Win.Core/RemoteMedia/RemoteMediaRuntimeManifest.cs``
+          to the same values (RemoteMediaRuntimeManagerTests fails until it matches).
+          After merge: Roman publishes the file to gh-pages at ``windows/remote-media-runtime.json``.
+          "@
+          $existing = gh pr list --head $branch --json number -q '.[0].number'
+          if (-not $existing) {
+            gh pr create --base main --head $branch --title "chore(windows): remote media runtime $yt" --body $body --label "release:patch"
+          }

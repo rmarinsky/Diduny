@@ -25,6 +25,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\hello-en.wav" CopyToOutputDirectory="PreserveNewest" />
+    <!-- P9 S2: generated media fixtures (spec 14 section 5.5), made by tests/assets/media/generate_fixtures.py. -->
+    <None Include="..\assets\media\*.mp3;..\assets\media\*.m4a;..\assets\media\*.mp4;..\assets\media\*.ogg;..\assets\media\*.opus;..\assets\media\*.aiff" Link="Assets\media\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\..\Diduny\Resources\ggml-silero-v6.2.0.bin" Link="Assets\ggml-silero-v6.2.0.bin" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
