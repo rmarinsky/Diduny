@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import EventKit
 import Foundation
 
@@ -102,14 +103,22 @@ actor SystemCalendarSource {
 
     // MARK: - Busy blocks
 
-    private static func isBlock(_ event: EKEvent) -> Bool {
-        CalendarBlocking.sourceKey(url: event.url, notes: event.notes) != nil
+    /// The marker alone is not enough: anyone can paste it into an invitation. A block is also titled
+    /// Busy, has no guests or organizer, and sits in a calendar Diduny can write to.
+    private static func blockSourceKey(_ event: EKEvent) -> String? {
+        CalendarBlocking.blockSourceKey(title: event.title, hasGuests: event.hasAttendees || event.organizer != nil,
+                                        writable: event.calendar?.allowsContentModifications == true,
+                                        url: event.url, notes: event.notes)
     }
 
+    private static func isBlock(_ event: EKEvent) -> Bool { blockSourceKey(event) != nil }
+
     /// The same occurrence has the same key on every Mac and in every account it was sent to.
+    /// Hashed, so a block shows nothing of the event's server ID to people who see its notes.
     private static func blockKey(_ event: EKEvent, start: Date) -> String {
         let id = event.calendarItemExternalIdentifier?.nilIfBlank ?? event.calendarItemIdentifier
-        return id + "@" + String(Int((event.occurrenceDate ?? start).timeIntervalSince1970))
+        let raw = id + "@" + String(Int((event.occurrenceDate ?? start).timeIntervalSince1970))
+        return SHA256.hash(data: Data(raw.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Reads sources and earlier blocks, then creates, moves and deletes blocks to match.
@@ -124,7 +133,7 @@ actor SystemCalendarSource {
         for event in events {
             guard let calendar = event.calendar, let start = event.startDate, let end = event.endDate else { continue }
             let account = calendar.source.sourceIdentifier
-            if let key = CalendarBlocking.sourceKey(url: event.url, notes: event.notes) {
+            if let key = Self.blockSourceKey(event) {
                 if let id = event.eventIdentifier {
                     placed.append(.init(eventID: id, sourceKey: key, accountID: account,
                                         calendarID: calendar.calendarIdentifier, start: start, end: end))

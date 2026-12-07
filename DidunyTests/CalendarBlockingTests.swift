@@ -91,6 +91,16 @@ import XCTest
         XCTAssertNil(CalendarBlocking.sourceKey(url: URL(string: "https://meet.google.com/abc-defg-hij"), notes: "Agenda"))
     }
 
+    func testAnInvitationCarryingTheMarkerIsNeverTreatedAsABlock() throws {
+        let url = try XCTUnwrap(CalendarBlocking.markerURL(sourceKey: "k"))
+        let notes = "diduny://block?source=k"
+        XCTAssertEqual(CalendarBlocking.blockSourceKey(title: "Busy", hasGuests: false, writable: true, url: url, notes: nil), "k")
+        XCTAssertNil(CalendarBlocking.blockSourceKey(title: "Busy", hasGuests: true, writable: true, url: url, notes: notes),
+                     "An invitation must not be hidden or deleted")
+        XCTAssertNil(CalendarBlocking.blockSourceKey(title: "Quarterly review", hasGuests: false, writable: true, url: nil, notes: notes))
+        XCTAssertNil(CalendarBlocking.blockSourceKey(title: "Busy", hasGuests: false, writable: false, url: url, notes: nil))
+    }
+
     func testMainCalendarIsThePickThenTheMacDefaultThenTheOneNamedLikeTheAccount() {
         let calendars: [CalendarChoice] = [
             .init(id: "g-team", title: "Team", source: "me@work.com", sourceID: "g", sourceKind: .calDAV),

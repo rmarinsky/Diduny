@@ -123,6 +123,14 @@ enum CalendarBlocking {
         return components.url
     }
 
+    /// The source key when an event is a Diduny block. The marker alone is not enough, since anyone can
+    /// paste it into an invitation: a block is also titled Busy, has no guests or organizer, and sits in
+    /// a calendar Diduny can write to.
+    static func blockSourceKey(title: String?, hasGuests: Bool, writable: Bool, url: URL?, notes: String?) -> String? {
+        guard title == Self.title, !hasGuests, writable else { return nil }
+        return sourceKey(url: url, notes: notes)
+    }
+
     /// The source key of a Diduny block, read from its URL or, if a provider dropped the URL, its notes.
     static func sourceKey(url: URL?, notes: String?) -> String? {
         let candidates = [url?.absoluteString] + (notes ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
