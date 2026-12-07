@@ -79,8 +79,9 @@ public sealed class TranscriptionEngines(
             case MeetingEngineIds.ElevenLabs when keys.Key(MeetingEngineIds.ElevenLabs) is { } key:
                 return new ElevenLabsRealtimeTranscriber(key, settings.SpeechLanguageHints);
 
-            // DictationSwitchPlan.target: Whisper → after Stop when translating, else the live preview.
-            case MeetingEngineIds.Whisper when job == SttJob.Dictation && ModelFor(choice) is { } model:
+            // DictationSwitchPlan.target: Whisper → after Stop when translating, else the live preview. P6 S1: a meeting's This PC
+            // segment uses the same preview (Mac WhisperEngineSession).
+            case MeetingEngineIds.Whisper when job is SttJob.Dictation or SttJob.Meeting && ModelFor(choice) is { } model:
                 return new WhisperPreviewTranscriber(
                     whisperRuntime, whisperModels.ModelPath(model), WhisperBatchTranscriber.WhisperLanguage(settings.WhisperLanguage), settings.WhisperPrompt);
             default:

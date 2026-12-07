@@ -2,6 +2,7 @@ using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Meetings;
+using Diduny.Win.Core.Meetings.Engine;
 using Diduny.Win.Core.Presentation;
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Services;
@@ -123,7 +124,56 @@ internal sealed class EdgeMeetingFeedback(
     // OPEN-QUESTION: Diduny's own sounds are not in the Windows assets yet (as for dictation).
     public void PlayCompletionSound() => Log.Ui.Debug($"meeting completion sound (no asset yet)");
 
+    // ---- P6 S1: the engine switch (spec 11 sections 2.2-2.4, 3.3) ----
+
+    public void ShowSegment(MeetingSegment segment, string engineId, bool switchable) => panel.SetMeetingSegment(segment, engineId);
+
+    public void ShowAvailableSegments(IReadOnlySet<MeetingSegment> segments) => panel.SetMeetingAvailableSegments(segments);
+
+    public void ShowMeetingLine(MeetingPanelLine? line)
+    {
+        if (line is null)
+        {
+            panel.SetMeetingLine(null, null, MeetingLineAction.None);
+            return;
+        }
+
+        var text = line.Current is { } current ? strings.Format(line.Key, Name(current)) : strings[line.Key];
+        var link = line.Action switch
+        {
+            MeetingLineAction.TryAgain => strings[MeetingEngineKeys.LinkTryAgain],
+            MeetingLineAction.UseLocal => strings[MeetingEngineKeys.LinkUseLocal],
+            MeetingLineAction.UseCloud => strings[MeetingEngineKeys.LinkUseCloud],
+            _ => null,
+        };
+        panel.SetMeetingLine(text, link, line.Action);
+    }
+
+    public void ShowMarkers(IReadOnlyList<MeetingPanelMarker> markers) =>
+        panel.SetMeetingMarkers([.. markers.Select(m => new MeetingPanelNote(
+            m.AfterTurnCount,
+            strings.Format(m.Key, m.Time, m.PairLabel ?? (m.Name is { } name ? Name(name) : string.Empty)),
+            m.GapKey is { } gap ? m.GapLength is { } length ? strings.Format(gap, length) : strings[gap] : null))]);
+
+    public void ShowStopLine(MeetingStopLine? line) =>
+        panel.SetMeetingStopLine(line is null ? null : strings.Format(line.Key, [.. line.Names.Select(n => (object)Name(n))]));
+
+    /// <summary>A segment's localized name, or an engine's (engine names are not localized, spec 10 section 10.2).</summary>
+    private string Name(MeetingName name) => name.Segment is { } segment
+        ? strings[MeetingEngineKeys.Segment(segment)]
+        : strings[name.Engine switch
+        {
+            MeetingEngineIds.ElevenLabs => "Live_EngineElevenLabs",
+            MeetingEngineIds.Whisper => "Live_EngineWhisper",
+            MeetingEngineIds.Parakeet => "Live_EngineParakeet",
+            _ => "Panel_EngineDidunyCloud",
+        }];
+
     private string Text(DictationMessage message) => message.Arguments.Count == 0
         ? strings[message.Key]
         : strings.Format(message.Key, [.. message.Arguments.Select(a => a is DictationMessage inner ? Text(inner) : a)]);
 }
+
+/// <summary>A resolved switch marker for the meeting box: the marker line and its gap note after
+/// <see cref="AfterTurnCount"/> turns (P6 S1, spec 11 section 2.3).</summary>
+public sealed record MeetingPanelNote(int AfterTurnCount, string Marker, string? Gap);

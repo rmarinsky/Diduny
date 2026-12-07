@@ -494,8 +494,18 @@
                                      Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" AutomationProperties.AutomationId="livePanel.voiceUndo" />
                 </StackPanel>
                 <!-- Engine switch line (item 3): connecting, the rest after Stop, or why a switch failed. -->
-                <TextBlock x:Name="SwitchLine" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="Wrap" Visibility="Collapsed"
-                           AutomationProperties.AutomationId="livePanel.switchLine" AutomationProperties.LiveSetting="Polite" />
+                <!-- P6 S1: a meeting line has an action link after it ("Try again", "Use Local", "Use Cloud"; spec 11 section 2.2). -->
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="SwitchLine" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="Wrap" Visibility="Collapsed"
+                               AutomationProperties.AutomationId="livePanel.switchLine" AutomationProperties.LiveSetting="Polite" />
+                    <HyperlinkButton x:Name="MeetingLineLink" x:FieldModifier="internal" Grid.Column="1" Padding="0" MinHeight="0" VerticalAlignment="Top"
+                                     FontSize="{StaticResource MetaFontSize}" Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed"
+                                     AutomationProperties.AutomationId="livePanel.meeting.lineAction" />
+                </Grid>
                 <!-- Transcript box: 120 dictation (final text, then the provisional tail), 170 meeting (speaker turns). -->
                 <Border x:Name="TranscriptBox" x:FieldModifier="internal" Height="{StaticResource TranscriptDictationHeight}" CornerRadius="{StaticResource BoxRadius}"
                         Background="{ThemeResource BoxBrush}">

@@ -1,5 +1,6 @@
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Library;
+using Diduny.Win.Core.Meetings.Engine;
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Core.Settings;
 
@@ -62,6 +63,50 @@ public interface IMeetingTranscriptionQueue
     /// <summary>Queues <paramref name="recordingId"/>; false when the queue refused it (said why on the row).
     /// <paramref name="textIfItFails"/>: the live text, saved when the job fails or cannot run.</summary>
     bool Enqueue(Guid recordingId, QueueJournalEntry.QueueAction action, string? textIfItFails = null);
+
+    // P6 S1: every after-Stop action of a meeting (spec 11 section 3.4). The default keeps the P3 surface: only a
+    // whole-file Diduny Cloud transcribeDiarize runs; anything else is refused.
+    bool Enqueue(Guid recordingId, MeetingQueueRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.Action == MeetingQueueAction.TranscribeDiarize
+            && request.Parts is null
+            && request.EngineOverride is null or MeetingEngineIds.DidunyCloud
+            && Enqueue(recordingId, QueueJournalEntry.QueueAction.TranscribeDiarize, request.TextIfItFails);
+    }
+}
+
+// Port of: RecordingQueueService.Action (Diduny/Core/Services/RecordingQueueService.swift)
+public enum MeetingQueueAction
+{
+    Transcribe,
+    TranscribeDiarize,
+    Translate,
+    TranscribeParts,
+    TranslateParts,
+}
+
+/// <summary>One after-Stop job (Swift <c>RecordingQueueService.Item</c>). Parts actions are never journalled.</summary>
+public sealed record MeetingQueueRequest(MeetingQueueAction Action)
+{
+    /// <summary>The engine that runs it; null: Diduny Cloud.</summary>
+    public string? EngineOverride { get; init; }
+
+    public string? WhisperModelOverride { get; init; }
+
+    /// <summary>The live text, saved when the job fails or cannot run.</summary>
+    public string? TextIfItFails { get; init; }
+
+    public string? TargetLanguage { get; init; }
+
+    /// <summary>Me / Others after a local engine; null: the setting.</summary>
+    public bool? SpeakerLabels { get; init; }
+
+    /// <summary>Set for <see cref="MeetingQueueAction.TranscribeParts"/> and <see cref="MeetingQueueAction.TranslateParts"/>.</summary>
+    public IReadOnlyList<MeetingTranscriptPart>? Parts { get; init; }
+
+    /// <summary>Diduny Cloud out of quota: run Whisper instead (the meeting was cloud).</summary>
+    public bool LocalFallbackOnUsageLimit { get; init; }
 }
 
 /// <summary>Copy and paste of the final transcript. A normal copy (spec 03 section 1.2), not the transient one.</summary>
@@ -95,6 +140,34 @@ public interface IMeetingFeedback
     void ShowSilenceCountdown(int? seconds);
 
     void PlayCompletionSound();
+
+    // P6 S1 (spec 11 section 2.4). Defaults: nothing shown.
+
+    /// <summary>The running segment and engine; <paramref name="switchable"/>: a click on a segment switches now.</summary>
+    void ShowSegment(MeetingSegment segment, string engineId, bool switchable)
+    {
+    }
+
+    /// <summary>The segments a switch can reach now (Local ready, Cloud signed in and in quota; Record only always).</summary>
+    void ShowAvailableSegments(IReadOnlySet<MeetingSegment> segments)
+    {
+    }
+
+    /// <summary>The warning, connecting or switch-failure line; null hides it.</summary>
+    void ShowMeetingLine(MeetingPanelLine? line)
+    {
+    }
+
+    /// <summary>All markers so far (a round trip removes one, a quick second switch merges). Spec 11 §2.4 names
+    /// <c>AddMarker(string)</c>; Core has no strings and markers change after they are added, so the list comes whole.</summary>
+    void ShowMarkers(IReadOnlyList<MeetingPanelMarker> markers)
+    {
+    }
+
+    /// <summary>The hand-off line under the progress row after Stop; null hides it.</summary>
+    void ShowStopLine(MeetingStopLine? line)
+    {
+    }
 }
 
 /// <summary>The keyboard engine: Esc ×3 and Ctrl+Alt+B are armed only while a meeting records.</summary>

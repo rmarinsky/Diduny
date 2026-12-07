@@ -1,7 +1,12 @@
 using Diduny.Win.Core.Dictation;
+using Diduny.Win.Core.Dictation.Silence;
+using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Meetings;
+using Diduny.Win.Core.Meetings.Engine;
 using Diduny.Win.Core.Meetings.Speakers;
+using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Processing;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.EdgePanel;
@@ -9,6 +14,7 @@ using Diduny.Win.Native.Audio;
 using Diduny.Win.Native.Clipboard;
 using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Shell;
+using Diduny.Win.Native.Whisper;
 using Microsoft.UI.Dispatching;
 
 namespace Diduny.Win.Services;
@@ -22,6 +28,7 @@ public sealed class MeetingComposition : IDisposable
 {
     private readonly PowerEvents power;
     private readonly Meetings.CallDetectionComposition callDetection; // P6 S3
+    private readonly EventHandler<object> powerSourceChanged;
 
     public MeetingComposition(
         DispatcherQueue dispatcher,
@@ -36,7 +43,50 @@ public sealed class MeetingComposition : IDisposable
         void Post(Action action) => dispatcher.TryEnqueue(() => action());
 
         var store = new InProgressRecordingStore(paths.InProgressRecordingsDirectory);
-        Queue = new CloudMeetingTranscriptionQueue(dictation.Library, dictation.Transcription, () => settings.SpeechLanguageHints, Post, dictation.UserContext); // P5 S2: vocabulary
+        // P6 S1: the after-Stop queue with every engine, the lanes and the journal, and the meeting engines
+        // (spec 11 sections 1 and 3.4).
+        var meetingSettings = new SettingsStoreMeetingSettings(settings, dictation.DictationSettings);
+        var cloud = new CloudMeetingServices(dictation.Auth, dictation.Cleanup, dictation.RealtimeClients, dictation.UserContext); // P5 S2: vocabulary
+        var runner = new MeetingQueueEngineRunner(
+            async (path, _, hints, ct) =>
+            {
+                var audio = await File.ReadAllBytesAsync(path, ct);
+                var text = await dictation.Transcription.TranscribeMeetingAsync(audio, CloudTranscriptionService.ResolveLanguageConfig(hints), dictation.UserContext(), ct);
+                return MeetingRunTranscript.Of(text);
+            },
+            async (engine, model, wavPath, ct) =>
+            {
+                var batch = dictation.Engines.Batch(new EngineChoice(engine, model)) ?? throw new EngineFailureException(EngineFailure.Other);
+                var result = await batch.TranscribeAsync(wavPath, DictationEngines.RequestFor(engine, settings), null, ct);
+                return new MeetingRunTranscript(result.Text, [.. result.Segments.Select(s => new TimedTranscriptSegment
+                {
+                    StartMilliseconds = (int)(s.StartSeconds * 1000),
+                    EndMilliseconds = (int)(s.EndSeconds * 1000),
+                    Text = s.Text,
+                })]);
+            });
+        var queue = new MeetingTranscriptionQueue(new MeetingQueueDependencies
+        {
+            Library = dictation.Library,
+            Runner = runner,
+            HasSession = () => dictation.Auth.IsLoggedIn,
+            LocalModelIsAvailable = model => dictation.WhisperModels.State is var whisper && (model ?? whisper.Selected) is { } id && whisper.Downloaded.Contains(id),
+            HasElevenLabsKey = () => dictation.Keys.HasKey(MeetingEngineIds.ElevenLabs),
+            LanguageHints = () => settings.SpeechLanguageHints,
+            Journal = new QueueJournal(paths.ProcessingQueueFile),
+            PartNotTranscribed = () => strings["MeetingEngine_PartNotTranscribed"],
+        });
+        Log.App.Info($"meeting queue resumed count={queue.ResumeInterrupted()}");
+        Queue = queue;
+        var meetingEngines = new SettingsMeetingEngines(
+            dictation.Engines.Modes,
+            dictation.Engines,
+            () => dictation.WhisperModels.State,
+            () => dictation.Auth.IsLoggedIn,
+            () => cloud.CanOfferCloudTranscription,
+            () => meetingSettings.RealtimeTranscriptionEnabled);
+
+        // P6 S1 end.
         Recovery = new MeetingRecoveryService(dictation.Library, store, Queue);
         var delivery = new TrackingDelivery(new DictationDelivery());
         power = new PowerEvents();
@@ -44,13 +94,13 @@ public sealed class MeetingComposition : IDisposable
         {
             AudioSources = new WasapiMeetingAudioSources(),
             Power = power,
-            Cloud = new CloudMeetingServices(dictation.Auth, dictation.Cleanup, dictation.RealtimeClients, dictation.UserContext), // P5 S2: vocabulary
+            Cloud = cloud,
             Queue = Queue,
             Delivery = new Delivery(delivery),
             Feedback = new EdgeMeetingFeedback(panel, strings, showToast, () => Controller!, () => delivery.LastOutcome),
             Keyboard = new HookKeyboard(hook),
             Host = new Host(() => DictationComposition.IsInProgress(dictation.Controller) || DictationComposition.IsInProgress(dictation.Translation)),
-            Settings = new SettingsStoreMeetingSettings(settings, dictation.DictationSettings),
+            Settings = meetingSettings,
             Library = dictation.Library,
             Store = store,
             Recovery = dictation.RecoveryState,
@@ -59,6 +109,9 @@ public sealed class MeetingComposition : IDisposable
             // P6 S4: the tray "Working on" rows and Me / Others after a local engine (spec 11 sections 6, 9).
             ProcessingBoard = Board,
             SpeakerLabeler = new MeetingSpeakerLabeler(dictation.Library.TracksPath, () => new SpeakerSideNames(strings["Speakers_Me"], strings["Speakers_Others"])),
+            Engines = meetingEngines, // P6 S1
+            CreateVad = CreateSileroVad, // P6 S1
+            OnBattery = IsOnBattery, // P6 S1
         });
         dictation.Recordings.MeetingRecovery = Recovery;
         dictation.Recordings.MeetingQueue = Queue;
@@ -66,6 +119,11 @@ public sealed class MeetingComposition : IDisposable
 
         // P6 S3: call detection, the meeting prompt and the call-ended offer (spec 11 section 7).
         callDetection = new Meetings.CallDetectionComposition(dispatcher, settings, strings, panel, dictation, Controller, () => IsActive);
+        // P6 S1: segment clicks, the line's link and a power-source change (the battery line) reach the controller.
+        panel.MeetingSegmentRequested += Controller.SwitchTo;
+        panel.MeetingLineActionRequested += Controller.RunLineAction;
+        powerSourceChanged = (_, _) => Post(Controller.RefreshPanel);
+        Windows.System.Power.PowerManager.PowerSupplyStatusChanged += powerSourceChanged;
     }
 
     /// <summary>P6 S4: what the queues work on, for the tray "Working on" block.</summary>
@@ -127,6 +185,7 @@ public sealed class MeetingComposition : IDisposable
             Log.App.Warning($"exit while a meeting is active state={Controller.State}");
         }
 
+        Windows.System.Power.PowerManager.PowerSupplyStatusChanged -= powerSourceChanged;
         power.Dispose();
         callDetection.Dispose(); // P6 S3
     }
@@ -141,6 +200,40 @@ public sealed class MeetingComposition : IDisposable
         {
             Log.App.Error($"meeting {Log.Public(source)} failed {Log.Error(ex)}");
         }
+    }
+
+    // P6 S1: Silero for the meeting silence stop (spec 11 section 8), one context per meeting; null when the model is
+    // missing (the energy detector then decides).
+    private static MeetingSileroVad? CreateSileroVad()
+    {
+        var vad = SileroVad.TryLoad(Path.Combine(AppContext.BaseDirectory, SileroVad.ModelFileName));
+        return vad is null ? null : new MeetingSileroVad(vad);
+    }
+
+    // P6 S1: "On battery" (spec 11 section 2.2): a battery is present and no charger is plugged in.
+    private static bool IsOnBattery()
+    {
+        try
+        {
+            return Windows.System.Power.PowerManager.BatteryStatus != Windows.System.Power.BatteryStatus.NotPresent
+                && Windows.System.Power.PowerManager.PowerSupplyStatus == Windows.System.Power.PowerSupplyStatus.NotPresent;
+        }
+        catch (Exception ex)
+        {
+            Log.App.Warning($"power status unavailable {Log.Error(ex)}");
+            return false;
+        }
+    }
+
+    private sealed class MeetingSileroVad(SileroVad vad) : ISileroVad
+    {
+        public IReadOnlyList<float>? DetectSpeech(ReadOnlySpan<float> samples)
+        {
+            var probabilities = vad.Detect(samples);
+            return probabilities.Length == 0 && !samples.IsEmpty ? null : probabilities;
+        }
+
+        public void Dispose() => vad.Dispose();
     }
 
     private sealed class Delivery(IDictationDelivery inner) : IMeetingDelivery

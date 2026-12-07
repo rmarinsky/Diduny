@@ -1,7 +1,11 @@
 using Diduny.Win.Core.Audio;
 using Diduny.Win.Core.Dictation;
+using Diduny.Win.Core.Dictation.Silence;
+using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.Engines.Switch;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings.Engine;
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Core.Time;
 
@@ -54,10 +58,21 @@ public sealed class MeetingControllerDependencies
 
     public double ChunkDurationSeconds { get; init; } = MeetingChunkWriter.ChunkDurationSeconds;
 
-    /// <summary>Speech in one mixed block, for the silence stop.
-    /// OPEN-QUESTION: the Mac uses Silero VAD (on 0.5 / off 0.35); it is not ported (as for dictation), so the
-    /// energy detector of <see cref="AudioSpeechDetector"/> stands in. The stop is off by default in v1 (Q2).</summary>
+    /// <summary>Speech in one mixed block when Silero is missing (<see cref="CreateVad"/> null or failing): the energy
+    /// detector of <see cref="AudioSpeechDetector"/>.</summary>
     public Func<float[], bool> IsSpeech { get; init; } = samples => AudioSpeechDetector.DetectSpeech(samples);
+
+    /// <summary>P6 S1: Silero VAD for the silence stop (spec 11 section 8), one per meeting. Null: <see cref="IsSpeech"/>.</summary>
+    public Func<ISileroVad?>? CreateVad { get; init; }
+
+    /// <summary>P6 S1: the meeting engines (spec 11 section 1.1). Null: Diduny Cloud only (the P3 rule).</summary>
+    public IMeetingEngines? Engines { get; init; }
+
+    /// <summary>P6 S1: the PC runs on battery (the Local segment's warning line). Default: false.</summary>
+    public Func<bool> OnBattery { get; init; } = () => false;
+
+    /// <summary>P6 S1: the level pump's period (spec 11 section 3.2).</summary>
+    public TimeSpan LevelInterval { get; init; } = TimeSpan.FromMilliseconds(50);
 
     /// <summary>The call detector (spec 11 section 7). Default and null: no detector, nothing holds the silence stop.</summary>
     public ICallActivity? CallActivity { get; init; } = NoCallActivity.Instance;
@@ -75,8 +90,9 @@ public sealed class MeetingControllerDependencies
 // addMeetingChapter, stopMeetingRecording, setupMeetingEscapeCancelHandler, wireMeetingRecorderStatusMessages,
 // handleMeetingStateChange (success and error → idle after 2.0 s); and the meeting part of SleepFlushCoordinator /
 // SleepRecordingFlushBridge (AppDelegate.swift).
-// Not ported (P6, spec 03 section 7): local engines, own keys, the engine switch during a meeting (the stop plan runs
-// on one span), meeting translation (Q4), the meeting prompt, the calendar link, call-based silence hold.
+// P6 S1 (spec 11 sections 1, 2, 3, 5, 8): the start route, local and own-key engines, the engine switch during a
+// meeting (MeetingEngineController, AppDelegate+MeetingEngineSessions.swift), the stop plan over every span, the
+// level pump, Silero and the call hold for the silence stop. Not here: meeting translation (S2), the prompt (S3).
 /// <summary>
 /// The meeting state machine of spec 03 section 2. Threading: call every public member on one thread with a
 /// single-threaded <see cref="SynchronizationContext"/> (the UI thread). Port events from other threads come in
@@ -93,7 +109,13 @@ public sealed partial class MeetingController
     private readonly MeetingControllerDependencies deps;
     private readonly MeetingCaptureSession capture;
     private readonly List<MeetingChapter> chapters = [];
-    private RealtimeLink? realtime;
+    private readonly IMeetingEngines engines;
+    private MeetingEngineController? engine;
+    private MeetingLiveTranscript live = new();
+    private CloudMeetingLiveTranscriber? lastCloudSession;
+    private CloudMeetingLiveTranscriber? runningCloudSession;
+    private CancellationTokenSource? levelPumpCts;
+    private MeetingSpeechDetector? speechDetector;
     private CancellationTokenSource? autoResetCts;
     private int generation;
     private Phase phase;
@@ -108,6 +130,8 @@ public sealed partial class MeetingController
     public MeetingController(MeetingControllerDependencies dependencies)
     {
         deps = dependencies;
+        engines = deps.Engines ?? new CloudOnlyMeetingEngines(
+            () => deps.Cloud.CanOfferCloudTranscription, () => deps.Settings.RealtimeTranscriptionEnabled);
         capture = new MeetingCaptureSession(
             deps.Store,
             deps.AudioSources,
@@ -146,8 +170,14 @@ public sealed partial class MeetingController
     /// <summary>Last Stop's plan (diagnostics and tests).</summary>
     public MeetingStopPlan? LastStopPlan { get; private set; }
 
-    /// <summary>The current (or last) meeting shows live text from Diduny Cloud; false = Record only.</summary>
-    public bool IsLive => target.IsLive;
+    /// <summary>The current (or last) meeting shows live text; false = Record only.</summary>
+    public bool IsLive => engine?.Machine.Running.IsLive ?? target.IsLive;
+
+    /// <summary>The running target of the current (or last) meeting.</summary>
+    public MeetingEngineTarget Running => engine?.Machine.Running ?? target;
+
+    /// <summary>The switch machine of the current (or last) meeting (diagnostics and tests).</summary>
+    public MeetingSwitchMachine? SwitchMachine => engine?.Machine;
 
     /// <summary>The Ctrl+Alt+B chord is active: a meeting records.</summary>
     public bool IsChapterHotkeyActive => State == MeetingState.Recording;
@@ -222,6 +252,12 @@ public sealed partial class MeetingController
             return;
         }
 
+        if (State == MeetingState.Idle)
+        {
+            await StartAsync(request.Segment, request.EngineOverride);
+            return;
+        }
+
         await ToggleAsync();
     }
 
@@ -242,12 +278,12 @@ public sealed partial class MeetingController
             return;
         }
 
-        await StartAsync();
+        await StartAsync(request.Segment, request.EngineOverride);
     }
 
     // MARK: - Start (spec 03 section 2.1)
 
-    private async Task StartAsync()
+    private async Task StartAsync(MeetingSegment? segment = null, string? engineOverride = null)
     {
         if (deps.Host.IsAnotherRecordingActive)
         {
@@ -256,12 +292,17 @@ public sealed partial class MeetingController
             return;
         }
 
-        // v1: Diduny Cloud when signed in and usage allows, else Record only (no live text, nothing after Stop).
-        // Resolved before the state change, so the panel opens in the right mode (IsLive).
-        var cloud = deps.Cloud.CanOfferCloudTranscription;
-        target = cloud && deps.Settings.RealtimeTranscriptionEnabled
-            ? MeetingEngineTarget.Live(MeetingEngineIds.DidunyCloud)
-            : MeetingEngineTarget.AfterStopOnly(MeetingEngineIds.DidunyCloud);
+        // Spec 11 section 1.1: the segment's engine; Local not ready refuses; Cloud unavailable → Local if ready,
+        // else Record only. Resolved before the state change, so the panel opens in the right mode (IsLive).
+        var route = engines.RouteStart(segment, engineOverride);
+        if (route.Refusal is { } refusal)
+        {
+            Log.App.Warning($"Meeting start refused: {Log.Public(refusal)}");
+            deps.Feedback.ShowInfo(EngineMessageKeys.ForRefusal(refusal));
+            return;
+        }
+
+        target = route.Start;
         var myGeneration = ++generation;
         phase = Phase.Starting;
         SetState(MeetingState.Processing);
@@ -270,8 +311,8 @@ public sealed partial class MeetingController
         silenceStopSeconds = deps.Settings.SilenceAutoStopSeconds;
         BeginKeepAwake();
 
-        // The socket connects BEFORE capture, so the handshake overlaps the capture start; early audio is buffered.
-        var link = target.IsLive ? StartRealtimeSession() : null;
+        // The engine connects BEFORE capture, so the handshake overlaps the capture start; early audio is buffered.
+        StartEngine(route);
 
         MeetingCaptureStarted started;
         try
@@ -286,7 +327,7 @@ public sealed partial class MeetingController
         catch (Exception ex)
         {
             Log.App.Error($"Meeting start failed: {Log.Error(ex)}");
-            await StopRealtimeAsync(finalize: false);
+            await StopEngineAsync(finalize: false);
             EndKeepAwake();
             if (myGeneration == generation && State == MeetingState.Processing)
             {
@@ -300,7 +341,7 @@ public sealed partial class MeetingController
         if (myGeneration != generation || State != MeetingState.Processing)
         {
             Log.App.Warning($"Meeting start: cancelled during start, aborting");
-            await StopRealtimeAsync(finalize: false);
+            await StopEngineAsync(finalize: false);
             await capture.CancelAsync();
             EndKeepAwake();
             return;
@@ -318,10 +359,19 @@ public sealed partial class MeetingController
             deps.Feedback.ShowInfo(MeetingMessages.Status(MeetingMessageKeys.MicrophoneUnavailable));
         }
 
-        if (link is not null && link.Connected)
+        if (runningCloudSession is { Connected: true })
         {
             deps.Feedback.ShowConnectionStatus(RealtimeConnectionStatus.Connected);
         }
+
+        if (target.IsLive && target.Engine == MeetingEngineIds.ElevenLabs)
+        {
+            // AppDelegate+MeetingRecording.swift:482-486: no speaker labels with an own key, said for 3 s.
+            deps.Feedback.ShowInfo(new DictationMessage(MeetingEngineKeys.NoSpeakerLabels, TimeSpan.FromSeconds(3)));
+        }
+
+        RefreshPanel();
+        StartLevelPump();
 
         await deps.Library.BeginMeetingRecordingAsync(started.RecordingId, RecordingType.Meeting, RecordingStartTime);
         deps.Keyboard.ActivateEscapeCancel();
@@ -353,8 +403,7 @@ public sealed partial class MeetingController
         deps.Feedback.ShowSilenceCountdown(null);
 
         var startTime = RecordingStartTime ?? deps.Clock.UtcNow;
-        var link = realtime;
-        var finalize = await StopRealtimeAsync(finalize: true);
+        var confirmed = await StopEngineAsync(finalize: true);
         var stopTime = deps.Clock.UtcNow;
         var duration = Math.Max(0, (stopTime - startTime).TotalSeconds);
 
@@ -386,7 +435,7 @@ public sealed partial class MeetingController
 
         try
         {
-            await DeliverAsync(recordingId, link, finalize, duration, pasteTarget, myGeneration);
+            await DeliverAsync(recordingId, confirmed, duration, stopped.TotalFrames, pasteTarget, myGeneration);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -406,40 +455,64 @@ public sealed partial class MeetingController
         Log.App.Info($"Meeting stop: END");
     }
 
-    private async Task DeliverAsync(Guid recordingId, RealtimeLink? link, RealtimeFinalizeResult finalize, double duration, int? pasteTarget, int myGeneration)
+    // Port of: stopMeetingRecording's plan and enqueueTranscribeMeetingAfterStop (AppDelegate+MeetingRecording.swift,
+    // AppDelegate+MeetingEngineSessions.swift ~320-344).
+    private async Task DeliverAsync(Guid recordingId, bool finishConfirmed, double duration, long totalFrames, int? pasteTarget, int myGeneration)
     {
-        var live = link?.Transcript;
-        var liveText = live?.FinalTranscriptText ?? string.Empty;
-        // Windows rule: a reconnect or a dropped pre-connect buffer means the server may have missed audio.
-        var liveComplete = link is not null && !link.HadDisconnect && !link.Session.DidDropAudio;
-        var accepted = liveComplete && MeetingStopPlan.ShouldAcceptRealtimeTranscript(liveText, duration, finalize.DidReceiveFinishedSignal);
-        var canRun = deps.Cloud.CanOfferCloudTranscription;
+        var machine = engine?.Machine;
+        var history = machine?.History ?? [new MeetingEngineSpan(target, 0)];
+        var afterStopEngine = machine?.AfterStopEngine ?? engines.RecordOnlyEngine;
+        var last = history[^1];
+        var liveText = live.FinalTranscriptText;
+        bool accepted;
+        bool liveComplete = true;
+        if (last.Target.IsLive && last.Target.Engine == MeetingEngineIds.DidunyCloud)
+        {
+            // Windows rule (P3): a reconnect or a dropped pre-connect buffer means the server may have missed audio.
+            liveComplete = runningCloudSession is { MissedAudio: false };
+            accepted = liveComplete && MeetingStopPlan.ShouldAcceptRealtimeTranscript(liveText, duration, finishConfirmed);
+        }
+        else
+        {
+            accepted = liveText.Trim().Length > 0;
+        }
+
         var plan = MeetingStopPlan.Plan(
-            [new MeetingEngineSpan(target, 0)],
-            MeetingEngineIds.DidunyCloud,
-            engine => engine == MeetingEngineIds.DidunyCloud && canRun ? new MeetingEngineResolution(engine) : MeetingEngineResolution.None,
+            history,
+            afterStopEngine,
+            engines.ResolveAfterStop,
             accepted,
-            hasLiveText: liveText.Trim().Length > 0);
+            hasLiveText: liveText.Trim().Length > 0,
+            audio: new MeetingStopPlan.AudioInfo(engine?.LiveTexts ?? new Dictionary<int, string>(), (int)Math.Min(totalFrames, int.MaxValue)));
         LastStopPlan = plan;
-        Log.App.Info($"Meeting stop plan: {Log.Public(plan.GetType().Name)}, accepted={accepted}, liveComplete={liveComplete}");
+        Log.App.Info($"Meeting stop plan: {Log.Public(plan.GetType().Name)}, spans={history.Count}, accepted={accepted}, liveComplete={liveComplete}");
+        var preview = history.LastOrDefault(s => s.Target.IsLive)?.Target.Engine;
+        MeetingSegment? endedIn = history.Count > 1 && history[0].Target.Segment != last.Target.Segment ? last.Target.Segment : null;
+        deps.Feedback.ShowStopLine(MeetingSwitchText.StopLine(plan, preview, endedIn));
 
         string? text = null;
         IReadOnlyList<TimedTranscriptSegment>? segments = null;
         string? liveTextToSave = null;
-        if (plan is MeetingStopPlan.KeepLiveText && live is not null)
+        var keptEngine = MeetingEngineIds.DidunyCloud;
+        if (plan is MeetingStopPlan.KeepLiveText keep && liveText.Trim().Length > 0)
         {
+            keptEngine = keep.Engine;
             if (live.HasSpeakers)
             {
                 // Cleanup takes plain text and would drop the speakers.
                 segments = live.TimedSegments;
                 text = TimedTranscriptRenderer.Render(segments, live.PlainText);
             }
-            else
+            else if (keep.Engine == MeetingEngineIds.DidunyCloud)
             {
                 text = await deps.Cloud.CleanAsync(live.PlainText, deps.Settings.FillerWords, CancellationToken.None);
             }
+            else
+            {
+                text = live.PlainText;
+            }
         }
-        else if (live is not null)
+        else
         {
             live.CommitProvisional();
             var saved = live.FinalTranscriptText;
@@ -465,14 +538,13 @@ public sealed partial class MeetingController
                 ProcessingStatus.Transcribed,
                 text,
                 segments is { Count: > 0 } ? segments : null,
-                TranscriptVersion.VersionKind.Cloud,
-                provenance: new GeneratedTranscriptProvenance { Provider = MeetingEngineIds.DidunyCloud },
-                provider: "cloud");
+                MeetingEngineIds.IsLocal(keptEngine) ? TranscriptVersion.VersionKind.Local : TranscriptVersion.VersionKind.Cloud,
+                provenance: new GeneratedTranscriptProvenance { Provider = keptEngine },
+                provider: keptEngine == MeetingEngineIds.DidunyCloud ? "cloud" : keptEngine);
         }
         else
         {
-            var queued = plan is MeetingStopPlan.WholeRecording
-                && deps.Queue.Enqueue(recordingId, QueueJournalEntry.QueueAction.TranscribeDiarize, liveTextToSave);
+            var queued = AfterStopRequest(plan, liveTextToSave) is { } request && deps.Queue.Enqueue(recordingId, request);
             if (queued)
             {
                 deps.Feedback.ShowInfo(MeetingMessages.TranscribingInBackground);
@@ -482,7 +554,6 @@ public sealed partial class MeetingController
                 await deps.Library.UpdateStatusAsync(recordingId, ProcessingStatus.Unprocessed, text: liveTextToSave);
                 if (plan is MeetingStopPlan.SaveOnly)
                 {
-                    // OPEN-QUESTION: v1 has no local engine; signed out or out of quota the row stays unprocessed.
                     deps.Feedback.ShowNotice(MeetingMessages.NothingCanTranscribe);
                 }
             }
@@ -493,6 +564,32 @@ public sealed partial class MeetingController
 
         deps.Recovery.ClearState();
     }
+
+    /// <summary>The queue job of a plan (spec 11 section 3.3): parts keep the cloud text and send only the rest; a whole
+    /// recording goes to its engine (cloud: with speaker labels and the local fall-back on the usage limit).</summary>
+    public static MeetingQueueRequest? AfterStopRequest(MeetingStopPlan plan, string? textIfItFails) => plan switch
+    {
+        MeetingStopPlan.Parts parts => new MeetingQueueRequest(MeetingQueueAction.TranscribeParts)
+        {
+            EngineOverride = parts.Engine,
+            WhisperModelOverride = parts.ModelId,
+            Parts = parts.Items,
+            TextIfItFails = textIfItFails,
+        },
+        MeetingStopPlan.WholeRecording whole when MeetingEngineIds.IsLocal(whole.Engine) => new MeetingQueueRequest(MeetingQueueAction.Transcribe)
+        {
+            EngineOverride = whole.Engine,
+            WhisperModelOverride = whole.ModelId,
+            TextIfItFails = textIfItFails,
+        },
+        MeetingStopPlan.WholeRecording whole => new MeetingQueueRequest(MeetingQueueAction.TranscribeDiarize)
+        {
+            EngineOverride = whole.Engine,
+            TextIfItFails = textIfItFails,
+            LocalFallbackOnUsageLimit = whole.Engine == MeetingEngineIds.DidunyCloud,
+        },
+        _ => null,
+    };
 
     private static string Compress(string stitchedWav, long frames)
     {
@@ -528,7 +625,7 @@ public sealed partial class MeetingController
         phase = Phase.None;
         DeactivateKeyboard();
         deps.Feedback.ShowSilenceCountdown(null);
-        await StopRealtimeAsync(finalize: false);
+        await StopEngineAsync(finalize: false);
 
         if (wasRecording && RecordingId is { } id)
         {
@@ -650,7 +747,7 @@ public sealed partial class MeetingController
         phase = Phase.None;
         DeactivateKeyboard();
         deps.Feedback.ShowSilenceCountdown(null);
-        await StopRealtimeAsync(finalize: false);
+        await StopEngineAsync(finalize: false);
         var startTime = RecordingStartTime;
         var endedAt = deps.Clock.UtcNow;
         if (await capture.ReleaseForRecoveryAsync() is { } id)
@@ -669,7 +766,7 @@ public sealed partial class MeetingController
 
     private void OnMixedSamples(float[] samples)
     {
-        if (realtime is { Active: true } link)
+        if (engine is { } running)
         {
             var pcm = new byte[samples.Length * 2];
             for (var i = 0; i < samples.Length; i++)
@@ -677,28 +774,27 @@ public sealed partial class MeetingController
                 System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(i * 2), MeetingWav.ToInt16(samples[i]));
             }
 
-            link.Session.SendAudio(pcm);
+            running.FanOut.Deliver(pcm);
         }
 
-        var level = AudioLevel.Of(samples);
-        var speech = silenceStopEnabled && deps.IsSpeech(samples);
+        if (!silenceStopEnabled)
+        {
+            return;
+        }
+
+        var speech = speechDetector?.IsSpeech(samples) ?? deps.IsSpeech(samples);
         var now = deps.MonotonicClock.Now;
         deps.Post(() =>
         {
-            if (State != MeetingState.Recording)
-            {
-                return;
-            }
-
-            deps.Feedback.ShowLevel(level);
-            if (silenceStopEnabled)
+            if (State == MeetingState.Recording)
             {
                 _ = CheckSilenceAsync(speech, now);
             }
         });
     }
 
-    // Port of: the meeting silence auto-stop (spec 03 section 1.6, spec 01 section 1.6 countdown).
+    // Port of: the meeting silence auto-stop (spec 03 section 1.6, spec 01 section 1.6 countdown) with the call hold of
+    // spec 11 section 8: while a call is active there is no countdown, and a stop that comes due restarts the timer.
     private async Task CheckSilenceAsync(bool speech, double now)
     {
         if (speech)
@@ -706,15 +802,24 @@ public sealed partial class MeetingController
             lastSpeechAt = now;
         }
 
+        var held = deps.CallActivity?.IsCallActive == true;
         var remaining = silenceStopSeconds - (now - lastSpeechAt);
         if (remaining <= 0)
         {
-            Log.App.Info($"Meeting: silence auto-stop");
-            await StopAsync();
-            return;
+            if (held)
+            {
+                lastSpeechAt = now;
+                remaining = silenceStopSeconds;
+            }
+            else
+            {
+                Log.App.Info($"Meeting: silence auto-stop");
+                await StopAsync();
+                return;
+            }
         }
 
-        int? countdown = remaining <= SilenceCountdownSeconds ? (int)Math.Ceiling(remaining) : null;
+        int? countdown = !held && remaining <= SilenceCountdownSeconds ? (int)Math.Ceiling(remaining) : null;
         if (countdown != shownCountdown)
         {
             shownCountdown = countdown;
@@ -722,72 +827,176 @@ public sealed partial class MeetingController
         }
     }
 
-    // MARK: - Realtime session
+    // MARK: - Engines (spec 11 sections 2 and 3)
 
-    private RealtimeLink StartRealtimeSession()
+    /// <summary>A click on a segment of the panel while recording: its engine, or Record only.</summary>
+    public void SwitchTo(MeetingSegment segment) =>
+        SwitchTo(segment == MeetingSegment.RecordOnly
+            ? MeetingEngineTarget.AfterStopOnly(engines.RecordOnlyEngine)
+            : MeetingEngineTarget.Live(engines.EngineFor(segment)));
+
+    /// <summary>A pick in the panel's engine menu.</summary>
+    public void SwitchTo(MeetingEngineTarget next)
     {
-        var link = new RealtimeLink(deps.Cloud.CreateRealtimeSession());
-        link.Coalescer = new RealtimeTokenCoalescer(deps.Scheduler, _ => deps.Post(() =>
+        ArgumentNullException.ThrowIfNull(next);
+        if (State != MeetingState.Recording || engine is null)
         {
-            if (link.Active && State == MeetingState.Recording)
-            {
-                deps.Feedback.ShowLiveText(link.Transcript.TimedSegments, link.Transcript.ProvisionalText);
-            }
-        }));
-        link.TokensHandler = tokens =>
-        {
-            link.Transcript.Process(tokens);
-            link.Coalescer.Add(tokens);
-        };
-        link.BoundaryHandler = _ => link.Transcript.MarkSegmentBoundary();
-        link.StatusHandler = status =>
-        {
-            if (status is RealtimeConnectionStatus.ReconnectingStatus or RealtimeConnectionStatus.FailedStatus)
-            {
-                link.HadDisconnect = true;
-            }
+            return;
+        }
 
-            deps.Post(() => ApplyConnectionStatus(link, status));
-        };
-        link.Session.TokensReceived += link.TokensHandler;
-        link.Session.SegmentBoundaryReceived += link.BoundaryHandler;
-        link.Session.StatusChanged += link.StatusHandler;
-        realtime = link;
-        _ = ConnectRealtimeAsync(link);
-        return link;
+        Log.App.Info($"Meeting switch: to {Log.Public(next.Engine)}, live={next.IsLive}");
+        engine.Click(next);
     }
 
-    private async Task ConnectRealtimeAsync(RealtimeLink link)
+    /// <summary>The link of the warning line.</summary>
+    public void RunLineAction(MeetingLineAction action)
     {
-        var hints = deps.Settings.SpeechLanguageHints;
-        try
+        switch (action)
         {
-            await link.Session.ConnectAsync(new RealtimeSessionOptions
+            case MeetingLineAction.TryAgain when engine?.Machine.FailedTarget is { } failed:
+                SwitchTo(failed);
+                break;
+            case MeetingLineAction.UseLocal:
+                SwitchTo(MeetingSegment.ThisPc);
+                break;
+            case MeetingLineAction.UseCloud:
+                SwitchTo(MeetingSegment.Cloud);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Redraws the segments, the line and the markers (also on a power-source change).</summary>
+    public void RefreshPanel()
+    {
+        if (engine is not { } running || State != MeetingState.Recording)
+        {
+            return;
+        }
+
+        var machine = running.Machine;
+        var localReady = engines.Readiness(MeetingEngineTarget.Live(engines.EngineFor(MeetingSegment.ThisPc))) is null;
+        var cloudAvailable = engines.Readiness(MeetingEngineTarget.Live(engines.EngineFor(MeetingSegment.Cloud))) is null;
+        var available = new HashSet<MeetingSegment> { MeetingSegment.RecordOnly };
+        if (localReady)
+        {
+            available.Add(MeetingSegment.ThisPc);
+        }
+
+        if (cloudAvailable)
+        {
+            available.Add(MeetingSegment.Cloud);
+        }
+
+        deps.Feedback.ShowAvailableSegments(available);
+        deps.Feedback.ShowSegment(machine.Selected.Segment, machine.Selected.Engine, switchable: true);
+        var line = machine.PendingTarget is { } pending
+            ? new MeetingPanelLine("Live_SwitchConnecting", MeetingSwitchText.Name(pending, machine.Running, false), MeetingLineAction.None)
+            : MeetingSwitchText.Line(machine, false, deps.OnBattery(), cloudAvailable, localReady);
+        deps.Feedback.ShowMeetingLine(line);
+        deps.Feedback.ShowMarkers([.. machine.Markers.Select(m => MeetingSwitchText.Marker(m, false))]);
+    }
+
+    private void StartEngine(MeetingStartRoute route)
+    {
+        live = new MeetingLiveTranscript
+        {
+            // Spec 11 section 2.1: speaker labels only for Diduny Cloud, or when not live.
+            SpeakerLabels = !route.Start.IsLive || route.Start.Engine == MeetingEngineIds.DidunyCloud,
+        };
+        lastCloudSession = null;
+        runningCloudSession = null;
+        speechDetector?.Dispose();
+        speechDetector = silenceStopEnabled && deps.CreateVad?.Invoke() is { } vad ? new MeetingSpeechDetector(vad, deps.IsSpeech) : null;
+        var environment = new MeetingEngineEnvironment
+        {
+            Elapsed = () => RecordingStartTime is { } start ? Math.Max(0, (deps.Clock.UtcNow - start).TotalSeconds) : 0,
+            Turns = () => live.TimedSegments.Count,
+            FinalText = () => live.FinalTranscriptText,
+            Readiness = engines.Readiness,
+            MakeSession = MakeSession,
+            ApplyTokens = ApplyTokens,
+            ApplyStatus = ApplyConnectionStatus,
+            ApplyError = error => Log.Transcription.Warning($"Meeting engine error: {Log.Error(error)}"),
+            CloseTurn = () =>
+            {
+                live.CommitProvisional();
+                live.MarkSegmentBoundary();
+                ShowLiveText();
+            },
+            DidCut = DidCut,
+            DidChange = _ => RefreshPanel(),
+            Post = deps.Post,
+            Delay = deps.Delay,
+        };
+        var controller = engine = new MeetingEngineController(route.Start, route.AfterStopEngine, environment);
+        if (route.Start.IsLive)
+        {
+            runningCloudSession = lastCloudSession;
+            _ = controller.BeginInitial();
+            runningCloudSession = lastCloudSession;
+        }
+    }
+
+    private IEngineSession? MakeSession(MeetingEngineTarget next, MeetingSessionCallbacks callbacks)
+    {
+        if (next.Engine == MeetingEngineIds.DidunyCloud)
+        {
+            var hints = deps.Settings.SpeechLanguageHints;
+            var options = new RealtimeSessionOptions
             {
                 LanguageHints = hints,
                 StrictLanguageHints = hints.Count > 0,
                 EnableSpeakerDiarization = true,
-            });
-            link.Connected = true;
-            deps.Post(() => ApplyConnectionStatus(link, RealtimeConnectionStatus.Connected));
-            Log.Transcription.Info($"Meeting RT connected");
+            };
+            lastCloudSession = new CloudMeetingLiveTranscriber(deps.Cloud.CreateRealtimeSession(), options, deps.Scheduler, callbacks);
+            return lastCloudSession;
         }
-        catch (Exception ex)
+
+        return engines.CreateLive(next.Engine) is { } transcriber
+            ? new LiveTranscriberSession(transcriber, new EngineRequest(null, false, null), callbacks)
+            : null;
+    }
+
+    private void DidCut(MeetingEngineTarget next)
+    {
+        runningCloudSession = next.IsLive && next.Engine == MeetingEngineIds.DidunyCloud ? lastCloudSession : null;
+        Log.App.Info($"Meeting switch: now {Log.Public(next.Engine)}, live={next.IsLive}");
+    }
+
+    private void ApplyTokens(IReadOnlyList<CoalescedTranscriptEvent> events)
+    {
+        foreach (var item in events)
         {
-            // The recording goes on; the whole recording is transcribed after Stop.
-            Log.Transcription.Warning($"Meeting RT connection failed: {Log.Error(ex)}");
-            link.HadDisconnect = true;
-            var reason = ex is RealtimeTranscriptionException { Kind: RealtimeErrorKind.UsageLimitExceeded }
-                ? RealtimeFailureReason.UsageLimit
-                : RealtimeFailureReason.ProxyError;
-            deps.Post(() => ApplyConnectionStatus(link, RealtimeConnectionStatus.Failed(reason)));
+            switch (item)
+            {
+                case CoalescedTranscriptEvent.Tokens tokens:
+                    live.Process(tokens.Items);
+                    break;
+                case CoalescedTranscriptEvent.SegmentBoundary:
+                    live.MarkSegmentBoundary();
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        ShowLiveText();
+    }
+
+    private void ShowLiveText()
+    {
+        if (State == MeetingState.Recording)
+        {
+            deps.Feedback.ShowLiveText(live.TimedSegments, live.ProvisionalText);
         }
     }
 
     // Port of: applyMeetingRealtimeConnectionStatus
-    private void ApplyConnectionStatus(RealtimeLink link, RealtimeConnectionStatus status)
+    private void ApplyConnectionStatus(RealtimeConnectionStatus status)
     {
-        if (!link.Active || realtime != link || State != MeetingState.Recording)
+        if (State != MeetingState.Recording)
         {
             return;
         }
@@ -799,40 +1008,54 @@ public sealed partial class MeetingController
         }
     }
 
-    // Port of: stopMeetingLiveTranscription(finalizeCloud:). Finalize: profile safe (5 s), then close.
-    private async Task<RealtimeFinalizeResult> StopRealtimeAsync(bool finalize)
+    private void StartLevelPump()
     {
-        var link = realtime;
-        realtime = null;
-        if (link is null)
+        levelPumpCts?.Cancel();
+        if (engine is not { } running)
         {
-            return RealtimeFinalizeResult.Skipped;
+            return;
+        }
+
+        var cts = levelPumpCts = new CancellationTokenSource();
+        _ = MeetingAudioFanOut.RunLevelPumpAsync(
+            running.FanOut,
+            deps.LevelInterval,
+            level => deps.Post(() =>
+            {
+                if (State == MeetingState.Recording)
+                {
+                    deps.Feedback.ShowLevel(level);
+                }
+            }),
+            deps.Delay,
+            cts.Token);
+    }
+
+    // Port of: stopMeetingLiveTranscription(finalizeCloud:). Finalize: the tails land, then the current engine finishes
+    // (Diduny Cloud: profile safe). True when the engine confirmed the end.
+    private async Task<bool> StopEngineAsync(bool finalize)
+    {
+        levelPumpCts?.Cancel();
+        levelPumpCts = null;
+        var running = engine;
+        if (running is null)
+        {
+            return true;
         }
 
         try
         {
-            var result = RealtimeFinalizeResult.Skipped;
-            if (finalize && link.Connected)
-            {
-                result = await link.Session.FinalizeAsync(RealtimeFinalizeProfile.Safe);
-                link.Coalescer.FlushNow();
-            }
-
-            await link.Session.DisconnectAsync();
-            Log.Transcription.Info($"Meeting RT stop: finished={result.DidReceiveFinishedSignal}, timedOut={result.TimedOut}");
-            return result;
+            return await running.ShutdownAsync(finalize);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            Log.Transcription.Warning($"Meeting RT stop failed: {Log.Error(ex)}");
-            return RealtimeFinalizeResult.Skipped;
+            Log.Transcription.Warning($"Meeting engine stop failed: {Log.Error(ex)}");
+            return false;
         }
         finally
         {
-            link.Active = false;
-            link.Session.TokensReceived -= link.TokensHandler;
-            link.Session.SegmentBoundaryReceived -= link.BoundaryHandler;
-            link.Session.StatusChanged -= link.StatusHandler;
+            speechDetector?.Dispose();
+            speechDetector = null;
         }
     }
 
@@ -937,28 +1160,5 @@ public sealed partial class MeetingController
             keepAwakeHeld = false;
             deps.Host.EndKeepAwake();
         }
-    }
-
-    private sealed class RealtimeLink(IMeetingRealtimeSession session)
-    {
-        public IMeetingRealtimeSession Session { get; } = session;
-
-        public MeetingLiveTranscript Transcript { get; } = new();
-
-        public RealtimeTokenCoalescer Coalescer { get; set; } = null!;
-
-        public Action<IReadOnlyList<RealtimeToken>> TokensHandler { get; set; } = _ => { };
-
-        public Action<RealtimeSegmentBoundary> BoundaryHandler { get; set; } = _ => { };
-
-        public Action<RealtimeConnectionStatus> StatusHandler { get; set; } = _ => { };
-
-        /// <summary>proxy_ready arrived.</summary>
-        public volatile bool Connected;
-
-        /// <summary>A reconnect or a failure happened: frames may be missing on the server.</summary>
-        public volatile bool HadDisconnect;
-
-        public volatile bool Active = true;
     }
 }

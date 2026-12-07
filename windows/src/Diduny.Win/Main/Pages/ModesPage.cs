@@ -1,4 +1,6 @@
 using Diduny.Win.Core.Dictation.Silence;
+using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.Core.Shortcuts;
@@ -286,19 +288,77 @@ public sealed partial class ModesPage : UserControl
         return field;
     }
 
+    // P6 S1 (spec 11 section 1.2): one Modes › Meeting engine row. The pick writes sttJobDefault.meeting.<segment>
+    // (ModeDefaults). One engine, or no engine services: a static field. ElevenLabs needs the own key.
+    private SettingsRow MeetingEngineRow(MeetingSegment segment, string title, string caption, string automationId, IReadOnlyList<(string? Header, string[] Engines)> groups)
+    {
+        var row = new SettingsRow { Title = title, Caption = caption };
+        var modes = services.Engines?.Modes;
+        var current = modes?.Selection(segment).ProviderId ?? ModeDefaults.NewInstallEngine(segment);
+        var count = groups.Sum(g => g.Engines.Length);
+        MenuFlyout? menu = null;
+        if (modes is not null && count > 1)
+        {
+            menu = new MenuFlyout();
+            foreach (var (header, engines) in groups)
+            {
+                if (header is not null)
+                {
+                    if (menu.Items.Count > 0)
+                    {
+                        menu.Items.Add(new MenuFlyoutSeparator());
+                    }
+
+                    menu.Items.Add(new MenuFlyoutItem { Text = header, IsEnabled = false });
+                }
+
+                foreach (var engine in engines)
+                {
+                    var item = MenuItem(MeetingEngineName(engine), engine == current, () =>
+                    {
+                        if (!loading)
+                        {
+                            modes.SetSelection(new JobProviderSelection(engine), segment);
+                        }
+                    });
+                    item.IsEnabled = engine != MeetingEngineIds.ElevenLabs || services.Engines!.Keys.HasKey(MeetingEngineIds.ElevenLabs) || engine == current;
+                    menu.Items.Add(item);
+                }
+            }
+        }
+
+        var field = PickerField(null, MeetingEngineName(current), menu, title);
+        field.Width = 200;
+        AutomationProperties.SetAutomationId(field, automationId);
+        row.Controls.Add(field);
+        return row;
+    }
+
+    /// <summary>Engine names are not localized (spec 10 section 10.2); they live in Strings as UI text.</summary>
+    private string MeetingEngineName(string engine) => s[engine switch
+    {
+        MeetingEngineIds.ElevenLabs => "Live_EngineElevenLabs",
+        MeetingEngineIds.Whisper => "Live_EngineWhisper",
+        MeetingEngineIds.Parakeet => "Live_EngineParakeet",
+        _ => "Panel_EngineDidunyCloud",
+    }];
+
     /// <summary>The options under an open mode row (ModeExpander), indented 160.</summary>
     private StackPanel ModeOptions(ShortcutAction action)
     {
         var panel = new StackPanel { Margin = new Thickness(DetailIndent, 0, 0, 10) };
         if (action == ShortcutAction.Meeting)
         {
-            // Port of: ModeExpanders, meeting (Modes/ModeExpanders.swift), v1 rows: Engine in Cloud and Stop after
-            // silence. Local engine and Transcript for Record only (Q3) and Suggest recording (P6) are not in v1.
-            var cloud = new SettingsRow { Title = s["Modes_EngineInCloud"], Caption = s["Modes_EngineInCloudCaption"] };
-            var field = PickerField(null, s["Modes_EngineCloud"], null, s["Modes_EngineInCloud"]);
-            field.Width = 200;
-            cloud.Controls.Add(field);
-            panel.Children.Add(cloud);
+            // Port of: ModeExpanders, meeting (Modes/ModeExpanders.swift). P6 S1 (spec 11 section 1.2): Local engine,
+            // Engine in Cloud, Transcript for Record only, then Suggest recording (P6 S3) and Stop after silence.
+            // Parakeet stays hidden (OPEN-QUESTION Q20), so Local offers Whisper alone and shows a static field.
+            panel.Children.Add(MeetingEngineRow(MeetingSegment.ThisPc, s["MeetingEngine_ModesLocal"], s["MeetingEngine_ModesLocalCaption"],
+                "modes.meeting.engine.localLive", [(null, [MeetingEngineIds.Whisper])]));
+            panel.Children.Add(MeetingEngineRow(MeetingSegment.Cloud, s["Modes_EngineInCloud"], s["Modes_EngineInCloudCaption"],
+                "modes.meeting.engine.cloudLive", [(null, [MeetingEngineIds.DidunyCloud, MeetingEngineIds.ElevenLabs])]));
+            panel.Children.Add(MeetingEngineRow(MeetingSegment.RecordOnly, s["MeetingEngine_ModesRecordOnly"], s["MeetingEngine_ModesRecordOnlyCaption"],
+                "modes.meeting.engine.recordOnly",
+                [(s["MeetingEngine_ModesGroupPc"], [MeetingEngineIds.Whisper]), (s["MeetingEngine_ModesGroupCloud"], [MeetingEngineIds.DidunyCloud, MeetingEngineIds.ElevenLabs])]));
             panel.Children.Add(Meetings.SuggestRecordingRow.Create(services, () => loading)); // P6 S3
             panel.Children.Add(MeetingsPage.SilenceRow(services, () => loading, last: true));
             return panel;
