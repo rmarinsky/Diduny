@@ -131,7 +131,25 @@ public sealed partial class MeetingsPage : UserControl
         column.Children.Add(SourceRow());
         AddGainRows(column);
         column.Children.Add(MicrophoneRow());
+        AddSpeakerLabelsGroup(column);
         return root;
+    }
+
+    /// <summary>
+    /// P6 S4. Port of: SpeakerLabelsGroup (Diduny/Features/Settings/SpeakerLabelsSection.swift) on a Mac without voice
+    /// detection: the switch shows disabled and off (spec 11 section 6.4). OPEN-QUESTION Q33: no voice model in P6, so
+    /// <c>speakerIdentificationEnabled</c> is not read or written and there is no voice-profile row.
+    /// </summary>
+    private void AddSpeakerLabelsGroup(StackPanel column)
+    {
+        column.Children.Add(Spaced(GroupHeading(s["Speakers_Group"])));
+        var row = new SettingsRow { Title = s["Speakers_Identify"], Caption = s["Speakers_Caption"], ShowsHairline = false };
+        var identify = Switch(s["Speakers_Identify"], _ => { }, () => true);
+        identify.IsOn = false;
+        identify.IsEnabled = false;
+        AutomationProperties.SetAutomationId(identify, "audio.speakers.identify");
+        row.Controls.Add(identify);
+        column.Children.Add(row);
     }
 
     // MARK: Rows

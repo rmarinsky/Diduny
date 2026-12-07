@@ -100,8 +100,9 @@ public static class MeetingPresentation
         return turns;
     }
 
-    /// <summary>A bare speaker number ("1") is shown as "Speaker 1" in the app language; any other label stays as it is
-    /// (Recording.SpeakerLabel). Returns the number, or null when the label is not a bare number.</summary>
+    /// <summary>A bare speaker number ("1") is shown as "Speaker 1" in the app language; any other label ("Me", "Others",
+    /// "Я", "Speaker A") stays as it is, the same rule as <c>TimedTranscriptSegment.SpeakerLabel</c> (spec 11 section 6.3).
+    /// Returns the number, or null when the label is not a bare number.</summary>
     public static int? SpeakerNumber(string speaker) =>
         int.TryParse(speaker, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
 

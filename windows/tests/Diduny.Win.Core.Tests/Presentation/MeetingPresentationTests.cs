@@ -79,6 +79,10 @@ public sealed class MeetingPresentationTests
     [InlineData("speaker_0", null)]
     [InlineData("Anna", null)]
     [InlineData("-1", null)]
+    [InlineData("Me", null)]
+    [InlineData("Others", null)]
+    [InlineData("Я", null)]
+    [InlineData("Інші", null)]
     public void Speaker_number_only_for_a_bare_number(string speaker, int? expected) =>
         Assert.Equal(expected, MeetingPresentation.SpeakerNumber(speaker));
 

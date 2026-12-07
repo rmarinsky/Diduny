@@ -108,6 +108,29 @@ public sealed unsafe class MicCapture : IDisposable
         opened.Dispose();
     }
 
+    /// <summary>P6 S4: the id of the default capture device (the one a recording with no preference opens); null when none.</summary>
+    public static string? DefaultDeviceId()
+    {
+        var enumerator = CreateEnumerator();
+        try
+        {
+            enumerator.GetDefaultAudioEndpoint(EDataFlow.eCapture, ERole.eConsole, out var device);
+            device.GetId(out var idPointer);
+            var id = idPointer.ToString();
+            PInvoke.CoTaskMemFree(idPointer.Value);
+            Marshal.ReleaseComObject(device);
+            return id;
+        }
+        catch (COMException)
+        {
+            return null;
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(enumerator);
+        }
+    }
+
     private static IMMDeviceEnumerator CreateEnumerator()
     {
         var type = Type.GetTypeFromCLSID(typeof(MMDeviceEnumerator).GUID)!;

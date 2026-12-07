@@ -53,6 +53,19 @@ public sealed class RecordingDetailRulesTests
     }
 
     [Fact]
+    public void Me_and_others_show_as_stored_not_as_speaker_me()
+    {
+        var lines = RecordingDetailRules.Lines(
+        [
+            new TimedTranscriptSegment { StartMilliseconds = 0, Speaker = "Me", Text = "Hi." },
+            new TimedTranscriptSegment { StartMilliseconds = 5_000, Speaker = "Інші", Text = "Привіт." },
+        ]);
+
+        Assert.Equal(new TranscriptLine(0, "00:00", null, "Me", "Hi."), lines[0]);
+        Assert.Equal(new TranscriptLine(5, "00:05", null, "Інші", "Привіт."), lines[1]);
+    }
+
+    [Fact]
     public void Lines_are_empty_without_segments() => Assert.Empty(RecordingDetailRules.Lines(null));
 
     [Theory]
