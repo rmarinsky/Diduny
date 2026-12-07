@@ -34,7 +34,14 @@ public static unsafe class NoActivateWindow
     {
         var preference = round ? DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND : DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_DONOTROUND;
         PInvoke.DwmSetWindowAttribute(new HWND(handle), DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &preference, sizeof(DWM_WINDOW_CORNER_PREFERENCE));
+
+        // Windows 11 draws its own light 1 px frame around the window, on top of the panel's own LineBrush
+        // hairline; it reads as a focus ring. DWMWA_COLOR_NONE turns the system frame off (Windows 10 ignores it).
+        var none = DwmColorNone;
+        PInvoke.DwmSetWindowAttribute(new HWND(handle), DWMWINDOWATTRIBUTE.DWMWA_BORDER_COLOR, &none, sizeof(uint));
     }
+
+    private const uint DwmColorNone = 0xFFFFFFFE;
 
     /// <summary>Shows and places the window (physical pixels) above other topmost windows, without activation.</summary>
     public static void ShowAt(nint handle, PixelRect frame)
