@@ -14,6 +14,7 @@ namespace Diduny.Win.Main;
 /// <item><c>--section=recordings|general|account|modes|modes-meeting|languages|meetings|audio|about|billing</c> (default: recordings)</item>
 /// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c>, <c>--quota-used</c></item>
 /// <item><c>--billing=offline|free|pro</c> (default: offline, as the Mac reference)</item>
+/// <item><c>--no-email</c>, <c>--telegram</c>, <c>--telegram-off</c> (P6 S5 Account groups)</item>
 /// <item><c>--detail=meeting|translation|recovery</c> (open that row in the detail pane)</item>
 /// </list>
 /// </summary>
@@ -37,13 +38,27 @@ public static class MainWindowDemo
         settings.AppLanguage = Value("--lang") ?? "system";
         var strings = new Localizer(settings.AppLanguage);
 
+        // P6 S5: --no-email (account made through Telegram), --telegram (linked), --telegram-off (bot, not linked).
+        var account = new FakeAccountSource(signedIn: !args.Contains("--signed-out"), quotaUsed: args.Contains("--quota-used"));
+        if (args.Contains("--no-email"))
+        {
+            account.SetEmail(null);
+        }
+
+        var extras = new FakeAccountExtrasSource(
+            args.Contains("--telegram") ? new Core.Session.TelegramLink(true, "olena_test")
+            : args.Contains("--telegram-off") ? new Core.Session.TelegramLink(false) : null)
+        {
+            EmailAdded = account.SetEmail,
+        };
         var services = new MainWindowServices
         {
             Strings = strings,
             Settings = settings,
             Channel = AppChannel.Dev,
             Recordings = new FakeRecordingsSource(folder, empty: args.Contains("--empty")),
-            Account = new FakeAccountSource(signedIn: !args.Contains("--signed-out"), quotaUsed: args.Contains("--quota-used")),
+            Account = account,
+            AccountExtras = extras,
             Billing = new FakeBillingService(Value("--billing") ?? "offline"),
             Microphones = new FakeMicrophoneList(),
             MicrophonePermission = new FakeMicrophonePermission(args.Contains("--mic-denied") ? false : true),

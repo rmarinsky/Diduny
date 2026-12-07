@@ -16,7 +16,8 @@ namespace Diduny.Win.Main.Pages;
 /// Account (spec 05 section 5), P1 part (features account-sign-in and account-proxy-url): email + 6-digit code sign-in
 /// with the Mac error texts and the spec 07 section 3 status rules (wrong code, 429), Google sign-in as an event (the
 /// host runs the PKCE flow, spec 07 section 4.3), signed-in view (email, Sign Out), cloud usage (used / limit hours,
-/// Refresh), and the proxy URL field in dev and test builds. Plan, Telegram, privacy and local usage come later.
+/// Refresh), and the proxy URL field in dev and test builds. P4 adds Plan; P6 S5 adds Sign-in methods (Add an email),
+/// Telegram and Notifications (<see cref="AccountExtrasView"/>). Privacy and local usage come later.
 /// </summary>
 public sealed partial class AccountPage : UserControl
 {
@@ -24,6 +25,7 @@ public sealed partial class AccountPage : UserControl
     private readonly DispatcherQueue dispatcher;
     private readonly CultureInfo culture;
     private readonly BillingSection? billingSection;
+    private readonly AccountExtrasView? extrasView;
     private string? pendingEmail;
     private bool busy;
     private bool signInOnly;
@@ -72,6 +74,13 @@ public sealed partial class AccountPage : UserControl
         QuotaRow.Title = s["Account_QuotaUsedUp"];
         QuotaRow.Caption = s["Account_QuotaUsedUpCaption"];
         UpgradeButton.Content = s["Account_Upgrade"];
+        // P6 S5: Sign-in methods, Telegram, Notifications.
+        if (services.AccountExtras is { } extras)
+        {
+            extrasView = new AccountExtrasView(services, extras);
+            ExtrasHost.Content = extrasView;
+        }
+
         if (services.Billing is { } billing)
         {
             billingSection = new BillingSection(services, billing);
@@ -106,9 +115,21 @@ public sealed partial class AccountPage : UserControl
     public void ShowSignInOnly()
     {
         signInOnly = true;
-        PageTitle.Visibility = PageSubtitle.Visibility = ProxyRow.Visibility = BillingHost.Visibility = Visibility.Collapsed;
+        PageTitle.Visibility = PageSubtitle.Visibility = ProxyRow.Visibility = BillingHost.Visibility = ExtrasHost.Visibility = Visibility.Collapsed;
         Root.Padding = new Thickness(0);
         Render();
+    }
+
+    /// <summary>
+    /// P6 S5: the main window was activated while Account is on screen (Q42: no timer). Reads the Telegram link again,
+    /// so a link made in Telegram shows without reopening the page.
+    /// </summary>
+    public void OnWindowActivated()
+    {
+        if (!signInOnly && IsLoaded)
+        {
+            extrasView?.Refresh();
+        }
     }
 
     /// <summary>"Continue with Google": the host runs the loopback PKCE flow (spec 07 section 4.3) and signs in.</summary>

@@ -2161,6 +2161,158 @@
     <value>Upgrade</value>
     <comment>P4 Mac Upgrade</comment>
   </data>
+  <data name="Account_SignInMethods" xml:space="preserve">
+    <value>Sign-in methods</value>
+    <comment>P6 S5 Account: Group heading</comment>
+  </data>
+  <data name="Account_EmailCode" xml:space="preserve">
+    <value>Email code</value>
+    <comment>P6 S5 Account: Sign-in methods row</comment>
+  </data>
+  <data name="Account_EmailCodeCaption" xml:space="preserve">
+    <value>A code sent to {0}.</value>
+    <comment>P6 S5 Account: Row caption; {0} = email</comment>
+  </data>
+  <data name="Account_On" xml:space="preserve">
+    <value>On</value>
+    <comment>P6 S5 Account: Row value (green)</comment>
+  </data>
+  <data name="Account_AddEmail" xml:space="preserve">
+    <value>Add an email</value>
+    <comment>P6 S5 Account: Row</comment>
+  </data>
+  <data name="Account_AddEmailReason" xml:space="preserve">
+    <value>No email yet. You add one before your first payment; it also lets you back in if you lose Telegram.</value>
+    <comment>P6 S5 Account: Add an email caption, Sign-in methods</comment>
+  </data>
+  <data name="Account_AddEmailPayReason" xml:space="preserve">
+    <value>Add an email to pay: the receipt goes there, and it lets you back in if you lose Telegram.</value>
+    <comment>P6 S5 Account: Add an email caption, Plan</comment>
+  </data>
+  <data name="Account_AddEmailCodeCaption" xml:space="preserve">
+    <value>Diduny checks the code when you type the sixth digit.</value>
+    <comment>P6 S5 Account: Add an email, code row caption</comment>
+  </data>
+  <data name="Account_AddEmailCodePlaceholder" xml:space="preserve">
+    <value>6-digit code</value>
+    <comment>P6 S5 Account: Field placeholder</comment>
+  </data>
+  <data name="Account_AddEmailCodeName" xml:space="preserve">
+    <value>Code from the email</value>
+    <comment>P6 S5 Account: Field name (Narrator)</comment>
+  </data>
+  <data name="Account_AddEmailSending" xml:space="preserve">
+    <value>Sending the code</value>
+    <comment>P6 S5 Account: Spinner name (Narrator)</comment>
+  </data>
+  <data name="Account_AddEmailChecking" xml:space="preserve">
+    <value>Checking the code</value>
+    <comment>P6 S5 Account: Spinner name (Narrator)</comment>
+  </data>
+  <data name="Account_AddEmailAdded" xml:space="preserve">
+    <value>Email added. Choose a plan again to pay.</value>
+    <comment>P6 S5 Account: Plan note</comment>
+  </data>
+  <data name="Account_AddEmailErrorTaken" xml:space="preserve">
+    <value>This email belongs to another Diduny account.</value>
+    <comment>P6 S5 Account: Error, 409 email_taken</comment>
+  </data>
+  <data name="Account_AddEmailErrorAlreadySet" xml:space="preserve">
+    <value>This account already has an email.</value>
+    <comment>P6 S5 Account: Error, other 409</comment>
+  </data>
+  <data name="Account_AddEmailErrorWrongCode" xml:space="preserve">
+    <value>Wrong or expired code. Check the latest email, or resend the code.</value>
+    <comment>P6 S5 Account: Error, 422 on verify</comment>
+  </data>
+  <data name="Account_AddEmailErrorFailed" xml:space="preserve">
+    <value>Couldn't add the email. Try again.</value>
+    <comment>P6 S5 Account: Error</comment>
+  </data>
+  <data name="Account_Telegram" xml:space="preserve">
+    <value>Telegram</value>
+    <comment>P6 S5 Account: Group heading</comment>
+  </data>
+  <data name="Account_TelegramBot" xml:space="preserve">
+    <value>Telegram bot</value>
+    <comment>P6 S5 Account: Row</comment>
+  </data>
+  <data name="Account_TelegramCaption" xml:space="preserve">
+    <value>Send or forward voice messages to the Diduny bot and get their text back. Uses your cloud hours.</value>
+    <comment>P6 S5 Account: Row caption, not linked</comment>
+  </data>
+  <data name="Account_TelegramLinkedCaption" xml:space="preserve">
+    <value>@{0}. Send or forward voice messages to the bot. It replies with text.</value>
+    <comment>P6 S5 Account: Row caption, linked; {0} = Telegram username</comment>
+  </data>
+  <data name="Account_TelegramLinkedCaptionNoName" xml:space="preserve">
+    <value>Send or forward voice messages to the bot. It replies with text.</value>
+    <comment>P6 S5 Account: Row caption, linked without a username</comment>
+  </data>
+  <data name="Account_TelegramConnect" xml:space="preserve">
+    <value>Connect Telegram</value>
+    <comment>P6 S5 Account: Button</comment>
+  </data>
+  <data name="Account_TelegramDisconnect" xml:space="preserve">
+    <value>Disconnect</value>
+    <comment>P6 S5 Account: Button</comment>
+  </data>
+  <data name="Account_TelegramConnectError" xml:space="preserve">
+    <value>Couldn't connect Telegram. Try again.</value>
+    <comment>P6 S5 Account: Error</comment>
+  </data>
+  <data name="Account_TelegramDisconnectError" xml:space="preserve">
+    <value>Couldn't disconnect Telegram. Try again.</value>
+    <comment>P6 S5 Account: Error</comment>
+  </data>
+  <data name="Account_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+    <comment>P6 S5 Account: Group heading</comment>
+  </data>
+  <data name="Account_NotificationsError" xml:space="preserve">
+    <value>Couldn't update notifications. Try again.</value>
+    <comment>P6 S5 Account: Error</comment>
+  </data>
+  <data name="Account_NotifyQuotaLow" xml:space="preserve">
+    <value>Cloud hours running out</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifyQuotaLowCaption" xml:space="preserve">
+    <value>When 15 minutes of cloud time are left this month.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
+  <data name="Account_NotifyQuotaExhausted" xml:space="preserve">
+    <value>Cloud hours used up</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifyQuotaExhaustedCaption" xml:space="preserve">
+    <value>When this month's cloud time is used up.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
+  <data name="Account_NotifyBillingFailed" xml:space="preserve">
+    <value>Payment problems</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifyBillingFailedCaption" xml:space="preserve">
+    <value>When a renewal charge doesn't go through.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
+  <data name="Account_NotifySubscriptionEnding" xml:space="preserve">
+    <value>Subscription ending</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifySubscriptionEndingCaption" xml:space="preserve">
+    <value>Three days before a cancelled subscription ends.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
+  <data name="Account_NotifyNews" xml:space="preserve">
+    <value>News</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifyNewsCaption" xml:space="preserve">
+    <value>Big updates, every few weeks at most.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
   <data name="Quota_Toast" xml:space="preserve">
     <value>Cloud limit reached. Upgrade your plan to keep using the cloud.</value>
     <comment>P4 Toast after a 402 [new]</comment>

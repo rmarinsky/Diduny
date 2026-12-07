@@ -1,4 +1,6 @@
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Session;
+using Diduny.Win.Core.Tests.TestSupport;
 
 namespace Diduny.Win.Core.Tests.Infrastructure;
 
@@ -15,6 +17,8 @@ public sealed class LogPrivacyTests : IDisposable
         sink = new MemorySink(logger.Category);
         Log.AddSink(sink);
     }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public void Dispose() => sink.Closed = true;
 
@@ -66,6 +70,44 @@ public sealed class LogPrivacyTests : IDisposable
         Assert.Contains(": pasted <private> into Notepad", text, StringComparison.Ordinal);
         Assert.DoesNotContain("привіт", text, StringComparison.Ordinal);
         Directory.Delete(dir, recursive: true);
+    }
+
+    /// <summary>CLAUDE.md privacy: the email, the code, the Telegram username and the t.me URL never reach a log.</summary>
+    [Fact]
+    public async Task P6_account_extras_never_log_the_email_code_username_or_url()
+    {
+        var network = new MemorySink("network");
+        Log.AddSink(network);
+        try
+        {
+            var proxy = new FakeProxy(
+                request => (request.Method.Method, request.Path) switch
+                {
+                    ("POST", "/api/v1/auth/email/link/send") => FakeProxyHandler.Json("""{"error":"email_taken"}""", 409),
+                    ("POST", "/api/v1/auth/email/link/verify") => FakeProxyHandler.Json("""{"error":"bad"}""", 422),
+                    ("POST", "/api/v1/telegram/link-code") => FakeProxyHandler.Json("""{"url":"http://t.me/secret_bot_zq?start=lnk_secret_zq"}"""),
+                    ("DELETE", _) => FakeProxyHandler.Json("{}", 500),
+                    _ => FakeProxyHandler.Json("""{"linked":true,"username":"secret_user_zq"}"""),
+                },
+                FakeProxy.SignedIn(4102444800000));
+
+            await Assert.ThrowsAsync<AuthException>(() => proxy.Auth.SendEmailLinkCodeAsync("secret.mail.zq@example.com", Ct));
+            await Assert.ThrowsAsync<AuthException>(() => proxy.Auth.VerifyEmailLinkAsync("secret.mail.zq@example.com", "918273", Ct));
+            await proxy.Auth.RefreshTelegramLinkAsync(Ct);
+            await Assert.ThrowsAsync<AuthException>(() => proxy.Auth.CreateTelegramLinkCodeAsync(Ct));
+            await Assert.ThrowsAsync<AuthException>(() => proxy.Auth.UnlinkTelegramAsync(Ct));
+        }
+        finally
+        {
+            network.Closed = true;
+        }
+
+        var lines = network.Lines;
+        Assert.Contains(lines, l => l.Contains("HTTP 409", StringComparison.Ordinal));
+        foreach (var secret in new[] { "secret.mail.zq", "918273", "secret_user_zq", "secret_bot_zq", "lnk_secret_zq", "t.me" })
+        {
+            Assert.DoesNotContain(lines, l => l.Contains(secret, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     private string CaptureLine()

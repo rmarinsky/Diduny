@@ -74,6 +74,9 @@
             <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{ThemeResource NoBrush}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"
                        automation:AutomationProperties.LiveSetting="Assertive" />
 
+            <!-- P6 S5 (AccountExtrasView): Sign-in methods, Telegram, Notifications (spec 11 section 10.1). -->
+            <ContentPresenter x:Name="ExtrasHost" />
+
             <!-- Plan (P4, BillingSection): between sign-in and Cloud usage, as on the Mac. -->
             <ContentPresenter x:Name="BillingHost" />
 

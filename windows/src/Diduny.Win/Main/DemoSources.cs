@@ -173,6 +173,13 @@ public sealed class FakeAccountSource(bool signedIn, bool quotaUsed = false) : I
 
     public event EventHandler? Changed;
 
+    /// <summary>P6 S5 demo: <c>--no-email</c> (an account made through Telegram), then Add an email sets it.</summary>
+    public void SetEmail(string? email)
+    {
+        Email = email;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     public async Task<AccountCallResult> SendCodeAsync(string email)
     {
         await Task.Delay(400);
