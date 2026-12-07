@@ -56,8 +56,9 @@ public sealed class MeetingTranslationServices(
         return await transcription.TranslateTwoWayAsync(audio, pair.LanguageA, pair.LanguageB, config, userContext?.Invoke(), cancellationToken).ConfigureAwait(false);
     }
 
-    public bool EnqueueTranslate(Guid recordingId, string target, string engineId, string? modelId, string? wavPath) =>
-        Queue.EnqueueTranslate(recordingId, target, engineId, modelId, wavPath);
+    public bool EnqueueTranslate(Guid recordingId, string target, string engineId, string? modelId) =>
+        Queue.EnqueueTranslate(recordingId, target, engineId, modelId);
+
 
     /// <summary>A recovered row: the saved target, else the pair's Language B, on the current route.</summary>
     public (string Target, RunTimeRoute Route) RecoveryJob(Recording recording)

@@ -9,13 +9,12 @@ namespace Diduny.Win.Core.Tests.Meetings.Translation;
 
 // Port of: RecoveryMeetingTranslationTests (DidunyTests/RecoveryMeetingTranslationTests.swift): a recovered Translate
 // meeting is saved and handed to the queue once (the same path as Stop), never translated in the recovery itself.
+// P6 integration: the meeting queue runs the job, so the hand-off is one translate request with the engine override.
 public sealed class RecoveryMeetingTranslationTests : LibraryTestBase
 {
     private readonly RecordingsLibrary library;
     private readonly InProgressRecordingStore store;
-    private readonly FakeTranscriptionQueue inner = new();
-    private readonly FakeTranslationEngines engines = new();
-    private readonly List<MeetingTranslationJob> jobs = [];
+    private readonly FakeTranscriptionQueue inner = new() { AcceptsRequests = true };
     private readonly MeetingTranslationQueue queue;
     private readonly MeetingRecoveryService service;
 
@@ -27,13 +26,7 @@ public sealed class RecoveryMeetingTranslationTests : LibraryTestBase
         queue = new MeetingTranslationQueue(
             inner,
             library,
-            job =>
-            {
-                jobs.Add(job);
-                return engines.Runner;
-            },
-            recording => (MeetingTranslationRouting.RecoveryTarget(recording.TranslationTargetLanguageCode, pair), new RunTimeRoute(MeetingEngineIds.ElevenLabs, null, null)),
-            action => action());
+            recording => (MeetingTranslationRouting.RecoveryTarget(recording.TranslationTargetLanguageCode, pair), new RunTimeRoute(MeetingEngineIds.ElevenLabs, null, null)));
         service = new MeetingRecoveryService(library, store, queue, Clock);
     }
 
@@ -74,16 +67,14 @@ public sealed class RecoveryMeetingTranslationTests : LibraryTestBase
         Assert.Equal(RecordingType.MeetingTranslation, library.Items.Single(r => r.Id == id).Type);
 
         Assert.Equal(MeetingRecoveryService.Outcome.Completed, await service.ResolveAsync(id, MeetingRecoveryService.RecoveryAction.ProcessNow));
-        await queue.LastJob;
 
         Assert.Empty(inner.Items);
-        var job = Assert.Single(jobs);
-        Assert.Equal((id, "uk", MeetingEngineIds.ElevenLabs), (job.RecordingId, job.Target, job.EngineId));
-        Assert.Equal(["elevenlabs"], engines.Calls);
-        var row = library.Items.Single(r => r.Id == id);
-        Assert.Equal(ProcessingStatus.Translated, row.Status);
-        Assert.Equal("[uk] elevenlabs text", row.TranscriptionText);
-        Assert.Equal("uk", row.TranslationTargetLanguageCode);
+        var (queuedId, request) = Assert.Single(inner.Requests);
+        Assert.Equal(id, queuedId);
+        Assert.Equal(MeetingQueueAction.Translate, request.Action);
+        Assert.Equal((MeetingEngineIds.ElevenLabs, "uk"), (request.EngineOverride, request.TargetLanguage));
+
         Assert.False(store.Exists(id));
+
     }
 }

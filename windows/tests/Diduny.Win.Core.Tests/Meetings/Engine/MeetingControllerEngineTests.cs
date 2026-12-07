@@ -25,6 +25,7 @@ public sealed class MeetingControllerEngineTests : LibraryTestBase
     private readonly MeetingTestClock clock = new();
     private readonly FakeEngines engines = new();
     private readonly FakeCalls calls = new();
+    private readonly Core.Meetings.Detection.CallActivityRelay relay = new();
     private readonly RecordingsLibrary library;
     private readonly MeetingController controller;
 
@@ -52,10 +53,11 @@ public sealed class MeetingControllerEngineTests : LibraryTestBase
             WorkQueue = new InlineMeetingWorkQueue(),
             IsSpeech = samples => samples.Any(s => Math.Abs(s) > 0.01f),
             Engines = engines,
-            CallActivity = calls,
+            CallActivity = relay, // P6 integration: the app's relay over the detector
             CreateVad = () => Vad,
         });
         panel.Inner = feedback;
+        relay.Attach(calls);
     }
 
     private FakeVad? Vad { get; set; }
@@ -228,7 +230,22 @@ public sealed class MeetingControllerEngineTests : LibraryTestBase
     }
 
     [Fact]
+    public void The_call_relay_reads_no_call_until_attached_then_the_detector()
+    {
+        var unattached = new Core.Meetings.Detection.CallActivityRelay();
+        Assert.False(unattached.IsCallActive);
+        var changes = new List<CallEvent>();
+        unattached.Changed += changes.Add;
+        var detector = new FakeCalls { IsCallActive = true };
+        unattached.Attach(detector);
+        Assert.True(unattached.IsCallActive);
+        detector.Raise(new CallEvent(CallEventKind.Ended, CallClient.Teams, "Teams"));
+        Assert.Equal(CallEventKind.Ended, Assert.Single(changes).Kind);
+    }
+
+    [Fact]
     public void Stop_after_silence_is_on_when_unset_and_keeps_a_stored_off()
+
     {
         var path = Path.Combine(Root, "settings.json");
         Assert.True(SettingsStore.Load(path).MeetingSilenceAutoStopEnabled);

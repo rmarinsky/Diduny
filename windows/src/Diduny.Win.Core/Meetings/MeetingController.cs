@@ -94,7 +94,9 @@ public sealed class MeetingControllerDependencies
 // SleepRecordingFlushBridge (AppDelegate.swift).
 // P6 S1 (spec 11 sections 1, 2, 3, 5, 8): the start route, local and own-key engines, the engine switch during a
 // meeting (MeetingEngineController, AppDelegate+MeetingEngineSessions.swift), the stop plan over every span, the
-// level pump, Silero and the call hold for the silence stop. Not here: meeting translation (S2), the prompt (S3).
+// level pump, Silero and the call hold for the silence stop. Meeting translation (S2) is MeetingController.Translation.cs
+// on the same engine controller; the prompt (S3) starts meetings through MeetingStartRequest.
+
 /// <summary>
 /// The meeting state machine of spec 03 section 2. Threading: call every public member on one thread with a
 /// single-threaded <see cref="SynchronizationContext"/> (the UI thread). Port events from other threads come in

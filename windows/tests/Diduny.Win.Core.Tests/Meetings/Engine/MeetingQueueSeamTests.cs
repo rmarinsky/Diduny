@@ -6,7 +6,9 @@ using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Meetings.Engine;
 using Diduny.Win.Core.Net;
+using Diduny.Win.Core.Processing;
 using Diduny.Win.Core.Tests.Library;
+
 
 namespace Diduny.Win.Core.Tests.Meetings.Engine;
 
@@ -286,9 +288,9 @@ public sealed class MeetingQueueSeamTests : LibraryTestBase
         Assert.Equal(WorkLane.OnThisPc, MeetingTranscriptionQueue.LaneFor(local));
         Assert.Equal(WorkLane.Cloud, MeetingTranscriptionQueue.LaneFor(cloud));
         Assert.Equal(WorkLane.OnThisPc, MeetingTranscriptionQueue.LaneFor(parts));
-        Assert.False(MeetingTranscriptionQueue.LaneHasRoom(WorkLane.OnThisPc, [WorkLane.OnThisPc]));
-        Assert.True(MeetingTranscriptionQueue.LaneHasRoom(WorkLane.Cloud, [WorkLane.Cloud, WorkLane.Cloud, WorkLane.OnThisPc]));
-        Assert.False(MeetingTranscriptionQueue.LaneHasRoom(WorkLane.Cloud, [WorkLane.Cloud, WorkLane.Cloud, WorkLane.Cloud]));
+        Assert.False(ProcessingBoard.LaneHasRoom(WorkLane.OnThisPc, [WorkLane.OnThisPc]));
+        Assert.True(ProcessingBoard.LaneHasRoom(WorkLane.Cloud, [WorkLane.Cloud, WorkLane.Cloud, WorkLane.OnThisPc]));
+        Assert.False(ProcessingBoard.LaneHasRoom(WorkLane.Cloud, [WorkLane.Cloud, WorkLane.Cloud, WorkLane.Cloud]));
     }
 
     [Fact]

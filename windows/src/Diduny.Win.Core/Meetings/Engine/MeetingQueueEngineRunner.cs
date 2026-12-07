@@ -14,10 +14,14 @@ public sealed record MeetingRunTranscript(string Text, IReadOnlyList<TimedTransc
 /// engine gets a 16 kHz mono WAV. The app builds it over <c>CloudTranscriptionService</c> and the P5 batch engines;
 /// tests pass their own delegates.
 /// </summary>
+/// <param name="translate">P6 S2: the whole translate step of one run, <c>(engine, model, audio path, target)</c>
+/// (Mac <c>QueueEngineRunner.translate</c>: Diduny Cloud one way, Whisper into English, else the engine then the
+/// Diduny text step). Null: the engine's transcript, then <paramref name="translateText"/>.</param>
 public sealed class MeetingQueueEngineRunner(
     Func<string, bool, IReadOnlyList<string>, CancellationToken, Task<MeetingRunTranscript>> cloud,
     Func<string, string?, string, CancellationToken, Task<MeetingRunTranscript>> batch,
-    Func<string, string, CancellationToken, Task<string>>? translateText = null)
+    Func<string, string, CancellationToken, Task<string>>? translateText = null,
+    Func<string, string?, string, string, CancellationToken, Task<string>>? translate = null)
 {
     /// <summary>Diduny Cloud: <c>(audio path, diarize, hints)</c>.</summary>
     public Func<string, bool, IReadOnlyList<string>, CancellationToken, Task<MeetingRunTranscript>> Cloud { get; } = cloud;
@@ -30,11 +34,17 @@ public sealed class MeetingQueueEngineRunner(
             ? Cloud(audioPath, diarize, hints, cancellationToken)
             : Batch(engine, model, audioPath, cancellationToken);
 
-    /// <summary>The engine's transcript, then Diduny's text translation into <paramref name="target"/>.
-    /// OPEN-QUESTION: the Mac lets Whisper translate into English itself; this runner always uses the text step.</summary>
+    /// <summary>The run's translation into <paramref name="target"/>: the app's translate step when given, else the
+    /// engine's transcript then Diduny's text translation.</summary>
     public async Task<MeetingRunTranscript> TranslateAsync(string engine, string? model, string audioPath, string target, CancellationToken cancellationToken)
     {
-        var transcript = await TranscribeAsync(engine, model, audioPath, diarize: false, [], cancellationToken);
+        if (translate is not null)
+        {
+            return MeetingRunTranscript.Of(await translate(engine, model, audioPath, target, cancellationToken));
+        }
+
+        var transcript
+ = await TranscribeAsync(engine, model, audioPath, diarize: false, [], cancellationToken);
         if (translateText is null)
         {
             throw new InvalidOperationException("No translator.");

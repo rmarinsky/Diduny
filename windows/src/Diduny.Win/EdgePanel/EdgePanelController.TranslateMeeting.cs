@@ -11,8 +11,8 @@ namespace Diduny.Win.EdgePanel;
 
 // Port of: the Translate meeting parts of the command home (EdgeCommandHome.swift: the tile) and the live panel
 // (TranslateMeetingPanelView / TranslateMeetingPanelModel: Between, Engine, caption, "Show original text", the turns,
-// the calm box). Spec 11 sections 4.1 and 4.3.
-// Not ported until S1 merges (spec 11 section 13.3, last step): the Engine field is static (no engine switch while it records).
+// the calm box) and LiveMeetingInputs.pickMeetingTranslationEngine (the Engine field switches while it records).
+// Spec 11 sections 4.1 and 4.3.
 public sealed partial class EdgePanelController
 {
     private TranslateMeetingSession? translateMeeting;
@@ -28,6 +28,12 @@ public sealed partial class EdgePanelController
 
     /// <summary>"Show original text" / "Hide original text" was clicked; the host keeps the choice.</summary>
     public event Action<bool>? TranslateMeetingShowOriginalChanged;
+
+    /// <summary>An engine picked in the Engine field while a Translate meeting records (engine id).</summary>
+    public event Action<string>? TranslateMeetingEngineChosen;
+
+    /// <summary>The engines the Engine field offers, with whether each can run now. Default: none (a static field).</summary>
+    public Func<IReadOnlyList<TranslateMeetingEngineOption>> TranslateMeetingEngines { get; set; } = () => [];
 
     private bool IsTranslateMeeting => translateMeeting is not null && meetingMode is not null;
 
@@ -68,7 +74,7 @@ public sealed partial class EdgePanelController
     }
 
     private TranslateMeetingPanelModel? TranslateMeetingModel() => translateMeeting is { } session
-        ? new TranslateMeetingPanelModel(session.Pair, translateMeetingPairs, new TranslateMeetingEngineOption(session.EngineId), [])
+        ? new TranslateMeetingPanelModel(session.Pair, translateMeetingPairs, new TranslateMeetingEngineOption(session.EngineId), TranslateMeetingEngines())
         : null;
 
     private void FillTranslateMeetingText()
@@ -78,6 +84,7 @@ public sealed partial class EdgePanelController
         view.TranslateMeetingEngineLabel.Text = strings["Panel_Engine"];
         view.TranslateMeetingCalmTitle.Text = strings[MeetingTranslationKeys.CalmTitle];
         Name(view.TranslateMeetingBetweenField, MeetingTranslationKeys.Between);
+        Name(view.TranslateMeetingEngineField, "Panel_Engine");
         AutomationProperties.SetName(view.TranslateMeetingTile, strings[MeetingTranslationKeys.Tile]);
     }
 
@@ -94,6 +101,13 @@ public sealed partial class EdgePanelController
             if (TranslateMeetingModel() is { IsLive: true } model && phase == LivePhase.Recording)
             {
                 BetweenMenu(model).ShowAt(view.TranslateMeetingBetweenField);
+            }
+        };
+        view.TranslateMeetingEngineField.Click += (_, _) =>
+        {
+            if (TranslateMeetingModel() is { } model && phase == LivePhase.Recording && model.Engines.Count > 1)
+            {
+                EngineMenu(model).ShowAt(view.TranslateMeetingEngineField);
             }
         };
         view.TranslateMeetingOriginalLink.Click += (_, _) =>
@@ -140,6 +154,15 @@ public sealed partial class EdgePanelController
         view.TranslateMeetingBetweenValue.Foreground = (Brush)ThemeResources.Get(view, canPick ? "AccentTextBrush" : "TextBrush");
         view.TranslateMeetingBetweenChevron.Visibility = canPick ? Visibility.Visible : Visibility.Collapsed;
         view.TranslateMeetingEngineValue.Text = EngineName(model.Engine.EngineId);
+        AutomationProperties.SetName(view.TranslateMeetingEngineField, $"{strings["Panel_Engine"]}, {view.TranslateMeetingEngineValue.Text}");
+
+        // Mac: a static field with one engine; a menu while it records.
+        var canSwitch = phase == LivePhase.Recording && model.Engines.Count > 1;
+        view.TranslateMeetingEngineField.IsHitTestVisible = canSwitch;
+        view.TranslateMeetingEngineField.IsTabStop = canSwitch;
+        view.TranslateMeetingEngineField.Background = (Brush)ThemeResources.Get(view, canSwitch ? "TintBrush" : "BoxBrush");
+        view.TranslateMeetingEngineValue.Foreground = (Brush)ThemeResources.Get(view, canSwitch ? "AccentTextBrush" : "TextBrush");
+        view.TranslateMeetingEngineChevron.Visibility = canSwitch ? Visibility.Visible : Visibility.Collapsed;
         view.TranslateMeetingCaptionText.Text = TrText(model.Caption);
         view.TranslateMeetingCalmDetail.Text = model.CalmDetail is { } detail ? TrText(detail) : string.Empty;
         RenderTranslateMeetingLink();
@@ -258,7 +281,45 @@ public sealed partial class EdgePanelController
         return menu;
     }
 
+    // Port of: TranslateMeetingPanelModel.engineMenu: "Cloud" then "On this PC"; a row that cannot run is disabled with
+    // the reason.
+    private MenuFlyout EngineMenu(TranslateMeetingPanelModel model)
+    {
+        var menu = PanelMenu();
+        var menuModel = model.EngineMenu;
+        foreach (var group in menuModel.Groups.Where(g => g.Rows.Count > 0))
+        {
+            if (menu.Items.Count > 0)
+            {
+                menu.Items.Add(new MenuFlyoutSeparator());
+            }
+
+            if (group.HeaderKey is { } header)
+            {
+                menu.Items.Add(Header(strings[header]));
+            }
+
+            foreach (var row in group.Rows)
+            {
+                if (row.EngineId is not { } engineId)
+                {
+                    continue;
+                }
+
+                var subline = row.Subline is { } s ? TrText(s) : null;
+                menu.Items.Add(Row(EngineName(engineId), subline, row.Id == menuModel.SelectedId, row.IsEnabled, () =>
+                {
+                    Log.Ui.Info($"edge panel translate meeting engine={Log.Public(engineId)}");
+                    TranslateMeetingEngineChosen?.Invoke(engineId);
+                }));
+            }
+        }
+
+        return menu;
+    }
+
     private void PickBetween(TranslateMeetingPanelModel model, string rowId)
+
     {
         if (rowId == TranslateMeetingPanelModel.OtherLanguagesRowId)
         {

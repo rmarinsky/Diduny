@@ -361,13 +361,10 @@ public sealed partial class MeetingController
         var mixed = history.Count > 1 || history[0].FailedAtFrame is not null;
         var afterStop = mixed || !history[0].Target.IsLive;
 
-        // An engine on this PC reads a WAV: the queue job gets its own copy before the FLAC replaces the stitch.
-        var wavCopy = afterStop && !mixed ? CopyForQueue(recordingId, stopped.StitchedPath) : null;
         var audioPath = Compress(stopped.StitchedPath, stopped.TotalFrames);
         if (!await deps.Library.FinalizeInProgressRecordingAsync(recordingId, audioPath, duration, stopTime, ProcessingStatus.Processing))
         {
             Log.App.Error($"Meeting translation stop: library save failed, keeping the folder for recovery");
-            DeleteCopy(wavCopy);
             await deps.Library.MarkNeedsRecoveryAsync(recordingId, stopTime, duration);
             FinishProcessingWithError(myGeneration, new DictationMessage(MeetingMessageKeys.CaptureFailed));
             return;
@@ -385,13 +382,13 @@ public sealed partial class MeetingController
                 (int)Math.Min(stopped.TotalFrames, int.MaxValue),
                 MeetingWav.SampleRate,
                 stopped.SkippedChunks));
-            await QueueTranslationAsync(recordingId, pair, parts, afterStopEngine, null);
+            await QueueTranslationAsync(recordingId, pair, parts, afterStopEngine);
             return;
         }
 
         if (afterStop)
         {
-            await QueueTranslationAsync(recordingId, pair, [], target.Engine, wavCopy);
+            await QueueTranslationAsync(recordingId, pair, [], target.Engine);
             return;
         }
 
@@ -463,12 +460,11 @@ public sealed partial class MeetingController
 
     // Port of: finishMixedMeetingTranslation: the row stays processing; empty parts → translate with the engine
     // override, else translateParts.
-    private async Task QueueTranslationAsync(Guid recordingId, TranslationLanguagePair pair, List<MeetingTranscriptPart> parts, string engineId
-, string? wavCopy)
+    private async Task QueueTranslationAsync(Guid recordingId, TranslationLanguagePair pair, List<MeetingTranscriptPart> parts, string engineId)
     {
         await deps.Library.UpdateStatusAsync(recordingId, ProcessingStatus.Processing, translationTargetLanguageCode: pair.LanguageB);
         var queued = parts.Count == 0
-            ? TranslationServices!.EnqueueTranslate(recordingId, pair.LanguageB, engineId, translationModel, wavCopy)
+            ? TranslationServices!.EnqueueTranslate(recordingId, pair.LanguageB, engineId, translationModel)
             : deps.Queue.Enqueue(recordingId, new MeetingQueueRequest(MeetingQueueAction.TranslateParts)
             {
                 Parts = parts,
@@ -481,7 +477,6 @@ public sealed partial class MeetingController
         }
         else
         {
-            DeleteCopy(wavCopy);
             await deps.Library.UpdateStatusAsync(recordingId, ProcessingStatus.Unprocessed);
         }
 
@@ -492,37 +487,5 @@ public sealed partial class MeetingController
         Log.App.Info($"Meeting translation stop: queued={queued} engine={Log.Public(engineId)} parts={parts.Count}");
     }
 
-    private static string? CopyForQueue(Guid recordingId, string stitchedWav)
-    {
-        try
-        {
-            var directory = Path.Combine(Path.GetTempPath(), "Diduny");
-            Directory.CreateDirectory(directory);
-            var copy = Path.Combine(directory, $"{recordingId:N}.translate.wav");
-            File.Copy(stitchedWav, copy, overwrite: true);
-            return copy;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Log.App.Warning($"Meeting translation: WAV copy failed, the queue reads the library audio {Log.Error(ex)}");
-            return null;
-        }
-    }
-
-    private static void DeleteCopy(string? path)
-    {
-        if (path is null)
-        {
-            return;
-        }
-
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Log.App.Warning($"Meeting translation: WAV copy not deleted {Log.Error(ex)}");
-        }
-    }
 }
+

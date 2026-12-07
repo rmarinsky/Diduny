@@ -5,7 +5,9 @@ using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Meetings.Engine;
 using Diduny.Win.Core.Net;
+using Diduny.Win.Core.Processing;
 using Diduny.Win.Core.Realtime;
+
 using Diduny.Win.Core.Session;
 using Diduny.Win.Core.Settings;
 
@@ -113,15 +115,13 @@ public sealed class MeetingQueueDependencies
 // the lanes, the journal, the preflight, the usage-limit fall-back, processParts and the board.
 /// <summary>
 /// The after-Stop queue of meetings (spec 11 section 3.4). Engines on this PC take one recording at a time, the cloud
-/// up to <see cref="CloudLaneLimit"/>. Only <c>transcribe</c>, <c>transcribeDiarize</c> and <c>translate</c> are journalled:
+/// up to <see cref="ProcessingBoard.CloudLaneLimit"/> (the lane rule is <see cref="ProcessingBoard.LaneHasRoom"/>). Only <c>transcribe</c>, <c>transcribeDiarize</c> and <c>translate</c> are journalled:
 /// they can be redone from the recording alone. A parts job that a closed app interrupts leaves the row
 /// <c>processing</c>, and the library makes it <c>unprocessed</c> at the next launch, so "Transcribe again" works.
 /// Thread-safe; jobs run on the thread pool.
 /// </summary>
 public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
 {
-    public const int CloudLaneLimit = 3;
-
     private readonly MeetingQueueDependencies deps;
     private readonly Lock gate = new();
     private readonly List<Item> pending = [];
@@ -155,11 +155,6 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
             : WorkLane.Cloud;
     }
 
-    public static bool LaneHasRoom(WorkLane lane, IEnumerable<WorkLane> busy)
-    {
-        var count = busy.Count(l => l == lane);
-        return lane == WorkLane.OnThisPc ? count == 0 : count < CloudLaneLimit;
-    }
 
     public bool Enqueue(Guid recordingId, QueueJournalEntry.QueueAction action, string? textIfItFails = null) =>
         Enqueue(recordingId, new MeetingQueueRequest(action switch
@@ -295,7 +290,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
             foreach (var item in pending.ToList())
             {
                 var lane = LaneFor(item.Request);
-                if (LaneHasRoom(lane, running.Select(r => LaneFor(r.Request))))
+                if (ProcessingBoard.LaneHasRoom(lane, running.Select(r => LaneFor(r.Request))))
                 {
                     pending.Remove(item);
                     running.Add(item);
@@ -322,7 +317,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.App.Error($"Meeting queue: {item.Id} failed {Log.Error(ex)}");
-            await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Failed, text: item.Request.TextIfItFails, error: DictationMessages.ForError(ex).Key);
+            await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Failed, text: item.Request.TextIfItFails, error: ErrorKey(ex));
         }
         finally
         {
@@ -480,7 +475,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
         else if (error is not null)
         {
             Log.App.Error($"Meeting queue: a part of {item.Id} failed {Log.Error(error)}");
-            await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Failed, text: text.Length == 0 ? request.TextIfItFails : text, error: DictationMessages.ForError(error).Key);
+            await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Failed, text: text.Length == 0 ? request.TextIfItFails : text, error: ErrorKey(error));
         }
         else if (target is not null)
         {
@@ -500,7 +495,13 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
         }
     }
 
+    /// <summary>The row's error key; a failed Diduny text step has its own (Mac "Translation failed. Try again from the
+    /// recording.").</summary>
+    private static string ErrorKey(Exception error) =>
+        error is Translation.MeetingTranslationStepException ? Translation.MeetingTranslationKeys.StepFailed : DictationMessages.ForError(error).Key;
+
     // MARK: - Journal
+
 
     private void WriteJournal(Guid id, MeetingQueueRequest request)
     {

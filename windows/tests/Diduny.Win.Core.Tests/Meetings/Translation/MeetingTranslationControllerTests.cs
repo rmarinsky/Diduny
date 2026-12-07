@@ -29,7 +29,7 @@ internal sealed class FakeMeetingTranslationServices : IMeetingTranslationServic
 
     public List<string> TwoWayCalls { get; } = [];
 
-    public List<(Guid Id, string Target, string Engine, string? Model, string? Wav)> Queued { get; } = [];
+    public List<(Guid Id, string Target, string Engine, string? Model)> Queued { get; } = [];
 
     public TranslationLanguagePair ResolvePair() => Pair;
 
@@ -45,9 +45,9 @@ internal sealed class FakeMeetingTranslationServices : IMeetingTranslationServic
         return Task.FromResult("two way text");
     }
 
-    public bool EnqueueTranslate(Guid recordingId, string target, string engineId, string? modelId, string? wavPath)
+    public bool EnqueueTranslate(Guid recordingId, string target, string engineId, string? modelId)
     {
-        Queued.Add((recordingId, target, engineId, modelId, wavPath));
+        Queued.Add((recordingId, target, engineId, modelId));
         return true;
     }
 }
@@ -251,9 +251,7 @@ public sealed class MeetingTranslationControllerTests : LibraryTestBase
 
         var queued = Assert.Single(services.Queued);
         Assert.Equal((id, "uk", MeetingEngineIds.Whisper, (string?)"ggml-large-v3-turbo"), (queued.Id, queued.Target, queued.Engine, queued.Model));
-        Assert.NotNull(queued.Wav);
-        Assert.True(File.Exists(queued.Wav));
-        File.Delete(queued.Wav!);
+
         Assert.Equal(ProcessingStatus.Processing, library.Items.Single(r => r.Id == id).Status);
         Assert.Contains(MeetingMessageKeys.TranscribingInBackground, feedback.InfoKeys);
         Assert.Empty(delivery.Deliveries);
@@ -285,7 +283,48 @@ public sealed class MeetingTranslationControllerTests : LibraryTestBase
         Assert.Equal([DictationMessageKeys.StopCurrentRecordingFirst, DictationMessageKeys.StopCurrentRecordingFirst], feedback.InfoKeys);
     }
 
+    // Port of: LiveMeetingInputs.pickMeetingTranslationEngine and translateMeetingParts / finishMixedMeetingTranslation:
+    // Cloud → Whisper while it records cuts to Record only on Whisper; Stop keeps the cloud span's translated text and
+    // queues translateParts with only the Whisper stretch after it.
+    [Fact]
+    public async Task An_engine_switch_keeps_the_live_translation_and_queues_translateParts_for_the_rest()
+    {
+        queue.AcceptsRequests = true;
+        await StartAsync();
+        Say(Original("Привіт", "1", "uk"), Translated("Hello", "en", "uk"));
+        await WaitForAsync(() => translateFeedback.Turns.Count == 1);
+        Talk(2);
+        controller.SwitchTranslationEngine(MeetingEngineIds.Whisper);
+
+        Assert.False(controller.IsLive);
+        Assert.Equal(MeetingEngineTarget.AfterStopOnly(MeetingEngineIds.Whisper), controller.Running);
+        Assert.Equal(new TranslateMeetingSession(services.Pair, MeetingEngineIds.Whisper, false), translateFeedback.Sessions[^1]);
+        Talk(2);
+        await controller.ToggleAsync(Translate);
+
+        Assert.Equal(MeetingState.Success, controller.State);
+        var (id, request) = Assert.Single(queue.Requests);
+        Assert.Equal(Id, id);
+        Assert.Equal(MeetingQueueAction.TranslateParts, request.Action);
+        Assert.Equal("uk", request.TargetLanguage);
+        Assert.Equal(2, request.Parts!.Count);
+        Assert.Contains("Hello", Assert.IsType<MeetingTranscriptPart.LiveText>(request.Parts[0]).Text, StringComparison.Ordinal);
+        var rest = Assert.IsType<MeetingTranscriptPart.AfterStop>(request.Parts[1]);
+        Assert.Equal(MeetingEngineIds.Whisper, rest.Engine);
+        Assert.True(rest.Range!.StartSeconds > 0);
+        Assert.Empty(delivery.Deliveries);
+        Assert.Empty(services.Queued);
+    }
+
+    [Fact]
+    public void An_engine_pick_outside_a_Translate_meeting_is_ignored()
+    {
+        controller.SwitchTranslationEngine(MeetingEngineIds.Whisper);
+        Assert.Equal(MeetingState.Idle, controller.State);
+    }
+
     // Port of: the pair restart of MeetingEngineController.restartLive and translateMeetingParts: a restart is a new span,
+
     // so Stop hands both live texts to the queue as translateParts, in time order (Mac finishMixedMeetingTranslation).
     [Fact]
     public async Task A_pair_change_restarts_the_live_session_keeps_the_text_and_adds_a_marker()

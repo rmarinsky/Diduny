@@ -5,7 +5,9 @@ using Diduny.Win.Core.Languages;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Meetings;
+using Diduny.Win.Core.Meetings.Detection;
 using Diduny.Win.Core.Meetings.Engine;
+
 using Diduny.Win.Core.Meetings.Speakers;
 using Diduny.Win.Core.Meetings.Translation;
 using Diduny.Win.Core.Net;
@@ -49,6 +51,15 @@ public sealed class MeetingComposition : IDisposable
         // (spec 11 sections 1 and 3.4).
         var meetingSettings = new SettingsStoreMeetingSettings(settings, dictation.DictationSettings);
         var cloud = new CloudMeetingServices(dictation.Auth, dictation.Cleanup, dictation.RealtimeClients, dictation.UserContext); // P5 S2: vocabulary
+
+        // P6 S2: Translate meeting services. The queue's translate and translateParts run its runner (Diduny Cloud one
+        // way, Whisper into English, else the engine then the Diduny text step, POST /api/v1/translations).
+        var translation = new MeetingTranslationServices(
+            settings, dictation.Engines, dictation.Auth, dictation.Transcription,
+            (text, target, ct) => dictation.TranslationClient.TranslateAsync(text, "auto", target, null, ct), dictation.UserContext);
+
+        // P6 S4: Me / Others after a local engine (spec 11 section 6), shared by the queue and the controller.
+        var labeler = new MeetingSpeakerLabeler(dictation.Library.TracksPath, () => new SpeakerSideNames(strings["Speakers_Me"], strings["Speakers_Others"]));
         var runner = new MeetingQueueEngineRunner(
             async (path, _, hints, ct) =>
             {
@@ -66,7 +77,9 @@ public sealed class MeetingComposition : IDisposable
                     EndMilliseconds = (int)(s.EndSeconds * 1000),
                     Text = s.Text,
                 })]);
-            });
+            },
+            translate: (engine, model, path, target, ct) =>
+                translation.RunnerFor(new MeetingTranslationJob(Guid.Empty, path, target, engine, model)).TranslateAsync(engine, target, model, ct));
         var queue = new MeetingTranscriptionQueue(new MeetingQueueDependencies
         {
             Library = dictation.Library,
@@ -77,8 +90,9 @@ public sealed class MeetingComposition : IDisposable
             LanguageHints = () => settings.SpeechLanguageHints,
             Journal = new QueueJournal(paths.ProcessingQueueFile),
             PartNotTranscribed = () => strings["MeetingEngine_PartNotTranscribed"],
+            Board = Board, // P6 S4: the tray "Working on" rows (spec 11 section 9.1)
+            Labeler = labeler,
         });
-        Log.App.Info($"meeting queue resumed count={queue.ResumeInterrupted()}");
         Queue = queue;
         var meetingEngines = new SettingsMeetingEngines(
             dictation.Engines.Modes,
@@ -90,13 +104,15 @@ public sealed class MeetingComposition : IDisposable
 
         // P6 S1 end.
 
-        // P6 S2: Translate meeting: its services, and its after-Stop queue around the meeting queue (recovery too).
-        var translation = new MeetingTranslationServices(
-            settings, dictation.Engines, dictation.Auth, dictation.Transcription,
-            (text, target, ct) => dictation.TranslationClient.TranslateAsync(text, "auto", target, null, ct), dictation.UserContext);
-        var translationQueue = new MeetingTranslationQueue(Queue, dictation.Library, translation.RunnerFor, translation.RecoveryJob, Post);
+        // P6 S2: the translate entry of the queue: a recovered Translate meeting gets its target and route, then the
+        // meeting queue runs it (journal, lanes, board).
+        var translationQueue = new MeetingTranslationQueue(queue, dictation.Library, translation.RecoveryJob);
         translation.Queue = translationQueue;
         Queue = translationQueue;
+        Log.App.Info($"meeting queue resumed count={queue.ResumeInterrupted()}");
+
+        // P6 S3 detector, read by the silence hold (spec 11 section 8); the detector is built after the controller.
+        var callActivity = new CallActivityRelay();
         Recovery = new MeetingRecoveryService(dictation.Library, store, Queue);
         var delivery = new TrackingDelivery(new DictationDelivery());
         power = new PowerEvents();
@@ -122,9 +138,10 @@ public sealed class MeetingComposition : IDisposable
             Post = Post,
             // P6 S4: the tray "Working on" rows and Me / Others after a local engine (spec 11 sections 6, 9).
             ProcessingBoard = Board,
-            SpeakerLabeler = new MeetingSpeakerLabeler(dictation.Library.TracksPath, () => new SpeakerSideNames(strings["Speakers_Me"], strings["Speakers_Others"])),
+            SpeakerLabeler = labeler,
+            CallActivity = callActivity, // P6 S3: a detected call holds the silence stop
             Engines = meetingEngines, // P6 S1
-            CreateVad = CreateSileroVad, // P6 S1
+            CreateVad = SileroVadAdapter.Create, // P6 S1
             OnBattery = IsOnBattery, // P6 S1
         })
         {
@@ -136,6 +153,7 @@ public sealed class MeetingComposition : IDisposable
 
         // P6 S3: call detection, the meeting prompt and the call-ended offer (spec 11 section 7).
         callDetection = new Meetings.CallDetectionComposition(dispatcher, settings, strings, panel, dictation, Controller, () => IsActive);
+        callActivity.Attach(callDetection.Monitor);
         // P6 S1: segment clicks, the line's link and a power-source change (the battery line) reach the controller.
         panel.MeetingSegmentRequested += Controller.SwitchTo;
         panel.MeetingLineActionRequested += Controller.RunLineAction;
@@ -143,6 +161,13 @@ public sealed class MeetingComposition : IDisposable
         Windows.System.Power.PowerManager.PowerSupplyStatusChanged += powerSourceChanged;
         panel.TranslateMeetingToggleRequested += ToggleTranslation; // P6 S2
         panel.TranslateMeetingPairChosen += ChangeTranslationPair; // P6 S2
+        panel.TranslateMeetingEngineChosen += Controller.SwitchTranslationEngine; // P6 S2: the Engine field switches while it records
+
+        // The Engine field's rows (Parakeet stays hidden, OPEN-QUESTION Q20, as in Modes).
+        panel.TranslateMeetingEngines = () =>
+            [.. new[] { MeetingEngineIds.DidunyCloud, MeetingEngineIds.Whisper, MeetingEngineIds.ElevenLabs }
+                .Select(id => new TranslateMeetingEngineOption(id, dictation.Engines.Readiness(id, SttJob.MeetingTranslation)))];
+
         panel.TranslateMeetingShowOriginalChanged += show => settings.MeetingTranslationShowOriginal = show; // P6 S2
         void UpdateTranslateMeetingTile() => panel.SetTranslateMeetingTile(translation.Route(null).EngineId, translation.ResolvePair()); // P6 S2
         UpdateTranslateMeetingTile(); // P6 S2
@@ -234,13 +259,6 @@ public sealed class MeetingComposition : IDisposable
         }
     }
 
-    // P6 S1: Silero for the meeting silence stop (spec 11 section 8), one context per meeting; null when the model is
-    // missing (the energy detector then decides).
-    private static MeetingSileroVad? CreateSileroVad()
-    {
-        var vad = SileroVad.TryLoad(Path.Combine(AppContext.BaseDirectory, SileroVad.ModelFileName));
-        return vad is null ? null : new MeetingSileroVad(vad);
-    }
 
     // P6 S1: "On battery" (spec 11 section 2.2): a battery is present and no charger is plugged in.
     private static bool IsOnBattery()
@@ -257,16 +275,7 @@ public sealed class MeetingComposition : IDisposable
         }
     }
 
-    private sealed class MeetingSileroVad(SileroVad vad) : ISileroVad
-    {
-        public IReadOnlyList<float>? DetectSpeech(ReadOnlySpan<float> samples)
-        {
-            var probabilities = vad.Detect(samples);
-            return probabilities.Length == 0 && !samples.IsEmpty ? null : probabilities;
-        }
 
-        public void Dispose() => vad.Dispose();
-    }
 
     private sealed class Delivery(IDictationDelivery inner) : IMeetingDelivery
     {

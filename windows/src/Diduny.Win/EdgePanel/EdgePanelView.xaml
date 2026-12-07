@@ -584,14 +584,24 @@
                                           VerticalAlignment="Bottom" Margin="0,0,0,3" Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" />
                             </Grid>
                         </Button>
-                        <Border Grid.Column="1" Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}" Padding="8,5,8,5"
+                        <Button x:Name="TranslateMeetingEngineField" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource TileButton}" Height="{StaticResource FieldStackedHeight}"
+                                CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}" Padding="8,5,8,5"
                                 AutomationProperties.AutomationId="livePanel.translateMeeting.engine">
-                            <StackPanel>
-                                <TextBlock x:Name="TranslateMeetingEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
-                                <TextBlock x:Name="TranslateMeetingEngineValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
-                                           LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Border>
+                            <Grid ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="TranslateMeetingEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                                    <TextBlock x:Name="TranslateMeetingEngineValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                               LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <FontIcon x:Name="TranslateMeetingEngineChevron" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource IconGlyph}" Glyph="&#xE70D;" FontSize="9"
+                                          VerticalAlignment="Bottom" Margin="0,0,0,3" Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" />
+                            </Grid>
+                        </Button>
+
                     </Grid>
                     <Grid Grid.Row="1" ColumnSpacing="6">
                         <Grid.ColumnDefinitions>

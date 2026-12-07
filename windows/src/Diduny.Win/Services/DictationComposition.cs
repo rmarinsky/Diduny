@@ -73,7 +73,7 @@ public sealed class DictationComposition : IDisposable
         // P5 S2: vocabulary (user_context), Ctrl+Enter allow-list, stop after silence.
         UserContext = () => SpeechUserContext.Current(settings);
         var cloud = new CloudDictationServices(Auth, Transcription, Cleanup, RealtimeClients, UserContext);
-        var silenceMonitors = new SettingsSilenceMonitorFactory(settings, CreateSileroVad);
+        var silenceMonitors = new SettingsSilenceMonitorFactory(settings, SileroVadAdapter.Create);
 
         Library = new RecordingsLibrary(paths, new RecordingsLibraryStorageOptions { RetentionPolicy = settings.HistoryRetentionPolicyFor });
         var recovery = RecoveryState = new RecoveryStateManager(paths);
@@ -338,28 +338,6 @@ public sealed class DictationComposition : IDisposable
         vendorHttp.Dispose();
         http.Dispose();
         pasteMarkOverlay.Dispose();
-    }
-
-    /// <summary>
-    /// P5 S2: the Silero VAD context for "Stop after silence" (spec 10 section 2.2), model <c>ggml-silero-v6.2.0.bin</c>
-    /// next to the exe, loaded through the S1 whisper.cpp binding. Null when the model is missing or fails to load:
-    /// dictation then never stops on silence (the Mac behaviour for a missing model).
-    /// </summary>
-    private static SileroVadAdapter? CreateSileroVad()
-    {
-        var vad = SileroVad.TryLoad(Path.Combine(AppContext.BaseDirectory, SileroVad.ModelFileName));
-        return vad is null ? null : new SileroVadAdapter(vad);
-    }
-
-    private sealed class SileroVadAdapter(SileroVad vad) : ISileroVad
-    {
-        public IReadOnlyList<float>? DetectSpeech(ReadOnlySpan<float> samples)
-        {
-            var probabilities = vad.Detect(samples);
-            return probabilities.Length == 0 && !samples.IsEmpty ? null : probabilities;
-        }
-
-        public void Dispose() => vad.Dispose();
     }
 
     /// <summary>Spec 08 section 10: <c>Diduny/&lt;channel&gt;/&lt;key&gt;</c> with dev, test or release.</summary>

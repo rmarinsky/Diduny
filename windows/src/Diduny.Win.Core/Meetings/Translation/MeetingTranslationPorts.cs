@@ -38,7 +38,8 @@ public interface IMeetingTranslationServices
     /// <summary>Diduny Cloud translates the whole recording within the pair (empty live text after Stop).</summary>
     Task<string> TranslateTwoWayAsync(string audioPath, TranslationLanguagePair pair, CancellationToken cancellationToken);
 
-    /// <summary>Queues <c>translate</c> with an engine override. <paramref name="wavPath"/>: a 16 kHz WAV copy the job
-    /// owns and deletes (local engines cannot read the FLAC); null reads the library audio. False: refused.</summary>
-    bool EnqueueTranslate(Guid recordingId, string target, string engineId, string? modelId, string? wavPath);
+    /// <summary>Queues <c>translate</c> with an engine override on the saved recording (the meeting queue decodes the
+    /// FLAC for an engine on this PC). False: refused.</summary>
+    bool EnqueueTranslate(Guid recordingId, string target, string engineId, string? modelId);
+
 }
