@@ -1,9 +1,9 @@
 import Foundation
 
-/// Finds text that must never leave the Mac as speech context: emails, API keys and tokens, private keys,
+/// Finds text that must never be stored or leave the Mac (speech context, typing history): emails, API keys and tokens, private keys,
 /// card numbers, password-like and random-looking strings. Rules follow detect-secrets and gitleaks:
 /// known key formats first, then a password shape and a high-entropy check per word.
-enum SecretFilter {
+public enum SecretFilter {
     private static let patterns: [NSRegularExpression] = [
         #"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"#, // email
         #"://[^/\s:@]+:[^/\s@]+@"#, // URL with a password
@@ -21,14 +21,14 @@ enum SecretFilter {
 
     private static let passwordSymbols = CharacterSet(charactersIn: "!@#$%^&*_+=?~|<>;")
 
-    static func looksSecret(_ text: String) -> Bool {
+    public static func looksSecret(_ text: String) -> Bool {
         let range = NSRange(text.startIndex..., in: text)
         if patterns.contains(where: { $0.firstMatch(in: text, range: range) != nil }) { return true }
         return text.split(whereSeparator: \.isWhitespace).contains { isSecretWord(String($0)) }
     }
 
     /// Free text without its secret-looking words; empty when what is left still looks secret.
-    static func redacted(_ text: String) -> String {
+    public static func redacted(_ text: String) -> String {
         let kept = text.split(whereSeparator: \.isWhitespace).map(String.init).filter { !looksSecret($0) }
         let result = kept.joined(separator: " ")
         return looksSecret(result) ? "" : result

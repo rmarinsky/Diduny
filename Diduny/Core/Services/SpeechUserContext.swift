@@ -1,4 +1,5 @@
 import Foundation
+import PapugaKit
 
 struct SpeechTranslationTerm: Equatable {
     var source: String

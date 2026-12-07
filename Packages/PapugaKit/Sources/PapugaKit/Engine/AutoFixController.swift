@@ -2094,6 +2094,7 @@ final class AutoFixController {
                 },
                 dismiss: { [weak self] in
                     self?.logProposalResolution(proposal, resolution: "esc")
+                    self?.recordDeclined(proposal)
                     self?.showProposalRecovery(proposal)
                 },
                 typedOver: { [weak self] in
@@ -2106,6 +2107,7 @@ final class AutoFixController {
                 },
                 neverReplace: { [weak self] in
                     self?.logProposalResolution(proposal, resolution: "never_replace")
+                    self?.recordDeclined(proposal)
                     self?.neverReplace(proposal)
                 }
             )
@@ -2196,6 +2198,20 @@ final class AutoFixController {
     /// history is terminal, so without this the acceptance rate of the panel —
     /// the number every timing decision here should be tuned against — was
     /// unknowable.
+    /// Keeps a declined suggestion in the Decisions log, so a wrong suggestion can be reviewed later.
+    private func recordDeclined(_ proposal: AutoFixProposal) {
+        replacementHistory.record(
+            ReplacementHistoryEntry(
+                kind: .proposalDeclined,
+                original: proposal.original,
+                converted: proposal.candidate,
+                sourceLayoutID: proposal.fromLayoutID,
+                targetLayoutID: proposal.targetLayoutID,
+                bundleID: proposal.bundleID
+            )
+        )
+    }
+
     private func logProposalResolution(_ proposal: AutoFixProposal, resolution: String) {
         eventLog.track(AnalyticsEvent(
             kind: AnalyticsKind.autoFixProposalResolved,
