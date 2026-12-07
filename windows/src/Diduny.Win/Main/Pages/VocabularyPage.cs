@@ -12,8 +12,8 @@ namespace Diduny.Win.Main.Pages;
 /// <summary>
 /// Port of: VocabularySettingsView (Diduny/Features/Settings/VocabularySettingsView.swift), the Words tab content only
 /// (spec 10 section 6.1): Words and names, What you usually talk about, Translation glossary. Hidden until later
-/// phases: the Words / Decisions control and Typing settings (P8), Waiting for you and Replacements (P8), Meetings
-/// calendar toggle (P7). Every change is written at once. The words are personal: never logged.
+/// phases: the Words / Decisions control and Typing settings (P8), Replacements (P8 S4), Meetings
+/// calendar toggle (P7). P8 S5 adds Waiting for you (VocabularyPage.Waiting.cs). Every change is written at once. The words are personal: never logged.
 /// </summary>
 public sealed partial class VocabularyPage : UserControl
 {
@@ -34,6 +34,7 @@ public sealed partial class VocabularyPage : UserControl
         Content = root;
         AutomationProperties.SetName(this, s["Vocab_Title"]);
         Build();
+        FollowLearning(); // P8 S5
     }
 
     private SettingsStore Settings => services.Settings;
@@ -41,7 +42,7 @@ public sealed partial class VocabularyPage : UserControl
     private void Build()
     {
         column.Children.Clear();
-        BuildWords();
+        BuildWords(first: !BuildWaiting()); // P8 S5
         BuildDomain();
         BuildGlossary();
         Calendar.CalendarReminderGroups.AddVocabulary(column, services.CalendarReminders, Settings, s, () => Heading(s["Reminder_VocabGroup"]), Hint); // P7 B
@@ -49,9 +50,9 @@ public sealed partial class VocabularyPage : UserControl
 
     // MARK: Words and names
 
-    private void BuildWords()
+    private void BuildWords(bool first)
     {
-        column.Children.Add(Heading(s["Vocab_WordsAndNames"], first: true));
+        column.Children.Add(Heading(s["Vocab_WordsAndNames"], first));
         var terms = Settings.SpeechVocabularyTerms;
         var list = new StackPanel();
 
@@ -92,7 +93,11 @@ public sealed partial class VocabularyPage : UserControl
         foreach (var term in terms)
         {
             list.Children.Add(Line());
-            list.Children.Add(ItemRow(Body(term), null, Trash(term, () => Settings.SpeechVocabularyTerms = [.. Settings.SpeechVocabularyTerms.Where(t => t != term)])));
+            list.Children.Add(ItemRow(WordText(term), null, Trash(term, () =>
+            {
+                Settings.SpeechVocabularyTerms = [.. Settings.SpeechVocabularyTerms.Where(t => t != term)];
+                Learning?.WordDeleted(term); // P8 S5
+            })));
         }
 
         column.Children.Add(Card(list));
@@ -103,6 +108,20 @@ public sealed partial class VocabularyPage : UserControl
             focusWordsOnBuild = false;
             input.Loaded += (_, _) => input.Focus(FocusState.Programmatic);
         }
+    }
+
+    /// <summary>The word, and under it where it came from when it was learned (P8 S5).</summary>
+    private FrameworkElement WordText(string term)
+    {
+        if (SourceLine(term) is not { } source)
+        {
+            return Body(term);
+        }
+
+        var text = new StackPanel { Spacing = 2 };
+        text.Children.Add(Body(term));
+        text.Children.Add(Meta(source));
+        return text;
     }
 
     // MARK: What you usually talk about

@@ -5809,4 +5809,68 @@
     <value>Deleted recording</value>
     <comment>Notes backfill (P7)</comment>
   </data>
+  <data name="Vocab_Waiting" xml:space="preserve">
+    <value>Waiting for you</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_WaitingHint" xml:space="preserve">
+    <value>Found while you typed and dictated. Nothing here is used until you add it.</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_ReplaceAsYouType" xml:space="preserve">
+    <value>Replace “{0}” with “{1}” as you type</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_Ignore" xml:space="preserve">
+    <value>Ignore</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_AddItem" xml:space="preserve">
+    <value>Add {0}</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_IgnoreItem" xml:space="preserve">
+    <value>Ignore {0}</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_FromTyping" xml:space="preserve">
+    <value>From typing</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_AddedAutoUndo" xml:space="preserve">
+    <value>Added automatically, {0}. Layout fix undone {1} times</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_AddedAutoTyped" xml:space="preserve">
+    <value>Added automatically, {0}. Typed {1} times on {2} days</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_ReasonUndo" xml:space="preserve">
+    <value>You undid its layout fix {0} times.</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_ReasonTyped" xml:space="preserve">
+    <value>Typed {0} times on {1} days.</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_ReasonSwitch" xml:space="preserve">
+    <value>You switched it by hand {0} times. Replacements change your text, so they are never added without you.</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_PendingOne" xml:space="preserve">
+    <value>1 suggestion waits for your decision</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_PendingMany" xml:space="preserve">
+    <value>{0} suggestions wait for your decision</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_PendingCaption" xml:space="preserve">
+    <value>Found while you typed and dictated.</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
+  <data name="Vocab_OpenVocabulary" xml:space="preserve">
+    <value>Open Vocabulary</value>
+    <comment>Vocabulary learning (P8 S5)</comment>
+  </data>
 </root>
