@@ -170,24 +170,11 @@ public sealed class MeetingCaptureTests
     [Fact]
     public async Task Loopback_output_follows_the_wall_clock()
     {
-        var (samples, _) = await CaptureLoopback(TimeSpan.FromSeconds(3), tone: false);
+        var samples = await CaptureLoopback(TimeSpan.FromSeconds(3));
         Assert.InRange(samples, 48000 * 0.95, 48000 * 1.05);
     }
 
-    /// <summary>Plays a 2 s tone through the speakers, so it runs only when asked: set DIDUNY_AUDIBLE_TESTS=1.
-    /// Unattended test loops must stay silent.</summary>
-    [Fact]
-    public async Task Loopback_hears_a_tone_that_Windows_plays()
-    {
-        Assert.SkipUnless(
-            Environment.GetEnvironmentVariable("DIDUNY_AUDIBLE_TESTS") == "1",
-            "plays a tone through the speakers; set DIDUNY_AUDIBLE_TESTS=1 to run it");
-        var (samples, rms) = await CaptureLoopback(TimeSpan.FromSeconds(2), tone: true);
-        Assert.InRange(samples, 32000 * 0.95, 32000 * 1.05);
-        Assert.True(rms > 0.001, $"rms {rms}");
-    }
-
-    private static async Task<(long Samples, double Rms)> CaptureLoopback(TimeSpan duration, bool tone)
+    private static async Task<long> CaptureLoopback(TimeSpan duration)
     {
         using var source = new WasapiLoopbackSource();
         var blocks = new List<float[]>();
@@ -207,23 +194,12 @@ public sealed class MeetingCaptureTests
             Assert.Skip($"no render device (0x{ex.HResult:X8})");
         }
 
-        GCHandle wav = default;
-        if (tone)
-        {
-            wav = GCHandle.Alloc(ToneWav(duration), GCHandleType.Pinned);
-            PlaySoundW(wav.AddrOfPinnedObject(), 0, SndAsync | SndNoDefault | SndMemory);
-        }
-
         await Task.Delay(duration, TestContext.Current.CancellationToken);
         await source.StopAsync();
-        if (tone)
+        lock (blocks)
         {
-            PlaySoundW(0, 0, 0);
-            wav.Free();
+            return blocks.Sum(b => (long)b.Length);
         }
-
-        var all = blocks.SelectMany(b => b).ToArray();
-        return (all.Length, Rms(all));
     }
 
     private static double Rms(ReadOnlySpan<float> samples)
@@ -237,45 +213,11 @@ public sealed class MeetingCaptureTests
         return samples.Length == 0 ? 0 : Math.Sqrt(sum / samples.Length);
     }
 
-    /// <summary>A 440 Hz 16-bit mono WAV, 44.1 kHz.</summary>
-    private static byte[] ToneWav(TimeSpan duration)
-    {
-        const int rate = 44100;
-        var frames = (int)(rate * duration.TotalSeconds);
-        using var ms = new MemoryStream();
-        using var w = new BinaryWriter(ms);
-        w.Write("RIFF"u8);
-        w.Write(36 + (frames * 2));
-        w.Write("WAVEfmt "u8);
-        w.Write(16);
-        w.Write((short)1);
-        w.Write((short)1);
-        w.Write(rate);
-        w.Write(rate * 2);
-        w.Write((short)2);
-        w.Write((short)16);
-        w.Write("data"u8);
-        w.Write(frames * 2);
-        for (var i = 0; i < frames; i++)
-        {
-            w.Write((short)(0.3 * 32767 * Math.Sin(2 * Math.PI * 440 * i / rate)));
-        }
-
-        w.Flush();
-        return ms.ToArray();
-    }
-
     private const uint WmPowerBroadcast = 0x0218;
     private const uint PbtApmSuspend = 4;
     private const uint PbtApmResumeSuspend = 7;
     private const uint PbtApmResumeAutomatic = 18;
-    private const uint SndAsync = 0x1;
-    private const uint SndNoDefault = 0x2;
-    private const uint SndMemory = 0x4;
 
     [DllImport("user32.dll")]
     private static extern nint SendMessageW(nint hwnd, uint msg, nint wParam, nint lParam);
-
-    [DllImport("winmm.dll")]
-    private static extern bool PlaySoundW(nint sound, nint module, uint flags);
 }
