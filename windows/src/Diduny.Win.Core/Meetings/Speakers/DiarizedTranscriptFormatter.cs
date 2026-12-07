@@ -4,8 +4,8 @@ using Diduny.Win.Core.Library;
 namespace Diduny.Win.Core.Meetings.Speakers;
 
 // Port of: DiarizedTranscriptFormatter.format(labelledSegments:) and its helpers (Diduny/Core/Models/JobModels.swift).
-// The token formatters of the same Swift type are not ported here; the cloud path builds its text elsewhere.
-public static class DiarizedTranscriptFormatter
+// P9 jobs: the token formatters are in DiarizedTranscriptFormatter.Tokens.cs.
+public static partial class DiarizedTranscriptFormatter
 {
     /// <summary>Port of: DiarizedTranscriptFormatter.sameSpeakerGapThresholdMs.</summary>
     public const int SameSpeakerGapThresholdMs = 2500;
