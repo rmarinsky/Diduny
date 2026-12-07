@@ -11,7 +11,8 @@ namespace Diduny.Win.Main;
 /// <list type="bullet">
 /// <item><c>--theme=light|dark</c> (default: follow Windows)</item>
 /// <item><c>--lang=en|uk</c> (default: the system language)</item>
-/// <item><c>--section=recordings|general|account|modes|modes-meeting|languages|meetings|audio|about|billing</c> (default: recordings)</item>
+/// <item><c>--section=recordings|general|account|modes|modes-meeting|languages|meetings|audio|about|billing</c> (default: recordings);
+/// P8: <c>overview|typing|typing-test|vocabulary|vocabulary-decisions</c></item>
 /// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c>, <c>--quota-used</c></item>
 /// <item><c>--billing=offline|free|pro</c> (default: offline, as the Mac reference)</item>
 /// <item><c>--no-email</c>, <c>--telegram</c>, <c>--telegram-off</c> (P6 S5 Account groups)</item>
@@ -79,6 +80,7 @@ public static class MainWindowDemo
             demoRecordings.CalendarConnection = new Pages.Recordings.DemoCalendarConnection(DateTimeOffset.Now);
         }
 
+        Typing.TypingPagesDemo.Use(window, services, folder, window.ShowSection); // P8 S4
         window.ShowsProBadge = true;
         window.ShowSection(Value("--section") switch
         {
@@ -89,10 +91,13 @@ public static class MainWindowDemo
             "languages" => MainSection.Languages,
             "modes-meeting" => MainSection.Modes,
             "modes-dictation" => MainSection.Modes,
-            "vocabulary" => MainSection.Vocabulary,
+            "vocabulary" or "vocabulary-decisions" => MainSection.Vocabulary,
+            "overview" => MainSection.Overview, // P8 S4
+            "typing" or "typing-test" => MainSection.Typing, // P8 S4
             "meetings" or "audio" => MainSection.Meetings,
             _ => MainSection.Recordings,
         });
+        Typing.TypingPagesDemo.Open(Value("--section")); // P8 S4
         if (Value("--section") == "billing")
         {
             // diduny://billing as the host routes it.

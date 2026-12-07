@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Time;
+using Diduny.Win.Native.Input.Typing;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Input;
@@ -43,6 +44,7 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
     private double lastReinstall = double.NegativeInfinity;
     private volatile bool stopping;
     private volatile Action<bool>? typingObserver;
+    private volatile TypingKeySource? typingKeys;
     private bool ctrlHeld;
 
     public KeyboardHook(Action<GestureEvent> postToApp, Func<KeyboardHook, KeyboardGestureEngine> makeEngine)
@@ -63,6 +65,16 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
         get => typingObserver;
         set => typingObserver = value;
     }
+
+    /// <summary>P8 S3: the typing engine's part of the callback (spec 13 section 2.1); null while the engine is off.</summary>
+    public TypingKeySource? TypingKeys
+    {
+        get => typingKeys;
+        set => typingKeys = value;
+    }
+
+    /// <summary>P8 S3: <c>hook_ms</c>, how long each callback took (spec 13 section 2.1).</summary>
+    public HookLatencyHistogram HookLatency { get; } = new();
 
     /// <summary>Count of hook re-installs after Windows removed the hook.</summary>
     public int ReinstallCount { get; private set; }
@@ -217,6 +229,14 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
 
     private LRESULT HookCallback(int nCode, WPARAM wParam, LPARAM lParam)
     {
+        var startTicks = Stopwatch.GetTimestamp();
+        var result = HookCallbackCore(nCode, wParam, lParam);
+        HookLatency.Record(Stopwatch.GetTimestamp() - startTicks);
+        return result;
+    }
+
+    private LRESULT HookCallbackCore(int nCode, WPARAM wParam, LPARAM lParam)
+    {
         if (nCode >= 0)
         {
             hookEvents++;
@@ -246,6 +266,7 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
                 swallow = false;
             }
 
+            swallow = typingKeys?.OnKey(e, swallow) ?? swallow;
             if (swallow)
             {
                 return new LRESULT(1);

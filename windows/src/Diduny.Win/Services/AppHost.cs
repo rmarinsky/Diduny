@@ -89,6 +89,7 @@ public sealed partial class AppHost : IDisposable
     private MeetingTrayState meetingState;
     private Calendar.CalendarReminderComposition? calendarReminders; // P7 B
     private Calendar.CalendarSettingsSource? calendarSettings; // P7 B
+    private Core.Vocabulary.VocabularyStore? vocabularyLearning; // P8 S5
 
     public AppHost(SingleInstance instance, string[] args)
     {
@@ -176,6 +177,8 @@ public sealed partial class AppHost : IDisposable
             textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth, OnQuotaReached);
             dictation.Transcription.UsageLimitReached += (_, _) => OnQuotaReached();
             StartCalendar(dictation, meeting); // P7 B
+            StartVocabularyLearning(); // P8 S5
+            CreateTypingEngine(); // P8 integration
         }
 
         mainWindow = new MainWindow(strings);
@@ -201,12 +204,14 @@ public sealed partial class AppHost : IDisposable
                 Calendar = calendar, // P7 A
                 RecordingTools = RecordingToolsFor(dictation), // P7 D
                 CalendarReminders = calendarSettings, // P7 B
+                VocabularyLearning = vocabularyLearning, // P8 S5
             };
             mainWindow.UsePages(services);
             calendar?.Start(); // P7 A
             mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
             mainWindow.RecordingsPage!.Editor = new Main.Pages.Recordings.LibraryRecordingsEditor(dictation.Library); // P7 C
             UseNotesAndClipboardPages(dictation); // P7 E
+            UseTypingPages(services, dictation.Library); // P8 S4
             onboarding = StartOnboarding(dictation, services);
             dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
             {
@@ -380,6 +385,47 @@ public sealed partial class AppHost : IDisposable
 
     // P7 B end.
 
+    // P8 S5: vocabulary learning (spec 13 section 11.2). The side files live in the app data folder. The typing
+    // engine's ITypingHostCalls.Observe forwards here (on the typing worker; it is cheap); the speller is the bundled
+    // Hunspell (en, uk and the typed language); the private-field check is S3's focused field on the worker.
+    private void StartVocabularyLearning()
+    {
+        vocabularyLearning = new Core.Vocabulary.VocabularyStore(
+            new Core.Vocabulary.SettingsVocabularyLearningSettings(settings),
+            paths.Root,
+            Core.Time.SystemWallClock.Instance,
+            isKnownWord: Typing.TypingEngineHost.SpellerKnows,
+            isPrivateField: () => typingEngine?.FocusedField is not { } field || Core.Vocabulary.VocabularyStore.PrivateField(field)());
+
+        // Mac TypingSettingsModel.setLearnVocabulary: turning the switch off deletes every counter with its file.
+        settings.Changed += key =>
+        {
+            if (key == SettingsStore.Keys.TypingLearnVocabulary && !settings.TypingLearnVocabulary)
+            {
+                vocabularyLearning.ClearTypedEvidence();
+            }
+        };
+    }
+    // P8 S5 end.
+
+    // P8 integration: the typing engine (S2) over the Windows input side (S3), with the hint windows (S4) and
+    // vocabulary learning (S5). The host starts it while typing.enabled is on, once the keyboard hook runs.
+    private Typing.TypingEngineHost? typingEngine;
+    private Core.Typing.Papuga.TypingDailyStatsStore? typingStats;
+
+    private void CreateTypingEngine()
+    {
+        typingStats = new Core.Typing.Papuga.TypingDailyStatsStore(TypingDirectory);
+        typingEngine = new Typing.TypingEngineHost(
+            settings,
+            TypingDirectory,
+            () => TypingHints,
+            typingStats,
+            observation => vocabularyLearning?.Observe(observation));
+    }
+
+    // P8 integration end.
+
     /// <summary>The library loads once; then the dictation and the meeting recoveries run (spec 03 section 2.4).</summary>
     private static async Task StartLibraryAsync(DictationComposition dictation, MeetingComposition meeting)
     {
@@ -401,6 +447,7 @@ public sealed partial class AppHost : IDisposable
         var engine = hook.Engine;
         foreground = new ForegroundAppWatcher(on => engine.PassThrough = on);
         foreground.Start();
+        CreateTypingInput(hook); // P8 S3
 
         ApplyShortcutSettings();
         settings.Changed += _ => dispatcher.TryEnqueue(() =>
@@ -412,6 +459,13 @@ public sealed partial class AppHost : IDisposable
             }
         });
     }
+
+    // P8 S3: the Windows input side of the typing engine (spec 13 sections 2.1, 6). The engine host builds the hook
+    // source, worker, focused field, writer and layouts over the running hook and starts them with the controller (S2)
+    // while typing.enabled is on; otherwise nothing is enqueued and the hook only measures hook_ms.
+    private void CreateTypingInput(KeyboardHook keyboardHook) => typingEngine?.Attach(keyboardHook);
+
+    // P8 S3 end.
 
     /// <summary>A rebind works at once (00-plan P2): the stored settings go to the running hook, on its thread.</summary>
     private void ApplyShortcutSettings()
@@ -453,7 +507,13 @@ public sealed partial class AppHost : IDisposable
 
         if (gesture.Kind == GestureKind.SwapSelectionLayout)
         {
-            convert ??= new ConvertComposition(dispatcher, settings, strings);
+            // P8: one callback after the paste: the engine records the manual switch and the stats while it runs
+            // (Q82), then vocabulary learning (Mac finishLayoutConversion, then observeManualSwitch).
+            convert ??= new ConvertComposition(dispatcher, settings, strings, c =>
+            {
+                typingEngine?.RecordLayoutConversion(c);
+                vocabularyLearning?.ObserveManualSwitch(c.Original, c.Converted);
+            });
             convert.Run();
             return;
         }
@@ -955,6 +1015,8 @@ public sealed partial class AppHost : IDisposable
     public void Dispose()
     {
         foreground?.Dispose();
+        typingEngine?.Dispose(); // P8 S3
+        typingEngine = null;
         foreground = null;
         hook?.Dispose();
         hook = null;
@@ -970,6 +1032,7 @@ public sealed partial class AppHost : IDisposable
         convert?.Dispose();
         convert = null;
         notes?.Dispose(); // P7 E
+        TypingHints?.Dispose(); // P8 S4
         notes = null;
         clipboardHistory?.Dispose();
         clipboardHistory = null;

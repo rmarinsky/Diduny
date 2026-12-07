@@ -55,4 +55,7 @@ public sealed class MainWindowServices
     public IRecordingTools? RecordingTools { get; init; }
     /// <summary>P7 B: the calendar reminder settings (Meetings page groups, Vocabulary "Meetings"); null hides them.</summary>
     public Calendar.CalendarSettingsSource? CalendarReminders { get; init; }
+
+    /// <summary>P8 S5: words and replacements learned from typing (Vocabulary "Waiting for you", the Overview pending card); null hides them.</summary>
+    public Core.Vocabulary.VocabularyStore? VocabularyLearning { get; init; }
 }

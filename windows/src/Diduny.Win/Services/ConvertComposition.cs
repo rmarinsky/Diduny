@@ -24,12 +24,13 @@ internal sealed class ConvertComposition : IConvertSelectionPorts, IDisposable
     private readonly HintWindow hint;
     private readonly ConvertSelectionFlow flow;
 
-    public ConvertComposition(DispatcherQueue dispatcher, SettingsStore settings, Localizer strings)
+    /// <param name="converted">P8 S5: a selection was pasted in the other layout (vocabulary learning).</param>
+    public ConvertComposition(DispatcherQueue dispatcher, SettingsStore settings, Localizer strings, Action<LayoutConversionResult>? converted = null)
     {
         this.settings = settings;
         this.strings = strings;
         hint = new HintWindow(dispatcher);
-        flow = new ConvertSelectionFlow(this);
+        flow = new ConvertSelectionFlow(this, onConverted: converted);
     }
 
     public bool HintsEnabled => settings.TypingUndoHintEnabled;

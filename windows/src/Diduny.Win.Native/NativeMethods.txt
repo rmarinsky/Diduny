@@ -250,3 +250,11 @@ LineTo
 AttachThreadInput
 MONITORINFO
 GetStockObject
+// P8 S3: typing input side (spec 13 section 6)
+GetKeyState
+MSLLHOOKSTRUCT
+ImmGetDefaultIMEWnd
+SendMessageTimeout
+GetClassName
+IUIAutomation2
+SetLayeredWindowAttributes

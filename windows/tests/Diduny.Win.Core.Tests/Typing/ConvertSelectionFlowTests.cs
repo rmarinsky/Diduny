@@ -18,6 +18,30 @@ public sealed class ConvertSelectionFlowTests
         Assert.Equal(1, ports.Delays);
     }
 
+    /// <summary>P8 (spec 13 section 10): the engine hook gets the conversion once, after the paste.</summary>
+    [Fact]
+    public async Task Reports_the_conversion_after_a_successful_paste()
+    {
+        var reported = new List<LayoutConversionResult>();
+        var ports = new FakePorts { Selection = new CapturedSelection("ghbdsn", 42), Current = "en" };
+        await new ConvertSelectionFlow(ports, NoDelay, reported.Add).RunAsync(TestContext.Current.CancellationToken);
+
+        var conversion = Assert.Single(reported);
+        Assert.Equal(new LayoutConversionResult("ghbdsn", "привіт", "en", "uk"), conversion);
+    }
+
+    [Fact]
+    public async Task Reports_nothing_when_the_paste_fails_or_nothing_is_selected()
+    {
+        var reported = new List<LayoutConversionResult>();
+        var failing = new FakePorts { Selection = new CapturedSelection("ghbdsn", 42), PasteSucceeds = false };
+        await new ConvertSelectionFlow(failing, NoDelay, reported.Add).RunAsync(TestContext.Current.CancellationToken);
+        var empty = new FakePorts { Selection = null };
+        await new ConvertSelectionFlow(empty, NoDelay, reported.Add).RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(reported);
+    }
+
     [Fact]
     public async Task Ukrainian_selection_converts_to_English_and_switches_to_English()
     {
