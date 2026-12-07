@@ -549,6 +549,9 @@ public sealed class VocabularyStore
         }
     }
 
+    /// <summary>P10 CLI: the side file, read-only, for <c>diduny typing review</c>.</summary>
+    internal static VocabularyExtras? ReadExtras(string directory) => Read<VocabularyExtras>(Path.Combine(directory, ExtrasFileName));
+
     private static T? Read<T>(string path)
         where T : class
     {
