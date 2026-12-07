@@ -169,25 +169,29 @@ public static class TranscriptionBatchExtensions
     }
 
     /// <summary>Copy All and Save as Markdown: the members not made by a work item, then the work items in order.</summary>
+    /// <param name="title">The row title the app shows; default <c>RecordingsSearch.DisplayTitle</c>.</param>
     public static string Markdown(
         this TranscriptionBatch batch,
         IEnumerable<Recording> recordings,
         Func<Recording, string>? typeName = null,
-        Func<ProcessingStatus, string>? statusName = null)
+        Func<ProcessingStatus, string>? statusName = null,
+        Func<Recording, string>? title = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         typeName ??= EnglishTypeName;
+        var types = typeName;
         statusName ??= EnglishStatusName;
+        title ??= r => Diduny.Win.Core.Library.Search.RecordingsSearch.DisplayTitle(r, types(r));
         var byId = recordings.ToDictionary(r => r.Id);
         var workItemRecordingIds = (batch.WorkItems ?? []).Select(i => i.RecordingId).OfType<Guid>().ToHashSet();
         var recordingsMarkdown = batch.RecordingIds.Where(id => !workItemRecordingIds.Contains(id))
-            .Select(id => byId.TryGetValue(id, out var r) ? RecordingMarkdown(r, typeName, statusName) : null)
+            .Select(id => byId.TryGetValue(id, out var r) ? RecordingMarkdown(r, typeName, statusName, title) : null)
             .OfType<string>();
         var workItemsMarkdown = (batch.WorkItems ?? []).Select(item =>
         {
             if (item.RecordingId is { } id && byId.TryGetValue(id, out var recording))
             {
-                return RecordingMarkdown(recording, typeName, statusName);
+                return RecordingMarkdown(recording, typeName, statusName, title);
             }
 
             var source = item.RemoteSource is null ? "File Transcription" : "YouTube";
@@ -203,7 +207,8 @@ public static class TranscriptionBatchExtensions
         return string.Join("\n\n", new[] { header }.Concat(recordingsMarkdown).Concat(workItemsMarkdown));
     }
 
-    private static string RecordingMarkdown(Recording recording, Func<Recording, string> typeName, Func<ProcessingStatus, string> statusName)
+    private static string RecordingMarkdown(
+        Recording recording, Func<Recording, string> typeName, Func<ProcessingStatus, string> statusName, Func<Recording, string> title)
     {
         var totalSeconds = Math.Max(0, (int)Math.Round(recording.DurationSeconds, MidpointRounding.AwayFromZero));
         var hours = totalSeconds / 3600;
@@ -258,8 +263,7 @@ public static class TranscriptionBatchExtensions
 
                 return $"### {heading}\n\n{string.Join("\n", details)}\n\n{version.DisplayText}";
             }));
-        var title = Diduny.Win.Core.Library.Search.RecordingsSearch.DisplayTitle(recording, typeName(recording));
-        return $"## {title}\n\n{string.Join("\n", metadata)}\n\n{history}";
+        return $"## {title(recording)}\n\n{string.Join("\n", metadata)}\n\n{history}";
     }
 
     // Mac localizedCaseInsensitiveContains.

@@ -49,14 +49,17 @@ public sealed class TranscriptionBatchStorage : IBatchPersistence
     private readonly object gate = new();
     private readonly AppPaths paths;
     private readonly BatchText text;
+    private readonly CultureInfo? culture;
     private readonly string metadataPath;
     private List<TranscriptionBatch> batches;
 
-    public TranscriptionBatchStorage(AppPaths paths, BatchText? text = null)
+    /// <param name="culture">The culture of default batch names: the app's UI language. Null = the current culture.</param>
+    public TranscriptionBatchStorage(AppPaths paths, BatchText? text = null, CultureInfo? culture = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         this.paths = paths;
         this.text = text ?? BatchText.English;
+        this.culture = culture;
         metadataPath = Path.Combine(paths.Root, FileName);
         batches = [];
         try
@@ -125,7 +128,7 @@ public sealed class TranscriptionBatchStorage : IBatchPersistence
         var batch = new TranscriptionBatch
         {
             Id = Guid.NewGuid(),
-            Name = trimmed.Length == 0 ? DefaultName(date) : trimmed,
+            Name = trimmed.Length == 0 ? DefaultNameFor(date) : trimmed,
             Description = (description ?? string.Empty).Trim(),
             CreatedAt = date,
             RecordingIds = Unique(recordingIds),
@@ -141,7 +144,7 @@ public sealed class TranscriptionBatchStorage : IBatchPersistence
         var group = new TranscriptionBatch
         {
             Id = Guid.NewGuid(),
-            Name = string.IsNullOrWhiteSpace(name) ? DefaultName(date) : name,
+            Name = string.IsNullOrWhiteSpace(name) ? DefaultNameFor(date) : name,
             CreatedAt = date,
             IsProcessingClosed = true,
             RecordingIds = Unique(recordingIds),
@@ -199,7 +202,7 @@ public sealed class TranscriptionBatchStorage : IBatchPersistence
         var trimmed = (name ?? string.Empty).Trim();
         list[index] = list[index] with
         {
-            Name = trimmed.Length == 0 ? DefaultName(list[index].CreatedAt) : trimmed,
+            Name = trimmed.Length == 0 ? DefaultNameFor(list[index].CreatedAt) : trimmed,
             Description = (description ?? string.Empty).Trim(),
         };
     });
@@ -470,6 +473,18 @@ public sealed class TranscriptionBatchStorage : IBatchPersistence
     private static List<Guid> Unique(IEnumerable<Guid> ids) => [.. ids.Distinct()];
 
     /// <summary>"Batch — Nov 14, 2023, 22:13" in the current culture and local time.</summary>
-    public static string DefaultName(DateTimeOffset date) =>
-        "Batch — " + date.ToLocalTime().ToString("MMM d, yyyy, HH:mm", CultureInfo.CurrentCulture);
+    public static string DefaultName(DateTimeOffset date) => DefaultName(date, CultureInfo.CurrentCulture, BatchText.English);
+
+    /// <summary>
+    /// Port of: TranscriptionBatchStorage.defaultName(for:). The Mac formats with the system locale and an English
+    /// "Batch —"; Windows uses the app's UI language for both (uk: "Пакет — груд. 7, 2026, 10:00").
+    /// </summary>
+    public static string DefaultName(DateTimeOffset date, CultureInfo culture, BatchText text)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        ArgumentNullException.ThrowIfNull(text);
+        return string.Format(culture, text.DefaultNameFormat, date.ToLocalTime().ToString("MMM d, yyyy, HH:mm", culture));
+    }
+
+    private string DefaultNameFor(DateTimeOffset date) => DefaultName(date, culture ?? CultureInfo.CurrentCulture, text);
 }

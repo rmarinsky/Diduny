@@ -7115,4 +7115,8 @@
     <value>The recordings stay as they are. Ungroup at any time; nothing is lost.</value>
     <comment>Inspector foot</comment>
   </data>
+  <data name="Batch_DefaultName" xml:space="preserve">
+    <value>Batch — {0}</value>
+    <comment>Default batch name; {0} = date and time (MMM d, yyyy, HH:mm) in the UI language</comment>
+  </data>
 </root>

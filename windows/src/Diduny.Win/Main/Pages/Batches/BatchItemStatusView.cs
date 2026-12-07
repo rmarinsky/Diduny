@@ -37,7 +37,7 @@ public sealed partial class BatchItemStatusView : StackPanel
         Children.Clear();
         var s = page.Strings;
         var service = services.Service;
-        var display = BatchPresentation.DisplayName(item);
+        var display = item.DisplayName();
         var secondary = BatchUi.Brush(this, "SecondaryTextBrush");
 
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };

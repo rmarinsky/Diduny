@@ -745,7 +745,7 @@ public sealed class FileTranscriptionBatchService : IFileTranscriptionBatches, I
             {
                 try
                 {
-                    ImportedMediaLimits.Validate(metadata.DurationSeconds);
+                    ImportedMediaRules.Validate(metadata.DurationSeconds);
                     Update(outcome.ItemId, i => i with { RemoteMetadata = metadata, DurationSeconds = metadata.DurationSeconds, Status = BatchItemStatus.Queued });
                 }
                 catch (MediaPreparationException ex)
@@ -916,7 +916,7 @@ public sealed class FileTranscriptionBatchService : IFileTranscriptionBatches, I
                     metadata = await extractor.MetadataAsync(source, session, cancellationToken);
                 }
 
-                ImportedMediaLimits.Validate(metadata.DurationSeconds);
+                ImportedMediaRules.Validate(metadata.DurationSeconds);
                 var checkedMetadata = metadata;
                 Update(itemId, i => i with { RemoteMetadata = checkedMetadata, DurationSeconds = checkedMetadata.DurationSeconds, Status = BatchItemStatus.CheckingDuplicate });
 

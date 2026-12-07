@@ -6,6 +6,8 @@ using Diduny.Win.Core.Presentation.Batches;
 
 namespace Diduny.Win.Core.Tests.Presentation.Batches;
 
+// P9 integration: the status, display name, search and Markdown cases now run against S1's ports
+// (TranscriptionBatchExtensions, BatchItems); the UI rules stay in BatchPresentation.
 public sealed class BatchPresentationTests
 {
     private static readonly DateTimeOffset Created = new(2026, 12, 7, 10, 0, 0, TimeSpan.Zero);
@@ -45,17 +47,19 @@ public sealed class BatchPresentationTests
         WorkItems = items,
     };
 
+    private static TranscriptionBatchStatus Status(TranscriptionBatch batch, IReadOnlyList<Recording> rows) => batch.Status(rows);
+
     [Fact]
     public void Status_follows_the_Mac_rules()
     {
         var a = Guid.NewGuid();
         var b = Guid.NewGuid();
-        Assert.Equal(BatchStatusKind.Processing, BatchPresentation.Status(Batch([a], closed: false), [Row(a)]));
-        Assert.Equal(BatchStatusKind.Completed, BatchPresentation.Status(Batch([a, b]), [Row(a), Row(b, ProcessingStatus.Translated)]));
-        Assert.Equal(BatchStatusKind.CompletedWithIssues, BatchPresentation.Status(Batch([a, b]), [Row(a), Row(b, ProcessingStatus.Failed)]));
-        Assert.Equal(BatchStatusKind.CompletedWithIssues, BatchPresentation.Status(Batch([a]), []));
-        Assert.Equal(BatchStatusKind.CompletedWithIssues, BatchPresentation.Status(Batch([a], items: [Item(BatchItemStatus.Failed)]), [Row(a)]));
-        Assert.Equal(BatchStatusKind.Completed, BatchPresentation.Status(Batch([a], items: [Item(BatchItemStatus.Duplicate, a)]), [Row(a)]));
+        Assert.Equal(TranscriptionBatchStatus.Processing, Status(Batch([a], closed: false), [Row(a)]));
+        Assert.Equal(TranscriptionBatchStatus.Completed, Status(Batch([a, b]), [Row(a), Row(b, ProcessingStatus.Translated)]));
+        Assert.Equal(TranscriptionBatchStatus.CompletedWithIssues, Status(Batch([a, b]), [Row(a), Row(b, ProcessingStatus.Failed)]));
+        Assert.Equal(TranscriptionBatchStatus.CompletedWithIssues, Status(Batch([a]), []));
+        Assert.Equal(TranscriptionBatchStatus.CompletedWithIssues, Status(Batch([a], items: [Item(BatchItemStatus.Failed)]), [Row(a)]));
+        Assert.Equal(TranscriptionBatchStatus.Completed, Status(Batch([a], items: [Item(BatchItemStatus.Duplicate, a)]), [Row(a)]));
     }
 
     [Fact]
@@ -64,7 +68,7 @@ public sealed class BatchPresentationTests
         foreach (var status in Enum.GetValues<BatchItemStatus>())
         {
             Assert.StartsWith("Batch_Item", BatchPresentation.ItemStatusKey(status), StringComparison.Ordinal);
-            Assert.Equal(status is not (BatchItemStatus.Completed or BatchItemStatus.Duplicate), BatchPresentation.ShowsInInspector(status));
+            Assert.Equal(status is not (BatchItemStatus.Completed or BatchItemStatus.Duplicate), status.ShowsInBatchInspector());
         }
     }
 
@@ -94,15 +98,15 @@ public sealed class BatchPresentationTests
     [Fact]
     public void Display_name_is_the_video_title_the_file_name_or_the_url()
     {
-        Assert.Equal("talk one.mp3", BatchPresentation.DisplayName(Item(BatchItemStatus.Queued)));
-        Assert.Equal("https://www.youtube.com/watch?v=abcdefghijk", BatchPresentation.DisplayName(Item(BatchItemStatus.Queued, youtube: true)));
+        Assert.Equal("talk one.mp3", Item(BatchItemStatus.Queued).DisplayName());
+        Assert.Equal("https://www.youtube.com/watch?v=abcdefghijk", Item(BatchItemStatus.Queued, youtube: true).DisplayName());
         var titled = Item(BatchItemStatus.Queued, youtube: true) with
         {
             RemoteMetadata = new RemoteMediaMetadata(
                 new RemoteMediaSourceMetadata { Provider = "youtube", MediaId = "abcdefghijk", CanonicalUrl = "https://www.youtube.com/watch?v=abcdefghijk", Title = "Talk" },
                 60, "140", null, null),
         };
-        Assert.Equal("Talk", BatchPresentation.DisplayName(titled));
+        Assert.Equal("Talk", titled.DisplayName());
     }
 
     [Theory]
@@ -123,13 +127,13 @@ public sealed class BatchPresentationTests
         var a = Guid.NewGuid();
         var batch = Batch([a], items: [Item(BatchItemStatus.Failed, error: "Disk full")]) with { Description = "Quarterly" };
         Recording[] rows = [Row(a, text: "budget review")];
-        Assert.True(BatchPresentation.Matches(batch, "", rows, _ => "File"));
-        Assert.True(BatchPresentation.Matches(batch, "quarter", rows, _ => "File"));
-        Assert.True(BatchPresentation.Matches(batch, "BUDGET", rows, _ => "File"));
-        Assert.True(BatchPresentation.Matches(batch, "talk.mp3", rows, _ => "File"));
-        Assert.True(BatchPresentation.Matches(batch, "disk", rows, _ => "File"));
-        Assert.True(BatchPresentation.Matches(batch, "talk one", rows, _ => "File"));
-        Assert.False(BatchPresentation.Matches(batch, "zebra", rows, _ => "File"));
+        Assert.True(batch.Matches("", rows, _ => "File"));
+        Assert.True(batch.Matches("quarter", rows, _ => "File"));
+        Assert.True(batch.Matches("BUDGET", rows, _ => "File"));
+        Assert.True(batch.Matches("talk.mp3", rows, _ => "File"));
+        Assert.True(batch.Matches("disk", rows, _ => "File"));
+        Assert.True(batch.Matches("talk one", rows, _ => "File"));
+        Assert.False(batch.Matches("zebra", rows, _ => "File"));
     }
 
     [Fact]
@@ -153,7 +157,7 @@ public sealed class BatchPresentationTests
         var orphan = Item(BatchItemStatus.Failed, error: "Unsupported format");
         var batch = Batch([a, b], items: [Item(BatchItemStatus.Failed, b), orphan]) with { Description = "Notes" };
 
-        var markdown = BatchPresentation.Markdown(batch, [rowA, rowB], r => r.SpecificTitle ?? "File", _ => "File", s => s.ToString());
+        var markdown = batch.Markdown([rowA, rowB], _ => "File", s => s.ToString(), r => r.SpecificTitle ?? "File");
 
         var expected = string.Join("\n\n",
             "# Batch — Dec 7, 2026, 10:00",

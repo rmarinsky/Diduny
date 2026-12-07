@@ -1,4 +1,5 @@
 using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.RemoteMedia;
 
 namespace Diduny.Win.Core.Batches;
 
@@ -27,6 +28,7 @@ public sealed class BatchText(Func<string, string?>? lookup = null, Func<Excepti
     public const string SignInRequiredKey = "Batch_SignInRequired";
     public const string DownloadWhisperKey = "Batch_DownloadWhisper";
     public const string FailedKey = "Batch_Failed";
+    public const string DefaultNameKey = "Batch_DefaultName";
 
     /// <summary>Existing P5 key: the selected local engine is not ready.</summary>
     public const string LocalEngineNotReadyKey = "Engines_LocalEngineNotReady";
@@ -50,6 +52,7 @@ public sealed class BatchText(Func<string, string?>? lookup = null, Func<Excepti
         [SignInRequiredKey] = "Sign in to use Diduny transcription.",
         [DownloadWhisperKey] = "Download a local Whisper model in Settings to transcribe files and YouTube.",
         [FailedKey] = "The file could not be transcribed.",
+        [DefaultNameKey] = "Batch — {0}",
         [LocalEngineNotReadyKey] = "The selected local engine isn't ready on this PC. Download it in Local models, or choose another engine in Settings › Modes.",
     };
 
@@ -83,6 +86,9 @@ public sealed class BatchText(Func<string, string?>? lookup = null, Func<Excepti
 
     public string LocalEngineNotReady => Text(LocalEngineNotReadyKey);
 
+    /// <summary>"Batch — {0}": the default batch name around its date.</summary>
+    public string DefaultNameFormat => Text(DefaultNameKey);
+
     public string Text(string key) =>
         lookup?.Invoke(key) is { Length: > 0 } localized ? localized : EnglishTexts.GetValueOrDefault(key, key);
 
@@ -99,19 +105,25 @@ public sealed class BatchText(Func<string, string?>? lookup = null, Func<Excepti
         return error switch
         {
             BatchStorageException storage => storage.Message,
-            MediaPreparationException media => MediaText(media),
-            RemoteMediaException remote => RemoteText(remote.Failure),
+            MediaPreparationException media => Localized(ImportedMediaRules.MessageKey(media.Failure), ImportedMediaRules.MessageArguments(media)) ?? MediaText(media),
+            RemoteMediaException remote => Localized(RemoteMessageKeys.Failure(remote.Failure), []) ?? RemoteText(remote.Failure),
             EngineFailureException engine when engine.Failure == EngineFailure.NoModel => DownloadWhisper,
             _ => Text(FailedKey),
         };
     }
+
+    /// <summary>S2's translated texts (<c>Media_*</c>, <c>Remote_*</c> keys); null without a lookup or a key.</summary>
+    private string? Localized(string key, IReadOnlyList<object> arguments) =>
+        lookup?.Invoke(key) is { Length: > 0 } format
+            ? arguments.Count == 0 ? format : string.Format(System.Globalization.CultureInfo.CurrentCulture, format, [.. arguments])
+            : null;
 
     private static string MediaText(MediaPreparationException error) => error.Failure switch
     {
         MediaPreparationFailure.NoAudioTrack => "The selected file does not contain an audio track.",
         MediaPreparationFailure.InvalidDuration => "The selected file has an invalid duration.",
         MediaPreparationFailure.DurationLimitExceeded =>
-            $"The selected file is longer than the {ImportedMediaLimits.MaximumDurationMinutes}-minute transcription limit.",
+            $"The selected file is longer than the {ImportedMediaRules.MaximumMinutes}-minute transcription limit.",
         MediaPreparationFailure.UnsupportedFormat => "Could not extract audio: this file format is not supported.",
         MediaPreparationFailure.MediaFoundationMissing =>
             "Windows media features are missing on this PC. Install the Media Feature Pack, then try again.",
@@ -137,27 +149,4 @@ public sealed class BatchText(Func<string, string?>? lookup = null, Func<Excepti
         RemoteMediaFailure.RuntimeUnavailable => "Diduny could not start the YouTube tools on this PC.",
         _ => "Diduny could not retrieve audio from this video.",
     };
-}
-
-// Port of: ImportedMediaAudioPreparer.maximumDurationSeconds and validate(durationSeconds:)
-// (Diduny/Core/Services/ImportedMediaAudioPreparer.swift). S2 owns the decoder; the limit is shared.
-public static class ImportedMediaLimits
-{
-    public const int MaximumDurationMinutes = 300;
-
-    public const double MaximumDurationSeconds = MaximumDurationMinutes * 60;
-
-    /// <summary>Throws <see cref="MediaPreparationException"/> for a duration that is not finite, 0 or over the limit.</summary>
-    public static void Validate(double durationSeconds)
-    {
-        if (!double.IsFinite(durationSeconds) || durationSeconds <= 0)
-        {
-            throw new MediaPreparationException(MediaPreparationFailure.InvalidDuration);
-        }
-
-        if (durationSeconds > MaximumDurationSeconds)
-        {
-            throw new MediaPreparationException(MediaPreparationFailure.DurationLimitExceeded);
-        }
-    }
 }

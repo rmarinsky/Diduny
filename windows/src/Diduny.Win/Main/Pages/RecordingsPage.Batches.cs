@@ -634,8 +634,8 @@ public sealed partial class RecordingsPage
 
         var recordings = all.Select(RecordingRowSource.Of).ToList();
         return [.. batches.Library.Batches
-            .Where(b => BatchPresentation.Matches(b, searchText, recordings, r => TypeName(r.Type)))
-            .Select(b => (object)new BatchListRow(b, Strings[BatchPresentation.StatusKey(BatchPresentation.Status(b, recordings))]))];
+            .Where(b => b.Matches(searchText, recordings, r => TypeName(r.Type)))
+            .Select(b => (object)new BatchListRow(b, Strings[BatchPresentation.StatusKey(b.Status(recordings))]))];
     }
 
     private void BindRow(object row, FrameworkElement view, bool isLast)

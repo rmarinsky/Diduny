@@ -54,7 +54,7 @@ public sealed class ScriptedFileTranscriptionBatches : IFileTranscriptionBatches
     public bool BeginBatch(BatchSources sources, string name, string description, EngineChoice? engine)
     {
         if (sources.FilePaths.Count + sources.RemoteSources.Count + sources.ExistingRecordingIds.Count == 0 || IsProcessing
-            || (ActiveBatchId is not null && items.Any(i => !BatchPresentation.IsTerminal(i.Status))))
+            || (ActiveBatchId is not null && items.Any(i => !i.Status.IsTerminal())))
         {
             return false;
         }
@@ -109,8 +109,8 @@ public sealed class ScriptedFileTranscriptionBatches : IFileTranscriptionBatches
         library.Update(batch.Id, b => b with { IsProcessingClosed = false });
         items.Clear();
         items.AddRange((batch.WorkItems ?? []).Select(i =>
-            i.Status == BatchItemStatus.AuthorizationPaused || !BatchPresentation.IsTerminal(i.Status) ? i with { Status = BatchItemStatus.Failed } : i));
-        var retryable = items.Where(i => BatchPresentation.ShowsInInspector(i.Status)).Select(i => i.Id);
+            i.Status == BatchItemStatus.AuthorizationPaused || !i.Status.IsTerminal() ? i with { Status = BatchItemStatus.Failed } : i));
+        var retryable = items.Where(i => i.Status.ShowsInBatchInspector()).Select(i => i.Id);
         Retry((retrying ?? retryable.ToHashSet()).Intersect(retryable).ToHashSet());
     }
 
@@ -150,7 +150,7 @@ public sealed class ScriptedFileTranscriptionBatches : IFileTranscriptionBatches
     {
         for (var i = 0; i < items.Count; i++)
         {
-            if (!BatchPresentation.IsTerminal(items[i].Status))
+            if (!items[i].Status.IsTerminal())
             {
                 items[i] = items[i] with { Status = BatchItemStatus.Cancelled, FinishedAt = DateTimeOffset.Now, ProgressFraction = null };
             }
@@ -259,7 +259,7 @@ public sealed class ScriptedFileTranscriptionBatches : IFileTranscriptionBatches
     /// <summary>One tick: the first item in work moves one step (one local transcription at a time, as the Mac).</summary>
     private void Step()
     {
-        var index = items.FindIndex(i => !BatchPresentation.IsTerminal(i.Status) && i.Status != BatchItemStatus.AuthorizationPaused);
+        var index = items.FindIndex(i => !i.Status.IsTerminal() && i.Status != BatchItemStatus.AuthorizationPaused);
         if (index < 0)
         {
             active.Clear();
@@ -288,7 +288,7 @@ public sealed class ScriptedFileTranscriptionBatches : IFileTranscriptionBatches
             BatchError = "YouTube requires sign-in. Open the video in the selected browser profile, sign in, then check access.";
             for (var i = 0; i < items.Count; i++)
             {
-                if (items[i].RemoteSource is not null && !BatchPresentation.IsTerminal(items[i].Status))
+                if (items[i].RemoteSource is not null && !items[i].Status.IsTerminal())
                 {
                     items[i] = items[i] with { Status = BatchItemStatus.AuthorizationPaused, ErrorMessage = BatchError };
                 }
@@ -324,7 +324,7 @@ public sealed class ScriptedFileTranscriptionBatches : IFileTranscriptionBatches
     /// <summary>Port of: finalizeBatchIfNeeded: all terminal → save, close, clear the current batch.</summary>
     private void FinishIfDone()
     {
-        if (ActiveBatchId is not Guid id || items.Any(i => !BatchPresentation.IsTerminal(i.Status)))
+        if (ActiveBatchId is not Guid id || items.Any(i => !i.Status.IsTerminal()))
         {
             return;
         }

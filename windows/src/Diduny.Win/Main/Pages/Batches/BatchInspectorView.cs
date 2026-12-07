@@ -158,7 +158,7 @@ public sealed partial class BatchInspectorView : Grid
         name.Foreground = BatchUi.Brush(this, "TextBrush");
         var rows = page.AllRows;
         var members = batch.RecordingIds.Select(id => rows.FirstOrDefault(r => r.Id == id)).OfType<RecordingRowItem>().ToList();
-        var status = s[BatchPresentation.StatusKey(BatchPresentation.Status(batch, Recordings(rows)))];
+        var status = s[BatchPresentation.StatusKey(batch.Status(Recordings(rows)))];
         detailsLine.Text = BatchUi.Format(s["Batch_DetailsLine"], status, BatchUi.Format(s["Batch_RecordingsCount"], members.Count), page.DateText(batch.CreatedAt));
         detailsLine.Foreground = secondary;
         delete.Content = BatchUi.Format(s["Batch_DeleteWithRecordings"], batch.RecordingIds.Count);
@@ -333,7 +333,7 @@ public sealed partial class BatchInspectorView : Grid
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.Children.Add(BatchUi.Icon(item.RemoteSource is null ? BatchUi.GlyphWaveform : BatchUi.GlyphVideo, 14, BatchUi.Brush(this, "SecondaryTextBrush")));
         var text = new StackPanel { Spacing = 2 };
-        text.Children.Add(BatchUi.Text(BatchPresentation.DisplayName(item), 13, BatchUi.Brush(this, "TextBrush"), maxLines: 1));
+        text.Children.Add(BatchUi.Text(item.DisplayName(), 13, BatchUi.Brush(this, "TextBrush"), maxLines: 1));
         text.Children.Add(new BatchItemStatusView(page, services, item, id => Retry(batch, id)));
         SetColumn(text, 1);
         row.Children.Add(text);
@@ -567,12 +567,11 @@ public sealed partial class BatchInspectorView : Grid
     {
         var rows = page.AllRows;
         var titles = rows.ToDictionary(r => r.Id);
-        var markdown = BatchPresentation.Markdown(
-            batch,
+        var markdown = batch.Markdown(
             Recordings(rows),
-            r => titles.TryGetValue(r.Id, out var row) ? page.TitleFor(row) : r.SpecificTitle ?? page.TypeName(r.Type),
             r => page.TypeName(r.Type),
-            StatusName);
+            StatusName,
+            r => titles.TryGetValue(r.Id, out var row) ? page.TitleFor(row) : r.SpecificTitle ?? page.TypeName(r.Type));
         if (page.Services.Clipboard.SetText(markdown))
         {
             Log.Ui.Info($"batch copied rows={batch.RecordingIds.Count} chars={markdown.Length}");
