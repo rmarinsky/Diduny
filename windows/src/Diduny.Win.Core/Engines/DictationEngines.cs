@@ -188,14 +188,24 @@ public sealed class DictationEngines(
         return await session.FinishAsync(wavPath, cancellationToken).ConfigureAwait(false);
     }
 
-    // Port of: RunTimeRouting.localTranslation and ByokTranslationStep (spec 10 §9.6).
-    private (EngineRequest Request, Func<string, CancellationToken, Task<string>>? Translate) Plan(RunTimeRoute route, string? target, bool signedIn)
+    /// <summary>The dictation request of an engine: Whisper reads its language and prompt, the others the first speech
+    /// hint.</summary>
+    public static EngineRequest RequestFor(string engineId, SettingsStore settings)
     {
-        var isWhisper = route.EngineId == MeetingEngineIds.Whisper;
+        ArgumentNullException.ThrowIfNull(settings);
+        var isWhisper = engineId == MeetingEngineIds.Whisper;
         var language = isWhisper ? settings.WhisperLanguage : settings.SpeechLanguageHints is [var first, ..] ? first : null;
 
         // Mac: user prompt, then the protected names (ProtectedLexiconPromptBuilder.mergedPrompt, spec 10 §7.2, S2).
         var prompt = isWhisper && settings.WhisperPrompt.Length > 0 ? settings.WhisperPrompt : null;
+        return new EngineRequest(language, false, prompt);
+    }
+
+    // Port of: RunTimeRouting.localTranslation and ByokTranslationStep (spec 10 §9.6).
+    private (EngineRequest Request, Func<string, CancellationToken, Task<string>>? Translate) Plan(RunTimeRoute route, string? target, bool signedIn)
+    {
+        var isWhisper = route.EngineId == MeetingEngineIds.Whisper;
+        var (language, _, prompt) = RequestFor(route.EngineId, settings);
         if (target is null)
         {
             return (new EngineRequest(language, false, prompt), null);
@@ -209,5 +219,37 @@ public sealed class DictationEngines(
         // OPEN-QUESTION: signed out, the Diduny text step cannot run; the Mac message for this case is unverified.
         // The translation call fails with the sign-in error and the controller shows it (the audio is saved).
         return (new EngineRequest(language, false, prompt), (text, token) => translateText(text, target, token));
+    }
+}
+
+// Port of: transcribeSwitchPart (Diduny/App/AppDelegate+DictationEngineSwitch.swift): the Whisper and ElevenLabs parts
+// run with the dictation's own settings (whisperTranscriptionService, transcribeWithElevenLabsBatch).
+/// <summary>
+/// The engines of the live panel's engine switch (P5 S3) over S1's <see cref="TranscriptionEngines"/>: the same
+/// readiness (Whisper ready with a downloaded model, ElevenLabs with a key, Parakeet hidden) and the same live engines.
+/// A part transcribed after Stop gets the dictation's language and prompt when the switch sends none.
+/// </summary>
+public sealed class DictationSwitchEngines(TranscriptionEngines engines, SettingsStore settings) : ITranscriptionEngines
+{
+    public EngineReadiness Readiness(string engineId, SttJob job) => engines.Readiness(engineId, job);
+
+    public EngineChoice DefaultFor(SttJob job) => engines.DefaultFor(job);
+
+    public ILiveTranscriber? CreateLive(EngineChoice choice, SttJob job) => engines.CreateLive(choice, job);
+
+    public IBatchTranscriber? Batch(EngineChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        return engines.Batch(choice) is { } batch ? new DefaultRequestBatch(batch, DictationEngines.RequestFor(choice.EngineId, settings)) : null;
+    }
+
+    private sealed class DefaultRequestBatch(IBatchTranscriber inner, EngineRequest defaults) : IBatchTranscriber
+    {
+        public Task<EngineTranscript> TranscribeAsync(string wavPath, EngineRequest request, IProgress<double>? progress, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            var filled = request with { Language = request.Language ?? defaults.Language, Prompt = request.Prompt ?? defaults.Prompt };
+            return inner.TranscribeAsync(wavPath, filled, progress, cancellationToken);
+        }
     }
 }

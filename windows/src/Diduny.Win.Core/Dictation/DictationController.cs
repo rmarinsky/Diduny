@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Dictation.Output;
 using Diduny.Win.Core.Dictation.Silence;
 using Diduny.Win.Core.Engines;
 using Diduny.Win.Core.Library;
@@ -53,11 +54,17 @@ public sealed class DictationControllerDependencies
 
     /// <summary>P5 S2: "Stop after silence" (spec 10 section 2). Default: no monitor.</summary>
     public ISilenceMonitorFactory SilenceMonitors { get; init; } = NoSilenceMonitors.Instance;
+
     /// <summary>P5 S4, Mac <c>ClipboardHistoryService.recordDelivery</c>: one clipboard history entry for the delivered
     /// text; the flag says it was pasted. Default: nothing.</summary>
     public Action<string, bool> RecordDelivery { get; init; } = (_, _) => { };
+
     // P5 S1: engine routing (spec 10 §8.4). Null: Diduny Cloud only, as in v1.
     public IDictationEngines? Engines { get; init; }
+
+    /// <summary>P5 S3: the live panel's engine switch, output picker and spoken translation commands. Only a recording
+    /// that starts on Diduny Cloud gets one. Default: none.</summary>
+    public IDictationLiveOptions LiveOptions { get; init; } = NoDictationLiveOptions.Instance;
 }
 
 // Port of: the voice dictation flow of AppDelegate+Recording (Diduny/App/AppDelegate+Recording.swift):
@@ -77,10 +84,11 @@ public sealed class DictationControllerDependencies
 // the engine switch, the output picker and spoken translation commands.
 // Stop after silence (P5, spec 10 section 2): startDictationSilenceMonitor/stopDictationSilenceMonitor
 // (Diduny/App/AppDelegate+SilenceAutoStop.swift), each mode with its own setting.
-// Not ported (P5, see spec 01 section 7): local Whisper and the "cloud limit → local model" fall-back, own engines
-// (Parakeet, ElevenLabs, Apple), the engine switch, output switching and spoken translation commands, the silence
-// auto-stop monitor, onboarding's forced first save (requireSavedSetupRecording),
-// analytics and diagnostics events.
+// Own engines (P5 S1, spec 10 §8–9): Whisper and ElevenLabs at Start, the "cloud limit → local model" fall-back.
+// The live panel (P5 S3, spec 10 §10–11): engine switch, output picker and spoken translation commands, through
+// IDictationLiveSession, for a recording that starts on Diduny Cloud.
+// Not ported: Parakeet and Apple Speech, onboarding's forced first save (requireSavedSetupRecording), analytics and
+// diagnostics events.
 /// <summary>
 /// The dictation state machine of spec 01 section 2. Threading: call every public member on one thread with a
 /// single-threaded <see cref="SynchronizationContext"/> (the UI thread); the controller's awaits resume there.
@@ -100,6 +108,7 @@ public sealed class DictationController
     private volatile DictationCapturePipeline? pipeline;
     private volatile ISilenceMonitor? silence;
     private RealtimeLink? realtime;
+    private IDictationLiveSession? live;
     private CancellationTokenSource? pipelineCts;
     private CancellationTokenSource? autoResetCts;
     private RecordingDeviceInfo? currentDevice;
@@ -109,7 +118,7 @@ public sealed class DictationController
     private bool forceSubmitActive;
     private int stopGeneration;
     private IReadOnlyList<string> activeTranslationHints = [];
-    private DictationEngineSession? ownEngine;
+    private DictationEngineSession? ownEngineSession;
 
     public DictationController(DictationControllerDependencies dependencies)
     {
@@ -330,7 +339,7 @@ public sealed class DictationController
         }
 
         // P5 S1: the engine of this recording (call site 1 of the engine port).
-        ownEngine = null;
+        ownEngineSession = null;
         if (deps.Engines is { } engines)
         {
             var routed = engines.Start(deps.Cloud.IsSignedIn, IsTranslation ? TranslationTargetLanguage : null, (committed, provisional) => deps.Post(() =>
@@ -346,8 +355,8 @@ public sealed class DictationController
                 return;
             }
 
-            ownEngine = routed.Session;
-            _ = ownEngine?.StartAsync(CancellationToken.None);
+            ownEngineSession = routed.Session;
+            _ = ownEngineSession?.StartAsync(CancellationToken.None);
         }
 
         var cts = new CancellationTokenSource();
@@ -357,14 +366,43 @@ public sealed class DictationController
 
         // The pipe and the realtime session exist BEFORE the recorder starts; the socket connects in the background.
         RealtimeLink? link = null;
-        var own = ownEngine;
+        // An own engine (S1) takes the audio itself; a recording on Diduny Cloud goes through the realtime link and the
+        // live session (S3), which can move the rest of it to another engine.
+        var own = ownEngineSession;
+        IDictationLiveSession? liveSession = null;
         var capture = new DictationCapturePipeline(
             deps.Recovery.MakeRecordingPath(),
-            own is null ? chunk => link?.Session.SendAudio(chunk) : own.Append,
+            own is not null
+                ? own.Append
+                : chunk =>
+                {
+                    if (liveSession is { } session)
+                    {
+                        session.Deliver(chunk);
+                    }
+                    else
+                    {
+                        link?.Session.SendAudio(chunk);
+                    }
+                },
             () => deps.Post(() => _ = HandleNoSpeechAsync()),
             deps.NoSpeechGateBytes);
         pipeline = capture;
-        link = own is null ? StartRealtimeSession() : null;
+        if (own is null)
+        {
+            link = StartRealtimeSession();
+            live = liveSession = deps.LiveOptions.Begin(new DictationLiveStart(
+                deps.Mode,
+                IsTranslation ? TranslationTargetLanguage : null,
+                chunk => link?.Session.SendAudio(chunk),
+                () => StopRealtimeSessionAsync(finalize: true, microphoneTail: null),
+                () => StopRealtimeSessionAsync(finalize: false, microphoneTail: null),
+                RealtimeOptions(),
+                IsTranslation ? activeTranslationHints : deps.Settings.SpeechLanguageHints,
+                deps.Feedback.ShowLiveText,
+                deps.Feedback.ShowConnectionStatus));
+        }
+
         StartSilenceMonitor();
 
         MicrophoneStartResult started;
@@ -438,6 +476,13 @@ public sealed class DictationController
 
         capture.Discard();
         StopSilenceMonitor();
+        var liveSession = live;
+        live = null;
+        if (liveSession is not null)
+        {
+            await liveSession.CancelAsync();
+        }
+
         await StopRealtimeSessionAsync(finalize: false, microphoneTail: null);
         EndKeepAwake();
     }
@@ -466,7 +511,11 @@ public sealed class DictationController
         var duration = startTime is { } start ? Math.Max(0, (stopTime - start).TotalSeconds) : 0;
 
         var microphoneStop = StopMicrophoneAsync();
-        var realtimeStop = StopRealtimeSessionAsync(finalize: true, microphoneTail: microphoneStop);
+        var liveSession = live;
+        live = null;
+        var realtimeStop = liveSession is not null
+            ? liveSession.StopEnginesAsync(() => StopRealtimeSessionAsync(finalize: true, microphoneTail: microphoneStop))
+            : StopRealtimeSessionAsync(finalize: true, microphoneTail: microphoneStop);
         byte[]? audio = null;
         try
         {
@@ -476,24 +525,37 @@ public sealed class DictationController
             Log.App.Info($"Dictation stop: {samples.Length} samples captured");
 
             var realtimeResult = await realtimeStop;
+            var liveResult = liveSession is not null ? await liveSession.ResultAsync(realtimeResult, samples, ct) : null;
+            var liveUsedOwnEngine = liveResult?.OwnEngine ?? false;
+            realtimeResult = liveResult?.Realtime ?? realtimeResult;
             string cleaned;
-            var usedOwnEngine = ownEngine;
-            ownEngine = null;
-            string? ownEngineId = usedOwnEngine?.EngineId;
-            if (usedOwnEngine is not null && capture is not null)
+            var startEngine = ownEngineSession;
+            ownEngineSession = null;
+            string? ownEngineId = startEngine?.EngineId;
+            if (startEngine is not null && capture is not null)
             {
                 // P5 S1: own engines: no server cleanup, the local lexicon pass only (spec 10 §9.6).
-                cleaned = deps.Cloud.LocalLexiconPostprocess(await usedOwnEngine.FinishAsync(capture.WavPath, ct));
+                cleaned = deps.Cloud.LocalLexiconPostprocess(await startEngine.FinishAsync(capture.WavPath, ct));
+            }
+            else if (liveResult?.SwitchedText is { } switchedText)
+            {
+                // An output picked during the recording, or a spoken command: no server cleanup after an own engine.
+                cleaned = liveUsedOwnEngine
+                    ? deps.Cloud.LocalLexiconPostprocess(switchedText)
+                    : await deps.Cloud.CleanAsync(switchedText, deps.Settings.FillerWords, TranscriptCleanupService.DefaultTimeout, ct);
             }
             else if (realtimeResult.Text.Length > 0)
             {
                 Log.App.Info($"Dictation stop: realtime text ({realtimeResult.Text.Length} chars)");
-                cleaned = await CleanRealtimeResultTextAsync(realtimeResult.Text, realtimeResult, ct);
+                cleaned = liveUsedOwnEngine
+                    ? deps.Cloud.LocalLexiconPostprocess(realtimeResult.Text)
+                    : await CleanRealtimeResultTextAsync(realtimeResult.Text, realtimeResult, ct);
             }
             else
             {
-                // Swift CloudTranscriptionService.ensureSpeechDetected: no speech, no request.
-                if (!AudioSpeechDetector.HasSpeech(samples))
+                // Swift CloudTranscriptionService.ensureSpeechDetected: no speech, no request. After a switch to an own
+                // engine the audio never goes to Diduny Cloud (Swift dictationSwitchUsedOwnEngine).
+                if (liveUsedOwnEngine || !AudioSpeechDetector.HasSpeech(samples))
                 {
                     throw new EmptyTranscriptionException();
                 }
@@ -527,10 +589,12 @@ public sealed class DictationController
             }
 
             // Spoken commands run only on original-language dictation; a translation turns "; " into ", ".
-            // P5 S1: spoken commands run only on Diduny Cloud (spec 10 §5.1).
+            // P5 S1: spoken commands run only on Diduny Cloud (spec 10 §5.1). P5 S3: and only when the pasted text is the
+            // spoken words of a recording that stayed on Diduny Cloud.
+            var spokenOnCloud = ownEngineId is null && (liveResult is null || (liveResult.ProducedOriginal && !liveUsedOwnEngine));
             var output = IsTranslation
                 ? TranscriptCleanupService.ReplaceSemicolonsWithCommas(cleaned)
-                : ownEngineId is null ? SpokenCommandProcessor.Apply(cleaned) : cleaned;
+                : spokenOnCloud ? SpokenCommandProcessor.Apply(cleaned) : cleaned;
             var text = MessageFormatting.RequireNonempty(
                 MessageFormatting.PreparedMessageText(output, isMessage: true, deps.Settings.MessageFormattingMode));
 
@@ -736,6 +800,13 @@ public sealed class DictationController
         var startTime = RecordingStartTime;
         var stopTime = deps.Clock.UtcNow;
 
+        var liveSession = live;
+        live = null;
+        if (liveSession is not null)
+        {
+            await liveSession.CancelAsync();
+        }
+
         await StopRealtimeSessionAsync(finalize: false, microphoneTail: null);
         DeactivateKeyboard(disarm: true);
 
@@ -891,10 +962,10 @@ public sealed class DictationController
         return link;
     }
 
-    private async Task ConnectRealtimeAsync(RealtimeLink link)
+    private RealtimeSessionOptions RealtimeOptions()
     {
         var hints = IsTranslation ? activeTranslationHints : deps.Settings.SpeechLanguageHints;
-        var options = IsTranslation
+        return IsTranslation
             ? new RealtimeSessionOptions
             {
                 // No cleanup field: the translation is cleaned after Stop.
@@ -911,9 +982,13 @@ public sealed class DictationController
                 // Ask the proxy to push cleaned text with `finished`: saves the cleanup round trip.
                 CleanupFillerWords = deps.Settings.FillerWords,
             };
+    }
+
+    private async Task ConnectRealtimeAsync(RealtimeLink link)
+    {
         try
         {
-            await link.Session.ConnectAsync(options);
+            await link.Session.ConnectAsync(RealtimeOptions());
             deps.Post(() =>
             {
                 if (realtime == link && link.Active)
@@ -966,6 +1041,19 @@ public sealed class DictationController
             }
         }
 
+        if (live is { } session)
+        {
+            foreach (var item in events)
+            {
+                if (item is CoalescedTranscriptEvent.Tokens tokens)
+                {
+                    session.ProcessTokens(tokens.Items);
+                }
+            }
+
+            return;
+        }
+
         deps.Feedback.ShowLiveText(link.Display.FinalText, link.Display.ProvisionalText);
     }
 
@@ -977,9 +1065,9 @@ public sealed class DictationController
             pipeline?.DetachRealtime();
 
             // P5 S1: a cancel or a failed start ends the own engine too.
-            if (ownEngine is { } own)
+            if (ownEngineSession is { } own)
             {
-                ownEngine = null;
+                ownEngineSession = null;
                 await own.CancelAsync();
             }
         }
@@ -1042,6 +1130,7 @@ public sealed class DictationController
             return new RealtimeSessionStopResult(text, preFinalizeTrimmed, optimisticCleaned, finalizeResult)
             {
                 ServerCleanedText = serverCleanedText,
+                OriginalText = link.OriginalText(),
             };
         }
         finally
@@ -1152,6 +1241,9 @@ public sealed class DictationController
         }
 
         public string BestText() => voice?.BestText() ?? translation!.BestText();
+
+        /// <summary>The spoken words (translation: the original tokens), for the output picker at Stop.</summary>
+        public string OriginalText() => voice?.BestText() ?? translation!.OriginalText();
 
         public LiveText Display { get; } = new();
 

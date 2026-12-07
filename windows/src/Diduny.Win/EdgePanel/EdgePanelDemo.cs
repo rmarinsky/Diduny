@@ -1,5 +1,10 @@
+using Diduny.Win.Core.Dictation;
+using Diduny.Win.Core.Dictation.Output;
+using Diduny.Win.Core.Engines;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Presentation;
+using Diduny.Win.Core.Realtime;
 using Microsoft.UI.Dispatching;
 
 namespace Diduny.Win.EdgePanel;
@@ -11,7 +16,8 @@ namespace Diduny.Win.EdgePanel;
 /// <para><c>--panel-demo</c> is interactive: hover the tab, click Transcribe, watch live text stream, click Stop.
 /// <c>--panel-demo=&lt;state&gt;</c> opens one state and keeps it: home, home-signedout, recording, reconnecting,
 /// countdown, micfallback, processing, success, copied, error, error-card, info, minimized; meetings (P3): meeting,
-/// meeting-recordonly, meeting-reconnecting, meeting-chapter, meeting-processing, meeting-success, meeting-saved.</para>
+/// meeting-recordonly, meeting-reconnecting, meeting-chapter, meeting-processing, meeting-success, meeting-saved;
+/// P5 pickers: pickers, switch-failed, voice-command, output-preview.</para>
 /// </summary>
 public static class EdgePanelDemo
 {
@@ -29,6 +35,11 @@ public static class EdgePanelDemo
         new("1", "Great, share your screen please."),
         new("2", "Зараз покажу."),
     ];
+
+    // Fixture speech and translation for the P5 picker states, not UI text.
+    private const string DemoSpoken = "Зустріч у вівторок о десятій.";
+    private const string DemoCommand = "Зустріч у вівторок о десятій. Translate into Spanish.";
+    private const string DemoTranslation = "Meeting on Tuesday at ten.";
 
     public static bool IsRequested(IEnumerable<string> args) => args.Any(a => a == Flag || a.StartsWith(Flag + "=", StringComparison.Ordinal));
 
@@ -179,6 +190,12 @@ public static class EdgePanelDemo
                     });
                     After(3500, () => panel.ShowMeetingSuccess(TimeSpan.FromSeconds(382), pasted: state == "meeting-success", Guid.NewGuid(), transcriptReady: state == "meeting-success"));
                     break;
+                case "pickers":
+                case "switch-failed":
+                case "voice-command":
+                case "output-preview":
+                    StartLive(state);
+                    break;
                 default:
                     Log.Ui.Info($"edge panel demo interactive: hover the tab");
                     break;
@@ -239,6 +256,49 @@ public static class EdgePanelDemo
             });
         }
 
+        /// <summary>P5 live pickers: a <see cref="DictationLiveSession"/> over stand-ins (no audio, no network). Engine and
+        /// Output are menus; "switch-failed" picks Whisper without a model, "voice-command" says a command,
+        /// "output-preview" picks English.</summary>
+        private void StartLive(string state)
+        {
+            var live = new DictationLiveSession(
+                new DictationLiveStart(
+                    DictationMode.Voice,
+                    null,
+                    _ => { },
+                    () => Task.FromResult(RealtimeSessionStopResult.Empty),
+                    () => Task.CompletedTask,
+                    new RealtimeSessionOptions(),
+                    [],
+                    panel.UpdateLiveText,
+                    _ => { }),
+                new DictationLiveEnvironment
+                {
+                    Engines = new DemoEngines(),
+                    Cloud = new DemoCloud(),
+                    TranslateText = (_, _, _) => Task.FromResult(DemoTranslation),
+                    YourLanguages = ["en", "uk", "pl", "de"],
+                });
+            panel.AttachLiveSession(live);
+            panel.ShowProcessing();
+            After(150, () =>
+            {
+                panel.ShowRecording();
+                live.ProcessTokens([new RealtimeToken(state == "voice-command" ? DemoCommand : DemoSpoken, isFinal: true)]);
+            });
+            After(600, () =>
+            {
+                if (state == "switch-failed")
+                {
+                    live.PickEngine(MeetingEngineIds.Whisper);
+                }
+                else if (state == "output-preview")
+                {
+                    live.PickOutput(DictationOutput.Translation("en"));
+                }
+            });
+        }
+
         private void Stream()
         {
             tick++;
@@ -266,6 +326,29 @@ public static class EdgePanelDemo
             After(1200, () => panel.ShowSuccess(string.Join(' ', Words), pasted: true));
         }
 
+        /// <summary>Signed in, no network: the demo never transcribes or connects.</summary>
+        private sealed class DemoCloud : IDictationCloud
+        {
+            public bool IsSignedIn => true;
+
+            public void PrefetchAccessToken()
+            {
+            }
+
+            public Task<string> TranscribeAsync(byte[] audio, IReadOnlyList<string> fillerWords, IReadOnlyList<string> languageHints, CancellationToken cancellationToken) =>
+                Task.FromResult(string.Empty);
+
+            public Task<string> TranslateAsync(byte[] audio, string targetLanguage, IReadOnlyList<string> languageHints, CancellationToken cancellationToken) =>
+                Task.FromResult(string.Empty);
+
+            public Task<string> CleanAsync(string rawText, IReadOnlyList<string> fillerWords, TimeSpan timeout, CancellationToken cancellationToken) =>
+                Task.FromResult(rawText);
+
+            public string LocalLexiconPostprocess(string text) => text;
+
+            public IDictationRealtimeSession CreateRealtimeSession() => throw new NotSupportedException();
+        }
+
         private void After(int ms, params Action[] actions)
         {
             var timer = queue.CreateTimer();
@@ -282,4 +365,23 @@ public static class EdgePanelDemo
             timer.Start();
         }
     }
+}
+
+/// <summary>The demo's engines: Diduny Cloud only. Whisper has no model (the "switch-failed" state), ElevenLabs has no
+/// key and Parakeet is hidden.</summary>
+internal sealed class DemoEngines : ITranscriptionEngines
+{
+    public EngineReadiness Readiness(string engineId, SttJob job) => new(engineId switch
+    {
+        MeetingEngineIds.DidunyCloud => EngineReadinessState.Ready,
+        MeetingEngineIds.Whisper => EngineReadinessState.NotDownloaded,
+        MeetingEngineIds.ElevenLabs => EngineReadinessState.NeedsKey,
+        _ => EngineReadinessState.UnsupportedHardware,
+    });
+
+    public EngineChoice DefaultFor(SttJob job) => new(MeetingEngineIds.DidunyCloud);
+
+    public ILiveTranscriber? CreateLive(EngineChoice choice, SttJob job) => null;
+
+    public IBatchTranscriber? Batch(EngineChoice choice) => null;
 }

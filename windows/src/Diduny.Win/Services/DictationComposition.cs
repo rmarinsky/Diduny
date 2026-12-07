@@ -21,8 +21,8 @@ using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Security;
 using Diduny.Win.Native.Selection;
 using Diduny.Win.Native.Shell;
-using Diduny.Win.PasteMark;
 using Diduny.Win.Native.Whisper;
+using Diduny.Win.PasteMark;
 using Microsoft.UI.Dispatching;
 
 namespace Diduny.Win.Services;
@@ -108,6 +108,9 @@ public sealed class DictationComposition : IDisposable
         Engines = new TranscriptionEngines(settings, WhisperModels, whisperRuntime, Keys, vendorHttp, remoteDeletes);
         var translations = new TranslationClient(Auth, transport);
         var dictationEngines = new DictationEngines(Engines, settings, (text, target, ct) => translations.TranslateAsync(text, "auto", target, null, ct));
+
+        // P5 S3: the live panel's engine switch, output picker and spoken translation commands, on S1's engines.
+        var liveOptions = new LiveDictationOptions(dispatcher, settings, strings, panel, cloud, translations, new DictationSwitchEngines(Engines, settings));
         EnginePages = new Main.Pages.Engines.EnginePageServices(
             WhisperModels, Keys, Engines.Modes, new ElevenLabsAccount(new ElevenLabsAccountService(vendorHttp)), remoteDeletes);
         _ = remoteDeletes.ProcessAsync();
@@ -128,6 +131,7 @@ public sealed class DictationComposition : IDisposable
             Scheduler = new DispatcherDelayScheduler(dispatcher),
             SilenceMonitors = silenceMonitors,
             RecordDelivery = (text, pasted) => RecordClipboardDelivery(text, ClipboardEntryOrigin.Dictated, pasted), // P5 S4
+            LiveOptions = liveOptions,
         });
         // Voice translation (spec 02 section 1.A): its own state machine on the same microphone, library and panel.
         Translation = new DictationController(new DictationControllerDependencies
@@ -155,6 +159,7 @@ public sealed class DictationComposition : IDisposable
             Scheduler = new DispatcherDelayScheduler(dispatcher),
             SilenceMonitors = silenceMonitors,
             RecordDelivery = (text, pasted) => RecordClipboardDelivery(text, ClipboardEntryOrigin.Translated, pasted), // P5 S4
+            LiveOptions = liveOptions,
         });
         Recovery = new DictationRecovery(Library, recovery, cloud, dictationSettings, delivery, feedback);
         router = new DictationGestureRouter(Controller, () => strings["Live_EscKey"]);

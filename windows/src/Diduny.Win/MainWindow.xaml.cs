@@ -87,6 +87,9 @@ public sealed partial class MainWindow : Window
     /// <summary>Meetings (P3) with its Audio sub-page.</summary>
     public MeetingsPage? MeetingsPage { get; private set; }
 
+    /// <summary>P5 S1: Engines (Local models, Providers); null without the engine services.</summary>
+    public Main.Pages.Engines.EnginesPage? EnginesPage { get; private set; }
+
     /// <summary>The current dictation binding for the footer, for example "Right Alt" (spec 05 section 1.2).</summary>
     public string DictationShortcutText
     {
@@ -140,7 +143,8 @@ public sealed partial class MainWindow : Window
         // P5 S1
         if (services.Engines is { } engines)
         {
-            SetPage(MainSection.Models, new Main.Pages.Engines.EnginesPage(services, engines));
+            EnginesPage = new Main.Pages.Engines.EnginesPage(services, engines);
+            SetPage(MainSection.Models, EnginesPage);
         }
 
         Activated += (_, args) =>
