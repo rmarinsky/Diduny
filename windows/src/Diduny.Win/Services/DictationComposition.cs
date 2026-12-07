@@ -3,6 +3,7 @@ using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Net;
+using Diduny.Win.Core.PasteMark;
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Core.Session;
 using Diduny.Win.Core.Settings;
@@ -12,7 +13,9 @@ using Diduny.Win.Native.Audio;
 using Diduny.Win.Native.Clipboard;
 using Diduny.Win.Native.Input;
 using Diduny.Win.Native.Security;
+using Diduny.Win.Native.Selection;
 using Diduny.Win.Native.Shell;
+using Diduny.Win.PasteMark;
 using Microsoft.UI.Dispatching;
 
 namespace Diduny.Win.Services;
@@ -29,6 +32,7 @@ public sealed class DictationComposition : IDisposable
     private readonly HttpClient http;
     private readonly DictationGestureRouter router;
     private readonly DictationGestureRouter translationRouter;
+    private readonly PasteMarkOverlay pasteMarkOverlay;
 
     public DictationComposition(
         DispatcherQueue dispatcher,
@@ -64,7 +68,19 @@ public sealed class DictationComposition : IDisposable
         var dictationSettings = DictationSettings = new SettingsStoreDictationSettings(settings);
         var delivery = new TrackingDelivery(new DictationDelivery());
         var panelAdapter = new EdgeDictationPanel(panel, strings, showToast);
-        var feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome);
+        // P5 S5: PasteMark, the logo at the caret after Stop (spec 10 section 14); one mark for both modes.
+        pasteMarkOverlay = new PasteMarkOverlay(dispatcher, hook);
+        var pasteMark = pasteMarkOverlay.Controller = new PasteMarkController(new CaretGeometry(), pasteMarkOverlay);
+        var feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome)
+        {
+            PasteMark = pasteMark,
+            AutoPaste = () => dictationSettings.AutoPaste,
+        };
+        if (PasteMarkDemo.IsRequested())
+        {
+            PasteMarkDemo.Run(feedback, delivery);
+        }
+
         var microphone = new WasapiMicrophoneSource();
 
         Controller = new DictationController(new DictationControllerDependencies
@@ -90,7 +106,11 @@ public sealed class DictationComposition : IDisposable
             Translation = new SettingsStoreVoiceTranslationSettings(settings),
             Microphone = microphone,
             Delivery = delivery,
-            Feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome, () => Translation?.TranslationTargetLanguage),
+            Feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome, () => Translation?.TranslationTargetLanguage)
+            {
+                PasteMark = pasteMark,
+                AutoPaste = () => dictationSettings.AutoPaste,
+            },
             Keyboard = new HookKeyboard(hook),
             Host = new Host(isRestartingForUpdate, () => IsInProgress(Controller) || isMeetingActive()),
             Settings = dictationSettings,
@@ -254,6 +274,7 @@ public sealed class DictationComposition : IDisposable
 
         Library.Dispose();
         http.Dispose();
+        pasteMarkOverlay.Dispose();
     }
 
     /// <summary>Spec 08 section 10: <c>Diduny/&lt;channel&gt;/&lt;key&gt;</c> with dev, test or release.</summary>

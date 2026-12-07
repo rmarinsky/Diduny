@@ -531,6 +531,40 @@ public sealed class EdgePanelController : IDisposable
         Hold(duration);
     }
 
+    /// <summary>PasteMark with no caret (spec 10 section 14.3, P5 S5): the header alone with the logo's rim arc while
+    /// saving, then the ring and one pulse with the outcome title; the panel goes when the landing fades (0.68 s).</summary>
+    public void ShowHeaderLanding(bool done, bool pasted)
+    {
+        StopLiveTimers();
+        phase = LivePhase.None;
+        infoMessage = null;
+        infoTimer.Stop();
+        Log.Ui.Info($"edge panel header landing done={done}");
+        if (minimized)
+        {
+            // Minimized: no header on screen; done closes to the idle tab (no stuck red dot).
+            if (done)
+            {
+                SetIdleCore(showTab: true);
+            }
+
+            return;
+        }
+
+        var translated = liveTranslationTarget is not null;
+        ShowCard(
+            strings[!done ? "Live_SavingRecording" : !pasted ? "Outcome_Copied" : translated ? "Outcome_TranslatedPasted" : "Outcome_DictatedPasted"],
+            done ? LogoKind.Done : LogoKind.Waiting);
+        if (done)
+        {
+            Hold(TimeSpan.FromSeconds(Core.PasteMark.PasteMarkPlan.HeaderLandingDismissDelay(motion.Reduced)));
+        }
+        else
+        {
+            holdTimer.Stop();
+        }
+    }
+
     /// <summary>Back to the idle tab: the panel folds away (content fade, then the tab shows).</summary>
     public void SetIdle()
     {
@@ -977,12 +1011,17 @@ public sealed class EdgePanelController : IDisposable
         Done,
         Error,
         Info,
+
+        /// <summary>PasteMark header landing while saving: the rim arc spins.</summary>
+        Waiting,
     }
 
     private void SetLogo(LogoKind kind)
     {
         view.LogoCheck.Visibility = kind == LogoKind.Done ? Visibility.Visible : Visibility.Collapsed;
-        view.LogoRing.Visibility = kind == LogoKind.Info ? Visibility.Collapsed : Visibility.Visible;
+        view.LogoRing.Visibility = kind is LogoKind.Info or LogoKind.Waiting ? Visibility.Collapsed : Visibility.Visible;
+        view.LogoArc.IsActive = kind == LogoKind.Waiting;
+        view.LogoArc.Visibility = kind == LogoKind.Waiting ? Visibility.Visible : Visibility.Collapsed;
         view.LogoRing.Stroke = (Brush)ThemeResources.Get(view, kind == LogoKind.Error ? "LiveRedBrush" : "LogoRingBrush");
     }
 

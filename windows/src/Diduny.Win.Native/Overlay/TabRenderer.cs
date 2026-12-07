@@ -115,12 +115,12 @@ public static class TabRenderer
         return Math.Sqrt((ax * ax) + (ay * ay)) - r;
     }
 
-    private static uint Scale(uint argb, double a) => ((uint)Math.Round((argb >> 24) * Math.Clamp(a, 0, 1)) << 24) | (argb & 0x00FFFFFF);
+    internal static uint Scale(uint argb, double a) => ((uint)Math.Round((argb >> 24) * Math.Clamp(a, 0, 1)) << 24) | (argb & 0x00FFFFFF);
 
     private static uint Blend(uint _, uint argb, double coverage) => Scale(argb, coverage);
 
     /// <summary>Straight-alpha "source over destination".</summary>
-    private static uint Over(uint dst, uint src)
+    internal static uint Over(uint dst, uint src)
     {
         double sa = (src >> 24) / 255.0, da = (dst >> 24) / 255.0;
         var oa = sa + (da * (1 - sa));
@@ -145,7 +145,7 @@ public static class TabRenderer
     }
 
     /// <summary>UpdateLayeredWindow wants premultiplied BGRA (0xAARRGGBB in memory order B,G,R,A).</summary>
-    private static uint Premultiply(uint argb)
+    internal static uint Premultiply(uint argb)
     {
         var a = argb >> 24;
         uint Ch(int shift) => (((argb >> shift) & 0xFF) * a / 255) << shift;

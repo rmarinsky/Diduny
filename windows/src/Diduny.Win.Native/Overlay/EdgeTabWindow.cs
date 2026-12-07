@@ -431,8 +431,17 @@ public sealed unsafe class EdgeTabWindow : IDisposable
     /// <summary>UpdateLayeredWindow with the rendered pixels at the current frame and opacity.</summary>
     private void Blit()
     {
-        var f = CurrentFrame;
-        if (pixels is null || f.Width <= 0 || hwnd == HWND.Null)
+        if (pixels is not null && hwnd != HWND.Null)
+        {
+            UpdateLayered(hwnd, CurrentFrame, pixels, opacity);
+        }
+    }
+
+    /// <summary>Pushes premultiplied BGRA <paramref name="pixels"/> of <paramref name="frame"/>'s size to a layered
+    /// window at <paramref name="frame"/> with a constant opacity (the edge tab, the PasteMark disc).</summary>
+    internal static void UpdateLayered(HWND hwnd, PixelRect f, uint[] pixels, double opacity)
+    {
+        if (f.Width <= 0 || pixels.Length < f.Width * f.Height)
         {
             return;
         }
@@ -448,7 +457,7 @@ public sealed unsafe class EdgeTabWindow : IDisposable
         bmi.bmiHeader.biCompression = 0; // BI_RGB
         void* bits;
         var bitmap = PInvoke.CreateDIBSection(memory, &bmi, DIB_USAGE.DIB_RGB_COLORS, &bits, HANDLE.Null, 0);
-        pixels.AsSpan().CopyTo(new Span<uint>(bits, pixels.Length));
+        pixels.AsSpan(0, f.Width * f.Height).CopyTo(new Span<uint>(bits, f.Width * f.Height));
         var old = PInvoke.SelectObject(memory, bitmap);
 
         var position = new System.Drawing.Point { X = f.Left, Y = f.Top };
@@ -468,7 +477,7 @@ public sealed unsafe class EdgeTabWindow : IDisposable
         _ = PInvoke.ReleaseDC(HWND.Null, screen);
     }
 
-    private static bool IsLightTheme()
+    internal static bool IsLightTheme()
     {
         using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
         return key?.GetValue("AppsUseLightTheme") is not int v || v != 0;
