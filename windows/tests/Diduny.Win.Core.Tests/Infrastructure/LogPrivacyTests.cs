@@ -1,10 +1,10 @@
 using System.IO.Compression;
 using Diduny.Win.Core.Diagnostics;
 using Diduny.Win.Core.Logging;
-using Diduny.Win.Core.Session;
-using Diduny.Win.Core.Tests.TestSupport;
 using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Meetings.Detection;
+using Diduny.Win.Core.Session;
+using Diduny.Win.Core.Tests.TestSupport;
 
 namespace Diduny.Win.Core.Tests.Infrastructure;
 
