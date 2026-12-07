@@ -2456,6 +2456,14 @@ final class AutoFixController {
     }
 
     private func showReplacementFeedback(canUndo: Bool) {
+        if !canUndo {
+            eventLog.track(AnalyticsEvent(
+                kind: AnalyticsKind.autoFixNoUndo,
+                frontmostBundleID: AppContextProvider.frontmostBundleID(),
+                inputLayout: nil,
+                properties: ["reason": .string(targetValidator.lastUndoGapReason ?? "unknown")]
+            ))
+        }
         guard settings().autoFixToastEnabled else { return }
         presenter.showFixToast(
             near: NSEvent.mouseLocation,

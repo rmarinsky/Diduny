@@ -631,11 +631,14 @@ final class AutoFixTargetValidator {
     /// `editor_content_mismatch` used to cover four different causes — Telegram's
     /// 7-of-7 failures were undiagnosable from field logs.
     private(set) var lastReplaceFailureReason: String?
+    /// Why the last successful replacement left no undo; nil when it left one. Field logs only.
+    private(set) var lastUndoGapReason: String?
 
     /// Uses the exact anchored range when available. Web editors without AX text readback may use
     /// the verified keyboard fallback, but only for an ordinary space boundary.
     func replaceAnchoredText(_ anchor: TextReplacementAnchor, with replacement: String) -> TextReplacementResult? {
         lastReplaceFailureReason = nil
+        lastUndoGapReason = nil
         guard let sourceRange = anchor.sourceRange,
               let caretAfterBoundary = anchor.caretAfterBoundary,
               let focused = validatedElement(for: anchor)
@@ -736,9 +739,15 @@ final class AutoFixTargetValidator {
         )
         // Read back the actual selection instead of assuming how an editor behaves after setting
         // AXSelectedText. A non-collapsed/unknown selection cannot produce a safe recovery anchor.
-        guard let resultingSelection = Self.selectedTextRange(for: focused),
-              resultingSelection == AXTextRange(location: resultingCaret, length: 0)
-        else {
+        // Chromium editors (T3 Code, Slack) report the new caret a few milliseconds late.
+        let expectedSelection = AXTextRange(location: resultingCaret, length: 0)
+        var resultingSelection = Self.selectedTextRange(for: focused)
+        for _ in 0..<10 where resultingSelection != expectedSelection {
+            Thread.sleep(forTimeInterval: 0.005)
+            resultingSelection = Self.selectedTextRange(for: focused)
+        }
+        guard let resultingSelection, resultingSelection == expectedSelection else {
+            lastUndoGapReason = resultingSelection == nil ? "caret_unreadable" : "caret_elsewhere"
             return TextReplacementResult(recoveryAnchor: nil)
         }
 
