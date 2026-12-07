@@ -373,7 +373,24 @@ public sealed class AppHost : IDisposable
         };
         panel = new EdgePanelController(edgeTab, strings);
         panel.SignInRequested += () => ShowSection(MainSection.Account);
-        panel.OpenMainWindowRequested += page => ShowSection(page == EdgePanelPage.Recordings ? MainSection.Recordings : MainSection.General);
+        panel.OpenMainWindowRequested += page =>
+        {
+            switch (page)
+            {
+                case EdgePanelPage.Recordings:
+                    ShowSection(MainSection.Recordings);
+                    break;
+
+                // P5 S3: "Providers..." in the live panel's Engine menu opens Engines > Providers (S1).
+                case EdgePanelPage.Providers when mainWindow?.EnginesPage is { } engines:
+                    engines.ShowProviders(true);
+                    ShowSection(MainSection.Models);
+                    break;
+                default:
+                    ShowSection(MainSection.General);
+                    break;
+            }
+        };
         panel.OpenRecordingRequested += id =>
         {
             ShowSection(MainSection.Recordings);
