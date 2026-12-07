@@ -13,12 +13,11 @@ Releases), 3 (OV certificate on a cloud HSM, timestamps, WDSI) and 4 (`win-v*` f
 
 ## How a release is cut
 
-1. A `win-vX.Y.Z` tag on a commit of `main` starts `release-windows.yml`.
-   OPEN-QUESTION Q15: who makes the tag. OPEN-QUESTIONS proposes "the same release labels, counted from the last
-   `win-v*` tag", but AGENTS.md says not to make a label scheme until Roman decides, so no workflow makes the tag
-   yet. Do not make `win-v*` tags by hand. Note for the future tagger: a tag pushed with `GITHUB_TOKEN` does not
-   start a workflow, so the tagger must also run `gh workflow run release-windows.yml -f tag=win-vX.Y.Z` (the Mac
-   `prepare-release.yml` does the same for `release.yml`).
+1. A `win-vX.Y.Z` tag on a commit of `main` starts `release-windows.yml`. CI makes the tag (Q15, Roman 2026-12-07):
+   `prepare-release-windows.yml` runs when a PR with a `windows:patch`, `windows:minor` or `windows:major` label is
+   merged, or by hand (Actions → "Prepare release (Windows)" → bump). It counts from the latest `win-v*` tag (the
+   first one from 0.5.2), pushes the tag and dispatches `release-windows.yml`. The Mac `release:*` labels are
+   separate. Do not make `win-v*` tags by hand.
 2. `test`: Core and Native tests (x64).
 3. `build`, once for `win-x64` and once for `win-arm64`:
    - `dotnet publish src/Diduny.Win -c Release -r <rid> --self-contained -p:Platform=<x64|ARM64> -p:Version=X.Y.Z`.
