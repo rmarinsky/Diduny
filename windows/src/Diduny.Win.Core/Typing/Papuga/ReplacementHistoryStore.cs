@@ -57,7 +57,7 @@ public sealed class ReplacementHistoryStore(
         {
             var loaded = LoadEntriesFromDisk(MemoryCap);
             SetEntries(loaded);
-            Log.App.Info($"replacement history bootstrapped entries={loaded.Count}");
+            Log.Typing.Info($"replacement history bootstrapped entries={loaded.Count}");
             PruneLocked();
         }
 
@@ -88,7 +88,7 @@ public sealed class ReplacementHistoryStore(
         {
             SetEntries([]);
             TryDelete();
-            Log.App.Info($"replacement history cleared");
+            Log.Typing.Info($"replacement history cleared");
         }
 
         RaiseChanged();
@@ -152,7 +152,7 @@ public sealed class ReplacementHistoryStore(
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Log.App.Warning($"replacement history append failed error={Log.Error(exception)}");
+            Log.Typing.Warning($"replacement history append failed error={Log.Error(exception)}");
         }
     }
 
@@ -173,11 +173,11 @@ public sealed class ReplacementHistoryStore(
             }
 
             WriteAtomically(builder.ToString());
-            Log.App.Info($"replacement history rewritten entries={remaining.Count}");
+            Log.Typing.Info($"replacement history rewritten entries={remaining.Count}");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Log.App.Warning($"replacement history rewrite failed error={Log.Error(exception)}");
+            Log.Typing.Warning($"replacement history rewrite failed error={Log.Error(exception)}");
         }
     }
 
@@ -268,11 +268,11 @@ public sealed class ReplacementHistoryStore(
         {
             WriteAtomically(content);
             SetEntries([.. kept.Select(k => k.Entry).OrderByDescending(e => e.Timestamp)]);
-            Log.App.Info($"replacement history pruned kept={kept.Count}");
+            Log.Typing.Info($"replacement history pruned kept={kept.Count}");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Log.App.Warning($"replacement history prune failed error={Log.Error(exception)}");
+            Log.Typing.Warning($"replacement history prune failed error={Log.Error(exception)}");
         }
     }
 
@@ -306,7 +306,7 @@ public sealed class ReplacementHistoryStore(
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Log.App.Warning($"replacement history delete failed error={Log.Error(exception)}");
+            Log.Typing.Warning($"replacement history delete failed error={Log.Error(exception)}");
         }
     }
 

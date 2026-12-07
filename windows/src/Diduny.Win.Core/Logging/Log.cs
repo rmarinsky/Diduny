@@ -22,6 +22,7 @@ public static class Log
     public static readonly Logger Transcription = new("transcription");
     public static readonly Logger Update = new("update");
     public static readonly Logger Ui = new("ui");
+    public static readonly Logger Typing = new("typing");
 
     private static readonly ConcurrentBag<ILogSink> Sinks = [];
 

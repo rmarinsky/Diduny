@@ -111,7 +111,7 @@ public sealed class AutoFixDecisionHistoryStore : IAutoFixDecisionRecording
         lock (gate)
         {
             LoadPrunedLocked();
-            Log.App.Info($"decision history bootstrapped entries={entries.Count}");
+            Log.Typing.Info($"decision history bootstrapped entries={entries.Count}");
         }
 
         Changed?.Invoke();
@@ -148,7 +148,7 @@ public sealed class AutoFixDecisionHistoryStore : IAutoFixDecisionRecording
             aggregates = [];
             TryDelete(FilePath);
             TryDelete(AggregateFilePath);
-            Log.App.Info($"decision history cleared");
+            Log.Typing.Info($"decision history cleared");
         }
 
         Changed?.Invoke();
@@ -292,7 +292,7 @@ public sealed class AutoFixDecisionHistoryStore : IAutoFixDecisionRecording
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Log.App.Warning($"decision history append failed error={Log.Error(exception)}");
+            Log.Typing.Warning($"decision history append failed error={Log.Error(exception)}");
         }
     }
 
@@ -317,7 +317,7 @@ public sealed class AutoFixDecisionHistoryStore : IAutoFixDecisionRecording
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Log.App.Warning($"decision history rewrite failed error={Log.Error(exception)}");
+            Log.Typing.Warning($"decision history rewrite failed error={Log.Error(exception)}");
         }
     }
 
@@ -365,7 +365,7 @@ public sealed class AutoFixDecisionHistoryStore : IAutoFixDecisionRecording
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Log.App.Warning($"decision aggregate rewrite failed error={Log.Error(exception)}");
+            Log.Typing.Warning($"decision aggregate rewrite failed error={Log.Error(exception)}");
         }
     }
 
@@ -464,7 +464,7 @@ public sealed class AutoFixDecisionHistoryStore : IAutoFixDecisionRecording
         }
 
         lastRetentionPruneAt = now;
-        Log.App.Info($"decision history pruned kept={kept.Count} aggregates={keptAggregates.Count}");
+        Log.Typing.Info($"decision history pruned kept={kept.Count} aggregates={keptAggregates.Count}");
         return new PruneResult(kept, keptAggregates);
     }
 
@@ -511,7 +511,7 @@ public sealed class AutoFixDecisionHistoryStore : IAutoFixDecisionRecording
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Log.App.Warning($"decision history delete failed error={Log.Error(exception)}");
+            Log.Typing.Warning($"decision history delete failed error={Log.Error(exception)}");
         }
     }
 }
