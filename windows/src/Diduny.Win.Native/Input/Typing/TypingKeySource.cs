@@ -137,7 +137,7 @@ public sealed class TypingKeySource
 
         var mods = Modifiers();
         if (holdAfterBoundary && !swallowed && IsBoundary(scan)
-            && (mods & (TypingModifiers.Ctrl | TypingModifiers.Alt | TypingModifiers.Win)) == 0)
+            && (mods & (HookModifiers.Ctrl | HookModifiers.Alt | HookModifiers.Win)) == 0)
         {
             // The boundary itself goes to the app; the keys after it wait until the worker judged the word (it
             // releases them after every boundary), so a fix never races the next word (spec 13 section 6.7). Armed
@@ -167,7 +167,7 @@ public sealed class TypingKeySource
     {
         if (enabled)
         {
-            Enqueue(new TypingKeyEvent(TypingInputKind.MouseDown, 0, 0, TypingModifiers.None, 0, 0, time, x, y));
+            Enqueue(new TypingKeyEvent(TypingInputKind.MouseDown, 0, 0, HookModifiers.None, 0, 0, time, x, y));
         }
     }
 
@@ -211,7 +211,7 @@ public sealed class TypingKeySource
         }
 
         var mods = Modifiers();
-        if ((mods & (TypingModifiers.Ctrl | TypingModifiers.Alt | TypingModifiers.AltGr | TypingModifiers.Win)) != 0)
+        if ((mods & (HookModifiers.Ctrl | HookModifiers.Alt | HookModifiers.AltGr | HookModifiers.Win)) != 0)
         {
             return false;
         }
@@ -390,38 +390,38 @@ public sealed class TypingKeySource
         }
     }
 
-    private TypingModifiers Modifiers()
+    private HookModifiers Modifiers()
     {
-        var m = TypingModifiers.None;
+        var m = HookModifiers.None;
         if (leftShift || rightShift)
         {
-            m |= TypingModifiers.Shift;
+            m |= HookModifiers.Shift;
         }
 
         if (leftCtrl || rightCtrl)
         {
-            m |= TypingModifiers.Ctrl;
+            m |= HookModifiers.Ctrl;
         }
 
         var altGr = rightAlt && altGrCtrl;
         if (altGr)
         {
-            m |= TypingModifiers.AltGr;
+            m |= HookModifiers.AltGr;
         }
 
         if (leftAlt || (rightAlt && !altGr))
         {
-            m |= TypingModifiers.Alt;
+            m |= HookModifiers.Alt;
         }
 
         if (leftWin || rightWin)
         {
-            m |= TypingModifiers.Win;
+            m |= HookModifiers.Win;
         }
 
         if ((PInvoke.GetKeyState(0x14) & 1) != 0)
         {
-            m |= TypingModifiers.CapsLock;
+            m |= HookModifiers.CapsLock;
         }
 
         return m;

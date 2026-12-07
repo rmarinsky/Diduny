@@ -48,7 +48,7 @@ public sealed class TypingInputTests
         var result = string.Empty;
         foreach (var c in keys)
         {
-            var e = new TypingKeyEvent(TypingInputKind.KeyDown, Scan[c], 0, TypingModifiers.None, hkl, 0, 0);
+            var e = new TypingKeyEvent(TypingInputKind.KeyDown, Scan[c], 0, HookModifiers.None, hkl, 0, 0);
             result += text.Translate(e).Text;
         }
 
@@ -107,7 +107,7 @@ public sealed class TypingInputTests
             _ => null,
         });
 
-    private static (string Text, TypingKeyRole Role) Fake(KeyText text, ushort scan, TypingModifiers mods = TypingModifiers.None, ushort vk = 0) =>
+    private static (string Text, TypingKeyRole Role) Fake(KeyText text, ushort scan, HookModifiers mods = HookModifiers.None, ushort vk = 0) =>
         text.Translate(new TypingKeyEvent(TypingInputKind.KeyDown, scan, vk, mods, 1, 0, 0));
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class TypingInputTests
         Assert.Equal((string.Empty, TypingKeyRole.DeadKey), Fake(text, 0x1A));
         Assert.Equal(("é", TypingKeyRole.Text), Fake(text, 0x12));
         Assert.Equal((string.Empty, TypingKeyRole.DeadKey), Fake(text, 0x1A));
-        Assert.Equal(("É", TypingKeyRole.Text), Fake(text, 0x12, TypingModifiers.Shift));
+        Assert.Equal(("É", TypingKeyRole.Text), Fake(text, 0x12, HookModifiers.Shift));
         Fake(text, 0x1A);
         Assert.Equal(("´", TypingKeyRole.Text), Fake(text, 0x39));
         Assert.Equal((" ", TypingKeyRole.Boundary), Fake(text, 0x39));
@@ -127,20 +127,20 @@ public sealed class TypingInputTests
     public void Caps_Lock_inverts_shift_for_letters_only_and_AltGr_types_the_third_level()
     {
         var text = new KeyText(_ => FakeMap);
-        Assert.Equal("Q", Fake(text, 0x10, TypingModifiers.CapsLock).Text);
-        Assert.Equal("q", Fake(text, 0x10, TypingModifiers.CapsLock | TypingModifiers.Shift).Text);
-        Assert.Equal("1", Fake(text, 0x11, TypingModifiers.CapsLock).Text);
-        Assert.Equal("@", Fake(text, 0x10, TypingModifiers.AltGr).Text);
+        Assert.Equal("Q", Fake(text, 0x10, HookModifiers.CapsLock).Text);
+        Assert.Equal("q", Fake(text, 0x10, HookModifiers.CapsLock | HookModifiers.Shift).Text);
+        Assert.Equal("1", Fake(text, 0x11, HookModifiers.CapsLock).Text);
+        Assert.Equal("@", Fake(text, 0x10, HookModifiers.AltGr).Text);
     }
 
     [Fact]
     public void Roles_follow_the_Mac_processEvent_branches()
     {
         var text = new KeyText(_ => FakeMap);
-        Assert.Equal(TypingKeyRole.Chord, Fake(text, 0x10, TypingModifiers.Ctrl).Role);
-        Assert.Equal(TypingKeyRole.Chord, Fake(text, 0x10, TypingModifiers.Win).Role);
-        Assert.Equal(TypingKeyRole.Chord, Fake(text, 0x10, TypingModifiers.Alt).Role);
-        Assert.Equal(TypingKeyRole.Text, Fake(text, 0x10, TypingModifiers.AltGr).Role);
+        Assert.Equal(TypingKeyRole.Chord, Fake(text, 0x10, HookModifiers.Ctrl).Role);
+        Assert.Equal(TypingKeyRole.Chord, Fake(text, 0x10, HookModifiers.Win).Role);
+        Assert.Equal(TypingKeyRole.Chord, Fake(text, 0x10, HookModifiers.Alt).Role);
+        Assert.Equal(TypingKeyRole.Text, Fake(text, 0x10, HookModifiers.AltGr).Role);
         Assert.Equal(TypingKeyRole.Backspace, Fake(text, 0x0E, vk: 0x08).Role);
         Assert.Equal(TypingKeyRole.ForwardDelete, Fake(text, 0xE053, vk: 0x2E).Role);
         Assert.Equal(TypingKeyRole.Reset, Fake(text, 0xE04B, vk: 0x25).Role);
@@ -205,10 +205,10 @@ public sealed class TypingInputTests
 
         Assert.True(source.Ring.TryRead(out var g));
         Assert.Equal((ushort)0x22, g.ScanCode);
-        Assert.True(g.Modifiers.HasFlag(TypingModifiers.Shift));
+        Assert.True(g.Modifiers.HasFlag(HookModifiers.Shift));
         Assert.True(source.Ring.TryRead(out var enter));
         Assert.Equal((ushort)0xE01C, enter.ScanCode);
-        Assert.False(enter.Modifiers.HasFlag(TypingModifiers.Shift));
+        Assert.False(enter.Modifiers.HasFlag(HookModifiers.Shift));
         Assert.False(source.Ring.TryRead(out _));
     }
 
@@ -222,7 +222,7 @@ public sealed class TypingInputTests
         source.OnKey(Letter('a') with { IsInjected = true, ExtraInfo = SyntheticMarker.Extra }, false);
 
         Assert.True(source.Ring.TryRead(out var e));
-        Assert.Equal(TypingModifiers.AltGr, e.Modifiers & ~TypingModifiers.CapsLock);
+        Assert.Equal(HookModifiers.AltGr, e.Modifiers & ~HookModifiers.CapsLock);
         Assert.False(source.Ring.TryRead(out _));
     }
 

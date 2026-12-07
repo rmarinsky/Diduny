@@ -5,7 +5,7 @@ namespace Diduny.Win.Native.Input.Typing;
 /// <summary>The modifier keys the hook tracks for the typing engine (spec 13 section 2.1). <see cref="Ctrl"/> is a real
 /// Ctrl, never the synthetic Left Ctrl of AltGr (0x21D); <see cref="Alt"/> is an Alt that is not AltGr.</summary>
 [Flags]
-public enum TypingModifiers : byte
+public enum HookModifiers : byte
 {
     None = 0,
     Shift = 1,
@@ -33,7 +33,7 @@ public readonly record struct TypingKeyEvent(
     TypingInputKind Kind,
     ushort ScanCode,
     ushort VirtualKey,
-    TypingModifiers Modifiers,
+    HookModifiers Modifiers,
     nint Layout,
     nint Window,
     double Time,
@@ -87,7 +87,7 @@ public enum TypingKeyRole
 public sealed record TypedKey(
     ushort ScanCode,
     ushort VirtualKey,
-    TypingModifiers Modifiers,
+    HookModifiers Modifiers,
     string Text,
     TypingKeyRole Role,
     double Time,

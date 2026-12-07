@@ -83,8 +83,8 @@ public sealed class KeyText
             return (keypad, keypad.Length > 0 ? TypingKeyRole.Text : TypingKeyRole.Other);
         }
 
-        var stroke = new KeyStroke(e.BaseScanCode, (mods & TypingModifiers.Shift) != 0, (mods & TypingModifiers.AltGr) != 0);
-        stroke = ApplyCapsLock(map, stroke, (mods & TypingModifiers.CapsLock) != 0);
+        var stroke = new KeyStroke(e.BaseScanCode, (mods & HookModifiers.Shift) != 0, (mods & HookModifiers.AltGr) != 0);
+        stroke = ApplyCapsLock(map, stroke, (mods & HookModifiers.CapsLock) != 0);
         var output = map.Output(stroke);
 
         if (pendingDead is { } dead && pendingLayout == e.Layout)
@@ -119,7 +119,7 @@ public sealed class KeyText
     public static TypingKeyRole RoleOf(in TypingKeyEvent e)
     {
         var mods = e.Modifiers;
-        if ((mods & (TypingModifiers.Ctrl | TypingModifiers.Win | TypingModifiers.Alt)) != 0)
+        if ((mods & (HookModifiers.Ctrl | HookModifiers.Win | HookModifiers.Alt)) != 0)
         {
             return TypingKeyRole.Chord;
         }
