@@ -172,6 +172,10 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
     /// <summary>"Open recording" on the meeting outcome: open that recording in Recordings.</summary>
     public event Action<Guid>? OpenRecordingRequested;
 
+    /// <summary>P9: the "Batch files &amp; URLs" link, or files dropped on it (Q99): open the batch composer.</summary>
+    // Port of: EdgeCommandExpandedView batch link (commandPanel.batch)
+    public event Action<IReadOnlyList<string>?>? BatchRequested;
+
     private enum Content
     {
         None,
@@ -1500,6 +1504,7 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
         view.HomeTitle.Text = strings["AppName"];
         view.RecordingsLink.Content = strings["Panel_Recordings"];
         view.SettingsLink.Content = strings["Panel_Settings"];
+        view.BatchLink.Content = strings["Batch_PanelLink"];
         Name(view.HomeClose, "Panel_Close");
         ToolTipService.SetToolTip(view.HomeClose, strings["Panel_HideQuickActions"]);
         view.HomeEngineLabel.Text = strings["Panel_Engine"];
@@ -1708,6 +1713,8 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
         view.HomeClose.Click += (_, _) => SetIdleCore(showTab: true);
         view.RecordingsLink.Click += (_, _) => OpenMainWindow(EdgePanelPage.Recordings);
         view.SettingsLink.Click += (_, _) => OpenMainWindow(EdgePanelPage.Settings);
+        view.BatchLink.Click += (_, _) => RequestBatch(null);
+        Main.Pages.Batches.BatchFiles.AttachDrop(view.BatchLink, RequestBatch);
         view.SignInButton.Click += (_, _) =>
         {
             Log.Ui.Info($"edge panel sign in requested");
@@ -1814,6 +1821,13 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
             }
         };
         WireTranslateMeeting(); // P6 S2
+    }
+
+    private void RequestBatch(IReadOnlyList<string>? files)
+    {
+        Log.Ui.Info($"edge panel batch requested files={files?.Count ?? 0}");
+        SetIdleCore(showTab: true);
+        BatchRequested?.Invoke(files);
     }
 
     private void OpenMainWindow(EdgePanelPage page)

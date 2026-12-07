@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:pages="using:Diduny.Win.Main.Pages"
     xmlns:controls="using:Diduny.Win.Main.Controls"
+    xmlns:batches="using:Diduny.Win.Main.Pages.Batches"
     xmlns:automation="using:Microsoft.UI.Xaml.Automation"
     automation:AutomationProperties.AutomationId="section.recordings">
     <!-- Spec 05 section 3 (list, detail pane 3.8) and spec 12 sections 7-8 (P7 C): search row, Calendar / List switch,
@@ -22,6 +23,10 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitleTextStyle}" automation:AutomationProperties.HeadingLevel="Level1" />
+        <!-- P9 (spec 14 section 2): "Add files and links (Ctrl+Shift+B)" in the header (Mac: plus, bordered prominent);
+             hidden while the list shows Batches. -->
+        <Button x:Name="AddFilesButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Padding="0" MinWidth="0" MinHeight="0"
+                Style="{StaticResource BrandAccentButtonStyle}" automation:AutomationProperties.AutomationId="recordings.addFiles" />
 
         <!-- Filter toolbar (Mac RecordingsLibraryView.filterToolbar): search 28 epx, Calendar | List, segments, More filters. -->
         <Grid x:Name="Toolbar" Grid.Row="1" Margin="0,16,0,0" ColumnSpacing="12" MaxWidth="{StaticResource ColumnMaxWidth}" HorizontalAlignment="Stretch">
@@ -71,7 +76,8 @@
         <Border x:Name="ListCard" Grid.Row="2" Margin="0,12,0,24" VerticalAlignment="Top" MaxWidth="{StaticResource ColumnMaxWidth}"
                 HorizontalAlignment="Stretch" Background="{ThemeResource CardFillBrush}" BorderBrush="{ThemeResource CardBorderBrush}"
                 BorderThickness="1" CornerRadius="{StaticResource CardRadius}">
-            <ListView x:Name="List" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnItemClick" KeyDown="OnListKeyDown"
+            <ListView x:Name="List" SelectionMode="Extended" IsItemClickEnabled="True" ItemClick="OnItemClick" KeyDown="OnListKeyDown"
+                      SelectionChanged="OnListSelectionChanged"
                       ContainerContentChanging="OnContainerContentChanging" automation:AutomationProperties.AutomationId="recordings.list">
                 <ListView.Resources>
                     <ResourceDictionary>
@@ -102,11 +108,26 @@
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                     </Style>
                 </ListView.ItemContainerStyle>
-                <ListView.ItemTemplate>
-                    <DataTemplate>
-                        <pages:RecordingRowView />
-                    </DataTemplate>
-                </ListView.ItemTemplate>
+                <!-- P9: recordings and parts, group rows (spec 14 section 10.3) and batch rows (section 8.4). -->
+                <ListView.ItemTemplateSelector>
+                    <batches:RecordingsListTemplateSelector>
+                        <batches:RecordingsListTemplateSelector.RecordingTemplate>
+                            <DataTemplate>
+                                <pages:RecordingRowView />
+                            </DataTemplate>
+                        </batches:RecordingsListTemplateSelector.RecordingTemplate>
+                        <batches:RecordingsListTemplateSelector.GroupTemplate>
+                            <DataTemplate>
+                                <batches:GroupRowView />
+                            </DataTemplate>
+                        </batches:RecordingsListTemplateSelector.GroupTemplate>
+                        <batches:RecordingsListTemplateSelector.BatchTemplate>
+                            <DataTemplate>
+                                <batches:BatchRowView />
+                            </DataTemplate>
+                        </batches:RecordingsListTemplateSelector.BatchTemplate>
+                    </batches:RecordingsListTemplateSelector>
+                </ListView.ItemTemplateSelector>
             </ListView>
         </Border>
 

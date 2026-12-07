@@ -6527,4 +6527,592 @@
   <data name="Remote_CloseFirefoxFirst" xml:space="preserve">
     <value>Закрийте Firefox або Zen, перш ніж відкривати певний профіль, і знову натисніть «Відкрити YouTube».</value>
   </data>
+  <data name="Batch_TrayItem" xml:space="preserve">
+    <value>Пакет &amp;файлів і посилань…</value>
+    <comment>Tray item (Mac: Batch Files and URLs…). &amp; marks the access key</comment>
+  </data>
+  <data name="Batch_PanelLink" xml:space="preserve">
+    <value>Пакет файлів і посилань</value>
+    <comment>Edge panel link under the tiles</comment>
+  </data>
+  <data name="Batch_AddFilesAndLinks" xml:space="preserve">
+    <value>Додати файли й посилання</value>
+    <comment>Recordings header button, accessible name</comment>
+  </data>
+  <data name="Batch_AddFilesAndLinksTooltip" xml:space="preserve">
+    <value>Додати файли й посилання (Ctrl+Shift+B)</value>
+    <comment>Recordings header button tooltip</comment>
+  </data>
+  <data name="Batch_SegmentFilesAndLinks" xml:space="preserve">
+    <value>Файли й посилання</value>
+    <comment>Recordings type segment for file and YouTube rows</comment>
+  </data>
+  <data name="Batch_FilterYouTube" xml:space="preserve">
+    <value>YouTube</value>
+    <comment>Recordings filter menu item</comment>
+  </data>
+  <data name="Batch_FilterBatches" xml:space="preserve">
+    <value>Пакети</value>
+    <comment>Recordings filter menu item</comment>
+  </data>
+  <data name="Batch_SearchBatches" xml:space="preserve">
+    <value>Пошук пакетів</value>
+    <comment>Search placeholder while the list shows batches</comment>
+  </data>
+  <data name="Batch_NoBatches" xml:space="preserve">
+    <value>Пакетів ще немає</value>
+    <comment>Empty batches list</comment>
+  </data>
+  <data name="Batch_LoadFailedTitle" xml:space="preserve">
+    <value>Не вдалося завантажити пакети</value>
+    <comment>Alert title</comment>
+  </data>
+  <data name="Batch_ComposerTitle" xml:space="preserve">
+    <value>Новий пакет транскрипцій</value>
+    <comment>Composer title</comment>
+  </data>
+  <data name="Batch_CloseComposer" xml:space="preserve">
+    <value>Закрити створення пакета</value>
+    <comment>Composer close button, accessible name</comment>
+  </data>
+  <data name="Batch_NameOptional" xml:space="preserve">
+    <value>Назва пакета (необов’язково)</value>
+    <comment>Composer field</comment>
+  </data>
+  <data name="Batch_DescriptionOptional" xml:space="preserve">
+    <value>Опис (необов’язково)</value>
+    <comment>Composer field</comment>
+  </data>
+  <data name="Batch_AddFiles" xml:space="preserve">
+    <value>Додати файли…</value>
+    <comment>Composer button</comment>
+  </data>
+  <data name="Batch_AddFromRecordings" xml:space="preserve">
+    <value>Додати із записів</value>
+    <comment>Composer button</comment>
+  </data>
+  <data name="Batch_PickerCommit" xml:space="preserve">
+    <value>Транскрибувати</value>
+    <comment>File picker commit button</comment>
+  </data>
+  <data name="Batch_Engine" xml:space="preserve">
+    <value>РУШІЙ</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_EngineName" xml:space="preserve">
+    <value>Рушій транскрипції</value>
+    <comment>Engine picker, accessible name</comment>
+  </data>
+  <data name="Batch_EngineCaption" xml:space="preserve">
+    <value>Аудіо лишається на цьому ПК. Типовий рушій — у Налаштуваннях › Режими.</value>
+    <comment>Under the engine picker</comment>
+  </data>
+  <data name="Batch_DownloadMoreModels" xml:space="preserve">
+    <value>Завантажити інші моделі…</value>
+    <comment>Link to Engines</comment>
+  </data>
+  <data name="Batch_NoModel" xml:space="preserve">
+    <value>На цьому ПК ще немає моделі для транскрипції.</value>
+    <comment>No local model box</comment>
+  </data>
+  <data name="Batch_DownloadModel" xml:space="preserve">
+    <value>Завантажити {0}, {1}</value>
+    <comment>{0} model name, {1} size</comment>
+  </data>
+  <data name="Batch_OtherModels" xml:space="preserve">
+    <value>Інші моделі…</value>
+    <comment>Link to Engines</comment>
+  </data>
+  <data name="Batch_ModelDownloading" xml:space="preserve">
+    <value>Завантажується {0}… Пакет можна створити, коли завантаження завершиться.</value>
+    <comment>{0} model name</comment>
+  </data>
+  <data name="Batch_BrowserSession" xml:space="preserve">
+    <value>СЕАНС БРАУЗЕРА</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_BrowserSessionName" xml:space="preserve">
+    <value>Сеанс браузера для YouTube</value>
+    <comment>Session picker, accessible name</comment>
+  </data>
+  <data name="Batch_SessionNoBrowser" xml:space="preserve">
+    <value>Без браузера (лише публічні відео)</value>
+    <comment>Session picker option (Q96)</comment>
+  </data>
+  <data name="Batch_SessionNote" xml:space="preserve">
+    <value>Diduny використовує сеанс YouTube цього браузера й не зберігає ваші дані для входу.</value>
+    <comment>Note under the session picker</comment>
+  </data>
+  <data name="Batch_Rights" xml:space="preserve">
+    <value>Я володію цим вмістом або маю дозвіл на його транскрипцію.</value>
+    <comment>Rights checkbox</comment>
+  </data>
+  <data name="Batch_NoSessions" xml:space="preserve">
+    <value>Не знайдено підтримуваних сеансів браузера. Відкрийте браузер і повторіть спробу.</value>
+    <comment>Orange note</comment>
+  </data>
+  <data name="Batch_YouTubeUrls" xml:space="preserve">
+    <value>ПОСИЛАННЯ YOUTUBE</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_YouTubeUrlsName" xml:space="preserve">
+    <value>Посилання YouTube</value>
+    <comment>URL box, accessible name</comment>
+  </data>
+  <data name="Batch_RuntimeFirstUse" xml:space="preserve">
+    <value>Перший пакет із YouTube завантажить інструменти для відео ({0}).</value>
+    <comment>{0} download size</comment>
+  </data>
+  <data name="Batch_SelectedSources" xml:space="preserve">
+    <value>ВИБРАНІ ДЖЕРЕЛА</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_SourcesEmpty" xml:space="preserve">
+    <value>Додайте файли, посилання YouTube або наявні записи.</value>
+    <comment>Empty sources list</comment>
+  </data>
+  <data name="Batch_RemoveSource" xml:space="preserve">
+    <value>Вилучити {0}</value>
+    <comment>{0} source name</comment>
+  </data>
+  <data name="Batch_RecordingsCaption" xml:space="preserve">
+    <value>ЗАПИСИ</value>
+    <comment>Recordings picker caption in the composer</comment>
+  </data>
+  <data name="Batch_CreateAndTranscribe" xml:space="preserve">
+    <value>Створити й транскрибувати</value>
+    <comment>Composer primary button</comment>
+  </data>
+  <data name="Batch_AnotherActiveCreate" xml:space="preserve">
+    <value>Інший пакет транскрипцій уже активний. Завершіть або повторіть його, перш ніж створювати новий.</value>
+    <comment>Composer error</comment>
+  </data>
+  <data name="Batch_AnotherActiveUpdate" xml:space="preserve">
+    <value>Інший пакет транскрипцій уже активний. Завершіть або повторіть його, перш ніж змінювати цей пакет.</value>
+    <comment>Inspector error</comment>
+  </data>
+  <data name="Batch_CreatedNotOpened" xml:space="preserve">
+    <value>Пакет транскрипцій створено, але не вдалося його відкрити.</value>
+    <comment>Composer error</comment>
+  </data>
+  <data name="Batch_Caption" xml:space="preserve">
+    <value>Пакет</value>
+    <comment>Inspector header caption</comment>
+  </data>
+  <data name="Batch_Close" xml:space="preserve">
+    <value>Закрити</value>
+    <comment>Inspector close button</comment>
+  </data>
+  <data name="Batch_Details" xml:space="preserve">
+    <value>ДЕТАЛІ</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_Title" xml:space="preserve">
+    <value>Назва пакета</value>
+    <comment>Inspector field</comment>
+  </data>
+  <data name="Batch_Description" xml:space="preserve">
+    <value>Опис</value>
+    <comment>Inspector field</comment>
+  </data>
+  <data name="Batch_SaveDetails" xml:space="preserve">
+    <value>Зберегти деталі</value>
+    <comment>Inspector button</comment>
+  </data>
+  <data name="Batch_Attached" xml:space="preserve">
+    <value>ДОДАНІ ЗАПИСИ</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_Stop" xml:space="preserve">
+    <value>Зупинити пакет</value>
+    <comment>Toolbar button</comment>
+  </data>
+  <data name="Batch_RetryFailed" xml:space="preserve">
+    <value>Повторити невдалі елементи</value>
+    <comment>Toolbar button</comment>
+  </data>
+  <data name="Batch_CopyAll" xml:space="preserve">
+    <value>Копіювати все</value>
+    <comment>Toolbar button</comment>
+  </data>
+  <data name="Batch_CopyAllTooltip" xml:space="preserve">
+    <value>Копіювати всі транскрипції</value>
+    <comment>Toolbar button tooltip</comment>
+  </data>
+  <data name="Batch_Add" xml:space="preserve">
+    <value>Додати</value>
+    <comment>Toolbar add menu</comment>
+  </data>
+  <data name="Batch_ChooseFiles" xml:space="preserve">
+    <value>Вибрати файли…</value>
+    <comment>Add menu item</comment>
+  </data>
+  <data name="Batch_PasteUrls" xml:space="preserve">
+    <value>Вставити посилання YouTube…</value>
+    <comment>Add menu item</comment>
+  </data>
+  <data name="Batch_AddFromRecordingsMenu" xml:space="preserve">
+    <value>Додати із записів…</value>
+    <comment>Add menu item</comment>
+  </data>
+  <data name="Batch_AddFromRecordingsTitle" xml:space="preserve">
+    <value>Додати із записів</value>
+    <comment>Recordings picker title</comment>
+  </data>
+  <data name="Batch_ClosePicker" xml:space="preserve">
+    <value>Закрити вибір записів</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="Batch_AddRecordings" xml:space="preserve">
+    <value>Додати записи ({0})</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_AddUrlsTitle" xml:space="preserve">
+    <value>Додати посилання YouTube</value>
+    <comment>URL editor title</comment>
+  </data>
+  <data name="Batch_CloseUrlEditor" xml:space="preserve">
+    <value>Закрити редактор посилань YouTube</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="Batch_UrlsNote" xml:space="preserve">
+    <value>Вставте кожне посилання на відео в окремому рядку. Повторні посилання ігноруються.</value>
+    <comment>URL editor note</comment>
+  </data>
+  <data name="Batch_UrlsToAdd" xml:space="preserve">
+    <value>Посилання YouTube для додавання</value>
+    <comment>URL editor box, accessible name</comment>
+  </data>
+  <data name="Batch_UrlsValid" xml:space="preserve">
+    <value>Дійсні: {0}</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_UrlsDuplicates" xml:space="preserve">
+    <value>Повторів: {0}</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_UrlsInvalid" xml:space="preserve">
+    <value>Недійсні: {0}</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_Paste" xml:space="preserve">
+    <value>Вставити</value>
+    <comment>URL editor button</comment>
+  </data>
+  <data name="Batch_AddUrls" xml:space="preserve">
+    <value>Додати посилання ({0})</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_Copy" xml:space="preserve">
+    <value>Копіювати</value>
+    <comment>Member row button</comment>
+  </data>
+  <data name="Batch_OpenRecording" xml:space="preserve">
+    <value>Відкрити {0}</value>
+    <comment>{0} recording title</comment>
+  </data>
+  <data name="Batch_NoAttached" xml:space="preserve">
+    <value>Немає доданих записів</value>
+    <comment>Empty members</comment>
+  </data>
+  <data name="Batch_DeleteWithRecordings" xml:space="preserve">
+    <value>Видалити пакет і записи ({0})</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_DeleteTitle" xml:space="preserve">
+    <value>Видалити пакет і записи?</value>
+    <comment>Dialog title</comment>
+  </data>
+  <data name="Batch_DeleteBody" xml:space="preserve">
+    <value>Буде назавжди видалено всі пов’язані записи ({0}) і посилання на них з усіх інших пакетів.</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_DeleteFailed" xml:space="preserve">
+    <value>Пакет і його записи залишено без змін.</value>
+    <comment>Delete error</comment>
+  </data>
+  <data name="Batch_DetailsLine" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+    <comment>{0} status, {1} recordings count, {2} date</comment>
+  </data>
+  <data name="Batch_RecordingsCount" xml:space="preserve">
+    <value>Записів: {0}</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_NoDescription" xml:space="preserve">
+    <value>Без опису</value>
+    <comment>Batch row</comment>
+  </data>
+  <data name="Batch_StatusProcessing" xml:space="preserve">
+    <value>Обробка</value>
+    <comment>Batch status</comment>
+  </data>
+  <data name="Batch_StatusCompleted" xml:space="preserve">
+    <value>Завершено</value>
+    <comment>Batch status</comment>
+  </data>
+  <data name="Batch_StatusCompletedWithIssues" xml:space="preserve">
+    <value>Завершено з проблемами</value>
+    <comment>Batch status</comment>
+  </data>
+  <data name="Batch_ItemQueued" xml:space="preserve">
+    <value>У черзі</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemCheckingLink" xml:space="preserve">
+    <value>Перевірка посилання…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemCheckingDuplicate" xml:space="preserve">
+    <value>Перевірка повторів…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemRetrievingCaptions" xml:space="preserve">
+    <value>Отримання субтитрів…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemDownloading" xml:space="preserve">
+    <value>Завантаження аудіо…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemPreparing" xml:space="preserve">
+    <value>Підготовка аудіо…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemUploading" xml:space="preserve">
+    <value>Надсилання…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemProcessing" xml:space="preserve">
+    <value>Транскрибуємо…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemFinalizing" xml:space="preserve">
+    <value>Завершення…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemCompleted" xml:space="preserve">
+    <value>Завершено</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemPartialResult" xml:space="preserve">
+    <value>Частковий результат</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemDuplicate" xml:space="preserve">
+    <value>Використано наявну транскрипцію</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemAuthorizationPaused" xml:space="preserve">
+    <value>Очікування авторизації</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemFailed" xml:space="preserve">
+    <value>Помилка</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemCancelled" xml:space="preserve">
+    <value>Скасовано</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_Percent" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>{0} percent</comment>
+  </data>
+  <data name="Batch_PercentValue" xml:space="preserve">
+    <value>{0} відсотків</value>
+    <comment>Progress bar accessible value</comment>
+  </data>
+  <data name="Batch_ProcessingName" xml:space="preserve">
+    <value>Обробка {0}</value>
+    <comment>{0} item name</comment>
+  </data>
+  <data name="Batch_ProgressName" xml:space="preserve">
+    <value>Прогрес: {0}</value>
+    <comment>{0} item name</comment>
+  </data>
+  <data name="Batch_Retry" xml:space="preserve">
+    <value>Повторити</value>
+    <comment>Item button</comment>
+  </data>
+  <data name="Batch_BrowserAndProfile" xml:space="preserve">
+    <value>Браузер і профіль</value>
+    <comment>Recovery box label</comment>
+  </data>
+  <data name="Batch_OpenYouTube" xml:space="preserve">
+    <value>Відкрити YouTube</value>
+    <comment>Recovery box button</comment>
+  </data>
+  <data name="Batch_CheckAccess" xml:space="preserve">
+    <value>Перевірити доступ</value>
+    <comment>Recovery box button</comment>
+  </data>
+  <data name="Batch_RefreshBrowsers" xml:space="preserve">
+    <value>Оновити профілі браузерів</value>
+    <comment>Recovery box button</comment>
+  </data>
+  <data name="Batch_NoBrowserFound" xml:space="preserve">
+    <value>Підтримуваних браузерів не знайдено. Встановіть або відкрийте браузер, а потім оновіть список.</value>
+    <comment>Recovery box</comment>
+  </data>
+  <data name="Batch_CaptionsAuthored" xml:space="preserve">
+    <value>Субтитри YouTube · Авторські</value>
+    <comment>Caption box heading</comment>
+  </data>
+  <data name="Batch_CaptionsAutomatic" xml:space="preserve">
+    <value>Субтитри YouTube · Автоматичні</value>
+    <comment>Caption box heading</comment>
+  </data>
+  <data name="Batch_ExportCaptions" xml:space="preserve">
+    <value>Експортувати…</value>
+    <comment>Caption box button</comment>
+  </data>
+  <data name="Batch_CopyCaptions" xml:space="preserve">
+    <value>Копіювати субтитри</value>
+    <comment>Caption box button</comment>
+  </data>
+  <data name="Group_CaptionCreate" xml:space="preserve">
+    <value>Група: один елемент на дні. Записи лишаються як є, розгрупувати можна будь-коли.</value>
+    <comment>Selection inspector caption</comment>
+  </data>
+  <data name="Group_CaptionShow" xml:space="preserve">
+    <value>Уже в групі «{0}».</value>
+    <comment>{0} group name</comment>
+  </data>
+  <data name="Group_CaptionAdd" xml:space="preserve">
+    <value>Деякі вже в групі «{0}». Інші додамо до неї.</value>
+    <comment>{0} group name</comment>
+  </data>
+  <data name="Group_CaptionDifferent" xml:space="preserve">
+    <value>Ці записи в різних групах.</value>
+    <comment>Selection inspector caption</comment>
+  </data>
+  <data name="Group_Create" xml:space="preserve">
+    <value>Створити групу</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_Show" xml:space="preserve">
+    <value>Показати групу</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_AddTo" xml:space="preserve">
+    <value>Додати до групи</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_Ungroup" xml:space="preserve">
+    <value>Розгрупувати</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_Selected" xml:space="preserve">
+    <value>Вибрано: {0}</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_Remove" xml:space="preserve">
+    <value>Видалити</value>
+    <comment>Link that removes a row from the selection</comment>
+  </data>
+  <data name="Group_Delete" xml:space="preserve">
+    <value>Видалити…</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_FlashGrouped" xml:space="preserve">
+    <value>Згруповано записів: {0}.</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_FlashAdded" xml:space="preserve">
+    <value>Додано до групи записів: {0}.</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_FlashUngrouped" xml:space="preserve">
+    <value>Розгруповано. Записи лишились.</value>
+    <comment>Flash</comment>
+  </data>
+  <data name="Group_Undo" xml:space="preserve">
+    <value>Скасувати</value>
+    <comment>Flash button</comment>
+  </data>
+  <data name="Group_SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти групу.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Group_RemoveFailed" xml:space="preserve">
+    <value>Не вдалося видалити групу.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Group_DeletedGroupKept" xml:space="preserve">
+    <value>Записи видалено, але не вдалося видалити порожню групу.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Group_ShowParts" xml:space="preserve">
+    <value>Показати частини</value>
+    <comment>Chevron</comment>
+  </data>
+  <data name="Group_HideParts" xml:space="preserve">
+    <value>Сховати частини</value>
+    <comment>Chevron</comment>
+  </data>
+  <data name="Group_PartsSummary" xml:space="preserve">
+    <value>Частин: {0}, разом {1}</value>
+    <comment>{0} count, {1} duration</comment>
+  </data>
+  <data name="Group_Part" xml:space="preserve">
+    <value>Частина {0}</value>
+    <comment>{0} number</comment>
+  </data>
+  <data name="Group_SelectAllParts" xml:space="preserve">
+    <value>Вибрати всі частини</value>
+    <comment>Tri-state check</comment>
+  </data>
+  <data name="Group_DeselectAllParts" xml:space="preserve">
+    <value>Зняти вибір з усіх частин</value>
+    <comment>Tri-state check</comment>
+  </data>
+  <data name="Group_NamePlaceholder" xml:space="preserve">
+    <value>Назва групи</value>
+    <comment>Inspector title field</comment>
+  </data>
+  <data name="Group_ClickToRename" xml:space="preserve">
+    <value>Клацніть, щоб перейменувати</value>
+    <comment>Tooltip</comment>
+  </data>
+  <data name="Group_Close" xml:space="preserve">
+    <value>Закрити (Esc)</value>
+    <comment>Inspector close</comment>
+  </data>
+  <data name="Group_Subtitle" xml:space="preserve">
+    <value>Записів: {0}, разом {1}</value>
+    <comment>{0} count, {1} duration</comment>
+  </data>
+  <data name="Group_UngroupKeep" xml:space="preserve">
+    <value>Розгрупувати, записи лишаться</value>
+    <comment>Menu item</comment>
+  </data>
+  <data name="Group_DeleteAll" xml:space="preserve">
+    <value>Видалити всі записи ({0})…</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_TranscribeAllAgain" xml:space="preserve">
+    <value>Транскрибувати всі знову</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_TranscribeMissing" xml:space="preserve">
+    <value>Транскрибувати без транскрипту: {0}</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_CopyAll" xml:space="preserve">
+    <value>Копіювати все</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_Transcript" xml:space="preserve">
+    <value>Транскрипт</value>
+    <comment>Section</comment>
+  </data>
+  <data name="Group_NotTranscribed" xml:space="preserve">
+    <value>Ще без транскрипту.</value>
+    <comment>Part without text</comment>
+  </data>
+  <data name="Group_Foot" xml:space="preserve">
+    <value>Записи лишаються як є. Розгрупувати можна будь-коли, нічого не втрачається.</value>
+    <comment>Inspector foot</comment>
+  </data>
 </root>

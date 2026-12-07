@@ -6,6 +6,7 @@ using Diduny.Win.Core.Library.Search;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Presentation;
 using Diduny.Win.Core.Settings;
+using Diduny.Win.Main.Pages.Batches;
 using Diduny.Win.Main.Pages.Recordings;
 using Diduny.Win.Services;
 using Microsoft.UI.Dispatching;
@@ -29,7 +30,7 @@ public sealed partial class RecordingsPage : UserControl
     private static readonly TimeSpan CopiedHold = TimeSpan.FromMilliseconds(1200);
 
     private readonly MainWindowServices services;
-    private readonly ObservableCollection<RecordingRowItem> items = [];
+    private readonly ObservableCollection<object> items = []; // P9: recordings, parts, group and batch rows
     private readonly DispatcherQueue dispatcher;
     private readonly CultureInfo culture;
     private readonly DispatcherQueueTimer copiedTimer;
@@ -49,9 +50,9 @@ public sealed partial class RecordingsPage : UserControl
     private bool settingSegment;
     private ICalendarConnection? calendar;
 
-    // OPEN-QUESTION Q62: "Files and links" (segment), "YouTube" and "Batches" (menu) stay hidden until P9.
-    private static readonly RecordingsSegment[] VisibleSegments = [RecordingsSegment.All, RecordingsSegment.Meetings, RecordingsSegment.Notes];
-    private static readonly RecordingsMenuFilter[] VisibleMenuFilters = [RecordingsMenuFilter.HasTranslation];
+    // P9 (Q62 closed): "Files and links" (segment), "YouTube" and "Batches" (menu, Q102) are shown.
+    private static readonly RecordingsSegment[] VisibleSegments = [RecordingsSegment.All, RecordingsSegment.Meetings, RecordingsSegment.Notes, RecordingsSegment.FilesAndLinks];
+    private static readonly RecordingsMenuFilter[] VisibleMenuFilters = [RecordingsMenuFilter.HasTranslation, RecordingsMenuFilter.YouTube, RecordingsMenuFilter.Batches];
 
     /// <summary>Below this content width the segments become one picker (spec 12 section 8.1).</summary>
     private const double CompactWidth = 640;
@@ -83,6 +84,7 @@ public sealed partial class RecordingsPage : UserControl
 
         List.ItemsSource = items;
         SetUpToolbar();
+        SetUpBatches(); // P9
         services.Recordings.Changed += OnSourceChanged;
         SizeChanged += (_, _) =>
         {
@@ -122,7 +124,7 @@ public sealed partial class RecordingsPage : UserControl
     internal CultureInfo Culture => culture;
 
     /// <summary>The recording open in the detail pane, if any.</summary>
-    internal Guid? OpenId => DetailHost.Visibility == Visibility.Visible ? detail?.ItemId : null;
+    internal Guid? OpenId => DetailHost.Visibility == Visibility.Visible && DetailHost.Child == detail ? detail?.ItemId : null;
 
     /// <summary>Every library row, unfiltered (the week strip dims days without one).</summary>
     internal IReadOnlyList<RecordingRowItem> AllRows => all;
@@ -214,6 +216,7 @@ public sealed partial class RecordingsPage : UserControl
     {
         RecordingsSegment.Meetings => "Recordings_SegmentMeetings",
         RecordingsSegment.Notes => "Recordings_SegmentDictations",
+        RecordingsSegment.FilesAndLinks => "Batch_SegmentFilesAndLinks", // P9
         _ => "Recordings_SegmentAll",
     }];
 
@@ -258,7 +261,16 @@ public sealed partial class RecordingsPage : UserControl
         var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
         foreach (var filter in VisibleMenuFilters)
         {
-            var toggle = new ToggleMenuFlyoutItem { Text = Strings["Recordings_HasTranslation"], IsChecked = menuFilter == filter };
+            var toggle = new ToggleMenuFlyoutItem
+            {
+                Text = Strings[filter switch
+                {
+                    RecordingsMenuFilter.YouTube => "Batch_FilterYouTube", // P9
+                    RecordingsMenuFilter.Batches => "Batch_FilterBatches", // P9, Q102
+                    _ => "Recordings_HasTranslation",
+                }],
+                IsChecked = menuFilter == filter,
+            };
             toggle.Click += (_, _) =>
             {
                 menuFilter = menuFilter == filter ? null : filter;
@@ -354,17 +366,24 @@ public sealed partial class RecordingsPage : UserControl
     private void ApplyFilters()
     {
         UpdateMoreFilters();
-        var matching = Matching();
+        // P9: the Batches filter lists batches and groups (spec 14 section 8.4); other lists get group rows, flat while
+        // a search or a filter is on.
+        showsBatches = menuFilter == RecordingsMenuFilter.Batches && batches is not null;
+        var matching = showsBatches ? [] : Matching();
         var list = ShowsList;
+        var rows = showsBatches ? BatchRows() : ListRows(matching, flat: searchText.Length > 0 || menuFilter is not null || selectedCalendarIds.Count > 0);
         var libraryEmpty = all.Count == 0;
-        var noResults = !libraryEmpty && list && matching.Count == 0;
+        var noResults = !libraryEmpty && list && rows.Count == 0;
+        SearchField.PlaceholderText = Strings[showsBatches ? "Batch_SearchBatches" : "Recordings_SearchPlaceholder"];
+        NoResults.Text = Strings[showsBatches && searchText.Length == 0 ? "Batch_NoBatches" : "Recordings_NoResults"];
+        AddFilesButton.Visibility = batches is null || showsBatches ? Visibility.Collapsed : Visibility.Visible;
         Toolbar.Visibility = libraryEmpty ? Visibility.Collapsed : Visibility.Visible;
         EmptyState.Visibility = libraryEmpty ? Visibility.Visible : Visibility.Collapsed;
         NoResults.Visibility = noResults ? Visibility.Visible : Visibility.Collapsed;
         ListCard.Visibility = !libraryEmpty && list && !noResults ? Visibility.Visible : Visibility.Collapsed;
         DayHost.Visibility = !libraryEmpty && !list ? Visibility.Visible : Visibility.Collapsed;
 
-        SyncList(list ? matching : []);
+        SyncList(list ? rows : []);
         if (!list && !libraryEmpty)
         {
             dayView ??= new DayView(this);
@@ -375,9 +394,18 @@ public sealed partial class RecordingsPage : UserControl
         RenderRows();
     }
 
-    private void SyncList(List<RecordingRowItem> next)
+    private static object RowKey(object row) => row switch
     {
-        if (items.Count == next.Count && items.Select(i => i.Id).SequenceEqual(next.Select(i => i.Id)))
+        RecordingRowItem item => item.Id,
+        PartListRow part => ("part", part.Row.Id),
+        GroupListRow group => ("group", group.Group.Id),
+        BatchListRow batch => ("batch", batch.Batch.Id),
+        _ => row,
+    };
+
+    private void SyncList(List<object> next)
+    {
+        if (items.Count == next.Count && items.Select(RowKey).SequenceEqual(next.Select(RowKey)))
         {
             for (var i = 0; i < next.Count; i++)
             {
@@ -387,20 +415,25 @@ public sealed partial class RecordingsPage : UserControl
                 }
             }
 
+            MirrorSelection();
             return;
         }
 
-        var selected = (List.SelectedItem as RecordingRowItem)?.Id;
-        items.Clear();
-        foreach (var item in next)
+        syncingSelection = true;
+        try
         {
-            items.Add(item);
+            items.Clear();
+            foreach (var item in next)
+            {
+                items.Add(item);
+            }
+        }
+        finally
+        {
+            syncingSelection = false;
         }
 
-        if (selected is Guid id && items.FirstOrDefault(i => i.Id == id) is { } again)
-        {
-            List.SelectedItem = again;
-        }
+        MirrorSelection(); // P9: selectedIds is the selection; visible rows show it
     }
 
     // MARK: - P7 C writes
@@ -441,9 +474,9 @@ public sealed partial class RecordingsPage : UserControl
             return;
         }
 
-        if (items.FirstOrDefault(i => i.Id == id) is { } row)
+        if (items.FirstOrDefault(i => RecordingIdOf(i) == id) is { } row)
         {
-            List.SelectedItem = row;
+            SetSelection([id]); // P9: the open recording is the selection
             List.ScrollIntoView(row);
         }
 
@@ -483,7 +516,13 @@ public sealed partial class RecordingsPage : UserControl
 
     private void OnItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is RecordingRowItem item)
+        // P9: group and batch rows open their inspector; Ctrl and Shift clicks select (spec 14 section 10.3).
+        if (OpenListRow(e.ClickedItem) || HandleSelectionClick(e.ClickedItem))
+        {
+            return;
+        }
+
+        if (RecordingOf(e.ClickedItem) is { } item)
         {
             OpenDetail(item.Id);
         }
@@ -527,7 +566,7 @@ public sealed partial class RecordingsPage : UserControl
         }
 
         // A deleted recording that is open in the detail pane closes it (spec 05 section 3.6).
-        if (detail?.ItemId is Guid open && DetailHost.Visibility == Visibility.Visible)
+        if (detail?.ItemId is Guid open && DetailHost.Visibility == Visibility.Visible && DetailHost.Child == detail)
         {
             if (Row(open) is { } current)
             {
@@ -544,9 +583,9 @@ public sealed partial class RecordingsPage : UserControl
 
     private void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        if (args.ItemContainer.ContentTemplateRoot is RecordingRowView row && args.Item is RecordingRowItem item)
+        if (args.ItemContainer.ContentTemplateRoot is FrameworkElement view)
         {
-            row.Bind(this, item, args.ItemIndex == items.Count - 1);
+            BindRow(args.Item, view, args.ItemIndex == items.Count - 1); // P9: recording, part, group or batch row
         }
 
         // P7 C: the row context menu (AddRowMenuItems), registered once per container.
@@ -559,7 +598,7 @@ public sealed partial class RecordingsPage : UserControl
 
     private void OnRowContextRequested(UIElement sender, ContextRequestedEventArgs e)
     {
-        if (sender is not ListViewItem { Content: RecordingRowItem item } container)
+        if (sender is not ListViewItem container || RecordingOf(container.Content) is not { } item)
         {
             return;
         }
@@ -587,13 +626,13 @@ public sealed partial class RecordingsPage : UserControl
     {
         for (var i = 0; i < items.Count; i++)
         {
-            if (List.ContainerFromIndex(i) is ListViewItem { ContentTemplateRoot: RecordingRowView row })
+            if (List.ContainerFromIndex(i) is ListViewItem { ContentTemplateRoot: FrameworkElement view })
             {
-                row.Bind(this, items[i], i == items.Count - 1);
+                BindRow(items[i], view, i == items.Count - 1);
             }
         }
 
-        if (DetailHost.Visibility == Visibility.Visible)
+        if (DetailHost.Visibility == Visibility.Visible && DetailHost.Child == detail)
         {
             detail?.Render();
         }
@@ -816,7 +855,7 @@ public sealed partial class RecordingsPage : UserControl
 
     private void OnListKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (List.SelectedItem is not RecordingRowItem item)
+        if (RecordingOf(List.SelectedItem) is not { } item)
         {
             return;
         }
@@ -843,7 +882,7 @@ public sealed partial class RecordingsPage : UserControl
                 break;
             case VirtualKey.Delete:
                 e.Handled = true;
-                _ = ConfirmDeleteAsync([item]);
+                _ = ConfirmDeleteAsync(selectedIds.Count > 1 ? SelectedRows() : [item]); // P9: the whole selection
                 break;
             case VirtualKey.C when ctrl:
                 e.Handled = true;

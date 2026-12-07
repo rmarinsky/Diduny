@@ -6527,4 +6527,592 @@
   <data name="Remote_CloseFirefoxFirst" xml:space="preserve">
     <value>Close Firefox or Zen before opening a specific profile, then try Open YouTube again.</value>
   </data>
+  <data name="Batch_TrayItem" xml:space="preserve">
+    <value>&amp;Batch Files and URLs…</value>
+    <comment>Tray item (Mac: Batch Files and URLs…). &amp; marks the access key</comment>
+  </data>
+  <data name="Batch_PanelLink" xml:space="preserve">
+    <value>Batch files &amp; URLs</value>
+    <comment>Edge panel link under the tiles</comment>
+  </data>
+  <data name="Batch_AddFilesAndLinks" xml:space="preserve">
+    <value>Add files and links</value>
+    <comment>Recordings header button, accessible name</comment>
+  </data>
+  <data name="Batch_AddFilesAndLinksTooltip" xml:space="preserve">
+    <value>Add files and links (Ctrl+Shift+B)</value>
+    <comment>Recordings header button tooltip</comment>
+  </data>
+  <data name="Batch_SegmentFilesAndLinks" xml:space="preserve">
+    <value>Files and links</value>
+    <comment>Recordings type segment for file and YouTube rows</comment>
+  </data>
+  <data name="Batch_FilterYouTube" xml:space="preserve">
+    <value>YouTube</value>
+    <comment>Recordings filter menu item</comment>
+  </data>
+  <data name="Batch_FilterBatches" xml:space="preserve">
+    <value>Batches</value>
+    <comment>Recordings filter menu item</comment>
+  </data>
+  <data name="Batch_SearchBatches" xml:space="preserve">
+    <value>Search batches</value>
+    <comment>Search placeholder while the list shows batches</comment>
+  </data>
+  <data name="Batch_NoBatches" xml:space="preserve">
+    <value>No Batches Yet</value>
+    <comment>Empty batches list</comment>
+  </data>
+  <data name="Batch_LoadFailedTitle" xml:space="preserve">
+    <value>Batches Couldn't Be Loaded</value>
+    <comment>Alert title</comment>
+  </data>
+  <data name="Batch_ComposerTitle" xml:space="preserve">
+    <value>New Transcription Batch</value>
+    <comment>Composer title</comment>
+  </data>
+  <data name="Batch_CloseComposer" xml:space="preserve">
+    <value>Close batch composer</value>
+    <comment>Composer close button, accessible name</comment>
+  </data>
+  <data name="Batch_NameOptional" xml:space="preserve">
+    <value>Batch name (optional)</value>
+    <comment>Composer field</comment>
+  </data>
+  <data name="Batch_DescriptionOptional" xml:space="preserve">
+    <value>Description (optional)</value>
+    <comment>Composer field</comment>
+  </data>
+  <data name="Batch_AddFiles" xml:space="preserve">
+    <value>Add Files…</value>
+    <comment>Composer button</comment>
+  </data>
+  <data name="Batch_AddFromRecordings" xml:space="preserve">
+    <value>Add from Recordings</value>
+    <comment>Composer button</comment>
+  </data>
+  <data name="Batch_PickerCommit" xml:space="preserve">
+    <value>Transcribe</value>
+    <comment>File picker commit button</comment>
+  </data>
+  <data name="Batch_Engine" xml:space="preserve">
+    <value>ENGINE</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_EngineName" xml:space="preserve">
+    <value>Transcription engine</value>
+    <comment>Engine picker, accessible name</comment>
+  </data>
+  <data name="Batch_EngineCaption" xml:space="preserve">
+    <value>Audio stays on this PC. The default is in Settings › Modes.</value>
+    <comment>Under the engine picker</comment>
+  </data>
+  <data name="Batch_DownloadMoreModels" xml:space="preserve">
+    <value>Download more models…</value>
+    <comment>Link to Engines</comment>
+  </data>
+  <data name="Batch_NoModel" xml:space="preserve">
+    <value>No transcription model on this PC yet.</value>
+    <comment>No local model box</comment>
+  </data>
+  <data name="Batch_DownloadModel" xml:space="preserve">
+    <value>Download {0}, {1}</value>
+    <comment>{0} model name, {1} size</comment>
+  </data>
+  <data name="Batch_OtherModels" xml:space="preserve">
+    <value>Other models…</value>
+    <comment>Link to Engines</comment>
+  </data>
+  <data name="Batch_ModelDownloading" xml:space="preserve">
+    <value>Downloading {0}… You can create the batch when it finishes.</value>
+    <comment>{0} model name</comment>
+  </data>
+  <data name="Batch_BrowserSession" xml:space="preserve">
+    <value>BROWSER SESSION</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_BrowserSessionName" xml:space="preserve">
+    <value>Browser session for YouTube</value>
+    <comment>Session picker, accessible name</comment>
+  </data>
+  <data name="Batch_SessionNoBrowser" xml:space="preserve">
+    <value>No browser (public videos only)</value>
+    <comment>Session picker option (Q96)</comment>
+  </data>
+  <data name="Batch_SessionNote" xml:space="preserve">
+    <value>Diduny uses this browser's YouTube session and does not store your credentials.</value>
+    <comment>Note under the session picker</comment>
+  </data>
+  <data name="Batch_Rights" xml:space="preserve">
+    <value>I own this content or have permission to transcribe it.</value>
+    <comment>Rights checkbox</comment>
+  </data>
+  <data name="Batch_NoSessions" xml:space="preserve">
+    <value>No supported browser sessions were found. Open a browser once, then try again.</value>
+    <comment>Orange note</comment>
+  </data>
+  <data name="Batch_YouTubeUrls" xml:space="preserve">
+    <value>YOUTUBE URLS</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_YouTubeUrlsName" xml:space="preserve">
+    <value>YouTube URLs</value>
+    <comment>URL box, accessible name</comment>
+  </data>
+  <data name="Batch_RuntimeFirstUse" xml:space="preserve">
+    <value>The first YouTube batch downloads the video tools ({0}).</value>
+    <comment>{0} download size</comment>
+  </data>
+  <data name="Batch_SelectedSources" xml:space="preserve">
+    <value>SELECTED SOURCES</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_SourcesEmpty" xml:space="preserve">
+    <value>Add files, YouTube URLs, or existing recordings.</value>
+    <comment>Empty sources list</comment>
+  </data>
+  <data name="Batch_RemoveSource" xml:space="preserve">
+    <value>Remove {0}</value>
+    <comment>{0} source name</comment>
+  </data>
+  <data name="Batch_RecordingsCaption" xml:space="preserve">
+    <value>RECORDINGS</value>
+    <comment>Recordings picker caption in the composer</comment>
+  </data>
+  <data name="Batch_CreateAndTranscribe" xml:space="preserve">
+    <value>Create and Transcribe</value>
+    <comment>Composer primary button</comment>
+  </data>
+  <data name="Batch_AnotherActiveCreate" xml:space="preserve">
+    <value>Another transcription batch is active. Finish or retry it before creating a new batch.</value>
+    <comment>Composer error</comment>
+  </data>
+  <data name="Batch_AnotherActiveUpdate" xml:space="preserve">
+    <value>Another transcription batch is active. Finish or retry it before changing this batch.</value>
+    <comment>Inspector error</comment>
+  </data>
+  <data name="Batch_CreatedNotOpened" xml:space="preserve">
+    <value>The transcription batch was created but could not be opened.</value>
+    <comment>Composer error</comment>
+  </data>
+  <data name="Batch_Caption" xml:space="preserve">
+    <value>Batch</value>
+    <comment>Inspector header caption</comment>
+  </data>
+  <data name="Batch_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Inspector close button</comment>
+  </data>
+  <data name="Batch_Details" xml:space="preserve">
+    <value>DETAILS</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_Title" xml:space="preserve">
+    <value>Batch title</value>
+    <comment>Inspector field</comment>
+  </data>
+  <data name="Batch_Description" xml:space="preserve">
+    <value>Description</value>
+    <comment>Inspector field</comment>
+  </data>
+  <data name="Batch_SaveDetails" xml:space="preserve">
+    <value>Save Details</value>
+    <comment>Inspector button</comment>
+  </data>
+  <data name="Batch_Attached" xml:space="preserve">
+    <value>ATTACHED RECORDINGS</value>
+    <comment>Section caption</comment>
+  </data>
+  <data name="Batch_Stop" xml:space="preserve">
+    <value>Stop Batch</value>
+    <comment>Toolbar button</comment>
+  </data>
+  <data name="Batch_RetryFailed" xml:space="preserve">
+    <value>Retry Failed Items</value>
+    <comment>Toolbar button</comment>
+  </data>
+  <data name="Batch_CopyAll" xml:space="preserve">
+    <value>Copy All</value>
+    <comment>Toolbar button</comment>
+  </data>
+  <data name="Batch_CopyAllTooltip" xml:space="preserve">
+    <value>Copy All Transcriptions</value>
+    <comment>Toolbar button tooltip</comment>
+  </data>
+  <data name="Batch_Add" xml:space="preserve">
+    <value>Add</value>
+    <comment>Toolbar add menu</comment>
+  </data>
+  <data name="Batch_ChooseFiles" xml:space="preserve">
+    <value>Choose Files…</value>
+    <comment>Add menu item</comment>
+  </data>
+  <data name="Batch_PasteUrls" xml:space="preserve">
+    <value>Paste YouTube URLs…</value>
+    <comment>Add menu item</comment>
+  </data>
+  <data name="Batch_AddFromRecordingsMenu" xml:space="preserve">
+    <value>Add from Recordings…</value>
+    <comment>Add menu item</comment>
+  </data>
+  <data name="Batch_AddFromRecordingsTitle" xml:space="preserve">
+    <value>Add from Recordings</value>
+    <comment>Recordings picker title</comment>
+  </data>
+  <data name="Batch_ClosePicker" xml:space="preserve">
+    <value>Close recording picker</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="Batch_AddRecordings" xml:space="preserve">
+    <value>Add recordings ({0})</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_AddUrlsTitle" xml:space="preserve">
+    <value>Add YouTube URLs</value>
+    <comment>URL editor title</comment>
+  </data>
+  <data name="Batch_CloseUrlEditor" xml:space="preserve">
+    <value>Close YouTube URL editor</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="Batch_UrlsNote" xml:space="preserve">
+    <value>Paste one video URL per line. Duplicates are ignored.</value>
+    <comment>URL editor note</comment>
+  </data>
+  <data name="Batch_UrlsToAdd" xml:space="preserve">
+    <value>YouTube URLs to add</value>
+    <comment>URL editor box, accessible name</comment>
+  </data>
+  <data name="Batch_UrlsValid" xml:space="preserve">
+    <value>{0} valid</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_UrlsDuplicates" xml:space="preserve">
+    <value>Duplicates: {0}</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_UrlsInvalid" xml:space="preserve">
+    <value>{0} invalid</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_Paste" xml:space="preserve">
+    <value>Paste</value>
+    <comment>URL editor button</comment>
+  </data>
+  <data name="Batch_AddUrls" xml:space="preserve">
+    <value>Add URLs ({0})</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Member row button</comment>
+  </data>
+  <data name="Batch_OpenRecording" xml:space="preserve">
+    <value>Open {0}</value>
+    <comment>{0} recording title</comment>
+  </data>
+  <data name="Batch_NoAttached" xml:space="preserve">
+    <value>No attached recordings</value>
+    <comment>Empty members</comment>
+  </data>
+  <data name="Batch_DeleteWithRecordings" xml:space="preserve">
+    <value>Delete Batch and {0} Recordings</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_DeleteTitle" xml:space="preserve">
+    <value>Delete Batch and Recordings?</value>
+    <comment>Dialog title</comment>
+  </data>
+  <data name="Batch_DeleteBody" xml:space="preserve">
+    <value>This permanently deletes all {0} linked recordings and removes shared references from every other batch.</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_DeleteFailed" xml:space="preserve">
+    <value>The batch and its recordings were left unchanged.</value>
+    <comment>Delete error</comment>
+  </data>
+  <data name="Batch_DetailsLine" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+    <comment>{0} status, {1} recordings count, {2} date</comment>
+  </data>
+  <data name="Batch_RecordingsCount" xml:space="preserve">
+    <value>{0} recordings</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Batch_NoDescription" xml:space="preserve">
+    <value>No description</value>
+    <comment>Batch row</comment>
+  </data>
+  <data name="Batch_StatusProcessing" xml:space="preserve">
+    <value>Processing</value>
+    <comment>Batch status</comment>
+  </data>
+  <data name="Batch_StatusCompleted" xml:space="preserve">
+    <value>Completed</value>
+    <comment>Batch status</comment>
+  </data>
+  <data name="Batch_StatusCompletedWithIssues" xml:space="preserve">
+    <value>Completed with issues</value>
+    <comment>Batch status</comment>
+  </data>
+  <data name="Batch_ItemQueued" xml:space="preserve">
+    <value>Queued</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemCheckingLink" xml:space="preserve">
+    <value>Checking link…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemCheckingDuplicate" xml:space="preserve">
+    <value>Checking duplicate…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemRetrievingCaptions" xml:space="preserve">
+    <value>Retrieving captions…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemDownloading" xml:space="preserve">
+    <value>Downloading audio…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemPreparing" xml:space="preserve">
+    <value>Preparing audio…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemUploading" xml:space="preserve">
+    <value>Uploading…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemProcessing" xml:space="preserve">
+    <value>Transcribing…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemFinalizing" xml:space="preserve">
+    <value>Finishing…</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemCompleted" xml:space="preserve">
+    <value>Completed</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemPartialResult" xml:space="preserve">
+    <value>Partial result</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemDuplicate" xml:space="preserve">
+    <value>Transcript reused</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemAuthorizationPaused" xml:space="preserve">
+    <value>Authorization paused</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemFailed" xml:space="preserve">
+    <value>Failed</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_ItemCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+    <comment>Item status</comment>
+  </data>
+  <data name="Batch_Percent" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>{0} percent</comment>
+  </data>
+  <data name="Batch_PercentValue" xml:space="preserve">
+    <value>{0} percent</value>
+    <comment>Progress bar accessible value</comment>
+  </data>
+  <data name="Batch_ProcessingName" xml:space="preserve">
+    <value>Processing {0}</value>
+    <comment>{0} item name</comment>
+  </data>
+  <data name="Batch_ProgressName" xml:space="preserve">
+    <value>Progress for {0}</value>
+    <comment>{0} item name</comment>
+  </data>
+  <data name="Batch_Retry" xml:space="preserve">
+    <value>Retry</value>
+    <comment>Item button</comment>
+  </data>
+  <data name="Batch_BrowserAndProfile" xml:space="preserve">
+    <value>Browser and profile</value>
+    <comment>Recovery box label</comment>
+  </data>
+  <data name="Batch_OpenYouTube" xml:space="preserve">
+    <value>Open YouTube</value>
+    <comment>Recovery box button</comment>
+  </data>
+  <data name="Batch_CheckAccess" xml:space="preserve">
+    <value>Check access</value>
+    <comment>Recovery box button</comment>
+  </data>
+  <data name="Batch_RefreshBrowsers" xml:space="preserve">
+    <value>Refresh browser profiles</value>
+    <comment>Recovery box button</comment>
+  </data>
+  <data name="Batch_NoBrowserFound" xml:space="preserve">
+    <value>No supported browser was found. Install or open a browser, then refresh the list.</value>
+    <comment>Recovery box</comment>
+  </data>
+  <data name="Batch_CaptionsAuthored" xml:space="preserve">
+    <value>YouTube Captions · Authored</value>
+    <comment>Caption box heading</comment>
+  </data>
+  <data name="Batch_CaptionsAutomatic" xml:space="preserve">
+    <value>YouTube Captions · Automatic</value>
+    <comment>Caption box heading</comment>
+  </data>
+  <data name="Batch_ExportCaptions" xml:space="preserve">
+    <value>Export…</value>
+    <comment>Caption box button</comment>
+  </data>
+  <data name="Batch_CopyCaptions" xml:space="preserve">
+    <value>Copy Captions</value>
+    <comment>Caption box button</comment>
+  </data>
+  <data name="Group_CaptionCreate" xml:space="preserve">
+    <value>Group: one item on the day. The recordings stay as they are, and you can ungroup at any time.</value>
+    <comment>Selection inspector caption</comment>
+  </data>
+  <data name="Group_CaptionShow" xml:space="preserve">
+    <value>Already in the group “{0}”.</value>
+    <comment>{0} group name</comment>
+  </data>
+  <data name="Group_CaptionAdd" xml:space="preserve">
+    <value>Some are already in the group “{0}”. The others will be added to it.</value>
+    <comment>{0} group name</comment>
+  </data>
+  <data name="Group_CaptionDifferent" xml:space="preserve">
+    <value>These recordings are in different groups.</value>
+    <comment>Selection inspector caption</comment>
+  </data>
+  <data name="Group_Create" xml:space="preserve">
+    <value>Create group</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_Show" xml:space="preserve">
+    <value>Show group</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_AddTo" xml:space="preserve">
+    <value>Add to group</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_Ungroup" xml:space="preserve">
+    <value>Ungroup</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_Selected" xml:space="preserve">
+    <value>{0} selected</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>Link that removes a row from the selection</comment>
+  </data>
+  <data name="Group_Delete" xml:space="preserve">
+    <value>Delete…</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_FlashGrouped" xml:space="preserve">
+    <value>Grouped {0} recordings.</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_FlashAdded" xml:space="preserve">
+    <value>Added {0} recordings to the group.</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_FlashUngrouped" xml:space="preserve">
+    <value>Ungrouped. The recordings are kept.</value>
+    <comment>Flash</comment>
+  </data>
+  <data name="Group_Undo" xml:space="preserve">
+    <value>Undo</value>
+    <comment>Flash button</comment>
+  </data>
+  <data name="Group_SaveFailed" xml:space="preserve">
+    <value>The group could not be saved.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Group_RemoveFailed" xml:space="preserve">
+    <value>The group could not be removed.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Group_DeletedGroupKept" xml:space="preserve">
+    <value>The recordings were deleted, but the empty group could not be removed.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Group_ShowParts" xml:space="preserve">
+    <value>Show parts</value>
+    <comment>Chevron</comment>
+  </data>
+  <data name="Group_HideParts" xml:space="preserve">
+    <value>Hide parts</value>
+    <comment>Chevron</comment>
+  </data>
+  <data name="Group_PartsSummary" xml:space="preserve">
+    <value>{0} parts, {1} in total</value>
+    <comment>{0} count, {1} duration</comment>
+  </data>
+  <data name="Group_Part" xml:space="preserve">
+    <value>Part {0}</value>
+    <comment>{0} number</comment>
+  </data>
+  <data name="Group_SelectAllParts" xml:space="preserve">
+    <value>Select all parts</value>
+    <comment>Tri-state check</comment>
+  </data>
+  <data name="Group_DeselectAllParts" xml:space="preserve">
+    <value>Deselect all parts</value>
+    <comment>Tri-state check</comment>
+  </data>
+  <data name="Group_NamePlaceholder" xml:space="preserve">
+    <value>Group name</value>
+    <comment>Inspector title field</comment>
+  </data>
+  <data name="Group_ClickToRename" xml:space="preserve">
+    <value>Click to rename</value>
+    <comment>Tooltip</comment>
+  </data>
+  <data name="Group_Close" xml:space="preserve">
+    <value>Close (Esc)</value>
+    <comment>Inspector close</comment>
+  </data>
+  <data name="Group_Subtitle" xml:space="preserve">
+    <value>{0} recordings, {1} in total</value>
+    <comment>{0} count, {1} duration</comment>
+  </data>
+  <data name="Group_UngroupKeep" xml:space="preserve">
+    <value>Ungroup, keep recordings</value>
+    <comment>Menu item</comment>
+  </data>
+  <data name="Group_DeleteAll" xml:space="preserve">
+    <value>Delete all {0} recordings…</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_TranscribeAllAgain" xml:space="preserve">
+    <value>Transcribe all again</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_TranscribeMissing" xml:space="preserve">
+    <value>Transcribe {0} without transcript</value>
+    <comment>{0} count</comment>
+  </data>
+  <data name="Group_CopyAll" xml:space="preserve">
+    <value>Copy all</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Group_Transcript" xml:space="preserve">
+    <value>Transcript</value>
+    <comment>Section</comment>
+  </data>
+  <data name="Group_NotTranscribed" xml:space="preserve">
+    <value>Not transcribed yet.</value>
+    <comment>Part without text</comment>
+  </data>
+  <data name="Group_Foot" xml:space="preserve">
+    <value>The recordings stay as they are. Ungroup at any time; nothing is lost.</value>
+    <comment>Inspector foot</comment>
+  </data>
 </root>
