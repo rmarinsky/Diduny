@@ -181,3 +181,8 @@ AUDCLNT_E_DEVICE_INVALIDATED
 // Clipboard history (P5 S4)
 AddClipboardFormatListener
 RemoveClipboardFormatListener
+// PasteMark: caret geometry (spec 10 section 14.3)
+IUIAutomationTextPattern2
+TextUnit
+TextPatternRangeEndpoint
+UIA_CONTROLTYPE_ID

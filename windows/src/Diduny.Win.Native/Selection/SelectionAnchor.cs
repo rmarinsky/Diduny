@@ -4,7 +4,6 @@ using Diduny.Win.Core.Logging;
 using Windows.Win32;
 using Windows.Win32.System.Com;
 using Windows.Win32.UI.Accessibility;
-using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Diduny.Win.Native.Selection;
 
@@ -65,56 +64,10 @@ public static class SelectionAnchor
     }
 
     /// <summary>The caret of the foreground thread, if that thread shows one (classic edit controls do).</summary>
-    internal static unsafe ScreenPoint? Caret()
-    {
-        var window = PInvoke.GetForegroundWindow();
-        if (window.IsNull)
-        {
-            return null;
-        }
+    internal static ScreenPoint? Caret() =>
+        CaretGeometry.ThreadCaret() is { } caret ? new ScreenPoint((int)caret.Right, (int)caret.Y) : null;
 
-        var info = new GUITHREADINFO { cbSize = (uint)sizeof(GUITHREADINFO) };
-        if (!PInvoke.GetGUIThreadInfo(PInvoke.GetWindowThreadProcessId(window), ref info) || info.hwndCaret.IsNull)
-        {
-            return null;
-        }
-
-        var point = new System.Drawing.Point(info.rcCaret.right, info.rcCaret.top);
-        return PInvoke.ClientToScreen(info.hwndCaret, ref point) ? new ScreenPoint(point.X, point.Y) : null;
-    }
-
-    /// <summary>The SAFEARRAY of doubles holds left, top, width, height for each rectangle. Destroys the array.</summary>
-    private static unsafe ScreenPoint? LastRectangleEnd(SAFEARRAY* rects)
-    {
-        try
-        {
-            if (PInvoke.SafeArrayGetLBound(rects, 1, out var lower).Failed || PInvoke.SafeArrayGetUBound(rects, 1, out var upper).Failed)
-            {
-                return null;
-            }
-
-            var count = upper - lower + 1;
-            if (count < 4 || PInvoke.SafeArrayAccessData(rects, out var data).Failed)
-            {
-                return null;
-            }
-
-            try
-            {
-                var values = new ReadOnlySpan<double>(data, count);
-                var last = values.Slice(((count / 4) - 1) * 4, 4);
-                return last[2] <= 0 && last[3] <= 0
-                    ? null
-                    : new ScreenPoint((int)Math.Round(last[0] + last[2]), (int)Math.Round(last[1]));
-            }
-            finally
-            {
-                PInvoke.SafeArrayUnaccessData(rects);
-            }
-        }
-        finally
-        {
-            PInvoke.SafeArrayDestroy(rects);
-        }
-    }
+    /// <summary>The right-top corner of the last rectangle. Destroys the array.</summary>
+    private static unsafe ScreenPoint? LastRectangleEnd(SAFEARRAY* rects) =>
+        CaretGeometry.LastRectangle(rects) is { } last ? new ScreenPoint((int)Math.Round(last.Right), (int)Math.Round(last.Y)) : null;
 }

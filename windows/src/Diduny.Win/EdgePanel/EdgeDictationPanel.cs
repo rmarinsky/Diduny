@@ -33,6 +33,8 @@ internal sealed class EdgeDictationPanel(EdgePanelController panel, Localizer st
 
     public void SetIdle() => panel.SetIdle();
 
+    public void ShowHeaderLanding(bool done, bool pasted) => panel.ShowHeaderLanding(done, pasted);
+
     // OPEN-QUESTION: Diduny's own sounds (DECISIONS 11) are not in the Windows assets yet; the completion and Esc
     // tick sounds are silent until they are added.
     public void PlayCompletionSound() => Log.Ui.Debug($"completion sound (no asset yet)");

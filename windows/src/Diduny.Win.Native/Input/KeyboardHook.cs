@@ -42,6 +42,8 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
     private long rawEventsAtCheck;
     private double lastReinstall = double.NegativeInfinity;
     private volatile bool stopping;
+    private volatile Action<bool>? typingObserver;
+    private bool ctrlHeld;
 
     public KeyboardHook(Action<GestureEvent> postToApp, Func<KeyboardHook, KeyboardGestureEngine> makeEngine)
     {
@@ -53,6 +55,14 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
     }
 
     public KeyboardGestureEngine Engine { get; }
+
+    /// <summary>PasteMark (spec 10 section 14.3): set while the mark shows. Called on the hook thread for a
+    /// non-injected key-down that is not a modifier, with whether Ctrl is held. It must only post; null stops it.</summary>
+    public Action<bool>? TypingObserver
+    {
+        get => typingObserver;
+        set => typingObserver = value;
+    }
 
     /// <summary>Count of hook re-installs after Windows removed the hook.</summary>
     public int ReinstallCount { get; private set; }
@@ -222,6 +232,7 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
                 // The callback runs at once, so the current tick is the event time on the scheduler's clock
                 // (KBDLLHOOKSTRUCT.time is a 32-bit tick that wraps).
                 Time: SystemClock.Instance.Now);
+            ObserveTyping(e);
 
             bool swallow;
             try
@@ -242,6 +253,34 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
         }
 
         return PInvoke.CallNextHookEx(null, nCode, wParam, lParam);
+    }
+
+    /// <summary>In-memory only: tracks Ctrl (not the synthetic AltGr Ctrl) and reports other real key-downs.</summary>
+    private void ObserveTyping(RawKeyEvent e)
+    {
+        if (e.IsInjected)
+        {
+            return;
+        }
+
+        switch (e.VirtualKey)
+        {
+            case VirtualKeys.Control or VirtualKeys.LeftControl or VirtualKeys.RightControl:
+                if ((e.ScanCode & 0x200) == 0)
+                {
+                    ctrlHeld = e.IsDown;
+                }
+
+                return;
+            case VirtualKeys.Shift or VirtualKeys.LeftShift or VirtualKeys.RightShift or VirtualKeys.Menu
+                or VirtualKeys.LeftMenu or VirtualKeys.RightMenu or VirtualKeys.LeftWin or VirtualKeys.RightWin:
+                return;
+        }
+
+        if (e.IsDown)
+        {
+            typingObserver?.Invoke(ctrlHeld);
+        }
     }
 
     private void CreateWatchdog()

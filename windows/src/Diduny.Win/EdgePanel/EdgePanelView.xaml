@@ -561,6 +561,9 @@
                     <Ellipse Fill="{ThemeResource PanelBrush}" Stroke="{ThemeResource TintBorderBrush}" StrokeThickness="1" />
                     <Image x:Name="LogoImage" x:FieldModifier="internal" Width="18" Height="18" />
                     <Ellipse x:Name="LogoRing" x:FieldModifier="internal" StrokeThickness="1.5" Stroke="{ThemeResource LogoRingBrush}" />
+                    <!-- PasteMark header landing while saving (spec 10 section 14.3): the spinning rim arc. -->
+                    <ProgressRing x:Name="LogoArc" x:FieldModifier="internal" Width="28" Height="28" MinWidth="0" MinHeight="0" IsActive="False"
+                                  Visibility="Collapsed" Foreground="{ThemeResource LogoRingBrush}" />
                     <Grid x:Name="LogoCheck" x:FieldModifier="internal" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="18,18,0,0">
                         <Ellipse Fill="{ThemeResource LogoRingBrush}" />
                         <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE73E;" FontSize="7" FontWeight="Bold" Foreground="{ThemeResource PanelBrush}" />

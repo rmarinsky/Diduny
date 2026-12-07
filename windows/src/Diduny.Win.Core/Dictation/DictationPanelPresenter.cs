@@ -1,3 +1,4 @@
+using Diduny.Win.Core.PasteMark;
 using Diduny.Win.Core.Realtime;
 
 namespace Diduny.Win.Core.Dictation;
@@ -43,6 +44,13 @@ public interface IDictationPanel
     void SetIdle();
 
     void PlayCompletionSound();
+
+    /// <summary>PasteMark with no caret (spec 10 section 14.3): the panel header alone, its logo's rim arc while
+    /// saving (<paramref name="done"/> false), then the ring, one pulse, and the panel goes 0.68 s later. The line is the
+    /// outcome title for <paramref name="pasted"/>.</summary>
+    void ShowHeaderLanding(bool done, bool pasted)
+    {
+    }
 }
 
 /// <summary>Remembers the last <see cref="DeliveryOutcome"/>, so the outcome card can say "Pasted" or "Copied".</summary>
@@ -76,6 +84,12 @@ public sealed class DictationPanelPresenter(IDictationPanel panel, Func<Delivery
 {
     private DictationState previous = DictationState.Idle;
 
+    /// <summary>The logo at the caret after Stop (spec 10 section 14). Null keeps the spec 04 outcome card.</summary>
+    public IPasteMark? PasteMark { get; init; }
+
+    /// <summary><c>autoPaste</c>, read at Stop and at the outcome.</summary>
+    public Func<bool> AutoPaste { get; init; } = () => true;
+
     public void ShowState(DictationState state, DictationMessage? error, string? resultText)
     {
         var before = previous;
@@ -89,9 +103,14 @@ public sealed class DictationPanelPresenter(IDictationPanel panel, Func<Delivery
         {
             case DictationState.Processing:
                 panel.ShowProcessing();
+                BeginPasteMark(before);
                 break;
             case DictationState.Recording:
+                PasteMark?.Clear();
                 panel.ShowRecording();
+                break;
+            case DictationState.Success when PasteMark is not null:
+                ShowDictationSuccess(PasteMark, resultText ?? string.Empty);
                 break;
             case DictationState.Success:
                 panel.ShowSuccess(resultText ?? string.Empty, pasted: lastDelivery() == DeliveryOutcome.Pasted);
@@ -100,12 +119,78 @@ public sealed class DictationPanelPresenter(IDictationPanel panel, Func<Delivery
                 panel.ShowSignInNotice();
                 break;
             case DictationState.Error:
+                PasteMark?.ClearIfWaiting();
                 panel.ShowError(error ?? new DictationMessage(DictationMessageKeys.TranscriptionFailed));
                 break;
             case DictationState.Idle when before is DictationState.Recording or DictationState.Processing:
+                PasteMark?.ClearIfWaiting();
                 panel.SetIdle();
                 break;
             default:
+                break;
+        }
+    }
+
+    // Port of: DictationOverlayController.startFinalizing (the PasteMark part) and begin/startRecording's clear.
+    private void BeginPasteMark(DictationState before)
+    {
+        if (PasteMark is not { } mark)
+        {
+            return;
+        }
+
+        if (before != DictationState.Recording)
+        {
+            // A start: a mark from the last dictation goes.
+            mark.Clear();
+            return;
+        }
+
+        if (AutoPaste())
+        {
+            // No caret: the full landing plays in the header.
+            mark.BeginWaiting(() =>
+            {
+                if (previous == DictationState.Processing)
+                {
+                    panel.ShowHeaderLanding(done: false, pasted: false);
+                }
+            });
+        }
+    }
+
+    // Port of: DictationOverlayController.showDictationSuccess and finishDictation (floating panel; no notch).
+    private void ShowDictationSuccess(IPasteMark mark, string text)
+    {
+        var autoPaste = AutoPaste();
+        if (lastDelivery() == DeliveryOutcome.Pasted)
+        {
+            mark.Land(caretKnown =>
+            {
+                if (previous == DictationState.Success)
+                {
+                    Finish(PasteMarkPlan.DictationEndFor(autoPaste, pasted: true, caretKnown), text, pasted: true);
+                }
+            });
+            return;
+        }
+
+        mark.Clear();
+        Finish(PasteMarkPlan.DictationEndFor(autoPaste, pasted: false, caretKnown: false), text, pasted: false);
+    }
+
+    private void Finish(PasteMarkPlan.DictationEnd end, string text, bool pasted)
+    {
+        switch (end)
+        {
+            case PasteMarkPlan.DictationEnd.CloseNow:
+                panel.SetIdle();
+                break;
+            case PasteMarkPlan.DictationEnd.HeaderLogo:
+                panel.ShowHeaderLanding(done: true, pasted);
+                break;
+            default:
+                panel.ShowSuccess(text, pasted);
                 break;
         }
     }
