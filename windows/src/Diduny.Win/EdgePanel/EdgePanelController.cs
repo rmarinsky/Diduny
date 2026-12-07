@@ -146,6 +146,7 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
 
         FillStaticText();
         WireButtons();
+        WireHeaderDrag();
         tab.HoverEntered += OnTabHover;
         tab.Clicked += OnTabClick;
     }
@@ -1201,7 +1202,16 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
         }
     }
 
-    private void Place(double heightEpx) => window.ShowAt(tab.PanelFrame(364, heightEpx));
+    private void Place(double heightEpx)
+    {
+        placedHeightEpx = heightEpx;
+
+        // Spec 04 section 3.3: phase updates do not move the window during a header drag; the drop places it.
+        if (!headerDrag.IsDragging)
+        {
+            window.ShowAt(tab.PanelFrame(364, heightEpx));
+        }
+    }
 
     private double HomeHeight() => Measure(signedIn ? 326 : 250);
 
@@ -1513,6 +1523,13 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
     private void OnHoldElapsed()
     {
         holdTimer.Stop();
+        if (headerDrag.IsPressed)
+        {
+            // A drag never collapses the panel (spec 04 section 3.3): close after the drop.
+            holdTimer.Start();
+            return;
+        }
+
         SetIdleCore(showTab: true);
     }
 
@@ -1533,7 +1550,7 @@ public sealed partial class EdgePanelController : IDisposable // P6 S2: partial 
             return;
         }
 
-        if (menuOpen || window.ContainsCursor())
+        if (menuOpen || headerDrag.IsPressed || window.ContainsCursor())
         {
             pointerWasInside = true;
             pointerOutsideSince = 0;

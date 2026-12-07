@@ -53,6 +53,7 @@ public sealed partial class AppHost : IDisposable
     private readonly SingleInstance instance;
     private readonly string[] args;
     private readonly bool startInBackground;
+    private readonly bool isolatedDemo;
     private readonly bool checkUpdatesOnStart;
     private readonly string? launchLink;
     private readonly DispatcherQueue dispatcher;
@@ -102,7 +103,10 @@ public sealed partial class AppHost : IDisposable
         checkUpdatesOnStart = AppInfo.Channel.AllowsEndpointOverride() && args.Contains("--check-for-updates");
         launchLink = DeepLink.Find(args);
         dispatcher = DispatcherQueue.GetForCurrentThread();
-        paths = AppPaths.ForChannel(AppInfo.Channel);
+        // Dev and test builds: --panel-demo --demo-root=<folder> keeps settings and logs in that folder (EdgePanelDemo).
+        var demoRoot = AppInfo.Channel.AllowsEndpointOverride() ? EdgePanelDemo.IsolatedRoot(args) : null;
+        isolatedDemo = demoRoot is not null;
+        paths = demoRoot is null ? AppPaths.ForChannel(AppInfo.Channel) : new AppPaths(demoRoot);
         logSink = new FileLogSink(paths.LogsDirectory);
         Log.AddSink(logSink);
         settings = SettingsStore.Load(paths.SettingsFile);
@@ -124,8 +128,15 @@ public sealed partial class AppHost : IDisposable
     {
         Log.App.Info($"start version={Log.Public(AppInfo.Version)} channel={AppInfo.Channel} language={Log.Public(strings.Language)} os={Log.Public(Environment.OSVersion.Version)}");
 
-        RegisterNotifications();
         StartEdgeTab();
+        if (isolatedDemo)
+        {
+            // The installed app of this channel may run: no toasts, tray, keyboard hook, URL scheme or main window.
+            panelDemo = EdgePanelDemo.Run(args, panel!);
+            return;
+        }
+
+        RegisterNotifications();
 
         // Dev and test builds: --panel-demo drives the panel with scripted data instead of the dictation.
         var demo = AppInfo.Channel.AllowsEndpointOverride() && EdgePanelDemo.IsRequested(args);

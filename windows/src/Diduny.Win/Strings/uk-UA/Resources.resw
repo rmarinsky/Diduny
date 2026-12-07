@@ -804,6 +804,10 @@
     <value>Налаштування</value>
     <comment>Spec 04 5.2 header link</comment>
   </data>
+  <data name="Panel_DragToEdge" xml:space="preserve">
+    <value>Перетягніть до іншого краю екрана</value>
+    <comment>Spec 04 3.3 live header tooltip</comment>
+  </data>
   <data name="Panel_HideQuickActions" xml:space="preserve">
     <value>Приховати швидкі дії</value>
     <comment>Spec 04 5.2 close tooltip</comment>

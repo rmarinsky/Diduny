@@ -41,7 +41,18 @@ public static class EdgePanelDemo
     private const string DemoCommand = "Зустріч у вівторок о десятій. Translate into Spanish.";
     private const string DemoTranslation = "Meeting on Tuesday at ten.";
 
+    /// <summary><c>--demo-root=&lt;folder&gt;</c> with <c>--panel-demo</c>: an isolated run next to an installed Diduny of the
+    /// same channel. Settings and logs go to that folder; no single-instance hand-off, tray, keyboard hook, URL scheme,
+    /// toasts or main window.</summary>
+    public const string RootFlag = "--demo-root=";
+
     public static bool IsRequested(IEnumerable<string> args) => args.Any(a => a == Flag || a.StartsWith(Flag + "=", StringComparison.Ordinal));
+
+    /// <summary>The isolated data folder, or null for a normal demo run.</summary>
+    public static string? IsolatedRoot(IReadOnlyCollection<string> args) =>
+        IsRequested(args) && args.FirstOrDefault(a => a.StartsWith(RootFlag, StringComparison.Ordinal)) is { } arg && arg.Length > RootFlag.Length
+            ? Path.GetFullPath(arg[RootFlag.Length..])
+            : null;
 
     /// <summary>Starts the demo. Dispose the result to stop its timers.</summary>
     public static IDisposable Run(IEnumerable<string> args, EdgePanelController panel)

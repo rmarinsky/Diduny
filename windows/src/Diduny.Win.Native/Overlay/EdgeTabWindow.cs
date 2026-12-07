@@ -43,10 +43,7 @@ public sealed unsafe class EdgeTabWindow : IDisposable
     private double scale = 1;
     private bool live;
     private bool hovering;
-    private bool pressed;
-    private bool dragging;
-    private System.Drawing.Point pressPoint;
-    private System.Drawing.Point pressOffset;
+    private readonly WindowDrag drag = new();
     private double opacity = 1;
     private double fadeFrom;
     private double fadeTo;
@@ -227,8 +224,7 @@ public sealed unsafe class EdgeTabWindow : IDisposable
                 OnButtonUp();
                 return default;
             case PInvoke.WM_CAPTURECHANGED:
-                pressed = false;
-                dragging = false;
+                drag.Release();
                 return default;
             case PInvoke.WM_TIMER:
                 OnTimer(wParam.Value);
@@ -263,66 +259,61 @@ public sealed unsafe class EdgeTabWindow : IDisposable
             hovering = true;
             var tme = new TRACKMOUSEEVENT { cbSize = (uint)sizeof(TRACKMOUSEEVENT), dwFlags = TRACKMOUSEEVENT_FLAGS.TME_LEAVE, hwndTrack = hwnd };
             PInvoke.TrackMouseEvent(ref tme);
-            if (!live && !pressed)
+            if (!live && !drag.IsPressed)
             {
                 // Spec 04 section 4: hover over the idle tab opens home. Hover over the red dot does nothing.
                 HoverEntered?.Invoke();
             }
         }
 
-        if (!pressed)
-        {
-            return;
-        }
-
         PInvoke.GetCursorPos(out var p);
-        var threshold = DockGeometry.Px(DragThresholdEpx, scale);
-        if (!dragging && (Math.Abs(p.X - pressPoint.X) >= threshold || Math.Abs(p.Y - pressPoint.Y) >= threshold))
-        {
-            dragging = true;
-        }
-
-        if (dragging)
+        if (drag.Move(p.X, p.Y, scale) is { } origin)
         {
             // The window follows the pointer; the cursor offset in the window stays the same.
-            PInvoke.SetWindowPos(hwnd, HWND.HWND_TOPMOST, p.X - pressOffset.X, p.Y - pressOffset.Y, 0, 0,
+            PInvoke.SetWindowPos(hwnd, HWND.HWND_TOPMOST, origin.Left, origin.Top, 0, 0,
                 SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE);
         }
     }
 
     private void OnButtonDown()
     {
-        pressed = true;
-        dragging = false;
-        PInvoke.GetCursorPos(out pressPoint);
+        PInvoke.GetCursorPos(out var p);
         PInvoke.GetWindowRect(hwnd, out var r);
-        pressOffset = new System.Drawing.Point { X = pressPoint.X - r.left, Y = pressPoint.Y - r.top };
+        drag.Press(p.X, p.Y, r.left, r.top);
         PInvoke.SetCapture(hwnd);
     }
 
     private void OnButtonUp()
     {
-        var wasDragging = dragging;
-        pressed = false;
-        dragging = false;
+        var dragged = drag.Release();
         PInvoke.ReleaseCapture();
 
-        if (!wasDragging)
+        if (!dragged)
         {
             Clicked?.Invoke();
             return;
         }
 
-        PInvoke.GetCursorPos(out var p);
         PInvoke.GetWindowRect(hwnd, out var r);
+        DockAt(new PixelRect(r.left, r.top, r.right, r.bottom));
+        // Spec 04 section 3.3: the collapsed tab moves with a 240 ms frameEase move. P0 snaps (allowed on Windows).
+        ArmAutoHide();
+    }
+
+    /// <summary>
+    /// A drag ended with a window at <paramref name="frame"/> (physical pixels): the tab or an expanded panel dragged by
+    /// its header. Docks to the nearest work-area edge of the monitor under the pointer (spec 04 section 3.3), reports
+    /// <see cref="DockChanged"/> (the host saves it) and moves the tab there. Place the panel with
+    /// <see cref="PanelFrame"/> after it.
+    /// </summary>
+    public void DockAt(PixelRect frame)
+    {
+        PInvoke.GetCursorPos(out var p);
         UseMonitorAt(p);
-        var frame = new PixelRect(r.left, r.top, r.right, r.bottom);
         dock = DockGeometry.NearestDock(frame, workRect, scale);
         Log.Ui.Info($"edge tab docked edge={Log.Public(DockGeometry.EdgeName(dock.Edge))} offset={dock.Offset:0}");
         DockChanged?.Invoke(dock, monitorDevice);
-        // Spec 04 section 3.3: the collapsed tab moves with a 240 ms frameEase move. P0 snaps (allowed on Windows).
         Place();
-        ArmAutoHide();
     }
 
     private void OnTimer(nuint id)
@@ -336,7 +327,7 @@ public sealed unsafe class EdgeTabWindow : IDisposable
                     break;
                 }
 
-                if (hovering || pressed || dragging)
+                if (hovering || drag.IsPressed)
                 {
                     ArmAutoHide();
                 }
