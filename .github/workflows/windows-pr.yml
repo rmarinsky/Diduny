@@ -63,3 +63,13 @@ jobs:
       # before a win-v* tag does.
       - name: Build arm64 (Release)
         run: dotnet build src/Diduny.Win -c Release -p:Platform=ARM64
+
+      # The release publish exactly as release-windows.yml runs it (it also publishes the diduny tool into bin\),
+      # so a publish-only problem shows on the PR and not on the win-v* tag.
+      - name: Publish arm64 (Release, as the release)
+        run: >
+          dotnet publish src/Diduny.Win -c Release -r win-arm64 --self-contained
+          -p:Platform=ARM64 -p:Version=0.0.1 -o ../build/publish-check
+      - name: Check the diduny tool is in the publish
+        shell: bash
+        run: test -f ../build/publish-check/bin/diduny.exe
