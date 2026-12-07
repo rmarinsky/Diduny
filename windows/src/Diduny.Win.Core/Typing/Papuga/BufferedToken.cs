@@ -1,3 +1,5 @@
+using Diduny.Win.Core.Typing.Papuga.Spelling;
+
 namespace Diduny.Win.Core.Typing.Papuga;
 
 // Port of: BufferedToken (Packages/PapugaKit/Sources/PapugaKit/Core/BufferedToken.swift)
@@ -8,13 +10,6 @@ namespace Diduny.Win.Core.Typing.Papuga;
 /// </summary>
 public sealed class BufferedToken : IEquatable<BufferedToken>
 {
-    private static readonly HashSet<string> ProvisionalEdgePunctuation =
-    [
-        ",", ".", ";", ":", "?", "!", "…",
-        "(", ")", "[", "]", "{", "}", "<", ">",
-        "\"", "'", "`", "‘", "’", "“", "”", "«", "»", "‹", "›",
-    ];
-
     public BufferedToken(string rawText, IReadOnlyList<ushort> keyCodes)
     {
         RawText = rawText;
@@ -22,13 +17,13 @@ public sealed class BufferedToken : IEquatable<BufferedToken>
 
         var characters = Graphemes.Of(rawText);
         var coreStart = 0;
-        while (coreStart < characters.Length && ProvisionalEdgePunctuation.Contains(characters[coreStart]))
+        while (coreStart < characters.Length && TokenNormalization.ProvisionalEdgePunctuation.Contains(characters[coreStart]))
         {
             coreStart += 1;
         }
 
         var coreEnd = characters.Length;
-        while (coreEnd > coreStart && ProvisionalEdgePunctuation.Contains(characters[coreEnd - 1]))
+        while (coreEnd > coreStart && TokenNormalization.ProvisionalEdgePunctuation.Contains(characters[coreEnd - 1]))
         {
             coreEnd -= 1;
         }
@@ -53,7 +48,8 @@ public sealed class BufferedToken : IEquatable<BufferedToken>
 
     public string TrailingEdge { get; }
 
-    public static string NormalizedCore(string text) => new BufferedToken(text.Trim()).Core;
+    /// <summary>Swift <c>BufferedToken.normalizedCore</c>: S1's <see cref="TokenNormalization.NormalizedCore"/>.</summary>
+    public static string NormalizedCore(string text) => TokenNormalization.NormalizedCore(text);
 
     public string Render(string correctedCore) => LeadingEdge + correctedCore + TrailingEdge;
 

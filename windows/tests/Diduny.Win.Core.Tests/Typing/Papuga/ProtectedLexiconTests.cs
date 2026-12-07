@@ -65,7 +65,7 @@ public sealed class ProtectedLexiconTests
     [Fact]
     public void Bundled_pack_is_embedded_and_decodes()
     {
-        using var stream = typeof(ProtectedLexiconStore).Assembly.GetManifestResourceStream("Diduny.Papuga.protected-lexicon-core.json");
+        using var stream = typeof(ProtectedLexiconStore).Assembly.GetManifestResourceStream("Diduny.papuga.ProtectedLexicon.protected-lexicon-core.json");
         Assert.NotNull(stream);
         using var reader = new StreamReader(stream);
         var pack = ProtectedLexiconPack.Decode(reader.ReadToEnd());

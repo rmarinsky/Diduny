@@ -76,4 +76,43 @@ internal static class Graphemes
     public static bool EqualsIgnoringCase(string lhs, string rhs) =>
         string.Equals(lhs, rhs, StringComparison.OrdinalIgnoreCase)
         || string.Equals(lhs.ToLowerInvariant(), rhs.ToLowerInvariant(), StringComparison.Ordinal);
+
+    /// <summary>Swift <c>Array(string)</c> with a fast path for plain BMP text (S1 SymSpell).</summary>
+    public static string[] Split(string text)
+    {
+        var simple = true;
+        foreach (var character in text)
+        {
+            if (char.IsSurrogate(character) || character is '\r' or '‍' || IsCombining(character))
+            {
+                simple = false;
+                break;
+            }
+        }
+
+        if (simple)
+        {
+            var result = new string[text.Length];
+            for (var i = 0; i < text.Length; i++)
+            {
+                result[i] = text[i].ToString();
+            }
+
+            return result;
+        }
+
+        return [.. TextElements.Of(text)];
+    }
+
+    private static bool IsCombining(char character)
+    {
+        if (character < 0x0300)
+        {
+            return false;
+        }
+
+        var category = CharUnicodeInfo.GetUnicodeCategory(character);
+        return category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark
+            or UnicodeCategory.EnclosingMark or UnicodeCategory.Format;
+    }
 }

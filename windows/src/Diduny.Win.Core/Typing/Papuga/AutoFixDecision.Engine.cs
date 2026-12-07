@@ -1,3 +1,5 @@
+using Diduny.Win.Core.Typing.Papuga.Spelling;
+
 namespace Diduny.Win.Core.Typing.Papuga;
 
 // Port of: SpellingTypoGuardAssessment (Packages/PapugaKit/Sources/PapugaKit/Engine/AutoFixDecision+Engine.swift)

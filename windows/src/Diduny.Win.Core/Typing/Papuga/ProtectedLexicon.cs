@@ -295,7 +295,7 @@ public sealed class ProtectedLexiconMatcher
 // Port of: ProtectedLexiconStore (Packages/PapugaKit/Sources/PapugaKit/Core/ProtectedLexicon.swift)
 public static class ProtectedLexiconStore
 {
-    private const string BundledResourceName = "Diduny.Papuga.protected-lexicon-core.json";
+    private const string BundledResourceName = "Diduny.papuga.ProtectedLexicon.protected-lexicon-core.json";
 
     private static readonly Lazy<ProtectedLexiconMatcher> SharedMatcher = new(() => new ProtectedLexiconMatcher(LoadEntries()));
 

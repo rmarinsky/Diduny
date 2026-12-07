@@ -1,3 +1,5 @@
+using Diduny.Win.Core.Typing.Papuga.Spelling;
+
 namespace Diduny.Win.Core.Typing.Papuga;
 
 // Port of: NarrowTypoCorrector (Packages/PapugaKit/Sources/PapugaKit/Core/NarrowTypoCorrector.swift)

@@ -1,5 +1,6 @@
+using Diduny.Win.Core.Typing.Papuga.Spelling;
 using Diduny.Win.Core.Typing.Papuga;
-using SpellingStatus = Diduny.Win.Core.Typing.Papuga.MappedSpellingStatus;
+using SpellingStatus = Diduny.Win.Core.Typing.Papuga.Spelling.MappedSpellingStatus;
 
 namespace Diduny.Win.Core.Tests.Typing.Papuga;
 

@@ -1,4 +1,5 @@
 using Diduny.Win.Core.Tests.TestSupport;
+using Diduny.Win.Core.Typing.Papuga.Spelling;
 using Diduny.Win.Core.Typing;
 using Diduny.Win.Core.Typing.Papuga;
 

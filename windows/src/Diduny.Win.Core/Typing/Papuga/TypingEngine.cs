@@ -1,3 +1,5 @@
+using Diduny.Win.Core.Typing.Papuga.Spelling;
+
 namespace Diduny.Win.Core.Typing.Papuga;
 
 // Port of: TypingEngine (Packages/PapugaKit/Sources/PapugaKit/Engine/TypingEngine.swift). Windows: the host passes the

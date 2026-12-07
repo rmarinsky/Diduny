@@ -28,29 +28,3 @@ public sealed partial record CustomAutoReplaceRule
         return Graphemes.EqualsIgnoringCase(lhs, rhs);
     }
 }
-
-// Port of: LearnedVocabulary (Packages/PapugaKit/Sources/PapugaKit/Core/LearnedVocabulary.swift)
-/// <summary>Words treated as already handled: the allowlist and both sides of the custom rules.</summary>
-public static class LearnedVocabulary
-{
-    public static HashSet<string> KnownGoodWords(IEnumerable<string> allowlist, IEnumerable<CustomAutoReplaceRule> rules)
-    {
-        var set = new HashSet<string>(
-            allowlist.Concat(rules.Select(r => r.Target)).Select(w => BufferedToken.NormalizedCore(w).ToLowerInvariant()),
-            StringComparer.Ordinal);
-        set.Remove(string.Empty);
-        return set;
-    }
-
-    public static HashSet<string> HandledSources(IReadOnlyList<string> allowlist, IReadOnlyList<CustomAutoReplaceRule> rules)
-    {
-        var set = KnownGoodWords(allowlist, rules);
-        foreach (var rule in rules)
-        {
-            set.Add(BufferedToken.NormalizedCore(rule.Source).ToLowerInvariant());
-        }
-
-        set.Remove(string.Empty);
-        return set;
-    }
-}

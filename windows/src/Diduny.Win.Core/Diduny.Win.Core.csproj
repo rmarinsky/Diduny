@@ -6,8 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\..\shared\shortcuts.json" LogicalName="Diduny.shared.shortcuts.json" />
-    <!-- P8 Papuga: the Mac protected lexicon, byte-identical (spec 13 section 4.2). -->
-    <EmbeddedResource Include="..\..\..\Packages\PapugaKit\Sources\PapugaKit\Resources\ProtectedLexicon\protected-lexicon-core.json" LogicalName="Diduny.Papuga.protected-lexicon-core.json" />
   </ItemGroup>
   <!-- P8 S1 (spec 13 section 4.2): the Mac PapugaKit data files, embedded from their Mac path so they stay the same
        bytes; and the pinned Hunspell dictionaries (section 4.4, Typing/Papuga/Spelling/Dictionaries/NOTICE.md). -->

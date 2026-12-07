@@ -1,3 +1,5 @@
+using Diduny.Win.Core.Typing.Papuga.Spelling;
+
 namespace Diduny.Win.Core.Typing.Papuga;
 
 // Port of: AutoFixWordEvaluation.Disposition (Packages/PapugaKit/Sources/PapugaKit/Engine/AutoFixWordEvaluator.swift)

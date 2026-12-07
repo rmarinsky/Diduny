@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Typing.Papuga.Spelling;
 using Diduny.Win.Core.Typing.Papuga;
 
 namespace Diduny.Win.Core.Tests.Typing.Papuga;
