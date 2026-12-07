@@ -40,9 +40,9 @@ public static class MainSections
     // uses the system icon font with the nearest glyph.
     public static IReadOnlyList<SectionInfo> All { get; } =
     [
-        // OPEN-QUESTION Q10: Overview comes in P5/P7; spec 05 section 1.3 lists it in the v1 sidebar. The row shows,
-        // disabled, until the page exists. The Mac permissions card lives in General > Permissions on Windows (spec 05 section 5).
-        new(MainSection.Overview, "Section_Overview", "", false, "P5", SectionAvailability.Later),
+        // Q10 / Q80: Overview ships in P8 (spec 13 section 12.3). The Mac permissions card lives in General > Permissions
+        // on Windows (spec 05 section 5).
+        new(MainSection.Overview, "Section_Overview", "", false, "P8", SectionAvailability.Ready), // P8 S4
         new(MainSection.Recordings, "Section_Recordings", "", false, "P1", SectionAvailability.Ready),
         new(MainSection.Notes, "Section_Notes", "", false, "P7", SectionAvailability.Ready), // P7 E
         new(MainSection.Clipboard, "Section_Clipboard", "", false, "P7", SectionAvailability.Ready), // P7 E
@@ -50,7 +50,7 @@ public static class MainSections
         new(MainSection.General, "Section_General", "", true, "P1", SectionAvailability.Ready),
         new(MainSection.Modes, "Section_Modes", "", true, "P2", SectionAvailability.Ready),
         new(MainSection.Languages, "Section_Languages", "", true, "P2", SectionAvailability.Ready),
-        new(MainSection.Typing, "Section_Typing", "", true, "P8", SectionAvailability.Hidden),
+        new(MainSection.Typing, "Section_Typing", "", true, "P8", SectionAvailability.Ready), // P8 S4
         new(MainSection.Meetings, "Section_Meetings", "", true, "P3", SectionAvailability.Ready),
         new(MainSection.Models, "Section_Models", "", true, "P5", SectionAvailability.Ready),
         new(MainSection.Account, "Section_Account", "", true, "P1", SectionAvailability.Ready),

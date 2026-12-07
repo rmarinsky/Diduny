@@ -210,6 +210,7 @@ public sealed partial class AppHost : IDisposable
             mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
             mainWindow.RecordingsPage!.Editor = new Main.Pages.Recordings.LibraryRecordingsEditor(dictation.Library); // P7 C
             UseNotesAndClipboardPages(dictation); // P7 E
+            UseTypingPages(services, dictation.Library); // P8 S4
             onboarding = StartOnboarding(dictation, services);
             dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
             {
@@ -1012,6 +1013,7 @@ public sealed partial class AppHost : IDisposable
         convert?.Dispose();
         convert = null;
         notes?.Dispose(); // P7 E
+        TypingHints?.Dispose(); // P8 S4
         notes = null;
         clipboardHistory?.Dispose();
         clipboardHistory = null;
