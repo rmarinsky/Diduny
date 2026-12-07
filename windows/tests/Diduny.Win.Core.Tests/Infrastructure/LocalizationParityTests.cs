@@ -41,7 +41,7 @@ public sealed class LocalizationParityTests
     public void Ukrainian_tray_access_keys_are_unique()
     {
         var uk = Load("uk-UA");
-        var menu = new[] { "Tray_Dictation", "Tray_Translation", "Tray_Meeting", "Tray_OpenDiduny", "Tray_Recordings", "Tray_CheckForUpdates", "Tray_Settings", "Tray_Exit" };
+        var menu = new[] { "Tray_Dictation", "Tray_Translation", "Tray_Meeting", "Tray_OpenDiduny", "Tray_Recordings", "Tray_Notes", "Tray_Clipboard", "Tray_CheckForUpdates", "Tray_Settings", "Tray_Exit" };
         var keys = menu.Select(k => char.ToLowerInvariant(uk[k][uk[k].IndexOf('&', StringComparison.Ordinal) + 1])).ToList();
         Assert.Equal(keys.Count, keys.Distinct().Count());
     }

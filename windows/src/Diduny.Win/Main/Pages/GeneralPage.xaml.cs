@@ -1,3 +1,4 @@
+using System.Globalization;
 using Diduny.Win.Core.Clipboard;
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Library;
@@ -65,6 +66,7 @@ public sealed partial class GeneralPage : UserControl
 
         ClipboardHeading.Text = s["Clipboard_Heading"];
         ClipboardKeepRow.Title = s["Clipboard_KeepFor"];
+        ClipboardRowsRow.Title = s["Clipboard_MenuRows"]; // P7 E
         ScreenshotsRow.Title = s["Clipboard_KeepScreenshots"];
         ScreenshotsRow.Caption = s["Clipboard_KeepScreenshotsCaption"];
         PastesRow.Title = s["Clipboard_KeepPastes"];
@@ -86,6 +88,7 @@ public sealed partial class GeneralPage : UserControl
         AutomationProperties.SetName(KeepDictationPicker, KeepDictationRow.Title);
         AutomationProperties.SetName(KeepMeetingsPicker, KeepMeetingsRow.Title);
         AutomationProperties.SetName(ClipboardKeepPicker, ClipboardKeepRow.Title);
+        AutomationProperties.SetName(ClipboardRowsPicker, ClipboardRowsRow.Title); // P7 E
 
         StylePicker.SetItems(s["General_MessageStyle"], [s["Style_Normal"], s["Style_Chat"]]);
         StylePicker.SelectionChanged += index =>
@@ -138,6 +141,8 @@ public sealed partial class GeneralPage : UserControl
             Fill(KeepMeetingsPicker, retention, IndexOf(settings.MeetingHistoryRetentionPolicy));
 
             Fill(ClipboardKeepPicker, ClipboardRetentionExtensions.All.Select(r => s["Clipboard_Retention_" + r.RawValue()]).ToList(), (int)settings.ClipboardRetention);
+            // P7 E: 5 / 10 / 15 / 20; a stored value outside the list shows no choice.
+            Fill(ClipboardRowsPicker, ClipboardTrayList.VisibleRowChoices.Select(n => n.ToString(CultureInfo.CurrentCulture)).ToList(), ClipboardTrayList.VisibleRowChoices.ToList().IndexOf(settings.ClipboardMenuVisibleRows));
             ScreenshotsSwitch.IsOn = settings.ClipboardKeepScreenshots;
             PastesSwitch.IsOn = settings.ClipboardKeepDidunyPastes;
             PasswordsSwitch.IsOn = settings.ClipboardSkipPasswordManagers;
@@ -259,6 +264,15 @@ public sealed partial class GeneralPage : UserControl
         if (!loading && ClipboardKeepPicker.SelectedIndex >= 0)
         {
             services.Settings.ClipboardRetention = ClipboardRetentionExtensions.All[ClipboardKeepPicker.SelectedIndex];
+        }
+    }
+
+    // P7 E: the tray Clipboard submenu shows this many rows (Q25).
+    private void OnClipboardRowsChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!loading && ClipboardRowsPicker.SelectedIndex >= 0)
+        {
+            services.Settings.ClipboardMenuVisibleRows = ClipboardTrayList.VisibleRowChoices[ClipboardRowsPicker.SelectedIndex];
         }
     }
 

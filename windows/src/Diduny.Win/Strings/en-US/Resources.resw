@@ -3790,4 +3790,980 @@
     <value>Translate meeting</value>
     <comment>Shortcut name (P6 S2)</comment>
   </data>
+  <data name="Clipboard_PageSubtitle" xml:space="preserve">
+    <value>Everything you copied and everything Diduny pasted, so you can bring an earlier one back.</value>
+    <comment>Clipboard page subtitle (P7)</comment>
+  </data>
+  <data name="Clipboard_Settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Clipboard page: opens General (P7)</comment>
+  </data>
+  <data name="Clipboard_Search" xml:space="preserve">
+    <value>Search the clipboard</value>
+    <comment>Clipboard page search field name (P7)</comment>
+  </data>
+  <data name="Clipboard_SearchPlaceholder" xml:space="preserve">
+    <value>Search text and apps</value>
+    <comment>Clipboard page search placeholder (P7)</comment>
+  </data>
+  <data name="Clipboard_Show" xml:space="preserve">
+    <value>Show</value>
+    <comment>Clipboard page filter name (P7)</comment>
+  </data>
+  <data name="Clipboard_FilterAll" xml:space="preserve">
+    <value>All</value>
+    <comment>Clipboard page filter (P7)</comment>
+  </data>
+  <data name="Clipboard_FilterText" xml:space="preserve">
+    <value>Text</value>
+    <comment>Clipboard page filter (P7)</comment>
+  </data>
+  <data name="Clipboard_FilterScreenshots" xml:space="preserve">
+    <value>Screenshots</value>
+    <comment>Clipboard page filter (P7)</comment>
+  </data>
+  <data name="Clipboard_FilterDiduny" xml:space="preserve">
+    <value>From Diduny</value>
+    <comment>Clipboard page filter (P7)</comment>
+  </data>
+  <data name="Clipboard_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Clipboard page row button (P7)</comment>
+  </data>
+  <data name="Clipboard_DeleteItem" xml:space="preserve">
+    <value>Delete this item</value>
+    <comment>Clipboard page trash button name (P7)</comment>
+  </data>
+  <data name="Clipboard_EmptyPage" xml:space="preserve">
+    <value>Nothing here yet. Copy something, or dictate.</value>
+    <comment>Clipboard page empty state (P7)</comment>
+  </data>
+  <data name="Clipboard_Off" xml:space="preserve">
+    <value>Clipboard history is off</value>
+    <comment>Clipboard page and tray: retention Never (P7)</comment>
+  </data>
+  <data name="Clipboard_TurnOn" xml:space="preserve">
+    <value>Turn on in Settings</value>
+    <comment>Clipboard page: opens General (P7)</comment>
+  </data>
+  <data name="Clipboard_Today" xml:space="preserve">
+    <value>Today</value>
+    <comment>Clipboard page day heading (P7)</comment>
+  </data>
+  <data name="Clipboard_Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+    <comment>Clipboard page day heading (P7)</comment>
+  </data>
+  <data name="Clipboard_NothingCopied" xml:space="preserve">
+    <value>Nothing copied yet</value>
+    <comment>Tray Clipboard submenu, empty (P7)</comment>
+  </data>
+  <data name="Clipboard_ShowAll" xml:space="preserve">
+    <value>Show All {0} Items</value>
+    <comment>Tray Clipboard submenu; {0} = count (P7)</comment>
+  </data>
+  <data name="Clipboard_MenuRows" xml:space="preserve">
+    <value>Items shown in the tray list</value>
+    <comment>General &gt; Clipboard (P7, Q25)</comment>
+  </data>
+  <data name="Tray_Notes" xml:space="preserve">
+    <value>&amp;Notes</value>
+    <comment>Tray menu item (P7)</comment>
+  </data>
+  <data name="Tray_Clipboard" xml:space="preserve">
+    <value>&amp;Clipboard</value>
+    <comment>Tray menu submenu (P7)</comment>
+  </data>
+  <data name="Notes_Writer_off" xml:space="preserve">
+    <value>Nobody</value>
+    <comment>Notes writer (P7)</comment>
+  </data>
+  <data name="Notes_Writer_openAICompatible" xml:space="preserve">
+    <value>Other OpenAI-compatible server</value>
+    <comment>Notes writer (P7)</comment>
+  </data>
+  <data name="Notes_Writer_apiKey" xml:space="preserve">
+    <value>API key</value>
+    <comment>Notes writer (P7)</comment>
+  </data>
+  <data name="Notes_Api_Other" xml:space="preserve">
+    <value>Other address</value>
+    <comment>Notes API service (P7)</comment>
+  </data>
+  <data name="Notes_LocalServer" xml:space="preserve">
+    <value>Local server</value>
+    <comment>Notes writer name in the footer (P7)</comment>
+  </data>
+  <data name="Notes_Template_meeting" xml:space="preserve">
+    <value>Meeting</value>
+    <comment>Notes template (P7)</comment>
+  </data>
+  <data name="Notes_Template_oneOnOne" xml:space="preserve">
+    <value>One-on-one</value>
+    <comment>Notes template (P7)</comment>
+  </data>
+  <data name="Notes_Template_interview" xml:space="preserve">
+    <value>Interview</value>
+    <comment>Notes template (P7)</comment>
+  </data>
+  <data name="Notes_Template_voiceNote" xml:space="preserve">
+    <value>Voice note</value>
+    <comment>Notes template (P7)</comment>
+  </data>
+  <data name="Notes_Section_summary" xml:space="preserve">
+    <value>Summary</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Section_topics" xml:space="preserve">
+    <value>Topics</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Section_decisions" xml:space="preserve">
+    <value>Decisions</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Section_actionItems" xml:space="preserve">
+    <value>Action items</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Section_openQuestions" xml:space="preserve">
+    <value>Open questions</value>
+    <comment>Notes section (P7)</comment>
+  </data>
+  <data name="Notes_Points" xml:space="preserve">
+    <value>Points</value>
+    <comment>Notes voice note list (P7)</comment>
+  </data>
+  <data name="Notes_AddedBy" xml:space="preserve">
+    <value>Added by {0}, {1}</value>
+    <comment>Notes addition heading; {0} = author, {1} = date (P7)</comment>
+  </data>
+  <data name="Notes_NoOwner" xml:space="preserve">
+    <value>No owner</value>
+    <comment>Notes action item without owner (P7)</comment>
+  </data>
+  <data name="Notes_MeetingTiming_whenIdle" xml:space="preserve">
+    <value>When the PC is idle</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_MeetingTiming_afterRecording" xml:space="preserve">
+    <value>Right after the recording</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_MeetingTiming_onRequest" xml:space="preserve">
+    <value>Only when I ask</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_VoiceTiming_onRequest" xml:space="preserve">
+    <value>Only when I ask</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_VoiceTiming_over2" xml:space="preserve">
+    <value>When it is longer than 2 min</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_VoiceTiming_over5" xml:space="preserve">
+    <value>When it is longer than 5 min</value>
+    <comment>Notes timing (P7)</comment>
+  </data>
+  <data name="Notes_Language_same" xml:space="preserve">
+    <value>Same as the recording</value>
+    <comment>Notes language (P7)</comment>
+  </data>
+  <data name="Notes_Language_ukrainian" xml:space="preserve">
+    <value>Ukrainian</value>
+    <comment>Notes language (P7)</comment>
+  </data>
+  <data name="Notes_Language_english" xml:space="preserve">
+    <value>English</value>
+    <comment>Notes language (P7)</comment>
+  </data>
+  <data name="Notes_NoOwner_writeNoOwner" xml:space="preserve">
+    <value>Write "No owner"</value>
+    <comment>Notes no-owner choice (P7)</comment>
+  </data>
+  <data name="Notes_NoOwner_leaveOut" xml:space="preserve">
+    <value>Leave the task out</value>
+    <comment>Notes no-owner choice (P7)</comment>
+  </data>
+  <data name="Notes_Length_short" xml:space="preserve">
+    <value>Short</value>
+    <comment>Notes length (P7)</comment>
+  </data>
+  <data name="Notes_Length_standard" xml:space="preserve">
+    <value>Standard</value>
+    <comment>Notes length (P7)</comment>
+  </data>
+  <data name="Notes_Length_detailed" xml:space="preserve">
+    <value>Detailed</value>
+    <comment>Notes length (P7)</comment>
+  </data>
+  <data name="Notes_Tier_standard" xml:space="preserve">
+    <value>Sonnet, default</value>
+    <comment>Notes Anthropic model (P7)</comment>
+  </data>
+  <data name="Notes_Tier_faster" xml:space="preserve">
+    <value>Haiku, faster and cheaper</value>
+    <comment>Notes Anthropic model (P7)</comment>
+  </data>
+  <data name="Notes_Tier_capable" xml:space="preserve">
+    <value>Opus, most capable</value>
+    <comment>Notes Anthropic model (P7)</comment>
+  </data>
+  <data name="Notes_Error_noWriter" xml:space="preserve">
+    <value>Choose who writes the notes in Notes settings.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_noTranscript" xml:space="preserve">
+    <value>This recording has no transcript yet.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_notApproved" xml:space="preserve">
+    <value>{0} is not allowed yet. Allow it in Notes settings.</value>
+    <comment>Notes error; {0} = tool (P7)</comment>
+  </data>
+  <data name="Notes_Error_notFound" xml:space="preserve">
+    <value>{0} was not found on this PC.</value>
+    <comment>Notes error; {0} = tool (P7)</comment>
+  </data>
+  <data name="Notes_Error_server" xml:space="preserve">
+    <value>The server could not write the notes.</value>
+    <comment>Notes error without a server message (P7)</comment>
+  </data>
+  <data name="Notes_Error_tool" xml:space="preserve">
+    <value>The tool stopped.</value>
+    <comment>Notes error without a tool message (P7)</comment>
+  </data>
+  <data name="Notes_Error_unreadableAnswer" xml:space="preserve">
+    <value>The model's answer could not be read as notes. Try again or pick another model.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_timedOut" xml:space="preserve">
+    <value>The model did not answer in time.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_chooseModel" xml:space="preserve">
+    <value>Choose a model in Notes settings.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_invalidAddress" xml:space="preserve">
+    <value>The address is not valid.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_noAnswer" xml:space="preserve">
+    <value>No answer from {0}.</value>
+    <comment>Notes error; {0} = host (P7)</comment>
+  </data>
+  <data name="Notes_Error_serverStatus" xml:space="preserve">
+    <value>The server answered with error {0}.</value>
+    <comment>Notes error; {0} = status code (P7)</comment>
+  </data>
+  <data name="Notes_Error_declined" xml:space="preserve">
+    <value>The model declined to write notes for this recording.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_enterApiKey" xml:space="preserve">
+    <value>Enter your API key in Notes settings.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_enterModelName" xml:space="preserve">
+    <value>Enter a model name in Notes settings.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_transcriptNotReady" xml:space="preserve">
+    <value>The transcript is not ready yet.</value>
+    <comment>Notes error (P7)</comment>
+  </data>
+  <data name="Notes_Error_unexpected" xml:space="preserve">
+    <value>The notes could not be written ({0}).</value>
+    <comment>Notes error; {0} = error type (P7)</comment>
+  </data>
+  <data name="Notes_Error_notAvailableOnWindows" xml:space="preserve">
+    <value>{0} is not available on Windows yet.</value>
+    <comment>Notes error; {0} = tool (P7, Q61)</comment>
+  </data>
+  <data name="Notes_StoreUnreadable" xml:space="preserve">
+    <value>The notes file could not be read. It was moved aside and new notes start empty.</value>
+    <comment>Notes store error (P7)</comment>
+  </data>
+  <data name="Notes_StoreSaveFailed" xml:space="preserve">
+    <value>The notes could not be saved ({0}).</value>
+    <comment>Notes store error (P7)</comment>
+  </data>
+  <data name="Notes_Wait_recording" xml:space="preserve">
+    <value>Waits while you record.</value>
+    <comment>Notes wait reason (P7)</comment>
+  </data>
+  <data name="Notes_Wait_powerAdapter" xml:space="preserve">
+    <value>Waits for the power adapter.</value>
+    <comment>Notes wait reason (P7)</comment>
+  </data>
+  <data name="Notes_Wait_idle" xml:space="preserve">
+    <value>Waits until the PC is idle.</value>
+    <comment>Notes wait reason (P7)</comment>
+  </data>
+  <data name="Notes_WaitsFor" xml:space="preserve">
+    <value>Waits for "{0}" to finish, {1} ahead.</value>
+    <comment>Notes queue; {0} = title, {1} = count (P7)</comment>
+  </data>
+  <data name="Notes_Waiting" xml:space="preserve">
+    <value>Waiting</value>
+    <comment>Notes queue (P7)</comment>
+  </data>
+  <data name="Notes_WaitingToWrite" xml:space="preserve">
+    <value>Waiting to write notes.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_WritingPart" xml:space="preserve">
+    <value>Writing notes, part {0} of {1}.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_WritingOne" xml:space="preserve">
+    <value>Writing notes.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_CheckingTranscript" xml:space="preserve">
+    <value>Checking the notes against the transcript.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_WritingPartShort" xml:space="preserve">
+    <value>Writing notes, part {0} of {1}</value>
+    <comment>Notes list row (P7)</comment>
+  </data>
+  <data name="Notes_WritingShort" xml:space="preserve">
+    <value>Writing notes</value>
+    <comment>Notes list row (P7)</comment>
+  </data>
+  <data name="Notes_CheckingShort" xml:space="preserve">
+    <value>Checking the notes</value>
+    <comment>Notes list row (P7)</comment>
+  </data>
+  <data name="Notes_Failed" xml:space="preserve">
+    <value>Failed: {0}</value>
+    <comment>Notes list row; {0} = error (P7)</comment>
+  </data>
+  <data name="Notes_ReadyToast" xml:space="preserve">
+    <value>Notes are ready: {0}</value>
+    <comment>Toast; {0} = recording title (P7)</comment>
+  </data>
+  <data name="Notes_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_OpenSettings" xml:space="preserve">
+    <value>Open Notes settings</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_Write" xml:space="preserve">
+    <value>Write notes</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_Template" xml:space="preserve">
+    <value>Template</value>
+    <comment>Notes template menu (P7)</comment>
+  </data>
+  <data name="Notes_TemplateBy" xml:space="preserve">
+    <value>{0} template, written by {1}.</value>
+    <comment>Notes block; {0} = template, {1} = writer (P7)</comment>
+  </data>
+  <data name="Notes_NeedsTranscript" xml:space="preserve">
+    <value>Notes can be written once the recording has a transcript.</value>
+    <comment>Notes block (P7)</comment>
+  </data>
+  <data name="Notes_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_More" xml:space="preserve">
+    <value>More</value>
+    <comment>Notes action menu (P7)</comment>
+  </data>
+  <data name="Notes_WriteAgain" xml:space="preserve">
+    <value>Write again</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_WriteAgainAs" xml:space="preserve">
+    <value>Write again as</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_SaveMarkdown" xml:space="preserve">
+    <value>Save as Markdown…</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_Delete" xml:space="preserve">
+    <value>Delete the notes</value>
+    <comment>Notes action (P7)</comment>
+  </data>
+  <data name="Notes_HideRemoved" xml:space="preserve">
+    <value>Hide removed items</value>
+    <comment>Notes body (P7)</comment>
+  </data>
+  <data name="Notes_ShowRemoved" xml:space="preserve">
+    <value>The check removed {0} items. Show them</value>
+    <comment>Notes body; {0} = count (P7)</comment>
+  </data>
+  <data name="Notes_Footer" xml:space="preserve">
+    <value>{0} template, {1}, {2}.</value>
+    <comment>Notes footer; {0} = template, {1} = writer, {2} = date (P7)</comment>
+  </data>
+  <data name="Notes_CheckNames" xml:space="preserve">
+    <value>Check these names, they are not in the calendar event: {0}.</value>
+    <comment>Notes footer; {0} = names (P7)</comment>
+  </data>
+  <data name="Notes_ModelWarning" xml:space="preserve">
+    <value>A model can get names and facts wrong.</value>
+    <comment>Notes footer (P7)</comment>
+  </data>
+  <data name="Notes_PlayFrom" xml:space="preserve">
+    <value>Play from {0}</value>
+    <comment>Notes time link; {0} = time (P7)</comment>
+  </data>
+  <data name="Notes_UnknownOwner" xml:space="preserve">
+    <value>This name is not in the calendar event or the terms.</value>
+    <comment>Notes action item tooltip (P7)</comment>
+  </data>
+  <data name="Notes_PageSubtitle" xml:space="preserve">
+    <value>Summaries, decisions and action items of your recordings.</value>
+    <comment>Notes page subtitle (P7)</comment>
+  </data>
+  <data name="Notes_Settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Notes page button (P7)</comment>
+  </data>
+  <data name="Notes_Show" xml:space="preserve">
+    <value>Show</value>
+    <comment>Notes page tabs name (P7)</comment>
+  </data>
+  <data name="Notes_Search" xml:space="preserve">
+    <value>Search</value>
+    <comment>Notes page search name (P7)</comment>
+  </data>
+  <data name="Notes_SearchPlaceholder" xml:space="preserve">
+    <value>Search notes</value>
+    <comment>Notes page search placeholder (P7)</comment>
+  </data>
+  <data name="Notes_OpenRecording" xml:space="preserve">
+    <value>Open recording</value>
+    <comment>Notes page (P7)</comment>
+  </data>
+  <data name="Notes_Empty" xml:space="preserve">
+    <value>No notes yet</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_EmptyIntro" xml:space="preserve">
+    <value>Notes are a short record of a meeting: summary, decisions and who does what. Choose who writes them: a model on this PC or an AI subscription you already have.</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_ChooseWriter" xml:space="preserve">
+    <value>Choose who writes notes</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_EmptyWaiting" xml:space="preserve">
+    <value>{0} meetings and {1} voice notes have a transcript and no notes. {2} can write them.</value>
+    <comment>Notes page empty; {0}, {1} = counts, {2} = writer (P7)</comment>
+  </data>
+  <data name="Notes_WriteForMeetings" xml:space="preserve">
+    <value>Write notes for {0} meetings</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_WriteForVoice" xml:space="preserve">
+    <value>Write notes for {0} voice notes</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_OpenARecording" xml:space="preserve">
+    <value>Open a recording</value>
+    <comment>Notes page empty (P7)</comment>
+  </data>
+  <data name="Notes_ConfirmEarlier" xml:space="preserve">
+    <value>Write notes for {0} earlier recordings?</value>
+    <comment>Notes backfill confirm (P7)</comment>
+  </data>
+  <data name="Notes_Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>Notes backfill confirm (P7)</comment>
+  </data>
+  <data name="Notes_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Notes (P7)</comment>
+  </data>
+  <data name="Notes_PauseAnyTime" xml:space="preserve">
+    <value>You can pause or stop at any time. Notes already written stay.</value>
+    <comment>Notes backfill confirm (P7)</comment>
+  </data>
+  <data name="Notes_EmptyAfter" xml:space="preserve">
+    <value>Notes appear here after a meeting is transcribed. {0} writes them.</value>
+    <comment>Notes page empty; {0} = writer (P7)</comment>
+  </data>
+  <data name="Notes_Done" xml:space="preserve">
+    <value>Done</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Continue" xml:space="preserve">
+    <value>Continue</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Pause" xml:space="preserve">
+    <value>Pause</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_RetryFailed" xml:space="preserve">
+    <value>Try the failed ones again</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WrittenOf" xml:space="preserve">
+    <value>{0} of {1} written</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_PausedWritten" xml:space="preserve">
+    <value>Paused, {0} of {1} written</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WritingWritten" xml:space="preserve">
+    <value>Writing notes: {0} of {1} written</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_PauseFailures" xml:space="preserve">
+    <value>Paused after 3 failures in a row: {0}</value>
+    <comment>Notes backfill; {0} = error (P7)</comment>
+  </data>
+  <data name="Notes_PauseWriterChanged" xml:space="preserve">
+    <value>Paused because you chose another writer. Stop and start again to confirm where the transcripts go.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WhereLocal" xml:space="preserve">
+    <value>The transcripts stay on this PC. The PC is slow while a note is written, so notes are written only when it is idle and, if you chose so, on the power adapter.</value>
+    <comment>Notes backfill where (P7)</comment>
+  </data>
+  <data name="Notes_WhereApiKey" xml:space="preserve">
+    <value>Each transcript goes to {0} with your key and is paid per use.</value>
+    <comment>Notes backfill where; {0} = service (P7)</comment>
+  </data>
+  <data name="Notes_WhereCli" xml:space="preserve">
+    <value>Each transcript goes to {0} under your account and counts toward your {1} plan. After 3 failures in a row, for example at the plan limit, writing pauses.</value>
+    <comment>Notes backfill where; {0} = vendor, {1} = tool (P7)</comment>
+  </data>
+  <data name="Notes_DurationHours" xml:space="preserve">
+    <value>{0} h {1} min</value>
+    <comment>Duration (P7)</comment>
+  </data>
+  <data name="Notes_DurationMinutes" xml:space="preserve">
+    <value>{0} min {1} s</value>
+    <comment>Duration (P7)</comment>
+  </data>
+  <data name="Notes_DurationSeconds" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>Duration (P7)</comment>
+  </data>
+  <data name="Notes_SettingsTitle" xml:space="preserve">
+    <value>Notes settings</value>
+    <comment>Notes settings title (P7)</comment>
+  </data>
+  <data name="Notes_SettingsSubtitle" xml:space="preserve">
+    <value>Diduny turns a transcript into a summary, decisions and action items</value>
+    <comment>Notes settings subtitle (P7)</comment>
+  </data>
+  <data name="Notes_Footnote" xml:space="preserve">
+    <value>The model only reads the transcript and writes text.</value>
+    <comment>Notes settings footnote (P7)</comment>
+  </data>
+  <data name="Notes_WhoGroup" xml:space="preserve">
+    <value>Who writes the notes</value>
+    <comment>Notes settings group (P7)</comment>
+  </data>
+  <data name="Notes_GroupLocal" xml:space="preserve">
+    <value>A model on this PC</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupLocalCaption" xml:space="preserve">
+    <value>The transcript stays on this PC.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupSubscription" xml:space="preserve">
+    <value>An AI subscription you already have</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupSubscriptionCaption" xml:space="preserve">
+    <value>Claude, ChatGPT or Gemini, or your own API key. The transcript is sent to that company under your account.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupCloud" xml:space="preserve">
+    <value>Diduny cloud</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_NotAvailableYet" xml:space="preserve">
+    <value>Not available yet.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_GroupOffCaption" xml:space="preserve">
+    <value>The Notes block is hidden in recordings.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_NotOnWindows" xml:space="preserve">
+    <value>Not available on Windows yet.</value>
+    <comment>Notes settings CLI row (P7, Q61)</comment>
+  </data>
+  <data name="Notes_ApiKeyCaption" xml:space="preserve">
+    <value>Paid per use, not by a plan.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Server" xml:space="preserve">
+    <value>Server</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Address" xml:space="preserve">
+    <value>Address</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Checking" xml:space="preserve">
+    <value>Checking…</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Running" xml:space="preserve">
+    <value>Running</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_NotRunning" xml:space="preserve">
+    <value>{0} is not running on this PC</value>
+    <comment>Notes settings; {0} = server (P7)</comment>
+  </data>
+  <data name="Notes_NoModels" xml:space="preserve">
+    <value>No models that can write notes. Download one in {0}.</value>
+    <comment>Notes settings; {0} = server (P7)</comment>
+  </data>
+  <data name="Notes_ModelCount" xml:space="preserve">
+    <value>{0} models that can write notes</value>
+    <comment>Notes settings; {0} = count (P7)</comment>
+  </data>
+  <data name="Notes_OpenOrInstall" xml:space="preserve">
+    <value>Open {0}, or install it and download a model. Diduny does not download the model itself.</value>
+    <comment>Notes settings; {0} = server (P7)</comment>
+  </data>
+  <data name="Notes_OpenPage" xml:space="preserve">
+    <value>Open {0}</value>
+    <comment>Notes settings; {0} = site (P7)</comment>
+  </data>
+  <data name="Notes_CheckAgain" xml:space="preserve">
+    <value>Check again</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Model" xml:space="preserve">
+    <value>Model</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_MemoryNote" xml:space="preserve">
+    <value>Uses about {0} GB of memory while it writes. This PC has {1} GB.</value>
+    <comment>Notes settings; {0}, {1} = GB (P7)</comment>
+  </data>
+  <data name="Notes_LocalNote" xml:space="preserve">
+    <value>A long meeting is read in parts, so its length has no limit. Models smaller than 4B often miss names and decisions.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Service" xml:space="preserve">
+    <value>Service</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Key" xml:space="preserve">
+    <value>Key</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_KeySaved" xml:space="preserve">
+    <value>Saved in Windows Credential Manager.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_KeyKept" xml:space="preserve">
+    <value>Kept in Windows Credential Manager.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_KeyPlaceholder" xml:space="preserve">
+    <value>Paste the key</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_KeySavedPlaceholder" xml:space="preserve">
+    <value>Saved</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_ModelName" xml:space="preserve">
+    <value>Model name</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_WhenGroup" xml:space="preserve">
+    <value>When</value>
+    <comment>Notes settings group (P7)</comment>
+  </data>
+  <data name="Notes_MeetingTiming" xml:space="preserve">
+    <value>Write notes for a meeting</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_VoiceTiming" xml:space="preserve">
+    <value>Write notes for a voice note</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_WaitForPower" xml:space="preserve">
+    <value>Wait for the power adapter</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_WaitForPowerCaption" xml:space="preserve">
+    <value>On battery, notes wait in the queue.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Notify" xml:space="preserve">
+    <value>Tell me when the notes are ready</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_WhenNote" xml:space="preserve">
+    <value>Writing always stops while you record, and continues afterwards. Automatic notes cover recordings made after you turn them on.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_ContentsGroup" xml:space="preserve">
+    <value>What the notes contain</value>
+    <comment>Notes settings group (P7)</comment>
+  </data>
+  <data name="Notes_TemplateCaption" xml:space="preserve">
+    <value>For meetings. You can pick another one for a single recording.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Sections" xml:space="preserve">
+    <value>Sections</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_LanguageRow" xml:space="preserve">
+    <value>Language of the notes</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_LengthRow" xml:space="preserve">
+    <value>Length</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_CalendarNames" xml:space="preserve">
+    <value>Use names from the calendar event</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_CalendarNamesCaption" xml:space="preserve">
+    <value>Attendee names help the model spell people correctly.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Terms" xml:space="preserve">
+    <value>Names and terms</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_TermsCaption" xml:space="preserve">
+    <value>Words the model must spell this way, separated by commas.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_Instructions" xml:space="preserve">
+    <value>Instructions for the model</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_InstructionsChanged" xml:space="preserve">
+    <value>Changed by you. Test it on a recording before you rely on it.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_InstructionsDefault" xml:space="preserve">
+    <value>Default for the {0} template. Language, people and terms are filled in from the rows above.</value>
+    <comment>Notes settings; {0} = template (P7)</comment>
+  </data>
+  <data name="Notes_RestoreDefault" xml:space="preserve">
+    <value>Restore the default</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_CheckingGroup" xml:space="preserve">
+    <value>Checking the notes</value>
+    <comment>Notes settings group (P7)</comment>
+  </data>
+  <data name="Notes_Check" xml:space="preserve">
+    <value>Check decisions and action items against the transcript</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_CheckCaption" xml:space="preserve">
+    <value>After writing, the model reads each item again with the transcript. Items the transcript does not support are removed and listed under the notes. Takes longer.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_ShowTimes" xml:space="preserve">
+    <value>Show where each item was said</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_ShowTimesCaption" xml:space="preserve">
+    <value>A time next to the item plays the recording from that place.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_NoOwnerRow" xml:space="preserve">
+    <value>When nobody was named for a task</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_MarkNames" xml:space="preserve">
+    <value>Mark names that are not in the calendar event or the terms</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_MarkNamesCaption" xml:space="preserve">
+    <value>They are often misheard words.</value>
+    <comment>Notes settings (P7)</comment>
+  </data>
+  <data name="Notes_TestTitle" xml:space="preserve">
+    <value>Write test notes for one recording</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestWrite" xml:space="preserve">
+    <value>Write test notes</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_OpenTheNotes" xml:space="preserve">
+    <value>Open the notes</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_Recording" xml:space="preserve">
+    <value>Recording</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestNote" xml:space="preserve">
+    <value>The test saves the notes to that recording, so you can open and read them.</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestLabel" xml:space="preserve">
+    <value>{0}, {1}, {2} min</value>
+    <comment>Notes test run recording; {0} = title, {1} = date, {2} = minutes (P7)</comment>
+  </data>
+  <data name="Notes_TestWritingPart" xml:space="preserve">
+    <value>Writing, part {0} of {1}.</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestWriting" xml:space="preserve">
+    <value>Writing.</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_TestChecking" xml:space="preserve">
+    <value>Checking against the transcript.</value>
+    <comment>Notes test run (P7)</comment>
+  </data>
+  <data name="Notes_LastRun" xml:space="preserve">
+    <value>Written in {0} with {1} for a {2} min recording.</value>
+    <comment>Notes test run; {0} = duration, {1} = writer, {2} = minutes (P7)</comment>
+  </data>
+  <data name="Notes_NotRunYet" xml:space="preserve">
+    <value>Not run yet with {0}.</value>
+    <comment>Notes test run; {0} = writer (P7)</comment>
+  </data>
+  <data name="Notes_EarlierGroup" xml:space="preserve">
+    <value>Earlier recordings</value>
+    <comment>Notes backfill group (P7)</comment>
+  </data>
+  <data name="Notes_EarlierCount" xml:space="preserve">
+    <value>{0} meetings and {1} voice notes have no notes</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Which" xml:space="preserve">
+    <value>Which recordings</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WhichMeetings" xml:space="preserve">
+    <value>Meetings, {0}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_WhichAll" xml:space="preserve">
+    <value>Meetings and voice notes, {0}</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_From" xml:space="preserve">
+    <value>From</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Last30" xml:space="preserve">
+    <value>Last 30 days</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Last90" xml:space="preserve">
+    <value>Last 90 days</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_AllTime" xml:space="preserve">
+    <value>All time</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Order" xml:space="preserve">
+    <value>Order</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_NewestFirst" xml:space="preserve">
+    <value>Newest first</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_OldestFirst" xml:space="preserve">
+    <value>Oldest first</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_HowLong" xml:space="preserve">
+    <value>How long it takes</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_EstimateNone" xml:space="preserve">
+    <value>Run a test first to see an estimate. Writing stops while you record.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Estimate" xml:space="preserve">
+    <value>About {0}, based on your last test. Writing stops while you record.</value>
+    <comment>Notes backfill; {0} = duration (P7)</comment>
+  </data>
+  <data name="Notes_WriteForRecordings" xml:space="preserve">
+    <value>Write notes for {0} recordings</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_EarlierNote" xml:space="preserve">
+    <value>New notes appear in Notes as they are written. Recordings that already have notes are left as they are.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Finished" xml:space="preserve">
+    <value>Finished {0}</value>
+    <comment>Notes backfill; {0} = time (P7)</comment>
+  </data>
+  <data name="Notes_Left" xml:space="preserve">
+    <value>{0} left</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_AboutLeft" xml:space="preserve">
+    <value>About {0} left</value>
+    <comment>Notes backfill; {0} = duration (P7)</comment>
+  </data>
+  <data name="Notes_OpenNotesToRead" xml:space="preserve">
+    <value>Open Notes to read them.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_PausedByYou" xml:space="preserve">
+    <value>Paused by you. Nothing is sent until you continue.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Now" xml:space="preserve">
+    <value>Now: {0}. Waits while you record.</value>
+    <comment>Notes backfill; {0} = title (P7)</comment>
+  </data>
+  <data name="Notes_WaitingToStart" xml:space="preserve">
+    <value>Waiting to start. Writing stops while you record.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_FailedCount" xml:space="preserve">
+    <value>{0} failed.</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_ShowFailed" xml:space="preserve">
+    <value>Show</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_Hide" xml:space="preserve">
+    <value>Hide</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
+  <data name="Notes_DeletedRecording" xml:space="preserve">
+    <value>Deleted recording</value>
+    <comment>Notes backfill (P7)</comment>
+  </data>
 </root>
