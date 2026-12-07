@@ -114,6 +114,7 @@ public sealed partial class ModesPage : UserControl
 
             // Meeting (P3): person.2. OPEN-QUESTION: the Mac "From calendar" field next to the engine is P7, not shown.
             AddModeRow(ShortcutAction.Meeting, "", s["Modes_Meeting"], s["Modes_MeetingCaption"], null);
+            AddTranslateMeetingRow(); // P6 S2
 
             var other = Header(s["Modes_HeaderOther"], null, s["Modes_HeaderPresses"], s["Modes_HeaderShortcut"], modeHeader: false);
             other.Margin = new Thickness(0, 16, 0, 0);
@@ -186,7 +187,7 @@ public sealed partial class ModesPage : UserControl
 
     // MARK: Mode rows (Dictation, Translation)
 
-    private void AddModeRow(ShortcutAction action, string glyph, string title, string caption, FrameworkElement? second)
+    private void AddModeRow(ShortcutAction action, string glyph, string title, string caption, FrameworkElement? second, Func<StackPanel>? options = null) // P6 S2: options
     {
         var grid = Columns();
         grid.Padding = new Thickness(0, 10, 0, 10);
@@ -246,7 +247,7 @@ public sealed partial class ModesPage : UserControl
         column.Children.Add(Warning(action.Id()));
         if (isOpen)
         {
-            column.Children.Add(ModeOptions(action));
+            column.Children.Add(options?.Invoke() ?? ModeOptions(action)); // P6 S2
         }
 
         column.Children.Add(Line());

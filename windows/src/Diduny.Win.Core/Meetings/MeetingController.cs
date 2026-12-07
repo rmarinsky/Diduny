@@ -150,7 +150,7 @@ public sealed partial class MeetingController
     public bool IsLive => target.IsLive;
 
     /// <summary>The Ctrl+Alt+B chord is active: a meeting records.</summary>
-    public bool IsChapterHotkeyActive => State == MeetingState.Recording;
+    public bool IsChapterHotkeyActive => State == MeetingState.Recording && Kind == MeetingKind.Meeting; // P6 S2
 
     // MARK: - Entry points
 
@@ -158,6 +158,12 @@ public sealed partial class MeetingController
     public async Task ToggleAsync()
     {
         Log.App.Info($"Meeting toggle, state {Log.Public(State)}");
+        if (Kind == MeetingKind.Translation && State is MeetingState.Recording or MeetingState.Processing) // P6 S2
+        {
+            deps.Feedback.ShowInfo(DictationMessages.StopCurrentRecordingFirst);
+            return;
+        }
+
         switch (State)
         {
             case MeetingState.Idle:
@@ -177,7 +183,7 @@ public sealed partial class MeetingController
     /// <summary>Ctrl+Alt+B while recording: "Chapter N" at the current time.</summary>
     public void AddChapter()
     {
-        if (State != MeetingState.Recording || RecordingStartTime is not { } start)
+        if (State != MeetingState.Recording || RecordingStartTime is not { } start || Kind != MeetingKind.Meeting) // P6 S2
         {
             return;
         }
@@ -216,6 +222,12 @@ public sealed partial class MeetingController
     public async Task ToggleAsync(MeetingStartRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.Kind == MeetingKind.Translation) // P6 S2
+        {
+            await ToggleTranslationAsync(request);
+            return;
+        }
+
         if (request.Kind != MeetingKind.Meeting)
         {
             Log.App.Warning($"Meeting toggle: kind {Log.Public(request.Kind)} is not handled, ignored");
@@ -230,7 +242,7 @@ public sealed partial class MeetingController
     public async Task StartAsync(MeetingStartRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.Kind != MeetingKind.Meeting)
+        if (request.Kind is not (MeetingKind.Meeting or MeetingKind.Translation)) // P6 S2
         {
             Log.App.Warning($"Meeting start: kind {Log.Public(request.Kind)} is not handled, ignored");
             return;
@@ -239,6 +251,12 @@ public sealed partial class MeetingController
         if (State != MeetingState.Idle)
         {
             Log.App.Info($"Meeting start request ignored, state {Log.Public(State)}");
+            return;
+        }
+
+        if (request.Kind == MeetingKind.Translation) // P6 S2
+        {
+            await StartTranslationAsync(request);
             return;
         }
 
@@ -255,6 +273,8 @@ public sealed partial class MeetingController
             deps.Feedback.ShowInfo(DictationMessages.StopCurrentRecordingFirst);
             return;
         }
+
+        Kind = MeetingKind.Meeting; // P6 S2
 
         // v1: Diduny Cloud when signed in and usage allows, else Record only (no live text, nothing after Stop).
         // Resolved before the state change, so the panel opens in the right mode (IsLive).
@@ -339,6 +359,12 @@ public sealed partial class MeetingController
 
     private async Task StopAsync()
     {
+        if (Kind == MeetingKind.Translation) // P6 S2
+        {
+            await StopTranslationAsync();
+            return;
+        }
+
         if (State != MeetingState.Recording || RecordingId is not { } recordingId)
         {
             return;

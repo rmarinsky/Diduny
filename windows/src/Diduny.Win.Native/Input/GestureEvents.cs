@@ -35,6 +35,9 @@ public enum GestureKind
     AddChapter,
     HistoryPalette,
     ForceSubmit,
+
+    /// <summary>P6 S2: the Translate meeting shortcut (no default).</summary>
+    MeetingTranslation,
 }
 
 public readonly record struct GestureEvent(GestureKind Kind, int A = 0, int B = 0, bool Flag = false);

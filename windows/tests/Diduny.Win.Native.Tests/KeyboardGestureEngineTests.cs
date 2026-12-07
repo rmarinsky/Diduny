@@ -381,6 +381,24 @@ public sealed class KeyboardGestureEngineTests
         Assert.Equal([GestureKind.DictationToggle, GestureKind.VoiceTranslationToggle], output.Kinds);
     }
 
+    [Fact]
+    public void A_recorded_Translate_meeting_shortcut_fires_and_a_Translate_meeting_keeps_Ctrl_Alt_B_for_the_front_app()
+    {
+        // P6 S2: Translate meeting has no default key (Q41); here Ctrl+Alt+Shift+M is recorded.
+        engine.Configure(new GestureEngineConfig
+        {
+            MeetingTranslationKeys = new ShortcutKeys.Chord(ModifierFamilies.Ctrl | ModifierFamilies.Alt | ModifierFamilies.Shift, 0x32, false, 0x4D),
+        });
+        Wait(0.5);
+        Chord("lctrl", "lalt", "lshift", "m");
+        engine.SetChapterSuppressed(true);
+        engine.SetMeetingRecording(true);
+        Down("lctrl"); Down("lalt");
+        Assert.False(Down("b")); Up("b");
+        Up("lalt"); Up("lctrl");
+        Assert.Equal([GestureKind.MeetingTranslation], output.Kinds);
+    }
+
     public static TheoryData<string[]> SystemShortcuts => new()
     {
         { new[] { "lwin", "x" } },

@@ -28,6 +28,9 @@ public sealed class KeyboardGestureEngine
     private GestureEngineConfig config = new();
     private volatile bool isRecording;
     private volatile bool isMeetingRecording;
+
+    // P6 S2: a Translate meeting records: Esc ×3 is armed, Ctrl+Alt+B is not (no chapters).
+    private volatile bool isChapterSuppressed;
     private volatile bool passThrough;
     private bool wasPassThrough;
     private ShortcutCaptureMachine? capture;
@@ -226,6 +229,10 @@ public sealed class KeyboardGestureEngine
             escape.Deactivate();
         }
     }
+
+    /// <summary>P6 S2: true while a Translate meeting records, so Ctrl+Alt+B stays with the front app. Call on the
+    /// hook thread.</summary>
+    public void SetChapterSuppressed(bool suppressed) => isChapterSuppressed = suppressed;
 
     /// <summary>A meeting records: Ctrl+Alt+B and Esc ×3 are armed (Ctrl+Enter is not: Force submit is dictation only).
     /// Call on the hook thread.</summary>
@@ -507,7 +514,7 @@ public sealed class KeyboardGestureEngine
             return (GestureKind.HistoryPalette, config.HistoryPalettePressCount);
         }
 
-        if (config.AddChapterEnabled && isMeetingRecording && Matches(config.AddChapterKeys))
+        if (config.AddChapterEnabled && isMeetingRecording && !isChapterSuppressed && Matches(config.AddChapterKeys))
         {
             return (GestureKind.AddChapter, 1);
         }
@@ -521,6 +528,12 @@ public sealed class KeyboardGestureEngine
         if (config.ToggleTranslationKeys is { } translationKeys && Matches(translationKeys))
         {
             return (GestureKind.VoiceTranslationToggle, 1);
+        }
+
+        // P6 S2: Translate meeting.
+        if (config.MeetingTranslationKeys is { } meetingTranslationKeys && Matches(meetingTranslationKeys))
+        {
+            return (GestureKind.MeetingTranslation, 1);
         }
 
         return null;

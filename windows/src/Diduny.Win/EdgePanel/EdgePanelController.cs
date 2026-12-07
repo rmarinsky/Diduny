@@ -42,7 +42,7 @@ public enum EdgePanelPage
 /// <para>Wiring (AppHost): create it after the edge tab, <c>new EdgePanelController(edgeTab, strings)</c>; subscribe to
 /// the events; call the Show/Set methods from the dictation state changes; <c>Dispose</c> before the tab.</para>
 /// </summary>
-public sealed class EdgePanelController : IDisposable
+public sealed partial class EdgePanelController : IDisposable // P6 S2: partial (EdgePanelController.TranslateMeeting.cs)
 {
     /// <summary>Spec 01 section 1.3: after success the text shows, then idle after 1.5 s.
     /// OPEN-QUESTION: spec 04 section 5.5 says the outcome card closes 800 ms after a paste.</summary>
@@ -1170,6 +1170,10 @@ public sealed class EdgePanelController : IDisposable
         {
             text = statusDetail;
         }
+        else if (phase == LivePhase.Recording && TranslateMeetingStatus() is { } translateStatus) // P6 S2
+        {
+            text = translateStatus;
+        }
         else if (phase == LivePhase.Recording && meetingMode == MeetingLiveMode.RecordOnly)
         {
             text = strings["Live_StatusMeetingNoLiveText"];
@@ -1230,6 +1234,7 @@ public sealed class EdgePanelController : IDisposable
     {
         view.LiveCopyLabel.Text = strings[liveCopied ? "Live_Copied" : "Live_Copy"];
         view.LiveCopy.IsEnabled = meetingMode is null ? finalText.Length + provisionalText.Length > 0 : meetingTurns.Count > 0;
+        view.LiveCopy.IsEnabled = IsTranslateMeeting ? TranslateMeetingHasText : view.LiveCopy.IsEnabled; // P6 S2
     }
 
     private void RenderOutcomeCopy() => view.OutcomeCopyLabel.Text = strings[outcomeCopied ? "Live_Copied" : "Live_Copy"];
@@ -1418,6 +1423,7 @@ public sealed class EdgePanelController : IDisposable
         view.LogoImage.Source = logo;
         view.EntranceLogoImage.Source = logo;
         view.SignInNotice.Visibility = signedIn ? Visibility.Collapsed : Visibility.Visible;
+        FillTranslateMeetingText(); // P6 S2
     }
 
     private void Name(DependencyObject element, string key) => AutomationProperties.SetName(element, strings[key]);
@@ -1510,6 +1516,7 @@ public sealed class EdgePanelController : IDisposable
         view.ProgressLine.Text = strings[meeting ? "Live_SavingRecording" : "Live_Finishing"];
         RenderSegments();
         RenderMeetingTranscript();
+        RenderTranslateMeetingMode(); // P6 S2
 
         // OPEN-QUESTION: the keycap shows the default chord, as the dictation keycap does; a rebind is not reflected yet.
         var keycap = strings[meeting ? "Hint_Meeting" : translation ? "Live_StopKeycapTranslation" : "Live_StopKeycap"];
@@ -1599,13 +1606,14 @@ public sealed class EdgePanelController : IDisposable
         view.StopButton.Click += (_, _) =>
         {
             Log.Ui.Info($"edge panel stop meeting={meetingMode is not null}");
-            (meetingMode is null ? StopRequested : MeetingToggleRequested)?.Invoke();
+            (IsTranslateMeeting ? TranslateMeetingToggleRequested : meetingMode is null ? StopRequested : MeetingToggleRequested)?.Invoke(); // P6 S2
         };
         view.LiveCopy.Click += (_, _) =>
         {
             // OPEN-QUESTION: the Mac meeting panel has a "Copy new" split button (spec 04 section 5.1); the
             // live.meeting.cloud screenshot shows a plain "Copy", which Windows follows (it copies all turns).
-            var text = meetingMode is null
+            var text = IsTranslateMeeting ? TranslateMeetingCopyText() // P6 S2
+                : meetingMode is null
                 ? (finalText + provisionalText).Trim()
                 : MeetingPresentation.PlainText(meetingTurns.Select(turn => (SpeakerLabel(turn.Speaker), turn.Text)));
             if (text.Length > 0 && ClipboardWriter.SetText(text))
@@ -1640,6 +1648,7 @@ public sealed class EdgePanelController : IDisposable
                 OpenRecordingRequested?.Invoke(id);
             }
         };
+        WireTranslateMeeting(); // P6 S2
     }
 
     private void OpenMainWindow(EdgePanelPage page)

@@ -1,6 +1,8 @@
 using Diduny.Win.Core.Dictation;
+using Diduny.Win.Core.Languages;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Meetings;
+using Diduny.Win.Core.Meetings.Translation;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.EdgePanel;
 using Diduny.Win.Native.Audio;
@@ -34,6 +36,14 @@ public sealed class MeetingComposition : IDisposable
 
         var store = new InProgressRecordingStore(paths.InProgressRecordingsDirectory);
         Queue = new CloudMeetingTranscriptionQueue(dictation.Library, dictation.Transcription, () => settings.SpeechLanguageHints, Post, dictation.UserContext); // P5 S2: vocabulary
+
+        // P6 S2: Translate meeting: its services, and its after-Stop queue around the meeting queue (recovery too).
+        var translation = new MeetingTranslationServices(
+            settings, dictation.Engines, dictation.Auth, dictation.Transcription,
+            (text, target, ct) => dictation.TranslationClient.TranslateAsync(text, "auto", target, null, ct), dictation.UserContext);
+        var translationQueue = new MeetingTranslationQueue(Queue, dictation.Library, translation.RunnerFor, translation.RecoveryJob, Post);
+        translation.Queue = translationQueue;
+        Queue = translationQueue;
         Recovery = new MeetingRecoveryService(dictation.Library, store, Queue);
         var delivery = new TrackingDelivery(new DictationDelivery());
         power = new PowerEvents();
@@ -44,7 +54,11 @@ public sealed class MeetingComposition : IDisposable
             Cloud = new CloudMeetingServices(dictation.Auth, dictation.Cleanup, dictation.RealtimeClients, dictation.UserContext), // P5 S2: vocabulary
             Queue = Queue,
             Delivery = new Delivery(delivery),
-            Feedback = new EdgeMeetingFeedback(panel, strings, showToast, () => Controller!, () => delivery.LastOutcome),
+            Feedback = new EdgeTranslateMeetingFeedback( // P6 S2
+                new EdgeMeetingFeedback(panel, strings, showToast, () => Controller!, () => delivery.LastOutcome),
+                panel,
+                () => settings.OfferedTranslationPairs,
+                () => settings.MeetingTranslationShowOriginal),
             Keyboard = new HookKeyboard(hook),
             Host = new Host(() => DictationComposition.IsInProgress(dictation.Controller) || DictationComposition.IsInProgress(dictation.Translation)),
             Settings = new SettingsStoreMeetingSettings(settings, dictation.DictationSettings),
@@ -53,10 +67,19 @@ public sealed class MeetingComposition : IDisposable
             Recovery = dictation.RecoveryState,
             Scheduler = new DispatcherDelayScheduler(dispatcher),
             Post = Post,
-        });
+        })
+        {
+            TranslationServices = translation, // P6 S2
+        };
         dictation.Recordings.MeetingRecovery = Recovery;
         dictation.Recordings.MeetingQueue = Queue;
         panel.MeetingToggleRequested += Toggle;
+        panel.TranslateMeetingToggleRequested += ToggleTranslation; // P6 S2
+        panel.TranslateMeetingPairChosen += ChangeTranslationPair; // P6 S2
+        panel.TranslateMeetingShowOriginalChanged += show => settings.MeetingTranslationShowOriginal = show; // P6 S2
+        void UpdateTranslateMeetingTile() => panel.SetTranslateMeetingTile(translation.Route(null).EngineId, translation.ResolvePair()); // P6 S2
+        UpdateTranslateMeetingTile(); // P6 S2
+        settings.Changed += _ => dispatcher.TryEnqueue(UpdateTranslateMeetingTile); // P6 S2
     }
 
     public MeetingController Controller { get; }
@@ -90,6 +113,9 @@ public sealed class MeetingComposition : IDisposable
             case GestureKind.Meeting:
                 Toggle();
                 return true;
+            case GestureKind.MeetingTranslation: // P6 S2
+                ToggleTranslation();
+                return true;
             case GestureKind.AddChapter:
                 Controller.AddChapter();
                 return true;
@@ -106,6 +132,12 @@ public sealed class MeetingComposition : IDisposable
 
     /// <summary>Tray, tile, Ctrl+Alt+M: idle → start, recording → stop, processing → cancel.</summary>
     public void Toggle() => Run(Controller.ToggleAsync, "toggle");
+
+    /// <summary>P6 S2: Translate meeting tile, tray, shortcut: idle → start, recording → stop, processing → cancel.</summary>
+    public void ToggleTranslation() => Run(() => Controller.ToggleAsync(new MeetingStartRequest(MeetingKind.Translation)), "toggle translation");
+
+    /// <summary>P6 S2: Between, while a Translate meeting records.</summary>
+    public void ChangeTranslationPair(TranslationLanguagePair pair) => Run(() => Controller.ChangeTranslationPairAsync(pair), "translation pair");
 
     public void Dispose()
     {
@@ -138,22 +170,32 @@ public sealed class MeetingComposition : IDisposable
             inner.CopyAndPasteAsync(text, paste, targetProcessId, cancellationToken);
     }
 
-    /// <summary>One engine flag arms Ctrl+Alt+B and Esc ×3 while a meeting records.</summary>
+    /// <summary>One engine flag arms Esc ×3 while a meeting records; Ctrl+Alt+B only while the chapter key is registered
+    /// (P6 S2: a Translate meeting arms Esc ×3 alone).</summary>
     private sealed class HookKeyboard(Func<KeyboardHook?> hook) : IMeetingKeyboardHooks
     {
-        public void ActivateEscapeCancel() => Set(true);
+        private bool escape;
+        private bool chapter;
 
-        public void DeactivateEscapeCancel() => Set(false);
+        public void ActivateEscapeCancel() => Set(escape: true, chapter);
 
-        public void RegisterChapterHotkey() => Set(true);
+        public void DeactivateEscapeCancel() => Set(escape: false, chapter);
 
-        public void UnregisterChapterHotkey() => Set(false);
+        public void RegisterChapterHotkey() => Set(escape, chapter: true);
 
-        private void Set(bool recording)
+        public void UnregisterChapterHotkey() => Set(escape, chapter: false);
+
+        private void Set(bool escape, bool chapter)
         {
+            this.escape = escape;
+            this.chapter = chapter;
             if (hook() is { } h)
             {
-                h.Invoke(() => h.Engine.SetMeetingRecording(recording));
+                h.Invoke(() =>
+                {
+                    h.Engine.SetChapterSuppressed(!chapter);
+                    h.Engine.SetMeetingRecording(escape || chapter);
+                });
             }
         }
     }

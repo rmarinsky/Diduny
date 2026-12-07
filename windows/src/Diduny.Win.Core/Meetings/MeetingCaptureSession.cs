@@ -87,7 +87,8 @@ public sealed class MeetingCaptureSession
         string? preferredMicrophoneId,
         float micGain,
         float systemGain,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        InProgressRecordingManifest.RecordingTypeKind type = InProgressRecordingManifest.RecordingTypeKind.Meeting) // P6 S2
     {
         if (IsRecording)
         {
@@ -99,7 +100,7 @@ public sealed class MeetingCaptureSession
         MeetingChunkWriter chunkWriter;
         try
         {
-            chunkWriter = new MeetingChunkWriter(store, recordingId, InProgressRecordingManifest.RecordingTypeKind.Meeting, clock, wallClock, chunkDurationSeconds);
+            chunkWriter = new MeetingChunkWriter(store, recordingId, type, clock, wallClock, chunkDurationSeconds);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

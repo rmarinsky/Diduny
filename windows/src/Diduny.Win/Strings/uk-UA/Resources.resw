@@ -3222,4 +3222,148 @@
     <value>{0} з {1} кредитів</value>
     <comment>Usage (P5 S1)</comment>
   </data>
+  <data name="MeetingTr_Tile" xml:space="preserve">
+    <value>Перекладати зустріч</value>
+    <comment>Command home tile title (P6 S2) (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TileLive" xml:space="preserve">
+    <value>Наживо · {0}</value>
+    <comment>Translate meeting tile caption; {0} = pair, EN ↔ UK (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TileAfterStop" xml:space="preserve">
+    <value>Після зупинки → {0}</value>
+    <comment>Translate meeting tile caption; {0} = target code, UK (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_Title" xml:space="preserve">
+    <value>Переклад зустрічі</value>
+    <comment>Live panel title (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_Between" xml:space="preserve">
+    <value>Між</value>
+    <comment>Live panel field label: the language pair (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CaptionLive" xml:space="preserve">
+    <value>Наживо · в обидва боки · мітки мовців</value>
+    <comment>Live panel caption (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CaptionAfterStop" xml:space="preserve">
+    <value>Після зупинки · усе мовою: {0} · без міток мовців</value>
+    <comment>Live panel caption; {0} = language name (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ShowOriginal" xml:space="preserve">
+    <value>Показати оригінал</value>
+    <comment>Live panel link (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_HideOriginal" xml:space="preserve">
+    <value>Сховати оригінал</value>
+    <comment>Live panel link (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NotLiveStatus" xml:space="preserve">
+    <value>Запис · без живого тексту</value>
+    <comment>Live panel status without live text (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CalmTitle" xml:space="preserve">
+    <value>Запис</value>
+    <comment>Calm box title (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CalmDetailThisPc" xml:space="preserve">
+    <value>{0} не дає живого тексту. Він розпізнає на цьому ПК після зупинки, а потім Diduny перекладає все мовою: {1}. Для обох напрямків потрібен Diduny Cloud.</value>
+    <comment>Calm box detail; {0} = engine name, {1} = language name (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CalmDetailCloud" xml:space="preserve">
+    <value>{0} не дає живого тексту. Він розпізнає після зупинки, а потім Diduny перекладає все мовою: {1}. Для обох напрямків потрібен Diduny Cloud.</value>
+    <comment>Calm box detail; {0} = engine name, {1} = language name (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_BetweenHeader" xml:space="preserve">
+    <value>В обидва боки, між вашими мовами</value>
+    <comment>Between menu header (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_OtherLanguages" xml:space="preserve">
+    <value>Інші мови...</value>
+    <comment>Between menu row (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_OtherLanguagesSubline" xml:space="preserve">
+    <value>Додайте їх до «Ваших мов» у Налаштуваннях</value>
+    <comment>Between menu row subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_GroupCloud" xml:space="preserve">
+    <value>Хмара</value>
+    <comment>Engine menu group (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_GroupThisPc" xml:space="preserve">
+    <value>На цьому ПК</value>
+    <comment>Engine menu group (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_SublineLive" xml:space="preserve">
+    <value>Наживо, в обидва боки, мітки спікерів</value>
+    <comment>Engine subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_SublineAfterStop" xml:space="preserve">
+    <value>Після Stop, Diduny перекладає однією мовою</value>
+    <comment>Engine subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NotDownloaded" xml:space="preserve">
+    <value>Не завантажено, {0}</value>
+    <comment>Engine menu subline; {0} = size, 1.5 GB (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_SignInToUse" xml:space="preserve">
+    <value>Увійди, щоб використовувати</value>
+    <comment>Engine menu subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_QuotaUsedUp" xml:space="preserve">
+    <value>Квоту Diduny вичерпано</value>
+    <comment>Engine menu subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NotAvailable" xml:space="preserve">
+    <value>Недоступні</value>
+    <comment>Engine menu subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NeedsQuota" xml:space="preserve">
+    <value>Переклад витрачає квоту Diduny, яку вичерпано. Оновіть тариф, щоб увімкнути його. Транскрибування через ваш провайдер працює й без цього.</value>
+    <comment>Translate meeting start refused, 4 s (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NeedsSignIn" xml:space="preserve">
+    <value>Переклад іде через Diduny. Увійдіть, щоб увімкнути його. Транскрибування через ваш провайдер працює й без цього.</value>
+    <comment>Translate meeting start refused, 4 s (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_Failed" xml:space="preserve">
+    <value>Не вдалося перекласти: {0}. Аудіо збережено в Записах.</value>
+    <comment>Translate meeting error; {0} = reason (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_StepFailed" xml:space="preserve">
+    <value>Не вдалося перекласти. Спробуй ще раз із запису.</value>
+    <comment>Recording row error after Stop (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_PairChanged" xml:space="preserve">
+    <value>{0} · тепер {1}</value>
+    <comment>Transcript marker; {0} = time 06:22, {1} = pair EN ↔ PL (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TrayIdle" xml:space="preserve">
+    <value>Переклад зу&amp;стрічі {0}</value>
+    <comment>Tray menu, idle; {0} = pair, EN ⇄ UK (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TrayStop" xml:space="preserve">
+    <value>Зупинити переклад зу&amp;стрічі</value>
+    <comment>Tray menu, recording (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TrayProcessing" xml:space="preserve">
+    <value>Обробка перекладу зу&amp;стрічі…</value>
+    <comment>Tray menu, processing (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ModesRow" xml:space="preserve">
+    <value>Перекладати зустріч</value>
+    <comment>Settings &gt; Modes row (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ModesCaptionLive" xml:space="preserve">
+    <value>Наживо, в обидва боки, мітки спікерів</value>
+    <comment>Settings &gt; Modes caption (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ModesCaptionAfterStop" xml:space="preserve">
+    <value>Після Stop, Diduny перекладає однією мовою</value>
+    <comment>Settings &gt; Modes caption (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ShortcutLabel" xml:space="preserve">
+    <value>Перекладати зустріч</value>
+    <comment>Shortcut name (P6 S2)</comment>
+  </data>
 </root>

@@ -144,6 +144,9 @@ internal sealed class FakeMeetingSession : IMeetingRealtimeSession
     public void Say(string text, string? speaker = null, int startMs = 0, bool isFinal = true) =>
         TokensReceived?.Invoke([new RealtimeToken(text, isFinal, speaker, startMs, startMs + 500)]);
 
+    /// <summary>P6 S2: one batch of tokens as the proxy sends them.</summary>
+    public void Send(params RealtimeToken[] tokens) => TokensReceived?.Invoke(tokens);
+
     public void Status(RealtimeConnectionStatus status) => StatusChanged?.Invoke(status);
 
     public void Boundary() => SegmentBoundaryReceived?.Invoke(RealtimeSegmentBoundary.Endpoint);

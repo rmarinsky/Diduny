@@ -280,8 +280,8 @@
                 </Grid>
             </Border>
 
-            <!-- Tiles 2 x 2, gap 8. Transcribe, Translate (P2) and Record meeting (P3) keep their Mac cells;
-                 Translate meeting comes in P6 (OPEN-QUESTION Q4), so its cell stays empty. -->
+            <!-- Tiles 2 x 2, gap 8. Transcribe, Translate (P2), Record meeting (P3) and Translate meeting (P6 S2)
+                 keep their Mac cells. -->
             <Grid ColumnSpacing="8" RowSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -334,6 +334,22 @@
                             <TextBlock x:Name="TranslateTitle" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="19"
                                        LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" MaxLines="2" />
                             <TextBlock x:Name="TranslateCaption" x:FieldModifier="internal" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+                <!-- P6 S2: Translate meeting: globe, "Live · EN ↔ UK" or "After Stop → UK". -->
+                <Button x:Name="TranslateMeetingTile" x:FieldModifier="internal" Grid.Row="1" Grid.Column="1" Style="{StaticResource TileButton}"
+                        AutomationProperties.AutomationId="commandPanel.tile.translateMeeting">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE909;" FontSize="16" Foreground="{ThemeResource AccentBrush}" />
+                        <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock x:Name="TranslateMeetingTitle" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="19"
+                                       LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" MaxLines="2" />
+                            <TextBlock x:Name="TranslateMeetingCaption" x:FieldModifier="internal" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Grid>
                 </Button>
@@ -527,6 +543,73 @@
                 <!-- Mic fallback warning line (spec 01 section 1.3), meta warn. -->
                 <TextBlock x:Name="MicNotice" x:FieldModifier="internal" Style="{StaticResource MetaText}" Foreground="{ThemeResource WarnBrush}" Visibility="Collapsed"
                            AutomationProperties.AutomationId="livePanel.micNotice" />
+                <!-- P6 S2: Translate meeting (spec 11 section 4.3). Between + Engine, the caption with "Show original
+                     text", then the turns box (the calm box without live text). Shown in place of the meeting blocks above. -->
+                <Grid x:Name="TranslateMeetingContent" x:FieldModifier="internal" RowSpacing="{StaticResource PanelBlockGap}" Visibility="Collapsed"
+                      AutomationProperties.AutomationId="livePanel.translateMeeting">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="TranslateMeetingBetweenField" x:FieldModifier="internal" Style="{StaticResource TileButton}" Height="{StaticResource FieldStackedHeight}"
+                                CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}" Padding="8,5,8,5"
+                                AutomationProperties.AutomationId="livePanel.translateMeeting.between">
+                            <Grid ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="TranslateMeetingBetweenLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                                    <TextBlock x:Name="TranslateMeetingBetweenValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                               LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <FontIcon x:Name="TranslateMeetingBetweenChevron" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource IconGlyph}" Glyph="&#xE70D;" FontSize="9"
+                                          VerticalAlignment="Bottom" Margin="0,0,0,3" Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" />
+                            </Grid>
+                        </Button>
+                        <Border Grid.Column="1" Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}" Padding="8,5,8,5"
+                                AutomationProperties.AutomationId="livePanel.translateMeeting.engine">
+                            <StackPanel>
+                                <TextBlock x:Name="TranslateMeetingEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                                <TextBlock x:Name="TranslateMeetingEngineValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                           LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="1" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TranslateMeetingCaptionText" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   AutomationProperties.AutomationId="livePanel.translateMeeting.caption" />
+                        <HyperlinkButton x:Name="TranslateMeetingOriginalLink" x:FieldModifier="internal" Grid.Column="1" Padding="0" MinHeight="0" FontSize="{StaticResource MetaFontSize}"
+                                         Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" AutomationProperties.AutomationId="livePanel.translateMeeting.showOriginal" />
+                    </Grid>
+                    <Border Grid.Row="2" Height="{StaticResource TranscriptMeetingHeight}" CornerRadius="{StaticResource BoxRadius}" Background="{ThemeResource BoxBrush}">
+                        <Grid>
+                            <ScrollViewer x:Name="TranslateMeetingScroll" x:FieldModifier="internal" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
+                                          AutomationProperties.AutomationId="livePanel.translateMeeting.transcript">
+                                <RichTextBlock x:Name="TranslateMeetingTranscriptText" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" LineHeight="19"
+                                               LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </ScrollViewer>
+                            <StackPanel x:Name="TranslateMeetingCalm" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="230" Spacing="3"
+                                        Visibility="Collapsed" AutomationProperties.AutomationId="livePanel.translateMeeting.calm">
+                                <TextBlock x:Name="TranslateMeetingCalmTitle" x:FieldModifier="internal" FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextBrush}"
+                                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock x:Name="TranslateMeetingCalmDetail" x:FieldModifier="internal" Style="{StaticResource MetaText}" HorizontalAlignment="Center" TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
             </StackPanel>
 
             <Grid x:Name="LiveControls" x:FieldModifier="internal" Grid.Row="2" ColumnSpacing="8">
