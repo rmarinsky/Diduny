@@ -6359,4 +6359,16 @@
   <data name="Overview_Pause" xml:space="preserve">
     <value>Пауза</value>
   </data>
+  <data name="Jobs_Gone" xml:space="preserve">
+    <value>Сервер транскрипції більше не має цього завдання. Транскрибуйте запис ще раз.</value>
+    <comment>Recording row error of a cloud meeting job (P9 S4)</comment>
+  </data>
+  <data name="Jobs_Unreachable" xml:space="preserve">
+    <value>Не вдалося зв'язатися із сервером транскрипції. Спробуйте ще раз, щоб продовжити те саме завдання.</value>
+    <comment>Recording row error of a cloud meeting job (P9 S4)</comment>
+  </data>
+  <data name="Jobs_TimedOut" xml:space="preserve">
+    <value>Транскрипція триває задовго. Спробуйте ще раз, щоб продовжити те саме завдання.</value>
+    <comment>Recording row error of a cloud meeting job (P9 S4)</comment>
+  </data>
 </root>
