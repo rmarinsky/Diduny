@@ -58,6 +58,10 @@ public sealed class ConvertSelectionFlow(IConvertSelectionPorts ports, Func<Time
 
     public bool IsRunning => Volatile.Read(ref running) != 0;
 
+    /// <summary>P8 S5: the selection was pasted in the other layout (Mac <c>VocabularyStore.observeManualSwitch</c> after
+    /// <c>finishLayoutConversion</c>). Called on the flow's task; set before the first run.</summary>
+    public Action<LayoutConversionResult>? Converted { get; set; }
+
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         if (Interlocked.CompareExchange(ref running, 1, 0) != 0)
@@ -112,6 +116,7 @@ public sealed class ConvertSelectionFlow(IConvertSelectionPorts ports, Func<Time
         }
 
         Log.Input.Info($"convert: pasted, chars {conversion.Converted.Length}");
+        Converted?.Invoke(conversion); // P8 S5
         if (await SwitchLayoutAsync(conversion.TargetLayoutId, cancellationToken).ConfigureAwait(false))
         {
             if (ports.HintsEnabled)
