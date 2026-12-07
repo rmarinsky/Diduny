@@ -4,6 +4,7 @@ using Diduny.Win.Native.Overlay;
 namespace Diduny.Win.Native.Tests;
 
 /// <summary>Spec 02 sections 3.2 and 3.7: clipboard snapshot, the round-trip lock, the timings and the hint placement.</summary>
+[Collection("Clipboard")]
 public sealed class SelectionClipboardTests
 {
     [Theory]

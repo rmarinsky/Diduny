@@ -47,6 +47,10 @@ public sealed class DictationControllerDependencies
 
     /// <summary>The target and the hints of a voice translation. Required for <see cref="DictationMode.Translation"/>.</summary>
     public IVoiceTranslationSettings? Translation { get; init; }
+
+    /// <summary>P5 S4, Mac <c>ClipboardHistoryService.recordDelivery</c>: one clipboard history entry for the delivered
+    /// text; the flag says it was pasted. Default: nothing.</summary>
+    public Action<string, bool> RecordDelivery { get; init; } = (_, _) => { };
 }
 
 // Port of: the voice dictation flow of AppDelegate+Recording (Diduny/App/AppDelegate+Recording.swift):
@@ -68,7 +72,7 @@ public sealed class DictationControllerDependencies
 // Silero VAD monitor, which is not ported for dictation either (P5, spec 00); neither mode stops on silence yet.
 // Not ported (P5, see spec 01 section 7): local Whisper and the "cloud limit → local model" fall-back, own engines
 // (Parakeet, ElevenLabs, Apple), the engine switch, output switching and spoken translation commands, the silence
-// auto-stop monitor, onboarding's forced first save (requireSavedSetupRecording), clipboard history entries,
+// auto-stop monitor, onboarding's forced first save (requireSavedSetupRecording),
 // analytics and diagnostics events.
 /// <summary>
 /// The dictation state machine of spec 01 section 2. Threading: call every public member on one thread with a
@@ -620,6 +624,7 @@ public sealed class DictationController
 
         var outcome = await deps.Delivery.CopyAndPasteAsync(text, autoPaste, targetProcessId, cancellationToken);
         Log.Clipboard.Info($"Dictation delivery: {Log.Public(outcome)}");
+        deps.RecordDelivery(text, outcome == DeliveryOutcome.Pasted);
         switch (outcome)
         {
             case DeliveryOutcome.Pasted:

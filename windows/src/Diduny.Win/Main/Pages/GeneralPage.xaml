@@ -53,8 +53,28 @@
             <c:SettingsRow x:Name="KeepMeetingsRow">
                 <ComboBox x:Name="KeepMeetingsPicker" MinWidth="140" SelectionChanged="OnKeepMeetingsChanged" automation:AutomationProperties.AutomationId="general.keepMeetings" />
             </c:SettingsRow>
-            <c:SettingsRow x:Name="ExpiredRow" ShowsHairline="False">
+            <c:SettingsRow x:Name="ExpiredRow">
                 <Button x:Name="DeleteNowButton" Style="{StaticResource ChipButtonStyle}" Click="OnDeleteNow" automation:AutomationProperties.AutomationId="general.deleteExpired" />
+            </c:SettingsRow>
+
+            <!-- P5 S4: Clipboard (GeneralSettingsView.clipboardGroup). "Items shown in the menu bar list" is P7 (Q25). -->
+            <TextBlock x:Name="ClipboardHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
+            <c:SettingsRow x:Name="ClipboardKeepRow">
+                <ComboBox x:Name="ClipboardKeepPicker" MinWidth="140" SelectionChanged="OnClipboardKeepChanged" automation:AutomationProperties.AutomationId="clipboard.retention" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="ScreenshotsRow">
+                <ToggleSwitch x:Name="ScreenshotsSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnClipboardToggled" automation:AutomationProperties.AutomationId="clipboard.keepScreenshots" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="PastesRow">
+                <ToggleSwitch x:Name="PastesSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnClipboardToggled" automation:AutomationProperties.AutomationId="clipboard.keepDidunyPastes" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="PasswordsRow">
+                <ToggleSwitch x:Name="PasswordsSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnClipboardToggled" automation:AutomationProperties.AutomationId="clipboard.skipPasswordManagers" />
+            </c:SettingsRow>
+            <c:SettingsRow x:Name="ClipboardClearRow" ShowsHairline="False">
+                <Button x:Name="ClipboardClearButton" Style="{StaticResource ChipButtonStyle}" Foreground="{ThemeResource NoBrush}" Click="OnClipboardClear" automation:AutomationProperties.AutomationId="clipboard.clear" />
+                <Button x:Name="ClipboardClearConfirmButton" Style="{StaticResource ChipButtonStyle}" Foreground="{ThemeResource NoBrush}" Visibility="Collapsed" Click="OnClipboardClearConfirm" automation:AutomationProperties.AutomationId="clipboard.clear.confirm" />
+                <Button x:Name="ClipboardKeepButton" Style="{StaticResource ChipButtonStyle}" Visibility="Collapsed" Click="OnClipboardKeep" automation:AutomationProperties.AutomationId="clipboard.clear.keep" />
             </c:SettingsRow>
         </StackPanel>
     </ScrollViewer>

@@ -84,6 +84,8 @@ public static class SelectionClipboard
 
         await WaitForModifiersUpAsync(cancellationToken).ConfigureAwait(false);
 
+        // The Ctrl+C result and the restored clipboard are not copies made by the user (spec 10 section 15.1).
+        using var pause = ClipboardCapturePause.Begin();
         var saved = ClipboardSnapshot.Capture();
         if (saved is null)
         {
@@ -137,6 +139,7 @@ public static class SelectionClipboard
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(text);
+        using var pause = ClipboardCapturePause.Begin();
         var saved = ClipboardSnapshot.Capture();
         if (saved is null || !ClipboardWriter.SetText(text))
         {

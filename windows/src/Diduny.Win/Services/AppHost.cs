@@ -22,8 +22,8 @@ namespace Diduny.Win.Services;
 /// <summary>
 /// Connects the shell (main window, tray, edge tab and panel, toasts, updates) to Core and Native. No business logic.
 /// The dictation (<see cref="DictationComposition"/>) runs the Right Alt gestures, the Transcribe tile, the tray item and
-/// the sidebar button; the voice translation (P2) runs Right Shift ×2, the Translate tile and its tray item. The other
-/// gestures only log until their phase ships.
+/// the sidebar button; the voice translation (P2) runs Right Shift ×2, the Translate tile and its tray item; Ctrl+Alt+H
+/// opens the clipboard history (P5). The other gestures only log until their phase ships.
 /// </summary>
 public sealed class AppHost : IDisposable
 {
@@ -58,6 +58,7 @@ public sealed class AppHost : IDisposable
     private InplaceTranslationComposition? inplaceTranslation;
     private ConvertComposition? convert;
     private TextTranslationFlow? textTranslation;
+    private ClipboardHistoryComposition? clipboardHistory;
     private NativeMicrophoneList? microphones;
     private OnboardingManager? onboarding;
     private KeyboardHook? hook;
@@ -111,6 +112,8 @@ public sealed class AppHost : IDisposable
         }
         else
         {
+            // P5 S4: the clipboard history first, so the deliveries and the round trips find it.
+            clipboardHistory = new ClipboardHistoryComposition(dispatcher, paths, settings, strings, () => ShowSection(MainSection.General), ShowToast);
             dictation = new DictationComposition(
                 dispatcher,
                 paths,
@@ -146,8 +149,10 @@ public sealed class AppHost : IDisposable
                 OnModeStateChanged();
             };
             _ = StartLibraryAsync(dictation, meeting);
+            dictation.RecordClipboardDelivery = clipboardHistory.RecordDelivery; // P5 S4
             inplaceTranslation = new InplaceTranslationComposition(
-                dispatcher, settings, strings, dictation.Auth, ShowToast, () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()), OnQuotaReached);
+                dispatcher, settings, strings, dictation.Auth, ShowToast, () => dispatcher.TryEnqueue(() => _ = CheckForUpdatesAsync()), OnQuotaReached,
+                text => clipboardHistory.RecordDelivery(text, Core.Clipboard.ClipboardEntryOrigin.Translated, pasted: true)); // P5 S4
             textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth, OnQuotaReached);
             dictation.Transcription.UsageLimitReached += (_, _) => OnQuotaReached();
         }
@@ -172,6 +177,7 @@ public sealed class AppHost : IDisposable
                 Paths = paths,
             };
             mainWindow.UsePages(services);
+            mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
             onboarding = StartOnboarding(dictation, services);
             dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
             {
@@ -342,7 +348,13 @@ public sealed class AppHost : IDisposable
             return;
         }
 
-        // The history palette (P5) is not shipped yet: the gesture is only logged.
+        // P5 S4: Ctrl+Alt+H opens the clipboard history, or closes it when it is open.
+        if (gesture.Kind == GestureKind.HistoryPalette && clipboardHistory is not null)
+        {
+            clipboardHistory.TogglePalette();
+            return;
+        }
+
         Log.Input.Info($"gesture not handled in this phase id={gesture.Kind}");
     }
 
@@ -657,6 +669,8 @@ public sealed class AppHost : IDisposable
         dictation = null;
         convert?.Dispose();
         convert = null;
+        clipboardHistory?.Dispose();
+        clipboardHistory = null;
         panelDemo?.Dispose();
         panelDemo = null;
         panel?.Dispose();

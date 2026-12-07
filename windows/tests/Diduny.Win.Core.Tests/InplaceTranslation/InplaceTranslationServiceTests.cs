@@ -50,6 +50,19 @@ public sealed class InplaceTranslationServiceTests
     }
 
     [Fact]
+    public async Task OnlyAPastedTranslationIsRecordedInTheClipboardHistory()
+    {
+        var h = new Harness();
+        await h.Service.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["Доброго ранку"], h.Delivered);
+
+        var blocked = new Harness();
+        blocked.Platform.PasteOutcome = InplacePasteOutcome.CopiedOnlyElevated;
+        await blocked.Service.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(blocked.Delivered);
+    }
+
+    [Fact]
     public async Task NoAnchorKeepsTheBadgeAtTheMouse()
     {
         var h = new Harness();
@@ -176,8 +189,11 @@ public sealed class InplaceTranslationServiceTests
     {
         public Harness()
         {
-            Service = new InplaceTranslationService(Platform, Translator, Feedback, () => new TranslationLanguagePair("en", "uk"));
+            Service = new InplaceTranslationService(Platform, Translator, Feedback, () => new TranslationLanguagePair("en", "uk"), Delivered.Add);
         }
+
+        /// <summary>The clipboard history's "Translated" entries (P5 S4).</summary>
+        public List<string> Delivered { get; } = [];
 
         public InplaceCaptureStatus CaptureStatus { set => Platform.CaptureStatus = value; }
 

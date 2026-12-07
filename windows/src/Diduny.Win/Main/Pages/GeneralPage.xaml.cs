@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Clipboard;
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Settings;
@@ -14,7 +15,7 @@ namespace Diduny.Win.Main.Pages;
 /// app language, launch at login, microphone input, paste, sound, message style, open the panel, microphone
 /// permission, retention, delete expired history. Esc cancel and keep audio live on Modes and shortcuts (P2), as on the Mac.
 /// Not here in P1: "Show the recording in" (Windows has only the edge panel in v1), the Mic Test button, Help >
-/// Setup guide (onboarding is P4) and Clipboard (P5).
+/// Setup guide (onboarding is P4). Clipboard (P5 S4): the clipboard history settings and Clear.
 /// </summary>
 public sealed partial class GeneralPage : UserControl
 {
@@ -62,7 +63,20 @@ public sealed partial class GeneralPage : UserControl
         ExpiredRow.Title = s["General_ExpiredHistory"];
         DeleteNowButton.Content = s["General_DeleteNow"];
 
-        foreach (var (row, toggle) in new[] { (LaunchRow, LaunchSwitch), (PasteRow, PasteSwitch), (SoundRow, SoundSwitch), (PanelRow, PanelSwitch) })
+        ClipboardHeading.Text = s["Clipboard_Heading"];
+        ClipboardKeepRow.Title = s["Clipboard_KeepFor"];
+        ScreenshotsRow.Title = s["Clipboard_KeepScreenshots"];
+        ScreenshotsRow.Caption = s["Clipboard_KeepScreenshotsCaption"];
+        PastesRow.Title = s["Clipboard_KeepPastes"];
+        PastesRow.Caption = s["Clipboard_KeepPastesCaption"];
+        PasswordsRow.Title = s["Clipboard_SkipPasswordManagers"];
+        PasswordsRow.Caption = s["Clipboard_SkipPasswordManagersCaption"];
+        ClipboardClearRow.Title = s["Clipboard_ClearHistory"];
+        ClipboardClearButton.Content = s["Clipboard_Clear"];
+        ClipboardClearConfirmButton.Content = s["Clipboard_ClearEverything"];
+        ClipboardKeepButton.Content = s["Clipboard_Keep"];
+
+        foreach (var (row, toggle) in new[] { (LaunchRow, LaunchSwitch), (PasteRow, PasteSwitch), (SoundRow, SoundSwitch), (PanelRow, PanelSwitch), (ScreenshotsRow, ScreenshotsSwitch), (PastesRow, PastesSwitch), (PasswordsRow, PasswordsSwitch) })
         {
             AutomationProperties.SetName(toggle, row.Title);
         }
@@ -71,6 +85,7 @@ public sealed partial class GeneralPage : UserControl
         AutomationProperties.SetName(InputPicker, InputRow.Title);
         AutomationProperties.SetName(KeepDictationPicker, KeepDictationRow.Title);
         AutomationProperties.SetName(KeepMeetingsPicker, KeepMeetingsRow.Title);
+        AutomationProperties.SetName(ClipboardKeepPicker, ClipboardKeepRow.Title);
 
         StylePicker.SetItems(s["General_MessageStyle"], [s["Style_Normal"], s["Style_Chat"]]);
         StylePicker.SelectionChanged += index =>
@@ -89,6 +104,9 @@ public sealed partial class GeneralPage : UserControl
 
     /// <summary>"Expired history → Delete now": the host prunes recordings past their retention (spec 08 section 3.5).</summary>
     public event Action? DeleteExpiredRequested;
+
+    /// <summary>"Clear the clipboard history → Clear everything": the host deletes the history.</summary>
+    public event Action? ClipboardClearRequested;
 
     /// <summary>Reads the microphone privacy switch again (the window got focus; spec 05 section 4.2).</summary>
     public void RefreshPermissions()
@@ -118,6 +136,11 @@ public sealed partial class GeneralPage : UserControl
             var retention = HistoryRetentionPolicyExtensions.All.Select(p => s["Retention_" + p]).ToList();
             Fill(KeepDictationPicker, retention, IndexOf(settings.DictationTranslationHistoryRetentionPolicy));
             Fill(KeepMeetingsPicker, retention, IndexOf(settings.MeetingHistoryRetentionPolicy));
+
+            Fill(ClipboardKeepPicker, ClipboardRetentionExtensions.All.Select(r => s["Clipboard_Retention_" + r.RawValue()]).ToList(), (int)settings.ClipboardRetention);
+            ScreenshotsSwitch.IsOn = settings.ClipboardKeepScreenshots;
+            PastesSwitch.IsOn = settings.ClipboardKeepDidunyPastes;
+            PasswordsSwitch.IsOn = settings.ClipboardSkipPasswordManagers;
         }
         finally
         {
@@ -229,6 +252,58 @@ public sealed partial class GeneralPage : UserControl
         {
             services.Settings.MeetingHistoryRetentionPolicy = HistoryRetentionPolicyExtensions.All[KeepMeetingsPicker.SelectedIndex];
         }
+    }
+
+    private void OnClipboardKeepChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!loading && ClipboardKeepPicker.SelectedIndex >= 0)
+        {
+            services.Settings.ClipboardRetention = ClipboardRetentionExtensions.All[ClipboardKeepPicker.SelectedIndex];
+        }
+    }
+
+    private void OnClipboardToggled(object sender, RoutedEventArgs e)
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        var settings = services.Settings;
+        if (ReferenceEquals(sender, ScreenshotsSwitch) && settings.ClipboardKeepScreenshots != ScreenshotsSwitch.IsOn)
+        {
+            settings.ClipboardKeepScreenshots = ScreenshotsSwitch.IsOn;
+        }
+        else if (ReferenceEquals(sender, PastesSwitch) && settings.ClipboardKeepDidunyPastes != PastesSwitch.IsOn)
+        {
+            settings.ClipboardKeepDidunyPastes = PastesSwitch.IsOn;
+        }
+        else if (ReferenceEquals(sender, PasswordsSwitch) && settings.ClipboardSkipPasswordManagers != PasswordsSwitch.IsOn)
+        {
+            settings.ClipboardSkipPasswordManagers = PasswordsSwitch.IsOn;
+        }
+    }
+
+    /// <summary>The question is in the row itself: "Clear" becomes "Clear everything" and "Keep" (focused).</summary>
+    private void OnClipboardClear(object sender, RoutedEventArgs e)
+    {
+        ShowClipboardClearQuestion(true);
+        ClipboardKeepButton.Focus(FocusState.Programmatic);
+    }
+
+    private void OnClipboardClearConfirm(object sender, RoutedEventArgs e)
+    {
+        ClipboardClearRequested?.Invoke();
+        ShowClipboardClearQuestion(false);
+    }
+
+    private void OnClipboardKeep(object sender, RoutedEventArgs e) => ShowClipboardClearQuestion(false);
+
+    private void ShowClipboardClearQuestion(bool asking)
+    {
+        ClipboardClearButton.Visibility = asking ? Visibility.Collapsed : Visibility.Visible;
+        ClipboardClearConfirmButton.Visibility = asking ? Visibility.Visible : Visibility.Collapsed;
+        ClipboardKeepButton.Visibility = asking ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnOpenMicSettings(object sender, RoutedEventArgs e) => services.MicrophonePermission.OpenSettings();

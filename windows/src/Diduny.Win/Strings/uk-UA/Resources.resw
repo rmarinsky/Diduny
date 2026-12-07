@@ -2487,4 +2487,126 @@
   <data name="Onboarding_GesturePress" xml:space="preserve">
     <value>Натисни разом</value>
   </data>
+  <data name="Clipboard_Heading" xml:space="preserve">
+    <value>Буфер обміну</value>
+  </data>
+  <data name="Clipboard_KeepFor" xml:space="preserve">
+    <value>Зберігати буфер обміну</value>
+  </data>
+  <data name="Clipboard_Retention_never" xml:space="preserve">
+    <value>Ніколи</value>
+  </data>
+  <data name="Clipboard_Retention_oneHour" xml:space="preserve">
+    <value>1 годину</value>
+  </data>
+  <data name="Clipboard_Retention_oneDay" xml:space="preserve">
+    <value>1 день</value>
+  </data>
+  <data name="Clipboard_Retention_twoDays" xml:space="preserve">
+    <value>2 дні</value>
+  </data>
+  <data name="Clipboard_Retention_oneWeek" xml:space="preserve">
+    <value>1 тиждень</value>
+  </data>
+  <data name="Clipboard_Retention_oneMonth" xml:space="preserve">
+    <value>1 місяць</value>
+  </data>
+  <data name="Clipboard_Retention_forever" xml:space="preserve">
+    <value>Назавжди</value>
+  </data>
+  <data name="Clipboard_KeepScreenshots" xml:space="preserve">
+    <value>Зберігати знімки екрана</value>
+  </data>
+  <data name="Clipboard_KeepScreenshotsCaption" xml:space="preserve">
+    <value>Знімки екрана займають більше місця, ніж текст.</value>
+  </data>
+  <data name="Clipboard_KeepPastes" xml:space="preserve">
+    <value>Зберігати те, що вставляє Diduny</value>
+  </data>
+  <data name="Clipboard_KeepPastesCaption" xml:space="preserve">
+    <value>Надиктований і перекладений текст.</value>
+  </data>
+  <data name="Clipboard_SkipPasswordManagers" xml:space="preserve">
+    <value>Пропускати менеджери паролів</value>
+  </data>
+  <data name="Clipboard_SkipPasswordManagersCaption" xml:space="preserve">
+    <value>Скопійоване в 1Password, KeePass та подібних застосунках не зберігається.</value>
+    <comment>Windows text; Mac: 1Password, Keychain</comment>
+  </data>
+  <data name="Clipboard_ClearHistory" xml:space="preserve">
+    <value>Очистити історію буфера обміну</value>
+  </data>
+  <data name="Clipboard_Clear" xml:space="preserve">
+    <value>Очистити</value>
+  </data>
+  <data name="Clipboard_ClearEverything" xml:space="preserve">
+    <value>Очистити все</value>
+  </data>
+  <data name="Clipboard_Keep" xml:space="preserve">
+    <value>Залишити</value>
+  </data>
+  <data name="Clipboard_DictatedInto" xml:space="preserve">
+    <value>Надиктовано в {0}</value>
+    <comment>{0} = app name</comment>
+  </data>
+  <data name="Clipboard_Dictated" xml:space="preserve">
+    <value>Надиктовано</value>
+  </data>
+  <data name="Clipboard_TranslatedInto" xml:space="preserve">
+    <value>Перекладено в {0}</value>
+    <comment>{0} = app name</comment>
+  </data>
+  <data name="Clipboard_Translated" xml:space="preserve">
+    <value>Перекладено</value>
+  </data>
+  <data name="Clipboard_CopiedIn" xml:space="preserve">
+    <value>Скопійовано в {0}</value>
+    <comment>{0} = app name</comment>
+  </data>
+  <data name="Clipboard_Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="Clipboard_Screenshot" xml:space="preserve">
+    <value>Знімок екрана</value>
+  </data>
+  <data name="Clipboard_ScreenshotSize" xml:space="preserve">
+    <value>Знімок екрана, {0} × {1}</value>
+    <comment>{0} = width, {1} = height in pixels</comment>
+  </data>
+  <data name="Clipboard_ImageSize" xml:space="preserve">
+    <value>Зображення, {0} × {1}</value>
+    <comment>{0} = width, {1} = height in pixels</comment>
+  </data>
+  <data name="Clipboard_FilesSummary" xml:space="preserve">
+    <value>Файлів: {0}: {1}</value>
+    <comment>{0} = count, {1} = file names</comment>
+  </data>
+  <data name="Clipboard_MovedOrDeleted" xml:space="preserve">
+    <value>Переміщено або видалено</value>
+  </data>
+  <data name="Palette_Title" xml:space="preserve">
+    <value>Історія буфера</value>
+  </data>
+  <data name="Palette_Search" xml:space="preserve">
+    <value>Пошук у буфері обміну</value>
+  </data>
+  <data name="Palette_Placeholder" xml:space="preserve">
+    <value>Пошук у тексті та застосунках</value>
+  </data>
+  <data name="Palette_Off" xml:space="preserve">
+    <value>Історію буфера обміну вимкнено</value>
+  </data>
+  <data name="Palette_TurnOn" xml:space="preserve">
+    <value>Увімкнути в налаштуваннях</value>
+  </data>
+  <data name="Palette_Empty" xml:space="preserve">
+    <value>Ще нічого не скопійовано</value>
+  </data>
+  <data name="Palette_NoResults" xml:space="preserve">
+    <value>Немає результатів</value>
+  </data>
+  <data name="Palette_Count" xml:space="preserve">
+    <value>Елементів: {0}</value>
+    <comment>{0} = number of rows</comment>
+  </data>
 </root>

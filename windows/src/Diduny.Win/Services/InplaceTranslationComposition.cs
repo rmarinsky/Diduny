@@ -28,7 +28,8 @@ public sealed class InplaceTranslationComposition : IDisposable
         AuthService auth,
         Action<string> showToast,
         Action? upgradeRequired,
-        Action? quotaReached = null)
+        Action? quotaReached = null,
+        Action<string>? delivered = null)
     {
         this.settings = settings;
         var channel = AppInfo.Channel;
@@ -41,7 +42,8 @@ public sealed class InplaceTranslationComposition : IDisposable
             new InplaceTranslationPlatform(),
             new Translator(client),
             new Feedback(hint, strings, showToast),
-            () => settings.TranslationPair ?? settings.DefaultTranslationLanguagePair);
+            () => settings.TranslationPair ?? settings.DefaultTranslationLanguagePair,
+            delivered);
     }
 
     /// <summary>The Left Ctrl + Left Alt double tap. Ignored while off in settings or while a run goes on.</summary>
