@@ -108,6 +108,23 @@ public sealed class TypingEngine
     /// <summary>Call after the converted text was pasted: switches the layout and records the switch.</summary>
     public void FinishLayoutConversion(LayoutConversionResult conversion)
     {
+        RecordLayoutConversion(conversion);
+        layouts.SwitchTo(conversion.TargetLayoutId);
+
+        // The hint after a fix, as "swapped"; Convert has no undo of its own.
+        if (settings().AutoFixToastEnabled)
+        {
+            hintPresenter?.ShowSwapHint(null);
+        }
+    }
+
+    /// <summary>
+    /// The engine side of the P2 Convert flow (spec 13 section 10, Q82): the flow pastes, switches the layout and shows
+    /// "Swapped" itself; the engine records the manual switch (verificationSucceeded null, Q78), counts it in the
+    /// daily stats and drops its word buffer. The host calls the vocabulary store's manual-switch learning beside it.
+    /// </summary>
+    public void RecordLayoutConversion(LayoutConversionResult conversion)
+    {
         ArgumentNullException.ThrowIfNull(conversion);
         var appId = foregroundAppId();
         ReplacementHistory.Record(new ReplacementHistoryEntry(
@@ -120,14 +137,7 @@ public sealed class TypingEngine
             string.IsNullOrEmpty(appId) ? null : appId,
             verificationSucceeded: null));
         hostCalls.RecordReplacement(conversion.Original);
-        layouts.SwitchTo(conversion.TargetLayoutId);
         Controller.NoteExternalEdit();
-
-        // The hint after a fix, as "swapped"; Convert has no undo of its own.
-        if (settings().AutoFixToastEnabled)
-        {
-            hintPresenter?.ShowSwapHint(null);
-        }
     }
 
     /// <summary>Call after <see cref="TypingSettings.ReplacementHistoryEnabled"/> or the retention changed.</summary>

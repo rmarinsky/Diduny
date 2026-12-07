@@ -116,6 +116,25 @@ public sealed class TypingEngineTests : IDisposable
         }
     }
 
+    /// <summary>Windows (spec 13 section 10, Q82): the P2 flow switches the layout and shows "Swapped" itself, so the
+    /// engine side only records the switch, counts it and drops the word buffer.</summary>
+    [Fact]
+    public void Record_layout_conversion_records_without_switching_or_hinting()
+    {
+        var hints = new FakeHintPresenter();
+        var engine = MakeEngine(new TypingSettings(), hints);
+
+        engine.RecordLayoutConversion(new LayoutConversionResult("ghbdsn", "привіт", PapugaTestLayouts.EnId, PapugaTestLayouts.UkId));
+
+        Assert.Equal(["ghbdsn"], host.Recorded);
+        Assert.Empty(layouts.Switches);
+        Assert.Equal(0, hints.SwapHints);
+        var entry = Assert.Single(engine.ReplacementHistory.LoadEntriesSync());
+        Assert.Equal(ReplacementHistoryKind.ManualSwitch, entry.Kind);
+        Assert.Equal("привіт", entry.Converted);
+        Assert.Null(entry.VerificationSucceeded);
+    }
+
     [Fact]
     public void Stop_writes_the_cadence_only_after_a_start()
     {

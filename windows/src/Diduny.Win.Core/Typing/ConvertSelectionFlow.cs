@@ -43,11 +43,15 @@ public interface IConvertSelectionPorts
 /// restore the clipboard, switch the layout of the window in front, hint. One run at a time. Never logs text.
 /// </summary>
 /// <remarks>
-/// Not ported: the "manual switch" entry in the typing replacement history (spec 02 section 4, [unverified] for
-/// Windows v1; it belongs to the P8 Papuga engine) and <c>VocabularyStore.observeManualSwitch</c> (P5 vocabulary).
+/// P8 (spec 13 section 10): after a successful paste the flow calls <paramref name="onConverted"/>; the host passes
+/// <c>TypingEngine.RecordLayoutConversion</c> (manual-switch history, stats, buffer reset) while the engine runs and
+/// <c>VocabularyStore.observeManualSwitch</c>. Convert itself keeps working with the engine off (Q82).
 /// The clipboard-history pause is not needed: Windows v1 has no clipboard history capture, and the paste is transient.
 /// </remarks>
-public sealed class ConvertSelectionFlow(IConvertSelectionPorts ports, Func<TimeSpan, CancellationToken, Task>? delay = null)
+public sealed class ConvertSelectionFlow(
+    IConvertSelectionPorts ports,
+    Func<TimeSpan, CancellationToken, Task>? delay = null,
+    Action<LayoutConversionResult>? onConverted = null)
 {
     /// <summary>DECISIONS v4: read the layout back 150 ms after the request.</summary>
     public static readonly TimeSpan LayoutCheckDelay = TimeSpan.FromMilliseconds(150);
@@ -112,6 +116,7 @@ public sealed class ConvertSelectionFlow(IConvertSelectionPorts ports, Func<Time
         }
 
         Log.Input.Info($"convert: pasted, chars {conversion.Converted.Length}");
+        onConverted?.Invoke(conversion);
         if (await SwitchLayoutAsync(conversion.TargetLayoutId, cancellationToken).ConfigureAwait(false))
         {
             if (ports.HintsEnabled)
