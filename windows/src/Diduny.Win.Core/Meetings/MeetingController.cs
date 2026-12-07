@@ -58,6 +58,15 @@ public sealed class MeetingControllerDependencies
     /// OPEN-QUESTION: the Mac uses Silero VAD (on 0.5 / off 0.35); it is not ported (as for dictation), so the
     /// energy detector of <see cref="AudioSpeechDetector"/> stands in. The stop is off by default in v1 (Q2).</summary>
     public Func<float[], bool> IsSpeech { get; init; } = samples => AudioSpeechDetector.DetectSpeech(samples);
+
+    /// <summary>The call detector (spec 11 section 7). Default and null: no detector, nothing holds the silence stop.</summary>
+    public ICallActivity? CallActivity { get; init; } = NoCallActivity.Instance;
+
+    /// <summary>The tray "Working on" rows (spec 11 section 9). Default: no-op.</summary>
+    public IProcessingBoard ProcessingBoard { get; init; } = NoProcessingBoard.Instance;
+
+    /// <summary>Me / Others labels (spec 11 section 6). Default: returns the input.</summary>
+    public IMeetingSpeakerLabeler SpeakerLabeler { get; init; } = PassThroughSpeakerLabeler.Instance;
 }
 
 // Port of: AppDelegate+MeetingRecording (Diduny/App/AppDelegate+MeetingRecording.swift): toggleMeetingRecording,
@@ -73,7 +82,7 @@ public sealed class MeetingControllerDependencies
 /// single-threaded <see cref="SynchronizationContext"/> (the UI thread). Port events from other threads come in
 /// through <see cref="MeetingControllerDependencies.Post"/>; the suspend handler runs on the power thread.
 /// </summary>
-public sealed class MeetingController
+public sealed partial class MeetingController
 {
     public static readonly TimeSpan SuccessResetDelay = TimeSpan.FromSeconds(2.0);
     public static readonly TimeSpan ErrorResetDelay = TimeSpan.FromSeconds(2.0);
@@ -200,6 +209,40 @@ public sealed class MeetingController
         {
             deps.Feedback.ShowInfo(DictationMessages.EscapeCancelRepeatHint(pressCount, requiredPressCount, keyName));
         }
+    }
+
+    /// <summary>The start-request form of <see cref="ToggleAsync()"/> (spec 11 section 11.3). Only
+    /// <see cref="MeetingKind.Meeting"/> runs here; other kinds are logged and ignored.</summary>
+    public async Task ToggleAsync(MeetingStartRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Kind != MeetingKind.Meeting)
+        {
+            Log.App.Warning($"Meeting toggle: kind {Log.Public(request.Kind)} is not handled, ignored");
+            return;
+        }
+
+        await ToggleAsync();
+    }
+
+    /// <summary>Starts a meeting from idle (spec 11 section 11.3). Only <see cref="MeetingKind.Meeting"/> runs
+    /// here; other kinds are logged and ignored. Not idle: nothing happens.</summary>
+    public async Task StartAsync(MeetingStartRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Kind != MeetingKind.Meeting)
+        {
+            Log.App.Warning($"Meeting start: kind {Log.Public(request.Kind)} is not handled, ignored");
+            return;
+        }
+
+        if (State != MeetingState.Idle)
+        {
+            Log.App.Info($"Meeting start request ignored, state {Log.Public(State)}");
+            return;
+        }
+
+        await StartAsync();
     }
 
     // MARK: - Start (spec 03 section 2.1)
