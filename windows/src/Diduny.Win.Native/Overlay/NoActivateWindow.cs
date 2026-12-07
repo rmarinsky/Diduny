@@ -54,6 +54,25 @@ public static unsafe class NoActivateWindow
             SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE);
     }
 
+    /// <summary>Moves the window (physical pixels) without a size change or activation (a header drag).</summary>
+    public static void MoveTo(nint handle, int left, int top) =>
+        PInvoke.SetWindowPos(new HWND(handle), HWND.HWND_TOPMOST, left, top, 0, 0,
+            SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE);
+
+    /// <summary>The window rectangle in physical pixels.</summary>
+    public static PixelRect Frame(nint handle)
+    {
+        PInvoke.GetWindowRect(new HWND(handle), out var r);
+        return new PixelRect(r.left, r.top, r.right, r.bottom);
+    }
+
+    /// <summary>The pointer in physical screen pixels.</summary>
+    public static (int X, int Y) CursorPosition()
+    {
+        PInvoke.GetCursorPos(out var p);
+        return (p.X, p.Y);
+    }
+
     public static void Hide(nint handle) => PInvoke.ShowWindow(new HWND(handle), SHOW_WINDOW_CMD.SW_HIDE);
 
     /// <summary>The pointer is inside the window rectangle (hover-out collapse, spec 04 section 6).</summary>

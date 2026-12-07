@@ -207,7 +207,7 @@
         <!-- ===== Command home (commandPanel.home, spec 04 section 5.2) ===== -->
         <StackPanel x:Name="Home" x:FieldModifier="internal" Padding="{StaticResource PanelPadding}" Spacing="{StaticResource PanelBlockGap}" Visibility="Collapsed"
                     AutomationProperties.AutomationId="commandPanel.home">
-            <Grid ColumnSpacing="8">
+            <Grid x:Name="HomeHeader" x:FieldModifier="internal" ColumnSpacing="8" Background="Transparent">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -368,7 +368,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Grid x:Name="LiveHeader" x:FieldModifier="internal" ColumnSpacing="8">
+            <Grid x:Name="LiveHeader" x:FieldModifier="internal" ColumnSpacing="8" Background="Transparent">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -682,7 +682,7 @@
         <!-- ===== Outcome card (commandPanel.outcome, spec 04 section 5.5), also the error and info card ===== -->
         <StackPanel x:Name="Outcome" x:FieldModifier="internal" Padding="{StaticResource PanelPadding}" Spacing="{StaticResource PanelBlockGap}" Visibility="Collapsed"
                     AutomationProperties.AutomationId="commandPanel.outcome">
-            <Grid ColumnSpacing="8">
+            <Grid x:Name="OutcomeHeader" x:FieldModifier="internal" ColumnSpacing="8" Background="Transparent">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -740,7 +740,7 @@
              A click on its background activates the panel for Enter / Esc (spec 04 section 7). -->
         <Grid x:Name="Prompt" x:FieldModifier="internal" Visibility="Collapsed" Background="Transparent" AutomationProperties.AutomationId="commandPanel.prompt">
             <StackPanel Padding="{StaticResource PanelPadding}" Spacing="{StaticResource PanelBlockGap}">
-                <Grid ColumnSpacing="8">
+                <Grid x:Name="PromptHeader" x:FieldModifier="internal" ColumnSpacing="8" Background="Transparent">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />

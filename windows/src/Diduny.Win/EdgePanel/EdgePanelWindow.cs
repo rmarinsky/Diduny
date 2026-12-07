@@ -83,6 +83,12 @@ internal sealed class EdgePanelWindow : IDisposable
         shown = false;
     }
 
+    /// <summary>The window rectangle, physical pixels.</summary>
+    public PixelRect Frame => NoActivateWindow.Frame(Handle);
+
+    /// <summary>A header drag: moves the window without a size change or activation.</summary>
+    public void MoveTo(int left, int top) => NoActivateWindow.MoveTo(Handle, left, top);
+
     public bool ContainsCursor() => shown && NoActivateWindow.ContainsCursor(Handle);
 
     /// <summary>Transparency effects and high contrast can change while the panel is open.</summary>

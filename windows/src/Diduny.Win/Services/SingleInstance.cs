@@ -15,9 +15,9 @@ public sealed class SingleInstance : IDisposable
     private readonly string pipeName;
     private readonly CancellationTokenSource stop = new();
 
-    private SingleInstance(AppChannel channel)
+    private SingleInstance(AppChannel channel, string? suffix)
     {
-        var name = $"Diduny-{channel.HeaderValue()}";
+        var name = suffix is null ? $"Diduny-{channel.HeaderValue()}" : $"Diduny-{channel.HeaderValue()}-{suffix}";
         mutex = new Mutex(initiallyOwned: true, $@"Local\{name}-instance", out var createdNew);
         IsFirst = createdNew;
         pipeName = $"{name}-{Environment.UserName}-activate";
@@ -25,7 +25,8 @@ public sealed class SingleInstance : IDisposable
 
     public bool IsFirst { get; }
 
-    public static SingleInstance Acquire(AppChannel channel) => new(channel);
+    /// <summary><paramref name="suffix"/>: a separate instance name (the isolated panel demo).</summary>
+    public static SingleInstance Acquire(AppChannel channel, string? suffix = null) => new(channel, suffix);
 
     /// <summary>Second launch: hands the link (or nothing) to the first instance. Gives up after 3 s.</summary>
     public void SignalFirst(string? link)

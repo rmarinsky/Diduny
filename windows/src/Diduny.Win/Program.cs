@@ -14,7 +14,9 @@ public static class Program
         // Velopack must run first: install, update and uninstall hooks exit the process here.
         VelopackApp.Build().Run();
 
-        using var instance = SingleInstance.Acquire(AppInfo.Channel);
+        // Dev and test builds: an isolated panel demo (--demo-root) runs next to the installed app of the same channel.
+        var isolated = Core.Settings.AppChannelExtensions.AllowsEndpointOverride(AppInfo.Channel) && EdgePanel.EdgePanelDemo.IsolatedRoot(args) is not null;
+        using var instance = SingleInstance.Acquire(AppInfo.Channel, isolated ? $"demo-{Environment.ProcessId}" : null);
         if (!instance.IsFirst)
         {
             // Another Diduny runs for this channel: hand it the diduny:// link (or ask it to show its window), then exit.
