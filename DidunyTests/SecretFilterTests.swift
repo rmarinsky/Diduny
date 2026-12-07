@@ -8,6 +8,7 @@ struct SecretFilterTests {
     /// Built from parts, so the repo's own secret scanners do not flag the fixtures.
     static let secrets: [String] = [
         "Summer" + "_2024",
+        "dop" + "_v1_" + "9f3c2a7b1e8d4c6f0a5b2e9d7c3f1a8b6e4d2c0f9a7b5e3d1c8f6a4b2e0d9c7a",
         "roman@example.com",
         "https://user:pass@host.io/x",
         "sk-proj-AbCdEf0123456789xyz",
