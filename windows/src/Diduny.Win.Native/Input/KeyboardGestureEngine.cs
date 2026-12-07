@@ -216,6 +216,10 @@ public sealed class KeyboardGestureEngine
         if (recording)
         {
             escape.Activate();
+
+            // ForceSubmitService.activate: a new recording counts Force submit presses from zero.
+            chordCounter.Reset();
+            lastChord = null;
         }
         else
         {
@@ -448,17 +452,6 @@ public sealed class KeyboardGestureEngine
             return swallow;
         }
 
-        if (vk == VirtualKeys.Return && isRecording && config.ForceSubmitEnabled && CtrlOnly())
-        {
-            swallowedUntilUp[vk] = true;
-            if (!isRepeat)
-            {
-                output.Post(new GestureEvent(GestureKind.ForceSubmit));
-            }
-
-            return true;
-        }
-
         if (MatchChord(e.ScanCode & 0xFF, e.IsExtended) is (GestureKind chord, int presses))
         {
             swallowedUntilUp[vk] = true;
@@ -493,6 +486,12 @@ public sealed class KeyboardGestureEngine
             && (!c.Modifiers.HasFlag(ModifierFamilies.Alt) || !down[VirtualKeys.RightMenu])
             && (!c.Modifiers.HasFlag(ModifierFamilies.Alt | ModifierFamilies.Ctrl) || !down[VirtualKeys.RightControl]);
 
+        // P5: Force submit is a recordable chord with a press count, live only while recording (ForceSubmitService).
+        if (config.ForceSubmitEnabled && isRecording && Matches(config.ForceSubmitKeys))
+        {
+            return (GestureKind.ForceSubmit, config.ForceSubmitPressCount);
+        }
+
         if (config.MeetingEnabled && Matches(config.MeetingKeys))
         {
             return (GestureKind.Meeting, 1);
@@ -505,7 +504,7 @@ public sealed class KeyboardGestureEngine
 
         if (config.HistoryPaletteEnabled && Matches(config.HistoryPaletteKeys))
         {
-            return (GestureKind.HistoryPalette, 1);
+            return (GestureKind.HistoryPalette, config.HistoryPalettePressCount);
         }
 
         if (config.AddChapterEnabled && isMeetingRecording && Matches(config.AddChapterKeys))
@@ -513,14 +512,19 @@ public sealed class KeyboardGestureEngine
             return (GestureKind.AddChapter, 1);
         }
 
+        // P5: the additional shortcuts of Dictation and Translation toggle the mode, like a double tap.
+        if (config.ToggleRecordingKeys is { } dictationKeys && Matches(dictationKeys))
+        {
+            return (GestureKind.DictationToggle, 1);
+        }
+
+        if (config.ToggleTranslationKeys is { } translationKeys && Matches(translationKeys))
+        {
+            return (GestureKind.VoiceTranslationToggle, 1);
+        }
+
         return null;
     }
-
-    private bool CtrlOnly() =>
-        (down[VirtualKeys.LeftControl] || down[VirtualKeys.RightControl])
-        && !down[VirtualKeys.LeftMenu] && !down[VirtualKeys.RightMenu]
-        && !down[VirtualKeys.LeftShift] && !down[VirtualKeys.RightShift]
-        && !down[VirtualKeys.LeftWin] && !down[VirtualKeys.RightWin];
 
     private ModifierFamilies? ConvertPair() => config.ConvertEnabled ? config.ConvertModifiers : null;
 

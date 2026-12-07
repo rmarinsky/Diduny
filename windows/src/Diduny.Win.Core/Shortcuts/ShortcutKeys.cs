@@ -15,6 +15,15 @@ public enum ShortcutAction
     Meeting,
     HistoryPalette,
     AddChapter,
+
+    /// <summary>P5: "Stop, paste and send" (Ctrl+Enter, only while recording).</summary>
+    ForceSubmit,
+
+    /// <summary>P5: Dictation's "Additional shortcut" (Mac <c>toggleRecording</c>); no default (spec 10 Q28).</summary>
+    ToggleRecording,
+
+    /// <summary>P5: Translation's "Additional shortcut" (Mac <c>toggleTranslation</c>); no default.</summary>
+    ToggleTranslation,
 }
 
 /// <summary>What kind of keys an action takes; the recorder captures this kind.</summary>
@@ -49,6 +58,9 @@ public static class ShortcutActions
         ShortcutAction.Meeting => "meeting",
         ShortcutAction.HistoryPalette => "historyPalette",
         ShortcutAction.AddChapter => "addChapter",
+        ShortcutAction.ForceSubmit => "forceSubmit",
+        ShortcutAction.ToggleRecording => "toggleRecording",
+        ShortcutAction.ToggleTranslation => "toggleTranslation",
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 
@@ -59,6 +71,10 @@ public static class ShortcutActions
         ShortcutAction.Cancel => ShortcutKind.SingleKey,
         _ => ShortcutKind.KeyChord,
     };
+
+    /// <summary>shared/shortcuts.json gives the action default keys; the additional shortcuts start empty.</summary>
+    public static bool HasDefault(this ShortcutAction action) =>
+        action is not (ShortcutAction.ToggleRecording or ShortcutAction.ToggleTranslation);
 
     /// <summary>The action takes these keys: a key chord row and the single-key row both take a chord.</summary>
     public static bool Accepts(this ShortcutAction action, ShortcutKeys keys)

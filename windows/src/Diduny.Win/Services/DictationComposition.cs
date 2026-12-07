@@ -1,5 +1,6 @@
 using Diduny.Win.Core.Billing;
 using Diduny.Win.Core.Dictation;
+using Diduny.Win.Core.Dictation.Silence;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Net;
@@ -57,14 +58,17 @@ public sealed class DictationComposition : IDisposable
             () => settings.ProxyBaseUrl(channel).ToString(),
             AccessTokenAsync,
             identity);
-        var cloud = new CloudDictationServices(Auth, Transcription, Cleanup, RealtimeClients);
+        // P5 S2: vocabulary (user_context), Ctrl+Enter allow-list, stop after silence.
+        UserContext = () => SpeechUserContext.Current(settings);
+        var cloud = new CloudDictationServices(Auth, Transcription, Cleanup, RealtimeClients, UserContext);
+        var silenceMonitors = new SettingsSilenceMonitorFactory(settings, CreateSileroVad);
 
         Library = new RecordingsLibrary(paths, new RecordingsLibraryStorageOptions { RetentionPolicy = settings.HistoryRetentionPolicyFor });
         var recovery = RecoveryState = new RecoveryStateManager(paths);
         var dictationSettings = DictationSettings = new SettingsStoreDictationSettings(settings);
-        var delivery = new TrackingDelivery(new DictationDelivery());
+        var delivery = new TrackingDelivery(new DictationDelivery(() => settings.ForceSubmitCtrlEnterApps));
         var panelAdapter = new EdgeDictationPanel(panel, strings, showToast);
-        var feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome);
+        var feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome) { SilenceCountdown = panel.SetSilenceCountdown };
         var microphone = new WasapiMicrophoneSource();
 
         Controller = new DictationController(new DictationControllerDependencies
@@ -80,6 +84,7 @@ public sealed class DictationComposition : IDisposable
             Recovery = recovery,
             Post = action => dispatcher.TryEnqueue(() => action()),
             Scheduler = new DispatcherDelayScheduler(dispatcher),
+            SilenceMonitors = silenceMonitors,
         });
         // Voice translation (spec 02 section 1.A): its own state machine on the same microphone, library and panel.
         Translation = new DictationController(new DictationControllerDependencies
@@ -90,8 +95,8 @@ public sealed class DictationComposition : IDisposable
             Translation = new SettingsStoreVoiceTranslationSettings(settings),
             Microphone = microphone,
             Delivery = delivery,
-            Feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome, () => Translation?.TranslationTargetLanguage),
-            Keyboard = new HookKeyboard(hook),
+            Feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome, () => Translation?.TranslationTargetLanguage) { SilenceCountdown = panel.SetSilenceCountdown },
+            Keyboard = new HookKeyboard(hook, translation: true),
             Host = new Host(isRestartingForUpdate, () => IsInProgress(Controller) || isMeetingActive()),
             Settings = dictationSettings,
             Cloud = cloud,
@@ -99,6 +104,7 @@ public sealed class DictationComposition : IDisposable
             Recovery = recovery,
             Post = action => dispatcher.TryEnqueue(() => action()),
             Scheduler = new DispatcherDelayScheduler(dispatcher),
+            SilenceMonitors = silenceMonitors,
         });
         Recovery = new DictationRecovery(Library, recovery, cloud, dictationSettings, delivery, feedback);
         router = new DictationGestureRouter(Controller, () => strings["Live_EscKey"]);
@@ -149,6 +155,9 @@ public sealed class DictationComposition : IDisposable
     }
 
     public AuthService Auth { get; }
+
+    /// <summary>P5 S2: the vocabulary sent as <c>user_context</c> (dictation, translation, meetings).</summary>
+    public Func<SpeechUserContext?> UserContext { get; }
 
     public CloudTranscriptionService Transcription { get; }
 
@@ -256,6 +265,23 @@ public sealed class DictationComposition : IDisposable
         http.Dispose();
     }
 
+    /// <summary>
+    /// P5 S2: the Silero VAD context for "Stop after silence" (spec 10 section 2.2), model <c>ggml-silero-v6.2.0.bin</c>
+    /// next to the exe. OPEN-QUESTION: the native binding (Diduny.Win.Native/Whisper/SileroVad.cs) comes with stream S1;
+    /// at the merge this returns it for the model path. Until then the monitor is unavailable and dictation never
+    /// stops on silence (the Mac behaviour for a missing model).
+    /// </summary>
+    private static ISileroVad? CreateSileroVad()
+    {
+        var model = Path.Combine(AppContext.BaseDirectory, "ggml-silero-v6.2.0.bin");
+        if (!File.Exists(model))
+        {
+            Log.Audio.Warning($"Silence auto-stop: VAD model missing");
+        }
+
+        return null;
+    }
+
     /// <summary>Spec 08 section 10: <c>Diduny/&lt;channel&gt;/&lt;key&gt;</c> with dev, test or release.</summary>
     private static string CredentialTarget(AppChannel channel) => channel.HeaderValue();
 
@@ -272,8 +298,12 @@ public sealed class DictationComposition : IDisposable
     }
 
     /// <summary>The engine arms Esc ×N and Ctrl+Enter with one "recording" flag, so Force submit follows Esc cancel.</summary>
-    private sealed class HookKeyboard(Func<KeyboardHook?> hook) : IDictationKeyboardHooks
+    /// <param name="translation">P5 S2: the voice translation's controller reads its own push-to-talk gesture.</param>
+    private sealed class HookKeyboard(Func<KeyboardHook?> hook, bool translation = false) : IDictationKeyboardHooks
     {
+        // A volatile read of the gesture's state: the hook thread writes it.
+        public bool IsHoldingToRecord => hook() is { } h && (translation ? h.Engine.VoiceTranslation : h.Engine.Dictation).IsHoldingToRecord;
+
         public void ActivateEscapeCancel() => Invoke(engine => engine.SetRecording(true));
 
         public void DeactivateEscapeCancel() => Invoke(engine => engine.SetRecording(false));

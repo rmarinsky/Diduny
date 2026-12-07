@@ -29,8 +29,17 @@ public sealed partial class SettingsStore
         ShortcutAction.VoiceTranslation => TranslationPushToTalkKey == ModifierKey.None ? null : new ShortcutKeys.Modifier(TranslationPushToTalkKey),
         _ => ShortcutKeys.Parse(GetString(KeysKey(action))) is { } stored && action.Accepts(stored)
             ? stored
-            : ShortcutRules.Default(action),
+            : action.HasDefault() ? ShortcutRules.Default(action) : null,
     };
+
+    /// <summary>Removes the keys of an action without default keys (the additional shortcuts).</summary>
+    public void ClearShortcutKeys(ShortcutAction action)
+    {
+        if (!action.HasDefault())
+        {
+            Set<string>(KeysKey(action), null);
+        }
+    }
 
     /// <summary>Every action's keys, for the duplicate check.</summary>
     public IReadOnlyDictionary<ShortcutAction, ShortcutKeys?> AllShortcutKeys() =>
@@ -81,6 +90,7 @@ public sealed partial class SettingsStore
         ShortcutAction.TranslateInPlace => InplaceTranslationEnabled,
         ShortcutAction.SwapSelectionLayout => GetBool(Keys.TypingConvertEnabled) ?? true,
         ShortcutAction.Cancel => EscapeCancelEnabled,
+        ShortcutAction.ForceSubmit => ForceSubmitEnabled,
         _ => GetBool(EnabledKey(action)) ?? true,
     };
 
@@ -103,6 +113,9 @@ public sealed partial class SettingsStore
                 break;
             case ShortcutAction.Cancel:
                 EscapeCancelEnabled = enabled;
+                break;
+            case ShortcutAction.ForceSubmit:
+                ForceSubmitEnabled = enabled;
                 break;
             default:
                 Set(EnabledKey(action), enabled);
@@ -171,6 +184,11 @@ public sealed partial class SettingsStore
 
     private static int DefaultPressCount(ShortcutAction action)
     {
+        if (!action.HasDefault())
+        {
+            return 1;
+        }
+
         var windows = ShortcutDefaults.Shared.Windows(action.Id())!.Value;
         return windows.TryGetProperty("taps", out var taps) ? taps.GetInt32() : windows.GetProperty("presses").GetInt32();
     }

@@ -1,4 +1,5 @@
 using Diduny.Win.Core.Gestures;
+using Diduny.Win.Core.Shortcuts;
 using Diduny.Win.Core.Tests.TestSupport;
 using Diduny.Win.Native.Input;
 
@@ -276,8 +277,10 @@ public sealed class KeyboardGestureEngineTests
         Assert.Empty(output.Kinds);
     }
 
+    // Port of: ForceSubmitServiceTests (DidunyTests/ForceSubmitServiceTests.swift), on the hook engine: Windows has no
+    // registrar, so "registered" means the chord is swallowed and posts ForceSubmit.
     [Fact]
-    public void Ctrl_Enter_is_swallowed_only_while_recording()
+    public void Force_submit_works_only_while_recording()
     {
         Down("lctrl");
         Assert.False(Down("enter")); Up("enter");
@@ -286,6 +289,96 @@ public sealed class KeyboardGestureEngineTests
         Assert.True(Up("enter"));
         Up("lctrl");
         Assert.Equal([GestureKind.ForceSubmit], output.Kinds);
+
+        engine.SetRecording(false);
+        Down("lctrl", 0.5);
+        Assert.False(Down("enter")); Up("enter");
+        Up("lctrl");
+        Assert.Equal([GestureKind.ForceSubmit], output.Kinds);
+    }
+
+    [Fact]
+    public void Force_submit_switch_off_passes_the_keys()
+    {
+        engine.Configure(new GestureEngineConfig { ForceSubmitEnabled = false });
+        engine.SetRecording(true);
+        Assert.All(Chord("lctrl", "enter"), Assert.False);
+        Assert.Empty(output.Kinds);
+    }
+
+    [Fact]
+    public void Force_submit_count_one_triggers_on_the_first_press()
+    {
+        engine.SetRecording(true);
+        Chord("lctrl", "enter");
+        Assert.Equal([GestureKind.ForceSubmit], output.Kinds);
+    }
+
+    [Fact]
+    public void Force_submit_count_two_needs_two_presses_close_together()
+    {
+        engine.Configure(new GestureEngineConfig { ForceSubmitPressCount = 2 });
+        engine.SetRecording(true);
+        Chord("lctrl", "enter");
+        Assert.Empty(output.Kinds);
+        Wait(0.1);
+        Chord("lctrl", "enter");
+        Assert.Equal([GestureKind.ForceSubmit], output.Kinds);
+    }
+
+    [Fact]
+    public void Force_submit_presses_too_far_apart_do_not_trigger_count_two()
+    {
+        engine.Configure(new GestureEngineConfig { ForceSubmitPressCount = 2 });
+        engine.SetRecording(true);
+        Chord("lctrl", "enter");
+        Wait(0.4);
+        Chord("lctrl", "enter");
+        Assert.Empty(output.Kinds);
+    }
+
+    [Fact]
+    public void Force_submit_is_off_while_a_shortcut_is_being_recorded_and_live_after()
+    {
+        session.Begin();
+        engine.SetRecording(true);
+        Assert.All(Chord("lctrl", "enter"), Assert.False);
+        Assert.Empty(output.Kinds);
+
+        session.End();
+        Wait(0.5);
+        Chord("lctrl", "enter");
+        Assert.Equal([GestureKind.ForceSubmit], output.Kinds);
+    }
+
+    [Fact]
+    public void Force_submit_takes_its_recorded_chord()
+    {
+        engine.Configure(new GestureEngineConfig
+        {
+            ForceSubmitKeys = new ShortcutKeys.Chord(ModifierFamilies.Ctrl | ModifierFamilies.Shift, 0x1C, false, 0x0D),
+        });
+        engine.SetRecording(true);
+        Chord("lctrl", "enter");
+        Assert.Empty(output.Kinds);
+        Wait(0.5);
+        Chord("lctrl", "lshift", "enter");
+        Assert.Equal([GestureKind.ForceSubmit], output.Kinds);
+    }
+
+    [Fact]
+    public void Additional_shortcuts_toggle_dictation_and_translation()
+    {
+        engine.Configure(new GestureEngineConfig
+        {
+            ToggleRecordingKeys = new ShortcutKeys.Chord(ModifierFamilies.Ctrl | ModifierFamilies.Alt, 0x13, false, 0x52),
+            ToggleTranslationKeys = new ShortcutKeys.Chord(ModifierFamilies.Ctrl | ModifierFamilies.Alt, 0x1F, false, 0x53),
+        });
+        Wait(0.5);
+        Chord("lctrl", "lalt", "r");
+        Wait(0.5);
+        Chord("lctrl", "lalt", "s");
+        Assert.Equal([GestureKind.DictationToggle, GestureKind.VoiceTranslationToggle], output.Kinds);
     }
 
     public static TheoryData<string[]> SystemShortcuts => new()

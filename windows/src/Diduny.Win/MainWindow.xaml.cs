@@ -125,6 +125,10 @@ public sealed partial class MainWindow : Window
         ModesPage = modes;
         SetPage(MainSection.Modes, modes);
         SetPage(MainSection.Languages, new LanguagesPage(services));
+
+        // P5 S2: Vocabulary (Words tab) and the Modes signed-out notice's "Sign in".
+        SetPage(MainSection.Vocabulary, new VocabularyPage(services));
+        modes.OpenAccountRequested += () => ShowSection(MainSection.Account);
         MeetingsPage = new MeetingsPage(services);
         MeetingsPage.OpenModesRequested += () =>
         {

@@ -33,7 +33,7 @@ public sealed class MeetingComposition : IDisposable
         void Post(Action action) => dispatcher.TryEnqueue(() => action());
 
         var store = new InProgressRecordingStore(paths.InProgressRecordingsDirectory);
-        Queue = new CloudMeetingTranscriptionQueue(dictation.Library, dictation.Transcription, () => settings.SpeechLanguageHints, Post);
+        Queue = new CloudMeetingTranscriptionQueue(dictation.Library, dictation.Transcription, () => settings.SpeechLanguageHints, Post, dictation.UserContext); // P5 S2: vocabulary
         Recovery = new MeetingRecoveryService(dictation.Library, store, Queue);
         var delivery = new TrackingDelivery(new DictationDelivery());
         power = new PowerEvents();
@@ -41,7 +41,7 @@ public sealed class MeetingComposition : IDisposable
         {
             AudioSources = new WasapiMeetingAudioSources(),
             Power = power,
-            Cloud = new CloudMeetingServices(dictation.Auth, dictation.Cleanup, dictation.RealtimeClients),
+            Cloud = new CloudMeetingServices(dictation.Auth, dictation.Cleanup, dictation.RealtimeClients, dictation.UserContext), // P5 S2: vocabulary
             Queue = Queue,
             Delivery = new Delivery(delivery),
             Feedback = new EdgeMeetingFeedback(panel, strings, showToast, () => Controller!, () => delivery.LastOutcome),

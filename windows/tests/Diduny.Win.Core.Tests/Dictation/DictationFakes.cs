@@ -161,6 +161,10 @@ internal sealed class FakeFeedback : IDictationFeedback
     public void ShowWarning(DictationMessage? message) => Warnings.Add(message);
 
     public void PlayCompletionSound() => Sounds += 1;
+
+    public List<int?> SilenceCountdowns { get; } = [];
+
+    public void ShowSilenceCountdown(int? secondsLeft) => SilenceCountdowns.Add(secondsLeft);
 }
 
 internal sealed class FakeKeyboard : IDictationKeyboardHooks
@@ -170,6 +174,8 @@ internal sealed class FakeKeyboard : IDictationKeyboardHooks
     public bool EscapeActive { get; private set; }
 
     public bool ForceSubmitActive { get; private set; }
+
+    public bool IsHoldingToRecord { get; set; }
 
     public void ActivateEscapeCancel()
     {
@@ -333,7 +339,9 @@ internal sealed class FakeCloud : IDictationCloud
         return Clean(rawText, cancellationToken);
     }
 
-    public string LocalLexiconPostprocess(string text) => text;
+    public Func<string, string> Lexicon { get; set; } = text => text;
+
+    public string LocalLexiconPostprocess(string text) => Lexicon(text);
 
     public IDictationRealtimeSession CreateRealtimeSession()
     {

@@ -72,14 +72,14 @@ public sealed class ShortcutRulesTests
     [Fact]
     public void The_v4_defaults_are_not_system_shortcuts()
     {
-        Assert.All(ShortcutActions.All, a => Assert.False(ShortcutRules.IsSystemShortcut(ShortcutRules.Default(a))));
+        Assert.All(ShortcutActions.All.Where(a => a.HasDefault()), a => Assert.False(ShortcutRules.IsSystemShortcut(ShortcutRules.Default(a))));
         Assert.False(ShortcutRules.IsSystemShortcut(new ShortcutKeys.Modifier(ModifierKey.RightCtrl)));
     }
 
     [Fact]
     public void A_key_of_another_action_is_a_duplicate_even_when_that_action_is_off()
     {
-        var all = ShortcutActions.All.ToDictionary(a => a, a => (ShortcutKeys?)ShortcutRules.Default(a));
+        var all = ShortcutActions.All.ToDictionary(a => a, a => a.HasDefault() ? ShortcutRules.Default(a) : (ShortcutKeys?)null);
         Assert.Equal(ShortcutAction.VoiceTranslation, ShortcutRules.DuplicateOf(ShortcutAction.Dictation, new ShortcutKeys.Modifier(ModifierKey.RightShift), all));
         Assert.Equal(ShortcutAction.TranslateSelectedText, ShortcutRules.DuplicateOf(ShortcutAction.Meeting, CtrlAltT, all));
         Assert.Equal(ShortcutAction.SwapSelectionLayout, ShortcutRules.DuplicateOf(ShortcutAction.TranslateInPlace, new ShortcutKeys.Pair(ModifierFamilies.Ctrl | ModifierFamilies.Shift), all));

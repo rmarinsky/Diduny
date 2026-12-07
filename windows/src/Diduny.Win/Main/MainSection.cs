@@ -46,7 +46,7 @@ public static class MainSections
         new(MainSection.Recordings, "Section_Recordings", "", false, "P1", SectionAvailability.Ready),
         new(MainSection.Notes, "Section_Notes", "", false, "P6", SectionAvailability.Hidden),
         new(MainSection.Clipboard, "Section_Clipboard", "", false, "P5", SectionAvailability.Hidden),
-        new(MainSection.Vocabulary, "Section_Vocabulary", "", false, "P5", SectionAvailability.Hidden),
+        new(MainSection.Vocabulary, "Section_Vocabulary", "", false, "P5", SectionAvailability.Ready),
         new(MainSection.General, "Section_General", "", true, "P1", SectionAvailability.Ready),
         new(MainSection.Modes, "Section_Modes", "", true, "P2", SectionAvailability.Ready),
         new(MainSection.Languages, "Section_Languages", "", true, "P2", SectionAvailability.Ready),

@@ -35,6 +35,9 @@ public static unsafe class InputInjector
     /// key-up rules as <see cref="SendCtrlV"/>.</summary>
     public static bool SendCtrlC() => SendCtrlChord(VirtualKeys.C);
 
+    /// <summary>P5: Force submit into an allow-listed app (OPEN-QUESTIONS Q1), with the same hold and key-up rules.</summary>
+    public static bool SendCtrlEnter() => SendCtrlChord(VirtualKeys.Return);
+
     private static bool SendCtrlChord(uint letter)
     {
         var ctrlScan = PInvoke.MapVirtualKey(VirtualKeys.LeftControl, MAP_VIRTUAL_KEY_TYPE.MAPVK_VK_TO_VSC);

@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Dictation.Silence;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.Core.Shortcuts;
@@ -16,8 +17,11 @@ namespace Diduny.Win.Main.Pages;
 /// ShortcutsSettingsView (Diduny/Features/Settings/Shortcuts/ShortcutsSettingsView.swift), the shipped v1 modes only
 /// (spec 05 section 5, 00-plan P2):
 /// Dictation, Translation and Meeting rows (Diduny Cloud only, OPEN-QUESTIONS Q3), then the other shortcuts (with Add
-/// a meeting chapter, P3), then the apps Diduny ignores. Translate meeting comes with P6 (Q4), Files and URLs with P9,
-/// "Stop, paste and send" and Clipboard history with P5, so they are not here. Every change is written at once; the host applies it to the hook.
+/// a meeting chapter, P3), then the apps Diduny ignores. Translate meeting comes with P6 (Q4), Files and URLs with P9.
+/// P5 (spec 10 section 1): the signed-out notice, the Additional shortcut, "Stop, paste and send" and "Stop after silence"
+/// rows of the Dictation and Translation options, and the "Stop, paste and send" and Clipboard history rows of the
+/// other shortcuts. The engine menus stay Diduny Cloud until the engines land (S1). Every change is written at once;
+/// the host applies it to the hook.
 /// </summary>
 public sealed partial class ModesPage : UserControl
 {
@@ -32,9 +36,10 @@ public sealed partial class ModesPage : UserControl
     private readonly Localizer s;
     private readonly DispatcherQueue dispatcher;
     private readonly StackPanel column;
-    private readonly Dictionary<ShortcutAction, (ShortcutField Field, TextBlock Warning)> fields = [];
+    // One entry per field: the action id, or "<mode>.forceSubmit" for the copies in the mode options.
+    private readonly Dictionary<string, (ShortcutField Field, TextBlock Warning, ShortcutAction Action)> fields = [];
     private readonly HashSet<ShortcutAction> expanded = [];
-    private ShortcutAction? recording;
+    private string? recording;
     private bool loading;
     private bool reloadQueued;
 
@@ -49,9 +54,13 @@ public sealed partial class ModesPage : UserControl
         Content = root;
         AutomationProperties.SetName(this, s["Modes_Title"]);
         services.Settings.Changed += _ => dispatcher.TryEnqueue(QueueReload);
+        services.Account.Changed += (_, _) => dispatcher.TryEnqueue(QueueReload);
         Unloaded += (_, _) => CancelRecording();
         Build();
     }
+
+    /// <summary>The signed-out notice's "Sign in": the window opens Account.</summary>
+    public event Action? OpenAccountRequested;
 
     private SettingsStore Settings => services.Settings;
 
@@ -87,6 +96,10 @@ public sealed partial class ModesPage : UserControl
         {
             column.Children.Clear();
             fields.Clear();
+            if (!services.Account.SignedIn)
+            {
+                column.Children.Add(SignedOutNotice());
+            }
 
             var uniform = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 0, 0, 16) };
             uniform.Children.Add(Body(s["Modes_UseOneEngine"]));
@@ -107,9 +120,13 @@ public sealed partial class ModesPage : UserControl
             column.Children.Add(other);
             AddShortcutRow(ShortcutAction.Cancel, s["Modes_CancelRecording"], null);
             AddKeepAudioRow();
+            AddShortcutRow(ShortcutAction.ForceSubmit, s["Modes_ForceSubmit"], s["Modes_ForceSubmitCaption"]);
             AddShortcutRow(ShortcutAction.TranslateSelectedText, s["Modes_TranslateSelectedText"], s["Modes_TranslateSelectedTextCaption"]);
             AddShortcutRow(ShortcutAction.TranslateInPlace, s["Modes_ReplaceWithTranslation"], s["Modes_ReplaceWithTranslationCaption"]);
             AddShortcutRow(ShortcutAction.SwapSelectionLayout, s["Modes_SwapLayout"], s["Modes_SwapLayoutCaption"]);
+
+            // OPEN-QUESTION: placed after Swap layout and before Add a chapter (spec 10 section 1.3, unverified Mac order).
+            AddShortcutRow(ShortcutAction.HistoryPalette, s["Modes_HistoryPalette"], s["Modes_HistoryPaletteCaption"]);
 
             // Ctrl+Alt+B works only while a meeting records (shortcuts.json activeOnlyWhile).
             AddShortcutRow(ShortcutAction.AddChapter, s["Modes_AddChapter"], null);
@@ -226,7 +243,7 @@ public sealed partial class ModesPage : UserControl
         grid.Children.Add(At(expander, 4));
 
         column.Children.Add(grid);
-        column.Children.Add(Warning(action));
+        column.Children.Add(Warning(action.Id()));
         if (isOpen)
         {
             column.Children.Add(ModeOptions(action));
@@ -319,7 +336,7 @@ public sealed partial class ModesPage : UserControl
 
         if (action != ShortcutAction.Dictation)
         {
-            tapsRow.ShowsHairline = false;
+            AddModeShortcutRows(panel, action);
             return panel;
         }
 
@@ -344,11 +361,141 @@ public sealed partial class ModesPage : UserControl
                 Settings.PushToTalkHoldStartDelaySeconds = Math.Round(e.NewValue, 1);
             }
         };
-        var holdForRow = new SettingsRow { Title = s["Modes_HoldFor"], Caption = s["Modes_HoldForCaption"], ShowsHairline = false };
+        var holdForRow = new SettingsRow { Title = s["Modes_HoldFor"], Caption = s["Modes_HoldForCaption"] };
         holdForRow.Controls.Add(slider);
         holdForRow.Controls.Add(value);
         panel.Children.Add(holdForRow);
+        AddModeShortcutRows(panel, action);
         return panel;
+    }
+
+    /// <summary>
+    /// Port of: ModeExpander.pushToTalkRows (Additional shortcut, Stop, paste and send) and silenceRow
+    /// (Diduny/Features/Settings/Modes/ModeExpanders.swift) for Dictation and Translation.
+    /// </summary>
+    private void AddModeShortcutRows(StackPanel panel, ShortcutAction action)
+    {
+        // OPEN-QUESTION Q28: the row shows, empty by default (v4 gives no dictation chord).
+        var additional = action == ShortcutAction.Dictation ? ShortcutAction.ToggleRecording : ShortcutAction.ToggleTranslation;
+        var additionalRow = new SettingsRow { Title = s["Modes_AdditionalShortcut"] };
+        additionalRow.Controls.Add(KeysField(additional, s["Modes_AdditionalShortcut"]));
+        if (Settings.ShortcutKeysFor(additional) is not null)
+        {
+            var clear = new Button { Content = new FontIcon { Glyph = "\uE711", FontSize = 11, FontFamily = Res<Microsoft.UI.Xaml.Media.FontFamily>("SymbolThemeFontFamily") }, Style = Style("ChipButtonStyle") };
+            AutomationProperties.SetName(clear, s.Format("Modes_ClearShortcut", s["Modes_AdditionalShortcut"]));
+            clear.Click += (_, _) => Settings.ClearShortcutKeys(additional);
+            additionalRow.Controls.Add(clear);
+        }
+
+        panel.Children.Add(additionalRow);
+        panel.Children.Add(OptionWarning(additional.Id()));
+
+        // The same stored keys as the "Stop, paste and send" row of the other shortcuts.
+        var slot = action.Id() + ".forceSubmit";
+        var sendRow = new SettingsRow { Title = s["Modes_ForceSubmit"], Caption = s["Modes_ForceSubmitCaption"] };
+        var send = KeysField(ShortcutAction.ForceSubmit, s["Modes_ForceSubmit"], slot);
+        send.IsEnabled = Settings.IsShortcutEnabled(ShortcutAction.ForceSubmit);
+        sendRow.Controls.Add(send);
+        panel.Children.Add(sendRow);
+        panel.Children.Add(OptionWarning(slot));
+
+        panel.Children.Add(SilenceRow(action == ShortcutAction.VoiceTranslation));
+    }
+
+    private TextBlock OptionWarning(string key)
+    {
+        var warning = Warning(key);
+        warning.Margin = new Thickness(0, 0, 0, 8);
+        return warning;
+    }
+
+    /// <summary>"Stop after silence": a switch and 3 / 5 / 10 s (plus a stored value), the seconds disabled while off.
+    /// Translation without its own value shows the dictation value (SettingsStore.TranslationSilenceAutoStop*).</summary>
+    private SettingsRow SilenceRow(bool translation)
+    {
+        var title = s["Modes_StopAfterSilence"];
+        var enabled = translation ? Settings.TranslationSilenceAutoStopEnabled : Settings.DictationSilenceAutoStopEnabled;
+        var stored = translation ? Settings.TranslationSilenceAutoStopSeconds : Settings.DictationSilenceAutoStopSeconds;
+        var row = new SettingsRow { Title = title, ShowsHairline = false };
+        var toggle = Switch(
+            title,
+            on =>
+            {
+                if (translation)
+                {
+                    Settings.TranslationSilenceAutoStopEnabled = on;
+                }
+                else
+                {
+                    Settings.DictationSilenceAutoStopEnabled = on;
+                }
+            },
+            () => loading);
+        toggle.IsOn = enabled;
+        var mode = translation ? "dictationTranslation" : "dictation";
+        AutomationProperties.SetAutomationId(toggle, "modes." + mode + ".silence");
+        var options = SilenceAutoStopOptions.Dictation(stored);
+        var seconds = new ComboBox { IsEnabled = enabled, VerticalAlignment = VerticalAlignment.Center, MinWidth = 90 };
+        foreach (var option in options)
+        {
+            seconds.Items.Add(s.Format("Modes_SilenceSeconds", (int)option));
+        }
+
+        seconds.SelectedIndex = options.ToList().IndexOf(stored);
+        AutomationProperties.SetName(seconds, title);
+        AutomationProperties.SetAutomationId(seconds, "modes." + mode + ".silenceSeconds");
+        seconds.SelectionChanged += (_, _) =>
+        {
+            if (loading || seconds.SelectedIndex < 0)
+            {
+                return;
+            }
+
+            if (translation)
+            {
+                Settings.TranslationSilenceAutoStopSeconds = options[seconds.SelectedIndex];
+            }
+            else
+            {
+                Settings.DictationSilenceAutoStopSeconds = options[seconds.SelectedIndex];
+            }
+        };
+        row.Controls.Add(toggle);
+        row.Controls.Add(seconds);
+        return row;
+    }
+
+    /// <summary>Port of: the signed-out notice of ModesSettingsView: the text and "Sign in" (opens Account).</summary>
+    private Border SignedOutNotice()
+    {
+        var grid = new Grid { ColumnSpacing = 12 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var text = Body(s["Modes_SignedOutNotice"]);
+        text.TextWrapping = TextWrapping.Wrap;
+        grid.Children.Add(text);
+        var signIn = new Button { Content = s["Modes_SignIn"], Style = Style("ChipButtonStyle"), VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetAutomationId(signIn, "modes.signIn");
+        signIn.Click += (_, _) => OpenAccountRequested?.Invoke();
+        Grid.SetColumn(signIn, 1);
+        grid.Children.Add(signIn);
+        var card = new Border
+        {
+            Child = grid,
+            Padding = new Thickness(12, 10, 12, 10),
+            CornerRadius = Res<CornerRadius>("CardRadius"),
+            BorderThickness = new Thickness(1),
+            Margin = new Thickness(0, 0, 0, 16),
+        };
+        void Restyle()
+        {
+            card.Background = ThemeBrushes.Get(card, "TintBrush");
+            card.BorderBrush = ThemeBrushes.Get(card, "TintBorderBrush");
+        }
+
+        card.Loaded += (_, _) => Restyle();
+        card.ActualThemeChanged += (_, _) => Restyle();
+        return card;
     }
 
     // MARK: Other shortcuts
@@ -406,7 +553,7 @@ public sealed partial class ModesPage : UserControl
         grid.Children.Add(At(field, 3));
 
         column.Children.Add(grid);
-        column.Children.Add(Warning(action));
+        column.Children.Add(Warning(action.Id()));
         column.Children.Add(Line());
     }
 
@@ -424,58 +571,61 @@ public sealed partial class ModesPage : UserControl
 
     // MARK: Recorder
 
-    private ShortcutField KeysField(ShortcutAction action, string title)
+    private ShortcutField KeysField(ShortcutAction action, string title, string? slot = null)
     {
+        var key = slot ?? action.Id();
         var field = new ShortcutField();
         field.SetTexts(ShortcutText.Keys(s, Settings.ShortcutKeysFor(action)), s["Shortcut_PressKeys"], s.Format("Shortcut_Field", title));
-        AutomationProperties.SetAutomationId(field, "shortcuts." + action.Id() + ".keys");
-        field.RecordRequested += () => StartRecording(action);
+        AutomationProperties.SetAutomationId(field, "shortcuts." + key + ".keys");
+        field.RecordRequested += () => StartRecording(key);
         field.CancelRequested += CancelRecording;
         var warning = new TextBlock { Style = Style("MetaTextStyle"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Margin = new Thickness(DetailIndent, 0, 0, 8) };
         warning.Loaded += (_, _) => warning.Foreground = ThemeBrushes.Get(warning, "AccentTextBrush");
         AutomationProperties.SetLiveSetting(warning, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
-        fields[action] = (field, warning);
+        fields[key] = (field, warning, action);
         return field;
     }
 
-    private TextBlock Warning(ShortcutAction action) => fields[action].Warning;
+    private TextBlock Warning(string key) => fields[key].Warning;
 
-    private void StartRecording(ShortcutAction action)
+    private void StartRecording(string key)
     {
         CancelRecording();
-        var (field, warning) = fields[action];
-        recording = action;
+        var (field, warning, action) = fields[key];
+        recording = key;
         field.IsRecording = true;
         warning.Visibility = Visibility.Collapsed;
-        services.ShortcutRecorder.Begin(action.Kind(), output => OnCaptured(action, output));
+        services.ShortcutRecorder.Begin(action.Kind(), output => OnCaptured(key, output));
     }
 
     private void CancelRecording()
     {
-        if (recording is not { } action)
+        if (recording is not { } key)
         {
             return;
         }
 
         services.ShortcutRecorder.Cancel();
-        Finish(action);
+        Finish(key);
     }
 
-    private void Finish(ShortcutAction action)
+    private void Finish(string key)
     {
         recording = null;
-        if (fields.TryGetValue(action, out var entry))
+        if (fields.TryGetValue(key, out var entry))
         {
             entry.Field.IsRecording = false;
         }
     }
 
-    private void OnCaptured(ShortcutAction action, CaptureOutput output)
+    private void OnCaptured(string key, CaptureOutput output)
     {
-        if (recording != action || !fields.TryGetValue(action, out var entry))
+        if (recording != key || !fields.TryGetValue(key, out var entry))
         {
             return;
         }
+
+        var action = entry.Action;
 
         string? message = null;
         switch (output)
@@ -495,7 +645,7 @@ public sealed partial class ModesPage : UserControl
                 break;
         }
 
-        Finish(action);
+        Finish(key);
         if (message is not null)
         {
             Show(entry.Warning, message);

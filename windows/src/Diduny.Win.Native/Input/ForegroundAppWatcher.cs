@@ -43,6 +43,9 @@ public sealed unsafe class ForegroundAppWatcher : IDisposable
         Evaluate(PInvoke.GetForegroundWindow());
     }
 
+    /// <summary>P5: the file name of the foreground window's process, lowercase; null when unknown.</summary>
+    public static string? ForegroundProcessFileName() => ProcessFileName((nint)PInvoke.GetForegroundWindow().Value);
+
     /// <summary>The file name of the process that owns <paramref name="hwnd"/>, lowercase; null when unknown.</summary>
     public static string? ProcessFileName(nint window)
     {

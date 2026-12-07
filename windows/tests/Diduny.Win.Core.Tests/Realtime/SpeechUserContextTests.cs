@@ -6,7 +6,7 @@ namespace Diduny.Win.Core.Tests.Realtime;
 
 // Port of: SpeechUserContextTests (DidunyTests/SpeechUserContextTests.swift)
 // Skipped: batchConfig (RecordingQueueService / CloudTranscriptionService builders, not in this port),
-// currentFromSettings (SpeechUserContext.current reads settings; the app layer builds the context on Windows).
+// currentFromSettings: Net/SpeechUserContextTests (SpeechUserContext.Current).
 public sealed class SpeechUserContextTests
 {
     private static JsonObject Config(SpeechUserContext? context, RealtimeTranslationConfig? translation = null, params string[] hints) =>

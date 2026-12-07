@@ -172,6 +172,11 @@ public interface IDictationFeedback
     void ShowWarning(DictationMessage? message);
 
     void PlayCompletionSound();
+
+    /// <summary>P5 S2: "Stopping in %llds" under the live text; null hides it (spec 10 section 2.2).</summary>
+    void ShowSilenceCountdown(int? secondsLeft)
+    {
+    }
 }
 
 // Port of: EscapeCancelService/ForceSubmitService activate/deactivate and PushToTalkService.resetHandsFreeMode.
@@ -187,6 +192,10 @@ public interface IDictationKeyboardHooks
     void DeactivateForceSubmit();
 
     void ResetHandsFreeMode();
+
+    /// <summary>P5 S2: the hold-to-record key is down and its recording started (Swift <c>isHoldingToRecord</c>).
+    /// Stop after silence keeps recording while it is.</summary>
+    bool IsHoldingToRecord => false;
 }
 
 /// <summary>App-wide facts and the keep-awake request.</summary>
