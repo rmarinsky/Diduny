@@ -1,14 +1,56 @@
 using System.Text.Json.Nodes;
 using Diduny.Win.Core.Net;
+using Diduny.Win.Core.Settings;
+using Diduny.Win.Core.Vocabulary;
 
 namespace Diduny.Win.Core.Tests.Net;
 
 // Port of: SpeechUserContextTests (DidunyTests/SpeechUserContextTests.swift)
 // The realtime tests run against SpeechUserContext.Payload, which CloudRealtimeService.makeConnectionConfig embeds as
 // it is (the realtime client is not ported yet).
-// Skipped: currentFromSettings (SpeechUserContext.current is not ported: Settings vocabulary and the calendar).
-public sealed class SpeechUserContextTests
+// currentFromSettings: without the calendar meeting (P7).
+public sealed class SpeechUserContextTests : IDisposable
 {
+    private readonly string dir = Path.Combine(Path.GetTempPath(), "diduny-context-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(dir))
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Current_from_settings_has_own_terms_then_built_in_names()
+    {
+        var path = Path.Combine(dir, "settings.json");
+        var settings = SettingsStore.Load(path);
+        settings.SpeechVocabularyTerms = ["Марінський", "Olena Petrenko"];
+        settings.SpeechDomain = "Windows app";
+        settings.SpeechTranslationTerms = [new SpeechTranslationTerm("реліз", "release")];
+        var reloaded = SettingsStore.Load(path);
+
+        var context = SpeechUserContext.Current(reloaded, new ProtectedLexiconMatcher(ProtectedLexiconService.BuiltInEntries));
+
+        Assert.Equal("Windows app", context.Domain);
+        Assert.Empty(context.Text);
+        Assert.Equal(["Марінський", "Olena Petrenko"], context.Terms.Take(2));
+        Assert.Contains("GitHub", context.Terms);
+        Assert.Equal(15, context.Terms.Count);
+        Assert.Equal([new SpeechTranslationTerm("реліз", "release")], context.TranslationTerms);
+    }
+
+    [Fact]
+    public void A_fresh_store_has_no_vocabulary()
+    {
+        var settings = SettingsStore.Load(Path.Combine(dir, "settings.json"));
+
+        Assert.Empty(settings.SpeechVocabularyTerms);
+        Assert.Empty(settings.SpeechDomain);
+        Assert.Empty(settings.SpeechTranslationTerms);
+    }
+
     [Fact]
     public void Payload_is_clamped_to_the_backend_limits()
     {

@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Dictation.Silence;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Net;
@@ -47,6 +48,9 @@ public sealed class DictationControllerDependencies
 
     /// <summary>The target and the hints of a voice translation. Required for <see cref="DictationMode.Translation"/>.</summary>
     public IVoiceTranslationSettings? Translation { get; init; }
+
+    /// <summary>P5 S2: "Stop after silence" (spec 10 section 2). Default: no monitor.</summary>
+    public ISilenceMonitorFactory SilenceMonitors { get; init; } = NoSilenceMonitors.Instance;
 }
 
 // Port of: the voice dictation flow of AppDelegate+Recording (Diduny/App/AppDelegate+Recording.swift):
@@ -64,8 +68,8 @@ public sealed class DictationControllerDependencies
 // keeps one recording at a time.
 // Not ported for translation (P5, spec 02 section 7): own engines and ByokTranslationStep, local Whisper translation,
 // the engine switch, the output picker and spoken translation commands.
-// OPEN-QUESTION: stop after silence (own translation settings, SettingsStore.TranslationSilenceAutoStop*) needs the
-// Silero VAD monitor, which is not ported for dictation either (P5, spec 00); neither mode stops on silence yet.
+// Stop after silence (P5, spec 10 section 2): startDictationSilenceMonitor/stopDictationSilenceMonitor
+// (Diduny/App/AppDelegate+SilenceAutoStop.swift), each mode with its own setting.
 // Not ported (P5, see spec 01 section 7): local Whisper and the "cloud limit → local model" fall-back, own engines
 // (Parakeet, ElevenLabs, Apple), the engine switch, output switching and spoken translation commands, the silence
 // auto-stop monitor, onboarding's forced first save (requireSavedSetupRecording), clipboard history entries,
@@ -87,6 +91,7 @@ public sealed class DictationController
     private readonly DictationControllerDependencies deps;
     // Read on the audio thread (AudioChunk); written on the controller's thread.
     private volatile DictationCapturePipeline? pipeline;
+    private volatile ISilenceMonitor? silence;
     private RealtimeLink? realtime;
     private CancellationTokenSource? pipelineCts;
     private CancellationTokenSource? autoResetCts;
@@ -101,7 +106,11 @@ public sealed class DictationController
     public DictationController(DictationControllerDependencies dependencies)
     {
         deps = dependencies;
-        deps.Microphone.AudioChunk += chunk => pipeline?.Append(chunk);
+        deps.Microphone.AudioChunk += chunk =>
+        {
+            pipeline?.Append(chunk);
+            silence?.Append(chunk);
+        };
         deps.Microphone.LevelChanged += level => deps.Post(() =>
         {
             if (State == DictationState.Recording)
@@ -326,6 +335,7 @@ public sealed class DictationController
             deps.NoSpeechGateBytes);
         pipeline = capture;
         link = StartRealtimeSession();
+        StartSilenceMonitor();
 
         MicrophoneStartResult started;
         try
@@ -397,6 +407,7 @@ public sealed class DictationController
         }
 
         capture.Discard();
+        StopSilenceMonitor();
         await StopRealtimeSessionAsync(finalize: false, microphoneTail: null);
         EndKeepAwake();
     }
@@ -738,12 +749,67 @@ public sealed class DictationController
 
     private void DeactivateKeyboard(bool disarm)
     {
+        StopSilenceMonitor();
         deps.Keyboard.DeactivateEscapeCancel();
         forceSubmitActive = false;
         deps.Keyboard.DeactivateForceSubmit();
         if (disarm)
         {
             IsForceSubmitArmed = false;
+        }
+    }
+
+    // MARK: - Stop after silence
+
+    // Port of: startDictationSilenceMonitor / applySilenceDecision. Installed before the recorder starts.
+    private void StartSilenceMonitor()
+    {
+        StopSilenceMonitor();
+        ISilenceMonitor? monitor = null;
+        monitor = deps.SilenceMonitors.Create(Mode, decision => deps.Post(() =>
+        {
+            if (silence == monitor && monitor is not null)
+            {
+                _ = ApplySilenceDecisionAsync(decision);
+            }
+        }));
+        silence = monitor;
+    }
+
+    private void StopSilenceMonitor()
+    {
+        if (silence is not { } monitor)
+        {
+            return;
+        }
+
+        silence = null;
+        monitor.Finish();
+        deps.Feedback.ShowSilenceCountdown(null);
+    }
+
+    private async Task ApplySilenceDecisionAsync(SilenceAutoStopDecision decision)
+    {
+        // A held hold-to-record key means the person is still in control.
+        if (deps.Keyboard.IsHoldingToRecord || State != DictationState.Recording)
+        {
+            decision = SilenceAutoStopDecision.KeepRecording;
+        }
+
+        switch (decision)
+        {
+            case SilenceAutoStopDecision.CountdownDecision countdown:
+                deps.Feedback.ShowSilenceCountdown(countdown.SecondsLeft);
+                break;
+            case SilenceAutoStopDecision.StopNow:
+                deps.Feedback.ShowSilenceCountdown(null);
+                Log.App.Info($"Silence auto-stop: stopping recording after silence");
+                deps.Keyboard.ResetHandsFreeMode();
+                await StopIfRecordingAsync();
+                break;
+            default:
+                deps.Feedback.ShowSilenceCountdown(null);
+                break;
         }
     }
 

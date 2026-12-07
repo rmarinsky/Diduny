@@ -6,7 +6,8 @@ namespace Diduny.Win.Native.Clipboard;
 
 /// <summary><see cref="IDictationDelivery"/> over <see cref="PasteService"/>, <see cref="ClipboardWriter"/> and
 /// <see cref="InputInjector"/> (spec 01 section 3.4).</summary>
-public sealed class DictationDelivery : IDictationDelivery
+/// <param name="ctrlEnterApps">P5: <c>forceSubmitCtrlEnterApps</c>, read at each submit (spec 10 section 3.2).</param>
+public sealed class DictationDelivery(Func<IReadOnlyList<string>>? ctrlEnterApps = null) : IDictationDelivery
 {
     public int? ForegroundProcessId()
     {
@@ -39,13 +40,22 @@ public sealed class DictationDelivery : IDictationDelivery
         };
     }
 
-    // OPEN-QUESTION Q1: Enter for every app; the Ctrl+Enter allow-list starts empty, so Ctrl+Enter is never sent.
+    // OPEN-QUESTION Q1: Enter, or Ctrl+Enter when the target process is on the allow-list (empty by default).
     public Task SendSubmitKeyAsync(int? targetProcessId, CancellationToken cancellationToken) => Task.Run(
         () =>
         {
             if (targetProcessId is { } target && PasteService.ForegroundProcessId() != (uint)target)
             {
                 Log.Input.Info($"Force submit skipped: foreground changed");
+                return;
+            }
+
+            var apps = ctrlEnterApps?.Invoke() ?? [];
+            if (apps.Count > 0
+                && ForceSubmitAllowList.SendsCtrlEnter(ForegroundAppWatcher.ForegroundProcessFileName(), apps))
+            {
+                Log.Input.Info($"Force submit: Ctrl+Enter (allow-listed app)");
+                InputInjector.SendCtrlEnter();
                 return;
             }
 

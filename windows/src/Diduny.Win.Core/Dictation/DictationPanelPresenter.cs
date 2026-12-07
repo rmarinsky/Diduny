@@ -135,4 +135,9 @@ public sealed class DictationPanelPresenter(IDictationPanel panel, Func<Delivery
             : null);
 
     public void PlayCompletionSound() => panel.PlayCompletionSound();
+
+    /// <summary>P5 S2: the panel's "Stopping in" line (<c>EdgePanelController.SetSilenceCountdown</c>).</summary>
+    public Action<int?>? SilenceCountdown { get; init; }
+
+    public void ShowSilenceCountdown(int? secondsLeft) => SilenceCountdown?.Invoke(secondsLeft);
 }

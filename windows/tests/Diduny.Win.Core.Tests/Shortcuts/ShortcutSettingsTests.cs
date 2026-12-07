@@ -24,7 +24,7 @@ public sealed class ShortcutSettingsTests : IDisposable
     public void A_fresh_store_has_the_v4_defaults()
     {
         var settings = SettingsStore.Load(FilePath);
-        Assert.All(ShortcutActions.All, a => Assert.Equal(ShortcutRules.Default(a), settings.ShortcutKeysFor(a)));
+        Assert.All(ShortcutActions.All, a => Assert.Equal(a.HasDefault() ? ShortcutRules.Default(a) : null, settings.ShortcutKeysFor(a)));
         Assert.All(ShortcutActions.All, a => Assert.True(settings.IsShortcutEnabled(a)));
         Assert.Equal(2, settings.ShortcutPressCount(ShortcutAction.TranslateInPlace));
         Assert.Equal(2, settings.ShortcutPressCount(ShortcutAction.SwapSelectionLayout));

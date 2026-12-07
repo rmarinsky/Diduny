@@ -9,7 +9,6 @@ namespace Diduny.Win.Core.Net;
 
 // Port of: TranscriptCleanupService (Diduny/Core/Services/TranscriptCleanupService.swift)
 // Not ported: the NWPathMonitor reachability guard (an offline call fails fast and falls back the same way).
-// TODO: localLexiconPostprocess (ProtectedLexiconService) arrives with the vocabulary port (P5); it is the identity here.
 /// <summary>
 /// POST /api/v1/transcriptions/clean (spec 07 section 6.2). Returns the raw text on any failure: no session, empty input,
 /// timeout (3 s), network error, non-2xx, a bad shape. No retry after a 401. Never throws for a failed call.
@@ -103,7 +102,8 @@ public sealed partial class TranscriptCleanupService(AuthService auth, ProxyTran
     /// <summary>Translation models join clauses with "; " where a comma reads better.</summary>
     public static string ReplaceSemicolonsWithCommas(string text) => SemicolonRegex().Replace(text, ",");
 
-    private static string LocalLexiconPostprocess(string text) => text;
+    // Port of: TranscriptCleanupService.localLexiconPostprocess: the protected lexicon on every path.
+    public static string LocalLexiconPostprocess(string text) => Vocabulary.ProtectedLexiconService.Shared.PostprocessTranscript(text);
 
     [GeneratedRegex("[ \t]*;")]
     private static partial Regex SemicolonRegex();

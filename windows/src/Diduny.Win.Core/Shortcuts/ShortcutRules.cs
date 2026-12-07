@@ -45,10 +45,13 @@ public static class ShortcutRules
     public const uint BackspaceScanCode = 0x0E;
     public const uint DeleteScanCode = 0x53;
     public const uint SpaceScanCode = 0x39;
+    public const uint EnterScanCode = 0x1C;
+    public const uint EnterVirtualKey = 0x0D;
 
     public static ShortcutKeys.Chord Escape { get; } = new(ModifierFamilies.None, EscapeScanCode, false, EscapeVirtualKey);
 
-    /// <summary>The default keys of <paramref name="action"/> from shared/shortcuts.json.</summary>
+    /// <summary>The default keys of <paramref name="action"/> from shared/shortcuts.json. Only for an action that
+    /// <see cref="ShortcutActions.HasDefault"/>.</summary>
     public static ShortcutKeys Default(ShortcutAction action)
     {
         var keys = ShortcutDefaults.Shared.Keys(action.Id());
@@ -61,6 +64,9 @@ public static class ShortcutRules
             {
                 case "Escape":
                     key = Escape;
+                    break;
+                case "Enter":
+                    key = new(ModifierFamilies.None, EnterScanCode, false, EnterVirtualKey);
                     break;
                 case "Ctrl" or "Alt" or "Shift" or "Win":
                     families |= Enum.Parse<ModifierFamilies>(name);

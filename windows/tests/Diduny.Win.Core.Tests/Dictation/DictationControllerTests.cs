@@ -244,6 +244,19 @@ public sealed class DictationControllerTests : LibraryTestBase
     }
 
     [Fact]
+    public async Task The_protected_lexicon_spells_names_in_the_result()
+    {
+        cloud.Lexicon = TranscriptCleanupService.LocalLexiconPostprocess;
+        await StartRecordingAsync();
+        cloud.Session.Emit(new RealtimeToken("push to git hub", isFinal: true));
+        cloud.Session.ServerCleanedText = "Push to git hub";
+
+        await controller.StopIfRecordingAsync();
+
+        Assert.Equal("push to GitHub", controller.LastTranscription);
+    }
+
+    [Fact]
     public async Task Cleaned_frame_is_ignored_without_the_finished_signal()
     {
         await StartRecordingAsync();

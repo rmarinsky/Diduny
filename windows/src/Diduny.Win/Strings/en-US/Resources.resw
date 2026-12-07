@@ -2487,4 +2487,90 @@
   <data name="Onboarding_GesturePress" xml:space="preserve">
     <value>Press together</value>
   </data>
+  <data name="Modes_SignedOutNotice" xml:space="preserve">
+    <value>You are signed out. Modes that use Diduny Cloud run on a local model.</value>
+    <comment>P5 spec 10 1.1; UK neutral form (Q16)</comment>
+  </data>
+  <data name="Modes_SignIn" xml:space="preserve">
+    <value>Sign in</value>
+    <comment>P5 signed-out notice button</comment>
+  </data>
+  <data name="Modes_AdditionalShortcut" xml:space="preserve">
+    <value>Additional shortcut</value>
+    <comment>P5 Dictation/Translation expander</comment>
+  </data>
+  <data name="Modes_ClearShortcut" xml:space="preserve">
+    <value>Clear {0}</value>
+    <comment>[new] Windows: accessible name of the clear button; {0} = row title</comment>
+  </data>
+  <data name="Modes_DictationAdditional" xml:space="preserve">
+    <value>Dictation, additional shortcut</value>
+    <comment>[new] Duplicate-shortcut warning name</comment>
+  </data>
+  <data name="Modes_TranslationAdditional" xml:space="preserve">
+    <value>Translation, additional shortcut</value>
+    <comment>[new] Duplicate-shortcut warning name</comment>
+  </data>
+  <data name="Modes_ForceSubmit" xml:space="preserve">
+    <value>Stop, paste and send</value>
+    <comment>P5 force submit row</comment>
+  </data>
+  <data name="Modes_ForceSubmitCaption" xml:space="preserve">
+    <value>Stops, pastes, then presses Enter.</value>
+    <comment>[Win text] Mac: presses ⌘↩ (OPEN-QUESTIONS Q1)</comment>
+  </data>
+  <data name="Modes_StopAfterSilence" xml:space="preserve">
+    <value>Stop after silence</value>
+    <comment>P5 Dictation/Translation expander</comment>
+  </data>
+  <data name="Modes_SilenceSeconds" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>{0} = seconds (3, 5, 10)</comment>
+  </data>
+  <data name="Modes_HistoryPaletteCaption" xml:space="preserve">
+    <value>Opens a window with what you copied. Pick an item to paste it.</value>
+    <comment>P5 Clipboard history row; UK ти form (Q16)</comment>
+  </data>
+  <data name="Vocab_Title" xml:space="preserve">
+    <value>Vocabulary</value>
+  </data>
+  <data name="Vocab_Subtitle" xml:space="preserve">
+    <value>Diduny Cloud receives these words and description at the start of each recording to recognize names and terms better. Applies only to Diduny Cloud. Layout fixes never change these words.</value>
+  </data>
+  <data name="Vocab_WordsAndNames" xml:space="preserve">
+    <value>Words and names</value>
+  </data>
+  <data name="Vocab_AddWord" xml:space="preserve">
+    <value>Add a word or name</value>
+  </data>
+  <data name="Vocab_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Vocab_Delete" xml:space="preserve">
+    <value>Delete {0}</value>
+    <comment>{0} = the word or the original; accessible name of the trash button</comment>
+  </data>
+  <data name="Vocab_WordsHint" xml:space="preserve">
+    <value>{0} of 300. Write it the way it should appear in text.</value>
+    <comment>{0} = count; UK ти form (Q16)</comment>
+  </data>
+  <data name="Vocab_Domain" xml:space="preserve">
+    <value>What you usually talk about</value>
+    <comment>UK ти form (Q16)</comment>
+  </data>
+  <data name="Vocab_DomainHint" xml:space="preserve">
+    <value>Empty means software development.</value>
+  </data>
+  <data name="Vocab_Glossary" xml:space="preserve">
+    <value>Translation glossary</value>
+  </data>
+  <data name="Vocab_Original" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="Vocab_Translation" xml:space="preserve">
+    <value>Translation</value>
+  </data>
+  <data name="Vocab_GlossaryHint" xml:space="preserve">
+    <value>Used when translating.</value>
+  </data>
 </root>

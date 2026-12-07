@@ -1441,7 +1441,7 @@
     <value>Зустріч</value>
   </data>
   <data name="Modes_HistoryPalette" xml:space="preserve">
-    <value>Історія буфера обміну</value>
+    <value>Історія буфера</value>
   </data>
   <data name="Modes_AddChapter" xml:space="preserve">
     <value>Додати розділ зустрічі</value>
@@ -2486,5 +2486,91 @@
   </data>
   <data name="Onboarding_GesturePress" xml:space="preserve">
     <value>Натисни разом</value>
+  </data>
+  <data name="Modes_SignedOutNotice" xml:space="preserve">
+    <value>Вхід не виконано. Режими з Diduny Cloud працюють на локальній моделі.</value>
+    <comment>P5 spec 10 1.1; UK neutral form (Q16)</comment>
+  </data>
+  <data name="Modes_SignIn" xml:space="preserve">
+    <value>Увійти</value>
+    <comment>P5 signed-out notice button</comment>
+  </data>
+  <data name="Modes_AdditionalShortcut" xml:space="preserve">
+    <value>Додатковий шорткат</value>
+    <comment>P5 Dictation/Translation expander</comment>
+  </data>
+  <data name="Modes_ClearShortcut" xml:space="preserve">
+    <value>Очистити: {0}</value>
+    <comment>[new] Windows: accessible name of the clear button; {0} = row title</comment>
+  </data>
+  <data name="Modes_DictationAdditional" xml:space="preserve">
+    <value>Диктування, додатковий шорткат</value>
+    <comment>[new] Duplicate-shortcut warning name</comment>
+  </data>
+  <data name="Modes_TranslationAdditional" xml:space="preserve">
+    <value>Переклад, додатковий шорткат</value>
+    <comment>[new] Duplicate-shortcut warning name</comment>
+  </data>
+  <data name="Modes_ForceSubmit" xml:space="preserve">
+    <value>Зупинити, вставити й надіслати</value>
+    <comment>P5 force submit row</comment>
+  </data>
+  <data name="Modes_ForceSubmitCaption" xml:space="preserve">
+    <value>Зупиняє, вставляє, потім натискає Enter.</value>
+    <comment>[Win text] Mac: presses ⌘↩ (OPEN-QUESTIONS Q1)</comment>
+  </data>
+  <data name="Modes_StopAfterSilence" xml:space="preserve">
+    <value>Зупиняти після тиші</value>
+    <comment>P5 Dictation/Translation expander</comment>
+  </data>
+  <data name="Modes_SilenceSeconds" xml:space="preserve">
+    <value>{0} с</value>
+    <comment>{0} = seconds (3, 5, 10)</comment>
+  </data>
+  <data name="Modes_HistoryPaletteCaption" xml:space="preserve">
+    <value>Відкриває вікно зі скопійованим. Вибери запис, щоб вставити його.</value>
+    <comment>P5 Clipboard history row; UK ти form (Q16)</comment>
+  </data>
+  <data name="Vocab_Title" xml:space="preserve">
+    <value>Словник</value>
+  </data>
+  <data name="Vocab_Subtitle" xml:space="preserve">
+    <value>Diduny Cloud отримує ці слова й опис на початку кожного запису і краще розпізнає імена та терміни. Діє лише для Diduny Cloud. Виправлення розкладки ніколи не змінюють ці слова.</value>
+  </data>
+  <data name="Vocab_WordsAndNames" xml:space="preserve">
+    <value>Слова й імена</value>
+  </data>
+  <data name="Vocab_AddWord" xml:space="preserve">
+    <value>Додати слово або ім'я</value>
+  </data>
+  <data name="Vocab_Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Vocab_Delete" xml:space="preserve">
+    <value>Видалити {0}</value>
+    <comment>{0} = the word or the original; accessible name of the trash button</comment>
+  </data>
+  <data name="Vocab_WordsHint" xml:space="preserve">
+    <value>{0} з 300. Пиши так, як має з'явитися в тексті.</value>
+    <comment>{0} = count; UK ти form (Q16)</comment>
+  </data>
+  <data name="Vocab_Domain" xml:space="preserve">
+    <value>Про що ти зазвичай говориш</value>
+    <comment>UK ти form (Q16)</comment>
+  </data>
+  <data name="Vocab_DomainHint" xml:space="preserve">
+    <value>Порожнє поле означає «розробка програм».</value>
+  </data>
+  <data name="Vocab_Glossary" xml:space="preserve">
+    <value>Глосарій перекладу</value>
+  </data>
+  <data name="Vocab_Original" xml:space="preserve">
+    <value>Оригінал</value>
+  </data>
+  <data name="Vocab_Translation" xml:space="preserve">
+    <value>Переклад</value>
+  </data>
+  <data name="Vocab_GlossaryHint" xml:space="preserve">
+    <value>Діє під час перекладу.</value>
   </data>
 </root>

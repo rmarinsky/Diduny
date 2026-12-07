@@ -55,7 +55,19 @@ public sealed record GestureEngineConfig
 
     public ShortcutKeys.Chord HistoryPaletteKeys { get; init; } = Chord(ShortcutAction.HistoryPalette);
 
+    public int HistoryPalettePressCount { get; init; } = 1;
+
     public bool ForceSubmitEnabled { get; init; } = true;
+
+    /// <summary>P5: "Stop, paste and send", recordable (Ctrl+Enter by default), armed only while recording.</summary>
+    public ShortcutKeys.Chord ForceSubmitKeys { get; init; } = Chord(ShortcutAction.ForceSubmit);
+
+    public int ForceSubmitPressCount { get; init; } = 1;
+
+    /// <summary>P5: the "Additional shortcut" of Dictation and Translation; null = none (spec 10 Q28).</summary>
+    public ShortcutKeys.Chord? ToggleRecordingKeys { get; init; }
+
+    public ShortcutKeys.Chord? ToggleTranslationKeys { get; init; }
 
     /// <summary>The engine config of the stored settings. The host applies it with KeyboardHook.Invoke.</summary>
     public static GestureEngineConfig From(SettingsStore settings, bool layoutToggleIsCtrlShift)
@@ -87,7 +99,12 @@ public sealed record GestureEngineConfig
             AddChapterKeys = (ShortcutKeys.Chord)settings.ShortcutKeysFor(ShortcutAction.AddChapter)!,
             HistoryPaletteEnabled = settings.IsShortcutEnabled(ShortcutAction.HistoryPalette),
             HistoryPaletteKeys = (ShortcutKeys.Chord)settings.ShortcutKeysFor(ShortcutAction.HistoryPalette)!,
+            HistoryPalettePressCount = settings.ShortcutPressCount(ShortcutAction.HistoryPalette),
             ForceSubmitEnabled = settings.ForceSubmitEnabled,
+            ForceSubmitKeys = (ShortcutKeys.Chord)settings.ShortcutKeysFor(ShortcutAction.ForceSubmit)!,
+            ForceSubmitPressCount = settings.ShortcutPressCount(ShortcutAction.ForceSubmit),
+            ToggleRecordingKeys = settings.IsShortcutEnabled(ShortcutAction.ToggleRecording) ? settings.ShortcutKeysFor(ShortcutAction.ToggleRecording) as ShortcutKeys.Chord : null,
+            ToggleTranslationKeys = settings.IsShortcutEnabled(ShortcutAction.ToggleTranslation) ? settings.ShortcutKeysFor(ShortcutAction.ToggleTranslation) as ShortcutKeys.Chord : null,
         };
     }
 

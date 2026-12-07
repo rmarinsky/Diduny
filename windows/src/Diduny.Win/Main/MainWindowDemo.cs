@@ -68,6 +68,8 @@ public static class MainWindowDemo
             "modes" => MainSection.Modes,
             "languages" => MainSection.Languages,
             "modes-meeting" => MainSection.Modes,
+            "modes-dictation" => MainSection.Modes,
+            "vocabulary" => MainSection.Vocabulary,
             "meetings" or "audio" => MainSection.Meetings,
             _ => MainSection.Recordings,
         });
@@ -85,6 +87,11 @@ public static class MainWindowDemo
         if (Value("--section") == "modes-meeting" && window.ModesPage is { } modes)
         {
             modes.Expand(Core.Shortcuts.ShortcutAction.Meeting);
+        }
+
+        if (Value("--section") == "modes-dictation" && window.ModesPage is { } dictationModes)
+        {
+            dictationModes.Expand(Core.Shortcuts.ShortcutAction.Dictation);
         }
         // --detail=meeting|translation|recovery opens that demo row in the detail pane.
         if (Value("--detail") is { } detailKind && window.RecordingsPage is { } recordings)

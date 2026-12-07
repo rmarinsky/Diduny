@@ -36,6 +36,9 @@ public static class ShortcutText
         ShortcutAction.TranslateSelectedText => "Modes_TranslateSelectedText",
         ShortcutAction.Meeting => "Modes_Meeting",
         ShortcutAction.HistoryPalette => "Modes_HistoryPalette",
+        ShortcutAction.ForceSubmit => "Modes_ForceSubmit",
+        ShortcutAction.ToggleRecording => "Modes_DictationAdditional",
+        ShortcutAction.ToggleTranslation => "Modes_TranslationAdditional",
         _ => "Modes_AddChapter",
     }];
 

@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Diduny.Win.Core.Settings;
+using Diduny.Win.Core.Vocabulary;
 
 namespace Diduny.Win.Core.Net;
 
@@ -7,8 +9,7 @@ namespace Diduny.Win.Core.Net;
 public sealed record SpeechTranslationTerm(string Source, string Target);
 
 // Port of: SpeechUserContext (Diduny/Core/Services/SpeechUserContext.swift)
-// TODO: SpeechUserContext.current(calendarMeeting:settings:) (Settings vocabulary, built-in lexicon names, meeting
-// attendees) arrives with the vocabulary settings (P5) and the calendar (P7); the app layer builds the context until then.
+// The calendar part of SpeechUserContext.current (meeting title and attendees) arrives with the calendar (P7).
 /// <summary>
 /// What the person told Diduny Cloud to expect, sent in the config as <c>user_context</c> (spec 07 section 6.1).
 /// Personal words: never write it to a log.
@@ -28,6 +29,19 @@ public sealed record SpeechUserContext
     public IReadOnlyList<string> Terms { get; init; } = [];
 
     public IReadOnlyList<SpeechTranslationTerm> TranslationTerms { get; init; } = [];
+
+    // Port of: SpeechUserContext.current(calendarMeeting:settings:), without the calendar meeting (P7).
+    /// <summary>From Settings: the person's words, then Diduny's built-in names (the protected lexicon).</summary>
+    public static SpeechUserContext Current(SettingsStore settings, ProtectedLexiconMatcher? lexicon = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return new SpeechUserContext
+        {
+            Domain = settings.SpeechDomain,
+            Terms = [.. settings.SpeechVocabularyTerms, .. (lexicon ?? ProtectedLexiconService.Shared).VocabularyHints(null, TermsLimit)],
+            TranslationTerms = settings.SpeechTranslationTerms,
+        };
+    }
 
     /// <summary>Trimmed, deduplicated and cut to the limits; null when nothing is left. The glossary goes only with translation.</summary>
     public JsonObject? Payload(bool translation)

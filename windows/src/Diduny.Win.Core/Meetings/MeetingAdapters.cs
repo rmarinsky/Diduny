@@ -8,7 +8,8 @@ using Diduny.Win.Core.Settings;
 namespace Diduny.Win.Core.Meetings;
 
 /// <summary><see cref="IMeetingRealtimeSession"/> over a <see cref="CloudRealtimeClient"/>.</summary>
-public sealed class CloudMeetingRealtimeSession(CloudRealtimeClient client) : IMeetingRealtimeSession
+/// <param name="userContext">P5: the vocabulary sent as <c>user_context</c> when the options carry none.</param>
+public sealed class CloudMeetingRealtimeSession(CloudRealtimeClient client, Func<SpeechUserContext?>? userContext = null) : IMeetingRealtimeSession
 {
     public event Action<IReadOnlyList<RealtimeToken>>? TokensReceived
     {
@@ -30,7 +31,8 @@ public sealed class CloudMeetingRealtimeSession(CloudRealtimeClient client) : IM
 
     public bool DidDropAudio => client.DidDropAudio;
 
-    public Task ConnectAsync(RealtimeSessionOptions options) => client.ConnectAsync(options);
+    public Task ConnectAsync(RealtimeSessionOptions options) =>
+        client.ConnectAsync(options.UserContext is null ? options with { UserContext = userContext?.Invoke() } : options);
 
     public void SendAudio(ReadOnlySpan<byte> chunk) => client.SendAudio(chunk);
 
@@ -43,7 +45,8 @@ public sealed class CloudMeetingRealtimeSession(CloudRealtimeClient client) : IM
 public sealed class CloudMeetingServices(
     AuthService auth,
     TranscriptCleanupService cleanup,
-    Func<CloudRealtimeClient> realtimeClientFactory) : IMeetingCloud
+    Func<CloudRealtimeClient> realtimeClientFactory,
+    Func<SpeechUserContext?>? userContext = null) : IMeetingCloud
 {
     // OPEN-QUESTION: Windows keeps no usage cache yet, so "usage allows" is the Mac rule with no cached usage
     // (UsageService.CanOfferCloudTranscription(session, null)): signed in. A 402 on the socket still ends the live text.
@@ -55,7 +58,7 @@ public sealed class CloudMeetingServices(
         TaskContinuationOptions.OnlyOnFaulted,
         TaskScheduler.Default);
 
-    public IMeetingRealtimeSession CreateRealtimeSession() => new CloudMeetingRealtimeSession(realtimeClientFactory());
+    public IMeetingRealtimeSession CreateRealtimeSession() => new CloudMeetingRealtimeSession(realtimeClientFactory(), userContext);
 
     public async Task<string> CleanAsync(string rawText, IReadOnlyList<string> fillerWords, CancellationToken cancellationToken)
     {
@@ -81,7 +84,8 @@ public sealed class CloudMeetingTranscriptionQueue(
     RecordingsLibrary library,
     CloudTranscriptionService transcription,
     Func<IReadOnlyList<string>> languageHints,
-    Action<Action> post) : IMeetingTranscriptionQueue
+    Action<Action> post,
+    Func<SpeechUserContext?>? userContext = null) : IMeetingTranscriptionQueue
 {
     public bool Enqueue(Guid recordingId, QueueJournalEntry.QueueAction action, string? textIfItFails = null)
     {
@@ -104,7 +108,7 @@ public sealed class CloudMeetingTranscriptionQueue(
         try
         {
             var audio = await File.ReadAllBytesAsync(path);
-            var text = await transcription.TranscribeMeetingAsync(audio, CloudTranscriptionService.ResolveLanguageConfig(hints));
+            var text = await transcription.TranscribeMeetingAsync(audio, CloudTranscriptionService.ResolveLanguageConfig(hints), userContext?.Invoke());
             await library.CompleteTranscriptionAsync(
                 id,
                 ProcessingStatus.Transcribed,

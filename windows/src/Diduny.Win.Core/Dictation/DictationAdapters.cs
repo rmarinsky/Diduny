@@ -6,7 +6,8 @@ using Diduny.Win.Core.Settings;
 namespace Diduny.Win.Core.Dictation;
 
 /// <summary><see cref="IDictationRealtimeSession"/> over a <see cref="CloudRealtimeClient"/>.</summary>
-public sealed class CloudRealtimeDictationSession(CloudRealtimeClient client) : IDictationRealtimeSession
+/// <param name="userContext">P5: the vocabulary sent as <c>user_context</c> when the options carry none.</param>
+public sealed class CloudRealtimeDictationSession(CloudRealtimeClient client, Func<SpeechUserContext?>? userContext = null) : IDictationRealtimeSession
 {
     public event Action<IReadOnlyList<RealtimeToken>>? TokensReceived
     {
@@ -22,7 +23,8 @@ public sealed class CloudRealtimeDictationSession(CloudRealtimeClient client) : 
 
     public string? ServerCleanedText => client.ServerCleanedText;
 
-    public Task ConnectAsync(RealtimeSessionOptions options) => client.ConnectAsync(options);
+    public Task ConnectAsync(RealtimeSessionOptions options) =>
+        client.ConnectAsync(options.UserContext is null ? options with { UserContext = userContext?.Invoke() } : options);
 
     public void SendAudio(ReadOnlySpan<byte> chunk) => client.SendAudio(chunk);
 
@@ -32,12 +34,14 @@ public sealed class CloudRealtimeDictationSession(CloudRealtimeClient client) : 
 }
 
 /// <summary><see cref="IDictationCloud"/> over the Core proxy clients.</summary>
+/// <param name="userContext">P5: <see cref="SpeechUserContext.Current"/>, read per request (spec 10 section 6.3).</param>
 /// <param name="realtimeClientFactory">A new <see cref="CloudRealtimeClient"/> per dictation.</param>
 public sealed class CloudDictationServices(
     AuthService auth,
     CloudTranscriptionService transcription,
     TranscriptCleanupService cleanup,
-    Func<CloudRealtimeClient> realtimeClientFactory) : IDictationCloud
+    Func<CloudRealtimeClient> realtimeClientFactory,
+    Func<SpeechUserContext?>? userContext = null) : IDictationCloud
 {
     public bool IsSignedIn => auth.IsLoggedIn;
 
@@ -52,7 +56,7 @@ public sealed class CloudDictationServices(
             audio,
             CloudTranscriptionService.ResolveLanguageConfig(languageHints),
             fillerWords,
-            userContext: null, // OPEN-QUESTION: vocabulary (user_context) arrives with P5.
+            userContext?.Invoke(),
             cancellationToken);
 
     public Task<string> TranslateAsync(byte[] audio, string targetLanguage, IReadOnlyList<string> languageHints, CancellationToken cancellationToken) =>
@@ -60,16 +64,15 @@ public sealed class CloudDictationServices(
             audio,
             targetLanguage,
             CloudTranscriptionService.ResolveLanguageConfig([], forcedLanguageHints: languageHints),
-            userContext: null, // OPEN-QUESTION: vocabulary (user_context) arrives with P5.
+            userContext?.Invoke(),
             cancellationToken);
 
     public Task<string> CleanAsync(string rawText, IReadOnlyList<string> fillerWords, TimeSpan timeout, CancellationToken cancellationToken) =>
         cleanup.CleanAsync(rawText, fillerWords, timeout, serverCleanup: true, cancellationToken);
 
-    // TODO: ProtectedLexiconService arrives with the vocabulary port (P5); identity, as in TranscriptCleanupService.
-    public string LocalLexiconPostprocess(string text) => text;
+    public string LocalLexiconPostprocess(string text) => TranscriptCleanupService.LocalLexiconPostprocess(text);
 
-    public IDictationRealtimeSession CreateRealtimeSession() => new CloudRealtimeDictationSession(realtimeClientFactory());
+    public IDictationRealtimeSession CreateRealtimeSession() => new CloudRealtimeDictationSession(realtimeClientFactory(), userContext);
 }
 
 /// <summary><see cref="IDictationSettings"/> over settings.json (spec 08 section 9 keys).</summary>
