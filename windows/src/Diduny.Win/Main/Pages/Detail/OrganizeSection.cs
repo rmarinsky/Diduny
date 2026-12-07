@@ -205,7 +205,7 @@ public sealed class DetailOrganize
             // No event: who it was with is worth a line, so the notes field is always visible.
             if (changed || notesField.FocusState == FocusState.Unfocused)
             {
-                SetText(notesField, recording.Description ?? string.Empty);
+                SetText(notesField, RecordingDetailRules.DescriptionFieldText(recording)); // P9: else the YouTube description
             }
 
             notesField.Background = Brush("BoxBrush");
@@ -215,7 +215,7 @@ public sealed class DetailOrganize
         {
             if (changed)
             {
-                SetText(descriptionField, recording.Description ?? string.Empty);
+                SetText(descriptionField, RecordingDetailRules.DescriptionFieldText(recording));
             }
 
             descriptionHost.Children.Add(descriptionField);
@@ -274,8 +274,9 @@ public sealed class DetailOrganize
             return;
         }
 
-        var current = RecordingRowSource.Of(row).Description ?? string.Empty;
-        if (notesField.Text.Trim() == current)
+        // P9: compared with the shown text, so leaving an untouched YouTube description does not store it on the row.
+        var current = RecordingDetailRules.DescriptionFieldText(RecordingRowSource.Of(row));
+        if (notesField.Text.Trim() == current.Trim())
         {
             return;
         }

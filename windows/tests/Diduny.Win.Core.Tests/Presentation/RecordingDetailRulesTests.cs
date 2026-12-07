@@ -127,4 +127,34 @@ public sealed class RecordingDetailRulesTests
     [InlineData(2000, 560)]
     [InlineData(2100, 613)]
     public void Inspector_width(double window, double expected) => Assert.Equal(expected, RecordingDetailRules.InspectorWidth(window));
+
+    // P9 (spec 14 section 9): the description field falls back to the YouTube description.
+    [Fact]
+    public void Description_field_uses_the_youtube_description_when_the_row_has_none()
+    {
+        var youtube = new RemoteMediaSourceMetadata
+        {
+            Provider = RemoteMediaSourceMetadata.YouTubeProvider,
+            MediaId = "abcdefghijk",
+            CanonicalUrl = "https://www.youtube.com/watch?v=abcdefghijk",
+            Title = "Talk",
+            Description = "From the channel",
+        };
+        var row = new Recording
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = Start,
+            Type = RecordingType.FileTranscription,
+            AudioFileName = "a.flac",
+            DurationSeconds = 60,
+            FileSizeBytes = 1,
+            Status = ProcessingStatus.Transcribed,
+            RemoteSource = youtube,
+        };
+
+        Assert.Equal("From the channel", RecordingDetailRules.DescriptionFieldText(row));
+        Assert.Equal("Mine", RecordingDetailRules.DescriptionFieldText(row with { Description = "Mine" }));
+        Assert.Equal(string.Empty, RecordingDetailRules.DescriptionFieldText(row with { Description = string.Empty }));
+        Assert.Equal(string.Empty, RecordingDetailRules.DescriptionFieldText(row with { RemoteSource = null }));
+    }
 }

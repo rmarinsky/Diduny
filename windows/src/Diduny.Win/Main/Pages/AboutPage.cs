@@ -63,6 +63,7 @@ public sealed partial class AboutPage : UserControl
         footer.FontSize = Res<double>("CalloutFontSize");
         footer.Margin = new Thickness(4, 0, 4, 0);
         column.Children.Add(footer);
+        column.Children.Add(Licences()); // P9
 
         var root = new ScrollViewer { Content = column, VerticalScrollBarVisibility = Microsoft.UI.Xaml.Controls.ScrollBarVisibility.Auto };
         AutomationProperties.SetAutomationId(root, "section.about");
@@ -95,6 +96,45 @@ public sealed partial class AboutPage : UserControl
     }
 
     private static void Open(string url) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+
+    /// <summary>
+    /// P9 (spec 14 section 15.3): the open-source licences, one line each in the form of the Mac credit line
+    /// ("Word frequency lists: FrequencyWords by Hermit Dave, CC BY-SA 4.0"): "purpose: name, licence", the name and
+    /// the licence as links.
+    /// </summary>
+    private StackPanel Licences()
+    {
+        var panel = new StackPanel { Spacing = 4, Margin = new Thickness(4, 0, 4, 0) };
+        AutomationProperties.SetAutomationId(panel, "about.licences");
+        var heading = Text(s["About_Licences"], "CalloutFontSize", strong: true, brush: "SecondaryTextBrush");
+        AutomationProperties.SetHeadingLevel(heading, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
+        panel.Children.Add(heading);
+        foreach (var notice in Core.Presentation.ThirdPartyNotices.All)
+        {
+            var line = new TextBlock { FontSize = Res<double>("CaptionFontSize"), TextWrapping = TextWrapping.Wrap };
+            line.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = s[notice.PurposeKey] + ": " });
+            line.Inlines.Add(Link(notice.Name, notice.ProjectUrl));
+            line.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = ", " });
+            line.Inlines.Add(Link(notice.Licence, notice.LicenceUrl));
+            if (notice.ExtraLicenceUrl is { } extra)
+            {
+                line.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = ", " });
+                line.Inlines.Add(Link(s["About_LicenceThirdParty"], extra));
+            }
+
+            Themed(line, () => line.Foreground = ThemeBrushes.Get(line, "SecondaryTextBrush"));
+            panel.Children.Add(line);
+        }
+
+        return panel;
+    }
+
+    private static Microsoft.UI.Xaml.Documents.Hyperlink Link(string text, string url)
+    {
+        var link = new Microsoft.UI.Xaml.Documents.Hyperlink { NavigateUri = new Uri(url) };
+        link.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = text });
+        return link;
+    }
 
     private Grid ErrorBanner()
     {

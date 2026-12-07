@@ -36,6 +36,23 @@ public sealed class TranscriptionBatchStorageTests : LibraryTestBase
         Assert.Equal([a, b], reloaded.Batches[0].RecordingIds);
     }
 
+    // P9 integration: default names use the app's UI language, not the system culture.
+    [Fact]
+    public void Default_name_uses_the_ui_language()
+    {
+        var uk = System.Globalization.CultureInfo.GetCultureInfo("uk-UA");
+        var text = new BatchText(key => key == BatchText.DefaultNameKey ? "Пакет — {0}" : null);
+        var store = new TranscriptionBatchStorage(Paths, text, uk);
+        var created = new DateTimeOffset(2026, 12, 7, 10, 0, 0, TimeSpan.Zero);
+        var batch = store.Create(" ", "", [], created);
+        Assert.Equal("Пакет — " + created.ToLocalTime().ToString("MMM d, yyyy, HH:mm", uk), batch.Name);
+
+        var english = new TranscriptionBatchStorage(Paths, culture: System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        Assert.Equal("Batch — " + created.ToLocalTime().ToString("MMM d, yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-US")), english.Create("", "", [], created).Name);
+        english.Update(batch.Id, "", "");
+        Assert.StartsWith("Batch — ", english.Batches.First(x => x.Id == batch.Id).Name, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Batches_saved_before_groups_decode_as_not_groups()
     {

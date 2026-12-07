@@ -7111,4 +7111,32 @@
     <value>Batch — {0}</value>
     <comment>Default batch name; {0} = date and time (MMM d, yyyy, HH:mm) in the UI language</comment>
   </data>
+  <data name="About_Licences" xml:space="preserve">
+    <value>Open-source licences</value>
+    <comment>About: heading of the third-party licence lines (P9)</comment>
+  </data>
+  <data name="About_LicenceOggVorbis" xml:space="preserve">
+    <value>Ogg Vorbis audio</value>
+    <comment>About licence line purpose: NVorbis</comment>
+  </data>
+  <data name="About_LicenceOpus" xml:space="preserve">
+    <value>Opus audio</value>
+    <comment>About licence line purpose: Concentus</comment>
+  </data>
+  <data name="About_LicenceOggOpus" xml:space="preserve">
+    <value>Ogg Opus files</value>
+    <comment>About licence line purpose: Concentus.Oggfile</comment>
+  </data>
+  <data name="About_LicenceYtDlp" xml:space="preserve">
+    <value>YouTube audio (downloaded on first use)</value>
+    <comment>About licence line purpose: yt-dlp</comment>
+  </data>
+  <data name="About_LicenceQuickJs" xml:space="preserve">
+    <value>JavaScript for yt-dlp (downloaded on first use)</value>
+    <comment>About licence line purpose: QuickJS-NG</comment>
+  </data>
+  <data name="About_LicenceThirdParty" xml:space="preserve">
+    <value>third-party licences</value>
+    <comment>About: link to yt-dlp THIRD_PARTY_LICENSES</comment>
+  </data>
 </root>

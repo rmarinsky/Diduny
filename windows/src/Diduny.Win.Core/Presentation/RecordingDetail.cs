@@ -50,6 +50,14 @@ public sealed record ChapterLine(double Seconds, string Timestamp, int? Number, 
 /// <summary>Port of: RecordingDetailView and RecordingResultView (Diduny/Features/RecordingsLibrary), the parts without UI.</summary>
 public static class RecordingDetailRules
 {
+    // Port of: RecordingDetailView.init `_description = State(initialValue: recording.description ?? recording.remoteSource?.description ?? "")`
+    /// <summary>The description field's text: the row's own description, else the YouTube description (P9, spec 14 section 9).</summary>
+    public static string DescriptionFieldText(Recording recording)
+    {
+        ArgumentNullException.ThrowIfNull(recording);
+        return recording.Description ?? recording.RemoteSource?.Description ?? string.Empty;
+    }
+
     /// <summary>Port of: RecordingDetailView.result: which block shows under the player.</summary>
     public static RecordingDetailBody Body(RecordingRowItem item) => item.Status switch
     {

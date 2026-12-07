@@ -7111,4 +7111,32 @@
     <value>Пакет — {0}</value>
     <comment>Default batch name; {0} = date and time (MMM d, yyyy, HH:mm) in the UI language</comment>
   </data>
+  <data name="About_Licences" xml:space="preserve">
+    <value>Ліцензії відкритого ПЗ</value>
+    <comment>About: heading of the third-party licence lines (P9)</comment>
+  </data>
+  <data name="About_LicenceOggVorbis" xml:space="preserve">
+    <value>Аудіо Ogg Vorbis</value>
+    <comment>About licence line purpose: NVorbis</comment>
+  </data>
+  <data name="About_LicenceOpus" xml:space="preserve">
+    <value>Аудіо Opus</value>
+    <comment>About licence line purpose: Concentus</comment>
+  </data>
+  <data name="About_LicenceOggOpus" xml:space="preserve">
+    <value>Файли Ogg Opus</value>
+    <comment>About licence line purpose: Concentus.Oggfile</comment>
+  </data>
+  <data name="About_LicenceYtDlp" xml:space="preserve">
+    <value>Аудіо з YouTube (завантажується під час першого використання)</value>
+    <comment>About licence line purpose: yt-dlp</comment>
+  </data>
+  <data name="About_LicenceQuickJs" xml:space="preserve">
+    <value>JavaScript для yt-dlp (завантажується під час першого використання)</value>
+    <comment>About licence line purpose: QuickJS-NG</comment>
+  </data>
+  <data name="About_LicenceThirdParty" xml:space="preserve">
+    <value>ліцензії сторонніх компонентів</value>
+    <comment>About: link to yt-dlp THIRD_PARTY_LICENSES</comment>
+  </data>
 </root>
