@@ -91,8 +91,15 @@ public sealed class MeetingComposition : IDisposable
                 return MeetingRunTranscript.Of(text);
             },
         };
+        // P9 jobs: the queue's Diduny Cloud whole-file runs go through POST /api/v1/jobs; the job id is journalled in
+        // processing_queue.json, so a restart waits for the same job (spec 14 section 12).
+        CloudJobService = new AsyncTranscriptionJobService(dictation.Auth, dictation.Auth.Transport);
+        var cloudJobs = new CloudMeetingJobs(CloudJobService, meeting => Core.Net.SpeechUserContext.Current(settings, calendarMeeting: meeting));
+
+        // P9 jobs end.
         var queue = new MeetingTranscriptionQueue(new MeetingQueueDependencies
         {
+            CloudJobs = cloudJobs, // P9 jobs
             Library = dictation.Library,
             Runner = runner,
             HasSession = () => dictation.Auth.IsLoggedIn,
@@ -190,6 +197,9 @@ public sealed class MeetingComposition : IDisposable
     public ProcessingBoard Board { get; } = new();
 
     public MeetingController Controller { get; }
+
+    /// <summary>P9 jobs: the cloud jobs client (its <c>UsageLimitReached</c> is for the app's quota refresh).</summary>
+    public AsyncTranscriptionJobService CloudJobService { get; }
 
     // P7 B: the calendar reminders read the power events (lock, unlock, wake) and the call detector, start the calendar
     // meeting and tell the silence hold which event the recording belongs to (spec 12 sections 4.1, 4.5).

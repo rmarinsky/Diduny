@@ -364,6 +364,27 @@ public sealed class AuthService
         return retry;
     }
 
+    // Port of: AsyncTranscriptionJobService.openEventStream (Diduny/Core/Services/AsyncTranscriptionJobService.swift)
+    /// <summary>
+    /// P9 jobs: the streaming variant of <see cref="PerformWithAuthAsync"/>. Returns once the headers arrive, with the
+    /// body unread (an event stream); the caller disposes the answer. After a 401 it refreshes once and opens once more
+    /// (as the Mac, no sign-out here: the next plain call signs out on a second 401).
+    /// </summary>
+    public async Task<HttpResponseMessage> OpenStreamWithAuthAsync(Func<HttpRequestMessage> makeRequest, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(makeRequest);
+        var first = await OpenAuthenticatedStreamAsync(makeRequest(), cancellationToken).ConfigureAwait(false);
+        if ((int)first.StatusCode != 401)
+        {
+            return first;
+        }
+
+        first.Dispose();
+        Log.Network.Info($"[Auth] stream 401: refreshing and opening again");
+        await RefreshTokensAsync(cancellationToken).ConfigureAwait(false);
+        return await OpenAuthenticatedStreamAsync(makeRequest(), cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Adds the bearer token (refreshed first when near expiry) to <paramref name="request"/>.</summary>
     public async Task AuthenticateAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
     {
@@ -688,6 +709,12 @@ public sealed class AuthService
     {
         await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
         return await transport.SendAsync(request, timeout, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<HttpResponseMessage> OpenAuthenticatedStreamAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
+        return await transport.SendStreamingAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A public auth call: 401 is <see cref="AuthError.NotAuthenticated"/>, any other non-2xx a server error.</summary>

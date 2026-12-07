@@ -12,6 +12,9 @@ public static class RecordingRowMapper
     /// <summary>Meeting row details and errors (spec 03 section 1.3) are stored as keys too.</summary>
     public const string MeetingMessageKeyPrefix = "Meeting_";
 
+    /// <summary>P9 jobs: the cloud job errors of the meeting queue (spec 14 section 12).</summary>
+    public const string JobsMessageKeyPrefix = "Jobs_";
+
     /// <param name="hasPlayableAudio">The audio file exists (<c>RecordingsLibraryStorage.HasPlayableAudio</c>).</param>
     public static RecordingRowItem ToRow(Recording recording, bool hasPlayableAudio)
     {
@@ -48,7 +51,8 @@ public static class RecordingRowMapper
         [.. recordings.OrderByDescending(r => r.CreatedAt).Select(r => ToRow(r, hasPlayableAudio(r)))];
 
     public static bool IsMessageKey(string? value) => value is not null
-        && (value.StartsWith(MessageKeyPrefix, StringComparison.Ordinal) || value.StartsWith(MeetingMessageKeyPrefix, StringComparison.Ordinal));
+        && (value.StartsWith(MessageKeyPrefix, StringComparison.Ordinal) || value.StartsWith(MeetingMessageKeyPrefix, StringComparison.Ordinal)
+            || value.StartsWith(JobsMessageKeyPrefix, StringComparison.Ordinal));
 
     public static RecordingRowKind Kind(RecordingType type) => type switch
     {

@@ -115,6 +115,33 @@ public sealed class ProxyTransport(HttpClient client, Func<Uri> baseUrl)
         }
     }
 
+    /// <summary>
+    /// P9 jobs: sends <paramref name="request"/> and returns once the headers arrive; the caller reads and disposes the
+    /// body (an event stream). Logs the status only. A 426 throws <see cref="AppUpgradeRequiredException"/>.
+    /// </summary>
+    public async Task<HttpResponseMessage> SendStreamingAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        using (request)
+        {
+            var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            var status = (int)response.StatusCode;
+            Log.Network.Info($"HTTP {Log.Public(status)} stream opened");
+            if (status == 426)
+            {
+                response.Dispose();
+                if (Interlocked.Exchange(ref upgradeRequested, 1) == 0)
+                {
+                    UpgradeRequired?.Invoke();
+                }
+
+                throw new AppUpgradeRequiredException();
+            }
+
+            return response;
+        }
+    }
+
     /// <summary>A POST with a JSON body (<c>Content-Type: application/json</c>).</summary>
     public HttpRequestMessage JsonRequest(HttpMethod method, string path, JsonNode? body) => new(method, Url(path))
     {

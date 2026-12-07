@@ -117,6 +117,57 @@ public sealed class MeetingQueueDependencies
     /// whole file is transcribed.
     /// </summary>
     public Func<string, AudioTrimRange, CancellationToken, Task<string>>? TrimmedAudio { get; init; }
+
+    // P9 jobs
+    /// <summary>
+    /// Diduny Cloud whole-file transcriptions through <c>POST /api/v1/jobs</c> (spec 14 section 12): the job id goes into
+    /// the journal after the upload, so a restart waits for the same job. Null: the runner's cloud call (tests).
+    /// </summary>
+    public IMeetingCloudJobs? CloudJobs { get; init; }
+}
+
+// P9 jobs
+/// <summary>The cloud jobs the meeting queue runs (spec 14 section 12).</summary>
+public interface IMeetingCloudJobs
+{
+    /// <summary>Uploads <paramref name="audioPath"/>, reports the job id, then waits for the transcript.</summary>
+    Task<GeneratedTranscript> TranscribeAsync(
+        string audioPath,
+        bool diarize,
+        IReadOnlyList<string> hints,
+        Calendar.CalendarMeeting? calendarMeeting,
+        Action<string> onSubmitted,
+        CancellationToken cancellationToken);
+
+    /// <summary>Waits for a job submitted before; 404/410 throw <see cref="JobGoneException"/>.</summary>
+    Task<GeneratedTranscript> ResumeAsync(string jobId, bool diarize, CancellationToken cancellationToken);
+}
+
+// Port of: RecordingQueueService.transcribeViaJobs, the config half (Diduny/Core/Services/RecordingQueueService.swift)
+/// <summary><see cref="IMeetingCloudJobs"/> over <see cref="AsyncTranscriptionJobService"/>: the meeting config with the
+/// language hints, diarization and <c>user_context</c> (the linked calendar meeting's title and names).</summary>
+public sealed class CloudMeetingJobs(
+    AsyncTranscriptionJobService service,
+    Func<Calendar.CalendarMeeting?, SpeechUserContext?> userContext) : IMeetingCloudJobs
+{
+    public Task<GeneratedTranscript> TranscribeAsync(
+        string audioPath,
+        bool diarize,
+        IReadOnlyList<string> hints,
+        Calendar.CalendarMeeting? calendarMeeting,
+        Action<string> onSubmitted,
+        CancellationToken cancellationToken)
+    {
+        var config = CloudTranscriptionService.MakeTranscriptionConfig(CloudTranscriptionService.ResolveLanguageConfig(hints), enableSpeakerDiarization: diarize);
+        userContext(calendarMeeting)?.Apply(config);
+        return service.TranscribeFileDetailedWithRetryAsync(audioPath, config, onSubmitted, cancellationToken: cancellationToken);
+    }
+
+    public Task<GeneratedTranscript> ResumeAsync(string jobId, bool diarize, CancellationToken cancellationToken) =>
+        service.ResumeFileDetailedAsync(
+            jobId,
+            CloudTranscriptionService.MakeTranscriptionConfig(new CloudLanguageConfig([], false), enableSpeakerDiarization: diarize),
+            cancellationToken: cancellationToken);
 }
 
 // Port of: RecordingQueueService (Diduny/Core/Services/RecordingQueueService.swift), the meeting part: the actions,
@@ -173,7 +224,10 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
         })
         { TextIfItFails = textIfItFails });
 
-    public bool Enqueue(Guid recordingId, MeetingQueueRequest request)
+    public bool Enqueue(Guid recordingId, MeetingQueueRequest request) => Enqueue(recordingId, request, resumeCloudJobId: null);
+
+    /// <summary>P9 jobs: <paramref name="resumeCloudJobId"/> is a cloud job submitted before a restart.</summary>
+    private bool Enqueue(Guid recordingId, MeetingQueueRequest request, string? resumeCloudJobId)
     {
         ArgumentNullException.ThrowIfNull(request);
         var recording = deps.Library.Items.FirstOrDefault(r => r.Id == recordingId);
@@ -198,7 +252,9 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
             }
 
             pending.Add(new Item(recordingId, request));
-            WriteJournal(recordingId, request);
+
+            // P9 jobs: a cloud job whose wait was interrupted is picked up again instead of uploading twice.
+            WriteJournal(recordingId, request, resumeCloudJobId ?? JournalledCloudJobId(recordingId, request));
         }
 
         _ = deps.Library.UpdateStatusAsync(recordingId, ProcessingStatus.Processing);
@@ -235,7 +291,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
                 RemoveFromJournal(entry.RecordingId);
             }
 
-            if (Enqueue(entry.RecordingId, request))
+            if (Enqueue(entry.RecordingId, request, entry.CloudJobId))
             {
                 resumed++;
             }
@@ -318,12 +374,15 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
         var kind = item.Request.Action is MeetingQueueAction.Translate or MeetingQueueAction.TranslateParts ? WorkKind.Translation : WorkKind.Transcription;
         deps.Board.Start(item.Id, kind, LaneFor(item.Request));
         Item? retry = null;
+        var keepJournal = false;
         try
         {
             retry = await ProcessAsync(item);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            // P9 jobs: a network failure or an interrupted wait keeps the entry (and its job id) for the next try.
+            keepJournal = JobWaitInterruptedException.JobMayStillFinish(ex);
             Log.App.Error($"Meeting queue: {item.Id} failed {Log.Error(ex)}");
             await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Failed, text: item.Request.TextIfItFails, error: ErrorKey(ex));
         }
@@ -336,9 +395,9 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
                 if (retry is not null)
                 {
                     pending.Insert(0, retry);
-                    WriteJournal(retry.Id, retry.Request);
+                    WriteJournal(retry.Id, retry.Request, cloudJobId: null);
                 }
-                else
+                else if (!keepJournal)
                 {
                     RemoveFromJournal(item.Id);
                 }
@@ -394,6 +453,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
 
             MeetingRunTranscript transcript;
             ProcessingStatus status;
+            var viaJobs = false;
             if (request.Action == MeetingQueueAction.Translate)
             {
                 transcript = await deps.Runner.TranslateAsync(engine, request.WhisperModelOverride, path, request.TargetLanguage ?? "en", CancellationToken.None);
@@ -402,7 +462,17 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
             else
             {
                 var diarize = request.Action == MeetingQueueAction.TranscribeDiarize;
-                transcript = await deps.Runner.TranscribeAsync(engine, request.WhisperModelOverride, path, diarize, deps.LanguageHints(), CancellationToken.None, recording.CalendarMeeting);
+                if (engine == MeetingEngineIds.DidunyCloud && deps.CloudJobs is { } jobs)
+                {
+                    // P9 jobs
+                    transcript = await TranscribeViaJobsAsync(jobs, item.Id, path, diarize, recording.CalendarMeeting);
+                    viaJobs = true;
+                }
+                else
+                {
+                    transcript = await deps.Runner.TranscribeAsync(engine, request.WhisperModelOverride, path, diarize, deps.LanguageHints(), CancellationToken.None, recording.CalendarMeeting);
+                }
+
                 status = ProcessingStatus.Transcribed;
             }
 
@@ -414,7 +484,8 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
                 transcript = new MeetingRunTranscript(labelled.Text, labelled.Segments);
             }
 
-            var text = TimedTranscriptRenderer.Render(transcript.Segments, transcript.Text);
+            // P9 jobs: a cloud job's text is already formatted (Mac DiarizedTranscriptFormatter); its segments are kept.
+            var text = viaJobs ? transcript.Text : TimedTranscriptRenderer.Render(transcript.Segments, transcript.Text);
             await deps.Library.CompleteTranscriptionAsync(
                 item.Id,
                 status,
@@ -516,12 +587,13 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
     /// <summary>The row's error key; a failed Diduny text step has its own (Mac "Translation failed. Try again from the
     /// recording.").</summary>
     private static string ErrorKey(Exception error) =>
-        error is Translation.MeetingTranslationStepException ? Translation.MeetingTranslationKeys.StepFailed : DictationMessages.ForError(error).Key;
+        error is Translation.MeetingTranslationStepException ? Translation.MeetingTranslationKeys.StepFailed
+            : JobMessageKeys.For(error) ?? DictationMessages.ForError(error).Key; // P9 jobs
 
     // MARK: - Journal
 
 
-    private void WriteJournal(Guid id, MeetingQueueRequest request)
+    private void WriteJournal(Guid id, MeetingQueueRequest request, string? cloudJobId)
     {
         // Only actions that can be redone from the recording alone (Swift QueueJournal.Entry.Action).
         // OPEN-QUESTION Q45: translate is journalled with its engineOverride, so a recovered translation can run again.
@@ -546,8 +618,71 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
             WhisperModelOverride = request.WhisperModelOverride,
             TargetLanguage = request.TargetLanguage,
             SpeakerLabels = request.SpeakerLabels,
+            CloudJobId = cloudJobId,
         });
         deps.Journal.Save(journal);
+    }
+
+    // P9 jobs. Callers hold the gate.
+    /// <summary>The job id journalled for this recording and action on Diduny Cloud (Swift: same recording, same action).</summary>
+    private string? JournalledCloudJobId(Guid id, MeetingQueueRequest request) =>
+        (request.EngineOverride ?? MeetingEngineIds.DidunyCloud) == MeetingEngineIds.DidunyCloud
+            ? journal.FirstOrDefault(e => e.RecordingId == id && e.Action == JournalAction(request.Action))?.CloudJobId
+            : null;
+
+    private static QueueJournalEntry.QueueAction? JournalAction(MeetingQueueAction action) => action switch
+    {
+        MeetingQueueAction.Transcribe => QueueJournalEntry.QueueAction.Transcribe,
+        MeetingQueueAction.TranscribeDiarize => QueueJournalEntry.QueueAction.TranscribeDiarize,
+        MeetingQueueAction.Translate => QueueJournalEntry.QueueAction.Translate,
+        _ => null,
+    };
+
+    // Port of: RecordingQueueService.recordSubmittedJob (Diduny/Core/Services/RecordingQueueService.swift)
+    private void RecordSubmittedJob(Guid id, string? jobId)
+    {
+        lock (gate)
+        {
+            var index = journal.FindIndex(e => e.RecordingId == id);
+            if (index < 0 || deps.Journal is null || !running.Any(i => i.Id == id))
+            {
+                return;
+            }
+
+            journal[index] = journal[index] with { CloudJobId = jobId };
+            deps.Journal.Save(journal);
+        }
+    }
+
+    // Port of: RecordingQueueService.transcribeViaJobs (Diduny/Core/Services/RecordingQueueService.swift)
+    /// <summary>A journalled job id is waited for (no upload); a job the server dropped (404/410) is uploaded again.</summary>
+    private async Task<MeetingRunTranscript> TranscribeViaJobsAsync(IMeetingCloudJobs jobs, Guid id, string audioPath, bool diarize, Calendar.CalendarMeeting? calendarMeeting)
+    {
+        string? jobId;
+        lock (gate)
+        {
+            jobId = journal.FirstOrDefault(e => e.RecordingId == id)?.CloudJobId;
+        }
+
+        if (jobId is not null)
+        {
+            try
+            {
+                Log.App.Info($"Meeting queue waits for cloud job {Log.Public(jobId)} submitted before, {id}");
+                return ToRun(await jobs.ResumeAsync(jobId, diarize, CancellationToken.None));
+            }
+            catch (JobGoneException ex)
+            {
+                // The server dropped the job: upload again below.
+                Log.App.Warning($"Meeting queue: cloud job {Log.Public(jobId)} is gone ({Log.Public(ex.StatusCode)}), uploading again");
+                RecordSubmittedJob(id, null);
+            }
+        }
+
+        var generated = await jobs.TranscribeAsync(audioPath, diarize, deps.LanguageHints(), calendarMeeting, submitted => RecordSubmittedJob(id, submitted), CancellationToken.None);
+        return ToRun(generated);
+
+        static MeetingRunTranscript ToRun(GeneratedTranscript transcript) => new(transcript.Text, transcript.Segments);
     }
 
     // Callers hold the gate.
