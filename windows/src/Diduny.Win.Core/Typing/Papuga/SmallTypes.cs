@@ -55,12 +55,7 @@ public static class AutoFixSkipReasons
         raw is null ? null : Enum.GetValues<AutoFixSkipReason>().Cast<AutoFixSkipReason?>().FirstOrDefault(r => r!.Value.RawValue() == raw);
 }
 
-// Port of: SwitchDirection (Packages/PapugaKit/Sources/PapugaKit/Core/SwitchDirection.swift)
-public enum SwitchDirection
-{
-    Forward,
-    Backward,
-}
+// SwitchDirection (Core/SwitchDirection.swift) is the P2 port in Core/Typing/LayoutConversion.cs.
 
 // Port of: AutoFixLayoutSwitchPolicy (Packages/PapugaKit/Sources/PapugaKit/Core/AutoFixLayoutSwitchPolicy.swift).
 // The enum names are the Swift raw values.
