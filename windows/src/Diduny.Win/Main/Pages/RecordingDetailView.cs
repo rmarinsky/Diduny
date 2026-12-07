@@ -49,6 +49,7 @@ public sealed partial class RecordingDetailView : Grid
     private readonly Border divider = new() { Height = 1 };
     private readonly StackPanel content = new() { Spacing = 12, Padding = new Thickness(16) };
     private readonly DispatcherQueueTimer ticker;
+    private readonly Detail.DetailOrganize organize; // P7 C
     private RecordingRowItem? item;
     private bool settingSlider;
     private bool recovering;
@@ -120,6 +121,7 @@ public sealed partial class RecordingDetailView : Grid
         ticker.Tick += (_, _) => UpdatePosition();
         Loaded += (_, _) => ticker.Start();
         Unloaded += (_, _) => ticker.Stop();
+        organize = new Detail.DetailOrganize(page, title, content); // P7 C: editable title, description, project and people
         ActualThemeChanged += (_, _) => Render();
         KeyDown += (_, e) =>
         {
@@ -180,6 +182,7 @@ public sealed partial class RecordingDetailView : Grid
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(delete);
         more.Flyout = menu;
+        organize.Show(item, menu); // P7 C
         SetName(close, S["Detail_Close"]);
 
         var canPlay = RecordingDetailRules.CanPlay(item);
@@ -353,6 +356,7 @@ public sealed partial class RecordingDetailView : Grid
             var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 8) };
             paragraph.Inlines.Add(new Run { Text = "[" + line.Timestamp + "] ", Foreground = Brush("SecondaryTextBrush"), FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 12 });
             var speaker = line.SpeakerNumber is { } n ? Format(S["Detail_Speaker"], n) : line.SpeakerName;
+            speaker = organize.SpeakerName(line.SpeakerNumber is { } number ? "Speaker " + number : line.SpeakerName ?? string.Empty) ?? speaker; // P7 C
             if (speaker is not null)
             {
                 paragraph.Inlines.Add(new Run { Text = speaker + ": ", FontWeight = FontWeights.SemiBold });
