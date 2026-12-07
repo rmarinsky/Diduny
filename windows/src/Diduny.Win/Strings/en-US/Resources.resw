@@ -6359,4 +6359,64 @@
   <data name="Overview_Pause" xml:space="preserve">
     <value>Pause</value>
   </data>
+  <data name="Batch_RightsRequired" xml:space="preserve">
+    <value>Confirm that you own this content or have permission to transcribe it.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_SelectBrowserSession" xml:space="preserve">
+    <value>Select a browser session to transcribe YouTube URLs.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_CreateFailed" xml:space="preserve">
+    <value>Could not create the transcription batch.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_UpdateFailed" xml:space="preserve">
+    <value>Could not update the transcription batch.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_ReopenFailed" xml:space="preserve">
+    <value>Could not reopen the transcription batch.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_SaveFailed" xml:space="preserve">
+    <value>Could not save the transcription batch.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_FinishSaveFailed" xml:space="preserve">
+    <value>Could not finish saving the transcription batch.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_NotFound" xml:space="preserve">
+    <value>Batch not found.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_MembershipClosed" xml:space="preserve">
+    <value>Completed batch membership cannot be changed.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_Unreadable" xml:space="preserve">
+    <value>Batch data could not be loaded, so it was left unchanged.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_CaptionsUnavailable" xml:space="preserve">
+    <value>Source captions could not be retrieved.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_NothingReady" xml:space="preserve">
+    <value>No on-device engine is ready for files. Download a Whisper model in Settings › Engines › Local models.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_SignInRequired" xml:space="preserve">
+    <value>Sign in to use Diduny transcription.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_DownloadWhisper" xml:space="preserve">
+    <value>Download a local Whisper model in Settings to transcribe files and YouTube.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
+  <data name="Batch_Failed" xml:space="preserve">
+    <value>The file could not be transcribed.</value>
+    <comment>Batch error (P9 S1)</comment>
+  </data>
 </root>

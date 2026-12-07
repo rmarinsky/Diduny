@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Diduny.Win.Core.Batches;
 using Diduny.Win.Core.Settings;
 
 namespace Diduny.Win.Core.Library;
@@ -14,14 +14,14 @@ public sealed record RecordingDeletionStagedFile
 // Port of: RecordingDeletionRecovery (Diduny/Core/Storage/RecordingsLibraryStorage.swift)
 /// <summary>
 /// <c>recordings_delete_recovery.json</c> and <c>recordings_delete_commit.json</c> (spec 08 section 6). Paths are
-/// absolute. <see cref="Batches"/> and <see cref="DeferredBatchArtifactPaths"/> belong to P9 batches: Windows v1 has
-/// no batch storage, so it never writes them and keeps them only as raw data.
+/// absolute. <see cref="Batches"/> is the batch list before the delete (P9, spec 14 section 13);
+/// <see cref="DeferredBatchArtifactPaths"/> are downloaded YouTube checkpoints the commit removes (temp root only).
 /// </summary>
 public sealed record RecordingDeletionRecovery
 {
     public required IReadOnlyList<Recording> Recordings { get; init; }
 
-    public JsonElement? Batches { get; init; }
+    public IReadOnlyList<TranscriptionBatch>? Batches { get; init; }
 
     public required IReadOnlyList<RecordingDeletionStagedFile> StagedFiles { get; init; }
 
