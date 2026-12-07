@@ -6,6 +6,8 @@ using Diduny.Win.Core.Engines.Switch;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Meetings.Engine;
+using Diduny.Win.Core.Meetings.Translation;
+
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Core.Time;
 
@@ -180,7 +182,7 @@ public sealed partial class MeetingController
     public MeetingSwitchMachine? SwitchMachine => engine?.Machine;
 
     /// <summary>The Ctrl+Alt+B chord is active: a meeting records.</summary>
-    public bool IsChapterHotkeyActive => State == MeetingState.Recording;
+    public bool IsChapterHotkeyActive => State == MeetingState.Recording && Kind == MeetingKind.Meeting; // P6 S2
 
     // MARK: - Entry points
 
@@ -188,6 +190,12 @@ public sealed partial class MeetingController
     public async Task ToggleAsync()
     {
         Log.App.Info($"Meeting toggle, state {Log.Public(State)}");
+        if (Kind == MeetingKind.Translation && State is MeetingState.Recording or MeetingState.Processing) // P6 S2
+        {
+            deps.Feedback.ShowInfo(DictationMessages.StopCurrentRecordingFirst);
+            return;
+        }
+
         switch (State)
         {
             case MeetingState.Idle:
@@ -207,7 +215,7 @@ public sealed partial class MeetingController
     /// <summary>Ctrl+Alt+B while recording: "Chapter N" at the current time.</summary>
     public void AddChapter()
     {
-        if (State != MeetingState.Recording || RecordingStartTime is not { } start)
+        if (State != MeetingState.Recording || RecordingStartTime is not { } start || Kind != MeetingKind.Meeting) // P6 S2
         {
             return;
         }
@@ -246,6 +254,12 @@ public sealed partial class MeetingController
     public async Task ToggleAsync(MeetingStartRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.Kind == MeetingKind.Translation) // P6 S2
+        {
+            await ToggleTranslationAsync(request);
+            return;
+        }
+
         if (request.Kind != MeetingKind.Meeting)
         {
             Log.App.Warning($"Meeting toggle: kind {Log.Public(request.Kind)} is not handled, ignored");
@@ -266,7 +280,7 @@ public sealed partial class MeetingController
     public async Task StartAsync(MeetingStartRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.Kind != MeetingKind.Meeting)
+        if (request.Kind is not (MeetingKind.Meeting or MeetingKind.Translation)) // P6 S2
         {
             Log.App.Warning($"Meeting start: kind {Log.Public(request.Kind)} is not handled, ignored");
             return;
@@ -275,6 +289,12 @@ public sealed partial class MeetingController
         if (State != MeetingState.Idle)
         {
             Log.App.Info($"Meeting start request ignored, state {Log.Public(State)}");
+            return;
+        }
+
+        if (request.Kind == MeetingKind.Translation) // P6 S2
+        {
+            await StartTranslationAsync(request);
             return;
         }
 
@@ -291,6 +311,8 @@ public sealed partial class MeetingController
             deps.Feedback.ShowInfo(DictationMessages.StopCurrentRecordingFirst);
             return;
         }
+
+        Kind = MeetingKind.Meeting; // P6 S2
 
         // Spec 11 section 1.1: the segment's engine; Local not ready refuses; Cloud unavailable → Local if ready,
         // else Record only. Resolved before the state change, so the panel opens in the right mode (IsLive).
@@ -312,7 +334,7 @@ public sealed partial class MeetingController
         BeginKeepAwake();
 
         // The engine connects BEFORE capture, so the handshake overlaps the capture start; early audio is buffered.
-        StartEngine(route);
+        _ = StartEngine(route);
 
         MeetingCaptureStarted started;
         try
@@ -389,6 +411,12 @@ public sealed partial class MeetingController
 
     private async Task StopAsync()
     {
+        if (Kind == MeetingKind.Translation) // P6 S2
+        {
+            await StopTranslationAsync();
+            return;
+        }
+
         if (State != MeetingState.Recording || RecordingId is not { } recordingId)
         {
             return;
@@ -889,6 +917,13 @@ public sealed partial class MeetingController
             available.Add(MeetingSegment.Cloud);
         }
 
+        if (Kind == MeetingKind.Translation)
+        {
+            // P6 S2: no segments; the Engine field names the running engine, the line says why a switch failed.
+            deps.Feedback.ShowMeetingLine(machine.PendingTarget is null ? MeetingSwitchText.Line(machine, true, deps.OnBattery(), cloudAvailable, localReady) : null);
+            return;
+        }
+
         deps.Feedback.ShowAvailableSegments(available);
         deps.Feedback.ShowSegment(machine.Selected.Segment, machine.Selected.Engine, switchable: true);
         var line = machine.PendingTarget is { } pending
@@ -898,12 +933,13 @@ public sealed partial class MeetingController
         deps.Feedback.ShowMarkers([.. machine.Markers.Select(m => MeetingSwitchText.Marker(m, false))]);
     }
 
-    private void StartEngine(MeetingStartRoute route)
+    /// <summary>The engine controller of this meeting; the task completes when the first engine's connect finished.</summary>
+    private Task StartEngine(MeetingStartRoute route)
     {
         live = new MeetingLiveTranscript
         {
-            // Spec 11 section 2.1: speaker labels only for Diduny Cloud, or when not live.
-            SpeakerLabels = !route.Start.IsLive || route.Start.Engine == MeetingEngineIds.DidunyCloud,
+            // Spec 11 section 2.1: speaker labels only for Diduny Cloud, or when not live (always in a Translate meeting).
+            SpeakerLabels = Kind == MeetingKind.Translation || !route.Start.IsLive || route.Start.Engine == MeetingEngineIds.DidunyCloud,
         };
         lastCloudSession = null;
         runningCloudSession = null;
@@ -923,24 +959,34 @@ public sealed partial class MeetingController
             {
                 live.CommitProvisional();
                 live.MarkSegmentBoundary();
+                translationBackfill.Reset(); // P6 S2
                 ShowLiveText();
             },
             DidCut = DidCut,
+            CommitPair = CommitTranslationPair, // P6 S2
             DidChange = _ => RefreshPanel(),
             Post = deps.Post,
             Delay = deps.Delay,
         };
         var controller = engine = new MeetingEngineController(route.Start, route.AfterStopEngine, environment);
-        if (route.Start.IsLive)
+        if (!route.Start.IsLive)
         {
-            runningCloudSession = lastCloudSession;
-            _ = controller.BeginInitial();
-            runningCloudSession = lastCloudSession;
+            return Task.CompletedTask;
         }
+
+        var connect = controller.BeginInitial();
+        runningCloudSession = lastCloudSession;
+        return connect;
     }
 
     private IEngineSession? MakeSession(MeetingEngineTarget next, MeetingSessionCallbacks callbacks)
     {
+        if (next.Engine == MeetingEngineIds.DidunyCloud && Kind == MeetingKind.Translation && TranslationPair is not null) // P6 S2
+        {
+            lastCloudSession = MakeTranslationSession(callbacks);
+            return lastCloudSession;
+        }
+
         if (next.Engine == MeetingEngineIds.DidunyCloud)
         {
             var hints = deps.Settings.SpeechLanguageHints;
@@ -963,10 +1009,21 @@ public sealed partial class MeetingController
     {
         runningCloudSession = next.IsLive && next.Engine == MeetingEngineIds.DidunyCloud ? lastCloudSession : null;
         Log.App.Info($"Meeting switch: now {Log.Public(next.Engine)}, live={next.IsLive}");
+        if (Kind == MeetingKind.Translation && TranslationPair is { } pair) // P6 S2: the live turns or the calm box
+        {
+            deps.Feedback.ShowTranslateMeeting(new TranslateMeetingSession(pair, next.Engine, next.IsLive));
+            ShowTranslateTurns();
+        }
     }
 
     private void ApplyTokens(IReadOnlyList<CoalescedTranscriptEvent> events)
     {
+        if (Kind == MeetingKind.Translation) // P6 S2
+        {
+            ApplyTranslationTokens(events);
+            return;
+        }
+
         foreach (var item in events)
         {
             switch (item)
@@ -987,7 +1044,7 @@ public sealed partial class MeetingController
 
     private void ShowLiveText()
     {
-        if (State == MeetingState.Recording)
+        if (State == MeetingState.Recording && Kind == MeetingKind.Meeting) // P6 S2: a Translate meeting shows its turns
         {
             deps.Feedback.ShowLiveText(live.TimedSegments, live.ProvisionalText);
         }

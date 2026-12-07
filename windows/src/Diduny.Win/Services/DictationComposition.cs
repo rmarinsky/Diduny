@@ -107,6 +107,7 @@ public sealed class DictationComposition : IDisposable
             Keys.Key);
         Engines = new TranscriptionEngines(settings, WhisperModels, whisperRuntime, Keys, vendorHttp, remoteDeletes);
         var translations = new TranslationClient(Auth, transport);
+        TranslationClient = translations; // P6 S2
         var dictationEngines = new DictationEngines(Engines, settings, (text, target, ct) => translations.TranslateAsync(text, "auto", target, null, ct));
 
         // P5 S3: the live panel's engine switch, output picker and spoken translation commands, on S1's engines.
@@ -223,6 +224,9 @@ public sealed class DictationComposition : IDisposable
 
     /// <summary>P5 S1: engine readiness and routing.</summary>
     public TranscriptionEngines Engines { get; }
+
+    /// <summary>P6 S2: the Diduny text translation (Translate meeting's after-Stop step).</summary>
+    public TranslationClient TranslationClient { get; }
 
     /// <summary>P5 S1: what the Engines page needs.</summary>
     public Main.Pages.Engines.EnginePageServices EnginePages { get; }

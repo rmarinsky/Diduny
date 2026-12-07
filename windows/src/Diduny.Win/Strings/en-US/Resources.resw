@@ -3646,4 +3646,148 @@
     <value>Cloud</value>
     <comment>Spec 11 section 1.1, Record only menu group</comment>
   </data>
+  <data name="MeetingTr_Tile" xml:space="preserve">
+    <value>Translate meeting</value>
+    <comment>Command home tile title (P6 S2) (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TileLive" xml:space="preserve">
+    <value>Live · {0}</value>
+    <comment>Translate meeting tile caption; {0} = pair, EN ↔ UK (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TileAfterStop" xml:space="preserve">
+    <value>After Stop → {0}</value>
+    <comment>Translate meeting tile caption; {0} = target code, UK (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_Title" xml:space="preserve">
+    <value>Translating meeting</value>
+    <comment>Live panel title (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_Between" xml:space="preserve">
+    <value>Between</value>
+    <comment>Live panel field label: the language pair (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CaptionLive" xml:space="preserve">
+    <value>Live · both directions · speaker labels</value>
+    <comment>Live panel caption (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CaptionAfterStop" xml:space="preserve">
+    <value>After Stop · everything into {0} · no speaker labels</value>
+    <comment>Live panel caption; {0} = language name (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ShowOriginal" xml:space="preserve">
+    <value>Show original text</value>
+    <comment>Live panel link (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_HideOriginal" xml:space="preserve">
+    <value>Hide original text</value>
+    <comment>Live panel link (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NotLiveStatus" xml:space="preserve">
+    <value>Recording · no live text</value>
+    <comment>Live panel status without live text (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CalmTitle" xml:space="preserve">
+    <value>Recording</value>
+    <comment>Calm box title (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CalmDetailThisPc" xml:space="preserve">
+    <value>No live text with {0}. It transcribes on this PC after Stop, then Diduny translates all of it into {1}. Both directions need Diduny Cloud.</value>
+    <comment>Calm box detail; {0} = engine name, {1} = language name (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_CalmDetailCloud" xml:space="preserve">
+    <value>No live text with {0}. It transcribes after Stop, then Diduny translates all of it into {1}. Both directions need Diduny Cloud.</value>
+    <comment>Calm box detail; {0} = engine name, {1} = language name (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_BetweenHeader" xml:space="preserve">
+    <value>Both directions, between your languages</value>
+    <comment>Between menu header (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_OtherLanguages" xml:space="preserve">
+    <value>Other languages...</value>
+    <comment>Between menu row (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_OtherLanguagesSubline" xml:space="preserve">
+    <value>Add them to Your languages in Settings</value>
+    <comment>Between menu row subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_GroupCloud" xml:space="preserve">
+    <value>Cloud</value>
+    <comment>Engine menu group (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_GroupThisPc" xml:space="preserve">
+    <value>On this PC</value>
+    <comment>Engine menu group (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_SublineLive" xml:space="preserve">
+    <value>Live, both directions, speaker labels</value>
+    <comment>Engine subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_SublineAfterStop" xml:space="preserve">
+    <value>After Stop, by Diduny, into one language</value>
+    <comment>Engine subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NotDownloaded" xml:space="preserve">
+    <value>Not downloaded, {0}</value>
+    <comment>Engine menu subline; {0} = size, 1.5 GB (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_SignInToUse" xml:space="preserve">
+    <value>Sign in to use</value>
+    <comment>Engine menu subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_QuotaUsedUp" xml:space="preserve">
+    <value>Diduny quota used up</value>
+    <comment>Engine menu subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NotAvailable" xml:space="preserve">
+    <value>Not available</value>
+    <comment>Engine menu subline (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NeedsQuota" xml:space="preserve">
+    <value>Translation uses Diduny quota, which is used up. Upgrade to enable it. Transcription with your own provider still works.</value>
+    <comment>Translate meeting start refused, 4 s (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_NeedsSignIn" xml:space="preserve">
+    <value>Translation uses Diduny. Sign in to enable it. Transcription with your own provider still works.</value>
+    <comment>Translate meeting start refused, 4 s (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_Failed" xml:space="preserve">
+    <value>Translation failed: {0}. Audio saved to Recordings.</value>
+    <comment>Translate meeting error; {0} = reason (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_StepFailed" xml:space="preserve">
+    <value>Translation failed. Try again from the recording.</value>
+    <comment>Recording row error after Stop (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_PairChanged" xml:space="preserve">
+    <value>{0} · now {1}</value>
+    <comment>Transcript marker; {0} = time 06:22, {1} = pair EN ↔ PL (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TrayIdle" xml:space="preserve">
+    <value>Meeting Tra&amp;nslation {0}</value>
+    <comment>Tray menu, idle; {0} = pair, EN ⇄ UK (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TrayStop" xml:space="preserve">
+    <value>Stop Meeting Tra&amp;nslation</value>
+    <comment>Tray menu, recording (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_TrayProcessing" xml:space="preserve">
+    <value>Processing Meeting Tra&amp;nslation…</value>
+    <comment>Tray menu, processing (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ModesRow" xml:space="preserve">
+    <value>Translate meeting</value>
+    <comment>Settings &gt; Modes row (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ModesCaptionLive" xml:space="preserve">
+    <value>Live, both directions, speaker labels</value>
+    <comment>Settings &gt; Modes caption (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ModesCaptionAfterStop" xml:space="preserve">
+    <value>After Stop, by Diduny, into one language</value>
+    <comment>Settings &gt; Modes caption (P6 S2)</comment>
+  </data>
+  <data name="MeetingTr_ShortcutLabel" xml:space="preserve">
+    <value>Translate meeting</value>
+    <comment>Shortcut name (P6 S2)</comment>
+  </data>
 </root>

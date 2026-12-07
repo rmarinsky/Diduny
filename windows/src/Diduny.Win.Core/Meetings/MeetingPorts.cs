@@ -168,6 +168,19 @@ public interface IMeetingFeedback
     void ShowStopLine(MeetingStopLine? line)
     {
     }
+
+    // P6 S2: meeting translation (spec 11 section 4.4). No-op defaults keep the plain meeting fakes compiling.
+
+    /// <summary>A Translate meeting starts (before its first state change) or its pair changed. The feedback forgets it
+    /// when the meeting goes idle.</summary>
+    void ShowTranslateMeeting(Translation.TranslateMeetingSession? session)
+    {
+    }
+
+    /// <summary>The live two-way turns, originals included. The text is shown only, never logged.</summary>
+    void ShowTranslateMeetingTurns(IReadOnlyList<Translation.TranslateMeetingTurn> turns)
+    {
+    }
 }
 
 /// <summary>The keyboard engine: Esc ×3 and Ctrl+Alt+B are armed only while a meeting records.</summary>

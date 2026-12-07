@@ -24,6 +24,10 @@ public enum ShortcutAction
 
     /// <summary>P5: Translation's "Additional shortcut" (Mac <c>toggleTranslation</c>); no default.</summary>
     ToggleTranslation,
+
+    /// <summary>P6 S2: Translate meeting (Mac <c>toggleMeetingTranslation</c>, Cmd+Opt+Shift+M); no default.</summary>
+    // OPEN-QUESTION Q41: shared/shortcuts.json v4 has no Translate meeting key; the row starts empty and the user records one.
+    MeetingTranslation,
 }
 
 /// <summary>What kind of keys an action takes; the recorder captures this kind.</summary>
@@ -61,6 +65,7 @@ public static class ShortcutActions
         ShortcutAction.ForceSubmit => "forceSubmit",
         ShortcutAction.ToggleRecording => "toggleRecording",
         ShortcutAction.ToggleTranslation => "toggleTranslation",
+        ShortcutAction.MeetingTranslation => "meetingTranslation", // P6 S2
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 
@@ -74,7 +79,7 @@ public static class ShortcutActions
 
     /// <summary>shared/shortcuts.json gives the action default keys; the additional shortcuts start empty.</summary>
     public static bool HasDefault(this ShortcutAction action) =>
-        action is not (ShortcutAction.ToggleRecording or ShortcutAction.ToggleTranslation);
+        action is not (ShortcutAction.ToggleRecording or ShortcutAction.ToggleTranslation or ShortcutAction.MeetingTranslation); // P6 S2
 
     /// <summary>The action takes these keys: a key chord row and the single-key row both take a chord.</summary>
     public static bool Accepts(this ShortcutAction action, ShortcutKeys keys)

@@ -69,6 +69,9 @@ public sealed record GestureEngineConfig
 
     public ShortcutKeys.Chord? ToggleTranslationKeys { get; init; }
 
+    /// <summary>P6 S2: the Translate meeting shortcut; null = none (spec 11 Q41).</summary>
+    public ShortcutKeys.Chord? MeetingTranslationKeys { get; init; }
+
     /// <summary>The engine config of the stored settings. The host applies it with KeyboardHook.Invoke.</summary>
     public static GestureEngineConfig From(SettingsStore settings, bool layoutToggleIsCtrlShift)
     {
@@ -105,6 +108,7 @@ public sealed record GestureEngineConfig
             ForceSubmitPressCount = settings.ShortcutPressCount(ShortcutAction.ForceSubmit),
             ToggleRecordingKeys = settings.IsShortcutEnabled(ShortcutAction.ToggleRecording) ? settings.ShortcutKeysFor(ShortcutAction.ToggleRecording) as ShortcutKeys.Chord : null,
             ToggleTranslationKeys = settings.IsShortcutEnabled(ShortcutAction.ToggleTranslation) ? settings.ShortcutKeysFor(ShortcutAction.ToggleTranslation) as ShortcutKeys.Chord : null,
+            MeetingTranslationKeys = settings.IsShortcutEnabled(ShortcutAction.MeetingTranslation) ? settings.ShortcutKeysFor(ShortcutAction.MeetingTranslation) as ShortcutKeys.Chord : null, // P6 S2
         };
     }
 

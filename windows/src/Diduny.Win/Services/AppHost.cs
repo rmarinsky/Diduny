@@ -32,6 +32,7 @@ public sealed class AppHost : IDisposable
     private const uint CmdDictation = 1;
     private const uint CmdTranslation = 2;
     private const uint CmdMeeting = 3;
+    private const uint CmdMeetingTranslation = 4; // P6 S2
     private const uint CmdOpen = 10;
     private const uint CmdRecordings = 11;
     private const uint CmdUpdates = 20;
@@ -443,7 +444,10 @@ public sealed class AppHost : IDisposable
 
         // Port of: MenuBarContentView.meetingTitle. The hint shows the current binding; none when it was removed.
         var meetingKeys = settings.ShortcutKeysFor(Core.Shortcuts.ShortcutAction.Meeting);
-        var meetingText = strings[MeetingPresentation.TrayTitleKey(meetingState)];
+        // P6 S2: one meeting at a time; the item of the kind that runs shows Stop / Processing, the other is disabled.
+        var translationRuns = MeetingBusy && meeting?.Controller.Kind == Core.Meetings.MeetingKind.Translation;
+        var meetingRuns = MeetingBusy && !translationRuns;
+        var meetingText = strings[MeetingPresentation.TrayTitleKey(translationRuns ? MeetingTrayState.Idle : meetingState)];
         if (meetingKeys is not null)
         {
             meetingText += "\t" + ShortcutText.Keys(strings, meetingKeys);
@@ -456,10 +460,9 @@ public sealed class AppHost : IDisposable
         [
             new(CmdDictation, WithHint(strings[dictationKey], "Hint_Dictation"), dictation is not null && !translationBusy && !MeetingBusy),
             new(CmdTranslation, WithHint(translationText, "Hint_Translation"), dictation is not null && !dictationBusy && !MeetingBusy),
-            new(CmdMeeting, meetingText, meeting is not null && !dictationBusy && !translationBusy),
-
-            // P6 S2: the Meeting Translation item goes here (spec 11 section 9.2 item 1).
-            .. TrayWorkAndInputItems(),
+            new(CmdMeeting, meetingText, meeting is not null && !dictationBusy && !translationBusy && !translationRuns),
+            new(CmdMeetingTranslation, MeetingTranslationTrayText(translationRuns), meeting is not null && !dictationBusy && !translationBusy && !meetingRuns), // P6 S2
+            .. TrayWorkAndInputItems(), // P6 S4: Working on, Input (spec 11 section 9.2)
             new(CmdOpen, strings["Tray_OpenDiduny"]),
             new(CmdRecordings, strings["Tray_Recordings"]),
             TrayMenuItem.Separator,
@@ -467,6 +470,20 @@ public sealed class AppHost : IDisposable
             new(CmdSettings, strings["Tray_Settings"]),
             new(CmdExit, strings["Tray_Exit"]),
         ];
+    }
+
+    // P6 S2: Port of: MenuBarContentView.meetingTranslationTitle: "Meeting Translation EN ↔ UK", "Stop Meeting
+    // Translation", "Processing Meeting Translation…", with the shortcut when one is recorded.
+    private string MeetingTranslationTrayText(bool runs)
+    {
+        var text = runs && meetingState == MeetingTrayState.Recording
+            ? strings[Core.Meetings.Translation.MeetingTranslationKeys.TrayStop]
+            : runs && meetingState == MeetingTrayState.Processing
+                ? strings[Core.Meetings.Translation.MeetingTranslationKeys.TrayProcessing]
+                : strings.Format(Core.Meetings.Translation.MeetingTranslationKeys.TrayIdle, (settings.TranslationPair ?? settings.DefaultTranslationLanguagePair).DisplayLabel);
+        return settings.ShortcutKeysFor(Core.Shortcuts.ShortcutAction.MeetingTranslation) is { } keys
+            ? text + "\t" + ShortcutText.Keys(strings, keys)
+            : text;
     }
 
     private void OnTrayCommand(uint command)
@@ -482,6 +499,10 @@ public sealed class AppHost : IDisposable
             case CmdMeeting:
                 Log.App.Info($"tray meeting state={meetingState}");
                 meeting?.Toggle();
+                break;
+            case CmdMeetingTranslation: // P6 S2
+                Log.App.Info($"tray meeting translation state={meetingState}");
+                meeting?.ToggleTranslation();
                 break;
             case CmdOpen:
                 ShowMainWindow();

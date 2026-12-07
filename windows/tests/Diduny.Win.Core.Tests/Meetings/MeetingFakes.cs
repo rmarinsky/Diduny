@@ -144,6 +144,9 @@ internal sealed class FakeMeetingSession : IMeetingRealtimeSession
     public void Say(string text, string? speaker = null, int startMs = 0, bool isFinal = true) =>
         TokensReceived?.Invoke([new RealtimeToken(text, isFinal, speaker, startMs, startMs + 500)]);
 
+    /// <summary>P6 S2: one batch of tokens as the proxy sends them.</summary>
+    public void Send(params RealtimeToken[] tokens) => TokensReceived?.Invoke(tokens);
+
     public void Status(RealtimeConnectionStatus status) => StatusChanged?.Invoke(status);
 
     public void Boundary() => SegmentBoundaryReceived?.Invoke(RealtimeSegmentBoundary.Endpoint);
@@ -194,9 +197,28 @@ internal sealed class FakeTranscriptionQueue : IMeetingTranscriptionQueue
 
         return Accepts;
     }
+
+    /// <summary>P6: every after-Stop request seen. Accepted as the P3 surface did, plus any action when
+    /// <see cref="AcceptsRequests"/>.</summary>
+    public List<(Guid Id, MeetingQueueRequest Request)> Requests { get; } = [];
+
+    public bool AcceptsRequests { get; set; }
+
+    public bool Enqueue(Guid recordingId, MeetingQueueRequest request)
+    {
+        Requests.Add((recordingId, request));
+        if (request.Action == MeetingQueueAction.TranscribeDiarize && request.Parts is null
+            && request.EngineOverride is null or MeetingEngineIds.DidunyCloud)
+        {
+            return Enqueue(recordingId, QueueJournalEntry.QueueAction.TranscribeDiarize, request.TextIfItFails);
+        }
+
+        return AcceptsRequests && Accepts;
+    }
 }
 
 internal sealed class FakeMeetingDelivery : IMeetingDelivery
+
 {
     public List<(string Text, bool Paste, int? Target)> Deliveries { get; } = [];
 

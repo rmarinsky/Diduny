@@ -39,6 +39,7 @@ public static class ShortcutText
         ShortcutAction.ForceSubmit => "Modes_ForceSubmit",
         ShortcutAction.ToggleRecording => "Modes_DictationAdditional",
         ShortcutAction.ToggleTranslation => "Modes_TranslationAdditional",
+        ShortcutAction.MeetingTranslation => "MeetingTr_ShortcutLabel", // P6 S2
         _ => "Modes_AddChapter",
     }];
 

@@ -17,18 +17,20 @@ public sealed class CloudMeetingLiveTranscriber : IEngineSession
 {
     private readonly IMeetingRealtimeSession session;
     private readonly RealtimeSessionOptions options;
-    private readonly RealtimeTokenCoalescer coalescer;
+    private readonly RealtimeTokenCoalescer? coalescer;
     private MeetingSessionCallbacks? callbacks;
     private volatile bool hadDisconnect;
     private volatile bool connected;
     private int closed;
 
-    public CloudMeetingLiveTranscriber(IMeetingRealtimeSession session, RealtimeSessionOptions options, IDelayScheduler scheduler, MeetingSessionCallbacks callbacks)
+    /// <param name="coalesce">False for a Translate meeting (Mac <c>coalesce: translationPair == nil</c>): every batch
+    /// goes on as it came.</param>
+    public CloudMeetingLiveTranscriber(IMeetingRealtimeSession session, RealtimeSessionOptions options, IDelayScheduler scheduler, MeetingSessionCallbacks callbacks, bool coalesce = true)
     {
         this.session = session;
         this.options = options;
         this.callbacks = callbacks;
-        coalescer = new RealtimeTokenCoalescer(scheduler, events => this.callbacks?.Tokens(events));
+        coalescer = coalesce ? new RealtimeTokenCoalescer(scheduler, events => this.callbacks?.Tokens(events)) : null;
         session.TokensReceived += OnTokens;
         session.SegmentBoundaryReceived += OnBoundary;
         session.StatusChanged += OnStatus;
@@ -104,15 +106,35 @@ public sealed class CloudMeetingLiveTranscriber : IEngineSession
         session.StatusChanged -= OnStatus;
         if (flush)
         {
-            coalescer.FlushNow();
+            coalescer?.FlushNow();
         }
 
         callbacks = null;
     }
 
-    private void OnTokens(IReadOnlyList<RealtimeToken> tokens) => coalescer.Add(tokens);
+    private void OnTokens(IReadOnlyList<RealtimeToken> tokens)
+    {
+        if (coalescer is not null)
+        {
+            coalescer.Add(tokens);
+        }
+        else
+        {
+            callbacks?.Tokens([new CoalescedTranscriptEvent.Tokens(tokens)]);
+        }
+    }
 
-    private void OnBoundary(RealtimeSegmentBoundary boundary) => coalescer.AddBoundary(boundary);
+    private void OnBoundary(RealtimeSegmentBoundary boundary)
+    {
+        if (coalescer is not null)
+        {
+            coalescer.AddBoundary(boundary);
+        }
+        else
+        {
+            callbacks?.Tokens([new CoalescedTranscriptEvent.SegmentBoundary(boundary)]);
+        }
+    }
 
     private void OnStatus(RealtimeConnectionStatus status)
     {
