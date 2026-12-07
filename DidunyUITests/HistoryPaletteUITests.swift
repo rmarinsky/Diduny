@@ -13,7 +13,8 @@ final class HistoryPaletteUITests: DidunyUITestCase {
 
         // A click on the footer takes the focus from the search field.
         palette.staticTexts.matching(NSPredicate(format: "value CONTAINS 'item(s)' OR label CONTAINS 'item(s)'")).firstMatch.click()
-        XCTAssertFalse(search.value(forKey: "hasKeyboardFocus") as? Bool ?? true, "Precondition: the search field still has the focus")
+        // The focus moves a moment after the click; reading it at once failed on CI now and then.
+        waitForElement(search, toMatch: "hasKeyboardFocus == false", timeout: 3)
 
         palette.typeKey(.downArrow, modifierFlags: [])
         palette.typeKey(.return, modifierFlags: [])
