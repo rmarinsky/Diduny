@@ -28,7 +28,11 @@ public sealed partial class MeetingsPage : UserControl
     private bool showingAudio;
     private bool reloadQueued;
     private readonly CalendarSettingsSection? calendarSection; // P7 A
-    private int tab; // P7 A: 0 Calendar, 1 Recording (with the tab bar)
+    private MeetingsTab tab; // P7 A: Calendar (default with a provider), Recording; P7 E: Notes
+    private NotesComposition? notes; // P7 E
+    private NotesSettingsPage? notesPage; // P7 E: one instance, so typing in it keeps the focus
+    private ScrollViewer? notesRoot;
+    private string? notesTabs;
 
     public MeetingsPage(MainWindowServices services)
     {
@@ -46,6 +50,8 @@ public sealed partial class MeetingsPage : UserControl
             calendar.ConnectingChanged += () => dispatcher.TryEnqueue(QueueReload);
         }
 
+        tab = calendarSection is null ? MeetingsTab.Recording : MeetingsTab.Calendar;
+
         if (services.CalendarReminders is { } reminders) // P7 B
         {
             reminders.Changed += () => dispatcher.TryEnqueue(QueueReload);
@@ -59,6 +65,39 @@ public sealed partial class MeetingsPage : UserControl
     public event Action? OpenModesRequested;
 
     private SettingsStore Settings => services.Settings;
+
+    /// <summary>P7 E: the Notes tab (spec 12 sections 3.6, 11.3) hosts the notes settings.</summary>
+    public void UseNotes(NotesComposition composition)
+    {
+        notes = composition;
+        Build();
+    }
+
+    /// <summary>P7 E: Notes › Settings opens Meetings › Notes (spec 12 section 11.4).</summary>
+    public void ShowNotesTab()
+    {
+        if (notes is null)
+        {
+            return;
+        }
+
+        showingAudio = false;
+        tab = MeetingsTab.Notes;
+        Build();
+    }
+
+    /// <summary>P7 B: the tray timeline opens Meetings › Calendar (spec 12 section 5.2).</summary>
+    public void ShowCalendarTab()
+    {
+        if (calendarSection is null)
+        {
+            return;
+        }
+
+        showingAudio = false;
+        tab = MeetingsTab.Calendar;
+        Build();
+    }
 
     /// <summary>Shows the Audio sub-page (true) or Meetings (false).</summary>
     public void ShowAudio(bool audio)
@@ -87,7 +126,7 @@ public sealed partial class MeetingsPage : UserControl
         loading = true;
         try
         {
-            Content = showingAudio ? AudioPage() : calendarSection is null ? MeetingsContent() : TabbedContent(); // P7 A
+            Content = showingAudio ? AudioPage() : Tabs().Count < 2 ? MeetingsContent() : TabbedContent(); // P7 A, P7 E
         }
         finally
         {
@@ -128,12 +167,51 @@ public sealed partial class MeetingsPage : UserControl
         return root;
     }
 
-    // P7 A: the tab bar (spec 12 section 3.1). Calendar (default) and Recording; stream E adds Notes.
+    // P7 A: the tab bar (spec 12 section 3.1). Calendar (default, only with a provider), Recording and (P7 E) Notes.
+    private List<MeetingsTab> Tabs()
+    {
+        var tabs = new List<MeetingsTab>();
+        if (calendarSection is not null)
+        {
+            tabs.Add(MeetingsTab.Calendar);
+        }
+
+        tabs.Add(MeetingsTab.Recording);
+        if (notes is not null)
+        {
+            tabs.Add(MeetingsTab.Notes);
+        }
+
+        return tabs;
+    }
+
     private ScrollViewer TabbedContent()
     {
         ScrollViewer root;
         StackPanel column;
-        if (tab == 0)
+        if (!Tabs().Contains(tab))
+        {
+            tab = MeetingsTab.Recording;
+        }
+
+        if (tab == MeetingsTab.Notes)
+        {
+            // P7 E: built once (and again only when the tabs change); a settings change must not rebuild it under the cursor.
+            var signature = string.Join(",", Tabs());
+            if (notesRoot is null || notesTabs != signature)
+            {
+                (notesRoot, column) = Page(s["Meetings_Title"], s["Calendar_PageSubtitle"], "section.meetings");
+                column.Children.Add(TabBar());
+                notesPage ??= new NotesSettingsPage(notes!, embedded: true);
+                (notesPage.Parent as Panel)?.Children.Remove(notesPage);
+                column.Children.Add(notesPage);
+                notesTabs = signature;
+            }
+
+            return notesRoot;
+        }
+
+        if (tab == MeetingsTab.Calendar)
         {
             (root, column) = Page(s["Meetings_Title"], s["Calendar_PageSubtitle"], "section.meetings");
             column.Children.Add(TabBar());
@@ -157,15 +235,21 @@ public sealed partial class MeetingsPage : UserControl
 
     private SegmentedControl TabBar()
     {
+        var list = Tabs();
         var tabs = new SegmentedControl { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 16) };
-        tabs.SetItems(s["Meetings_Title"], [s["Calendar_TabCalendar"], s["Calendar_TabRecording"]]);
-        tabs.SelectedIndex = tab;
+        tabs.SetItems(s["Meetings_Title"], [.. list.Select(t => s[t switch
+        {
+            MeetingsTab.Calendar => "Calendar_TabCalendar",
+            MeetingsTab.Notes => "Calendar_TabNotes",
+            _ => "Calendar_TabRecording",
+        }])]);
+        tabs.SelectedIndex = list.IndexOf(tab);
         AutomationProperties.SetAutomationId(tabs, "meetings.tabs");
         tabs.SelectionChanged += index =>
         {
-            if (index != tab)
+            if (index >= 0 && index < list.Count && list[index] != tab)
             {
-                tab = index;
+                tab = list[index];
                 QueueReload();
             }
         };
@@ -336,4 +420,12 @@ public sealed partial class MeetingsPage : UserControl
         row.Controls.Add(seconds);
         return row;
     }
+}
+
+/// <summary>The tabs of the Meetings page (spec 12 section 3.1).</summary>
+internal enum MeetingsTab
+{
+    Calendar,
+    Recording,
+    Notes,
 }

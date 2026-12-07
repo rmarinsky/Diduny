@@ -334,7 +334,11 @@ public sealed partial class AppHost : IDisposable
                 mainWindow?.EnginesPage?.ShowProviders(false);
                 ShowSection(MainSection.Models);
             },
-            () => ShowSection(MainSection.Meetings));
+            () =>
+            {
+                mainWindow?.MeetingsPage?.ShowCalendarTab();
+                ShowSection(MainSection.Meetings);
+            });
         var providers = calendar.Config.AnyConfigured;
         calendarReminders = new Calendar.CalendarReminderComposition(
             dispatcher, strings, m, d, () => hook, ShowToast, actions, providers ? connection : null, reminders, _ => connection.RefreshAsync(force: true));

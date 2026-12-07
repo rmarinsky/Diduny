@@ -50,11 +50,21 @@ public sealed partial class AppHost
         };
         notes.OpenRecordingsRequested += () => ShowSection(MainSection.Recordings);
         var notesPage = new NotesPage(notes);
+        // The Meetings page Notes tab hosts the settings (spec 12 sections 3.6, 11.4); Notes › Settings opens it.
+        var meetingsPage = mainWindow.MeetingsPage;
+        meetingsPage?.UseNotes(notes);
         notes.OpenSettingsRequested += () =>
         {
-            // Until the Meetings page has its Notes tab (Stream A), the Notes page shows the settings with a back button.
-            notesPage.ShowSettings(true);
-            ShowSection(MainSection.Notes);
+            if (meetingsPage is not null)
+            {
+                meetingsPage.ShowNotesTab();
+                ShowSection(MainSection.Meetings);
+            }
+            else
+            {
+                notesPage.ShowSettings(true);
+                ShowSection(MainSection.Notes);
+            }
         };
         mainWindow.SetPage(MainSection.Notes, notesPage);
     }
