@@ -1,0 +1,18 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "responses": [
+    {
+      "id": "0",
+      "status": 429,
+      "headers": {
+        "Retry-After": "30"
+      },
+      "body": {
+        "error": {
+          "code": "ApplicationThrottled",
+          "message": "Application is over its MailboxConcurrency limit."
+        }
+      }
+    }
+  ]
+}

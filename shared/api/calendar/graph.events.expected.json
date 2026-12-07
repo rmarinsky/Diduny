@@ -1,0 +1,149 @@
+[
+  {
+    "id": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0001/AAMkSeries01/1796720400",
+    "calendarID": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0001",
+    "title": "Weekly sync",
+    "start": "2026-12-08T09:00:00Z",
+    "end": "2026-12-08T09:30:00Z",
+    "meetingURL": "https://teams.microsoft.com/l/meetup-join/19%3ameeting_fake%40thread.v2/0?context=%7b%7d",
+    "cancelled": false,
+    "declined": false,
+    "allDay": false,
+    "notes": "Agenda: pilot scope",
+    "location": "Microsoft Teams Meeting",
+    "attendees": [
+      {
+        "name": "Test Person",
+        "email": "person@example.com",
+        "response": "accepted",
+        "isOrganizer": true,
+        "isCurrentUser": true
+      },
+      {
+        "name": "Olena Test",
+        "email": "olena@example.com",
+        "response": "accepted",
+        "isOrganizer": false,
+        "isCurrentUser": false
+      },
+      {
+        "name": "Team",
+        "email": "team@example.com",
+        "response": "unknown",
+        "isOrganizer": false,
+        "isCurrentUser": false
+      }
+    ],
+    "calendarTitle": "Calendar",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "AAMkEvt0001",
+    "lastModified": "2026-12-01T08:00:00Z",
+    "myResponse": "accepted"
+  },
+  {
+    "id": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0001/AAMkSeries01/1797325200",
+    "calendarID": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0001",
+    "title": "Canceled: Weekly sync",
+    "start": "2026-12-15T09:00:00Z",
+    "end": "2026-12-15T09:30:00Z",
+    "cancelled": true,
+    "declined": false,
+    "allDay": false,
+    "attendees": [
+      {
+        "name": "Test Person",
+        "email": "person@example.com",
+        "response": "accepted",
+        "isOrganizer": true,
+        "isCurrentUser": true
+      }
+    ],
+    "calendarTitle": "Calendar",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "AAMkEvt0002",
+    "lastModified": "2026-12-02T08:00:00Z",
+    "myResponse": "accepted"
+  },
+  {
+    "id": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0001/AAMkEvt0003/single",
+    "calendarID": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0001",
+    "title": "Day off",
+    "start": "2026-12-09T00:00:00Z",
+    "end": "2026-12-10T00:00:00Z",
+    "cancelled": false,
+    "declined": false,
+    "allDay": true,
+    "attendees": [
+      {
+        "name": "Test Person",
+        "email": "person@example.com",
+        "response": "accepted",
+        "isOrganizer": true,
+        "isCurrentUser": true
+      }
+    ],
+    "calendarTitle": "Calendar",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "AAMkEvt0003",
+    "lastModified": "2026-11-20T10:00:00Z",
+    "myResponse": "accepted"
+  },
+  {
+    "id": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0001/AAMkEvt0004/single",
+    "calendarID": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0001",
+    "title": "Vendor call",
+    "start": "2026-12-10T15:00:00Z",
+    "end": "2026-12-10T16:00:00Z",
+    "meetingURL": "https://acme.zoom.us/j/123456789?pwd=Fake1",
+    "cancelled": false,
+    "declined": true,
+    "allDay": false,
+    "notes": "Join: https://acme.zoom.us/j/123456789?pwd=Fake1",
+    "location": "Room 4",
+    "attendees": [
+      {
+        "name": "Vendor",
+        "email": "vendor@example.com",
+        "response": "accepted",
+        "isOrganizer": true,
+        "isCurrentUser": false
+      },
+      {
+        "name": "Test Person",
+        "email": "person@example.com",
+        "response": "declined",
+        "isOrganizer": false,
+        "isCurrentUser": true
+      }
+    ],
+    "calendarTitle": "Calendar",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "AAMkEvt0004",
+    "lastModified": "2026-12-03T09:00:00Z",
+    "myResponse": "declined"
+  },
+  {
+    "id": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0003/AAMkEvt0005/single",
+    "calendarID": "ms:00000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-0000000000aa:AAMkCal0003",
+    "title": "Tokyo review",
+    "start": "2026-12-11T00:00:00Z",
+    "end": "2026-12-11T00:45:00Z",
+    "cancelled": false,
+    "declined": false,
+    "allDay": false,
+    "attendees": [
+      {
+        "name": "Tokyo office",
+        "email": "tokyo@example.com",
+        "response": "accepted",
+        "isOrganizer": true,
+        "isCurrentUser": false
+      }
+    ],
+    "calendarTitle": "Team schedule",
+    "calendarColorRGB": 3450963,
+    "eventIdentifier": "AAMkEvt0005",
+    "lastModified": "2026-12-03T10:00:00Z",
+    "myResponse": "tentative"
+  }
+]

@@ -11,4 +11,6 @@
     <!-- CI sets Version from the win-v* tag (DECISIONS 4). Local builds use this placeholder. -->
     <Version Condition="'$(Version)' == ''">0.0.0</Version>
   </PropertyGroup>
+  <!-- P7 A: optional, gitignored calendar OAuth client IDs for local builds (spec 12 section 1.1). -->
+  <Import Project="$(MSBuildThisFileDirectory)calendar.local.props" Condition="Exists('$(MSBuildThisFileDirectory)calendar.local.props')" />
 </Project>

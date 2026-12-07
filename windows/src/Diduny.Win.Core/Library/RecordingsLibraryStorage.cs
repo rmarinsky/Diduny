@@ -422,6 +422,65 @@ public sealed class RecordingsLibraryStorage
         return true;
     }
 
+    // P7 A
+    // Port of: RecordingsLibraryStorage.applyCalendarMatches(_:). Links each unlinked meeting row to its event, or keeps
+    // the candidates when two or more events overlap it. A row the person already linked or declined is left alone.
+    public bool ApplyCalendarMatches(IReadOnlyDictionary<Guid, Calendar.CalendarRecordingMatch> matches)
+    {
+        if (!AllowsLibraryMutation())
+        {
+            return false;
+        }
+
+        var previous = recordings.ToList();
+        var changed = false;
+        foreach (var (id, match) in matches)
+        {
+            var index = IndexOf(id);
+            if (index < 0 || !recordings[index].Type.IsMeetingLike() || recordings[index].CalendarMeeting is not null
+                || recordings[index].CalendarLinkDeclined == true)
+            {
+                continue;
+            }
+
+            if (match.Meeting is { } meeting)
+            {
+                recordings[index] = recordings[index] with { CalendarMeeting = meeting, CalendarCandidates = null };
+            }
+            else if (match.Candidates is { Count: > 0 } candidates)
+            {
+                if (recordings[index].CalendarCandidates is { } current && current.SequenceEqual(candidates))
+                {
+                    continue;
+                }
+
+                recordings[index] = recordings[index] with { CalendarCandidates = candidates };
+            }
+            else
+            {
+                continue;
+            }
+
+            changed = true;
+        }
+
+        if (!changed)
+        {
+            return true;
+        }
+
+        if (!SaveMetadataSynchronously())
+        {
+            recordings.Clear();
+            recordings.AddRange(previous);
+            return false;
+        }
+
+        return true;
+    }
+
+    // P7 A end
+
     public bool UpdateDetails(Guid id, string title, string description)
     {
         var trimmedTitle = title.Trim();

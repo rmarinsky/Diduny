@@ -1,0 +1,14 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "error": {
+    "code": 403,
+    "message": "Rate Limit Exceeded",
+    "errors": [
+      {
+        "domain": "usageLimits",
+        "reason": "rateLimitExceeded",
+        "message": "Rate Limit Exceeded"
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "value": [
+    {
+      "id": "AAMkEvt0004",
+      "type": "singleInstance",
+      "subject": "Vendor call",
+      "isAllDay": false,
+      "isCancelled": false,
+      "start": {
+        "dateTime": "2026-12-10T15:00:00.0000000",
+        "timeZone": "UTC"
+      },
+      "end": {
+        "dateTime": "2026-12-10T16:00:00.0000000",
+        "timeZone": "UTC"
+      },
+      "responseStatus": {
+        "response": "declined"
+      },
+      "location": {
+        "displayName": "Room 4"
+      },
+      "body": {
+        "contentType": "text",
+        "content": "Join: https://acme.zoom.us/j/123456789?pwd=Fake1"
+      },
+      "attendees": [
+        {
+          "type": "required",
+          "status": {
+            "response": "declined"
+          },
+          "emailAddress": {
+            "name": "Test Person",
+            "address": "person@example.com"
+          }
+        }
+      ],
+      "organizer": {
+        "emailAddress": {
+          "name": "Vendor",
+          "address": "vendor@example.com"
+        }
+      },
+      "lastModifiedDateTime": "2026-12-03T09:00:00Z"
+    }
+  ]
+}

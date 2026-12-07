@@ -1,0 +1,5 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "error": "invalid_grant",
+  "error_description": "Token has been expired or revoked."
+}

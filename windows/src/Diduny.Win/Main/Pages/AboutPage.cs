@@ -412,6 +412,11 @@ public sealed partial class AboutPage : UserControl
             ["plan"] = services.Billing?.State?.Plan,
             ["recordings"] = services.Recordings.Items.Count,
         };
+        foreach (var (key, value) in Services.CalendarClientConfig.Value.DiagnosticsSummary()) // P7 A: configured|missing only
+        {
+            summary[key] = value;
+        }
+
         var paths = services.Paths;
         try
         {

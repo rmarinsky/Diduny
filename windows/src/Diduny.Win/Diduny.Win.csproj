@@ -35,6 +35,17 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Velopack" Version="1.2.161" />
+    <!-- P7 A: Microsoft 365 / Outlook.com calendars (spec 12 section 2.2). -->
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />
+    <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.92.0" />
+  </ItemGroup>
+
+  <!-- P7 A: calendar OAuth clients (spec 12 section 1.1, OPEN-QUESTION Q50). CI passes the properties with -p:;
+       local builds may set them in windows/calendar.local.props. Empty when unset: the provider is "not set up". -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Diduny.Calendar.MicrosoftClientId" Value="$(DidunyMsCalendarClientId)" />
+    <AssemblyMetadata Include="Diduny.Calendar.GoogleClientId" Value="$(DidunyGoogleCalendarClientId)" />
+    <AssemblyMetadata Include="Diduny.Calendar.GoogleClientSecret" Value="$(DidunyGoogleCalendarClientSecret)" />
   </ItemGroup>
 
   <ItemGroup>

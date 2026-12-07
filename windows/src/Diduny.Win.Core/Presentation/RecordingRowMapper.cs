@@ -24,7 +24,7 @@ public static class RecordingRowMapper
             Kind(recording.Type),
             Status(recording.Status),
             recording.EffectiveDurationSeconds,
-            Title: recording.CustomTitle,
+            Title: recording.CustomTitle ?? (string.IsNullOrWhiteSpace(recording.CalendarMeeting?.Title) ? null : recording.CalendarMeeting.Title), // P7 A
             TranscriptText: recording.DisplayTranscriptText,
             ErrorMessage: recording.ErrorMessage,
             StatusDetail: recording.Status is ProcessingStatus.NeedsRecovery or ProcessingStatus.Recording ? recording.StatusDetail : null,

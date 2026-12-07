@@ -325,11 +325,11 @@ public sealed record Recording
     /// <summary>Non-destructive selection; duration and audio file always describe the original.</summary>
     public AudioTrimRange? TrimRange { get; init; }
 
-    /// <summary>P7 <c>CalendarMeeting</c>, kept as raw JSON.</summary>
-    public JsonElement? CalendarMeeting { get; init; }
+    /// <summary>The calendar event this recording belongs to (spec 12 section 3.2). P7 A.</summary>
+    public Calendar.CalendarMeeting? CalendarMeeting { get; init; }
 
-    /// <summary>P7 <c>[CalendarMeeting]</c>, kept as raw JSON.</summary>
-    public JsonElement? CalendarCandidates { get; init; }
+    /// <summary>Two or more overlapping events; the person picks one. P7 A.</summary>
+    public IReadOnlyList<Calendar.CalendarMeeting>? CalendarCandidates { get; init; }
 
     public bool? CalendarLinkDeclined { get; init; }
 
@@ -360,6 +360,16 @@ public sealed record Recording
             return Title;
         }
     }
+
+    /// <summary>
+    /// Port of: Recording.specificTitle. The typed title, else the linked meeting's title, the video title or the
+    /// imported file name. P7 A.
+    /// </summary>
+    public string? SpecificTitle =>
+        CustomTitle
+        ?? (string.IsNullOrWhiteSpace(CalendarMeeting?.Title) ? null : CalendarMeeting.Title)
+        ?? RemoteSource?.Title
+        ?? SourceFileName;
 
     /// <summary>Why the last recovery attempt failed, for the row and the detail.</summary>
     public string? RecoveryFailureMessage => Status == ProcessingStatus.NeedsRecovery ? StatusDetail : null;

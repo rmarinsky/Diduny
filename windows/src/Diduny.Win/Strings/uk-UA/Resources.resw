@@ -3790,4 +3790,256 @@
     <value>Перекладати зустріч</value>
     <comment>Shortcut name (P6 S2)</comment>
   </data>
+  <data name="Calendar_UnknownAttendee" xml:space="preserve">
+    <value>Невідомий учасник</value>
+    <comment>Attendee without name or email (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartingNow" xml:space="preserve">
+    <value>Починається зараз</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartedAgo" xml:space="preserve">
+    <value>Почалася {0} хв тому · закінчиться о {1}</value>
+    <comment>Meeting status line: minutes, end time (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartsInMinutes" xml:space="preserve">
+    <value>Починається через {0} хв</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartsInHours" xml:space="preserve">
+    <value>Починається через {0} год</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartsInHoursMinutes" xml:space="preserve">
+    <value>Починається через {0} год {1} хв</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TodayAt" xml:space="preserve">
+    <value>Сьогодні о {0}</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TomorrowAt" xml:space="preserve">
+    <value>Завтра о {0}</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_DayAt" xml:space="preserve">
+    <value>{0} о {1}</value>
+    <comment>Meeting status line: weekday or date, time (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Now" xml:space="preserve">
+    <value>Зараз</value>
+    <comment>Short countdown of a running meeting (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_DurationMinutes" xml:space="preserve">
+    <value>({0} хв)</value>
+    <comment>Schedule line duration (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_People" xml:space="preserve">
+    <value>Учасників: {0}</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Accepted" xml:space="preserve">
+    <value>прийняли: {0}</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Maybe" xml:space="preserve">
+    <value>можливо: {0}</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Declined" xml:space="preserve">
+    <value>відхилили: {0}</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_NoResponse" xml:space="preserve">
+    <value>без відповіді: {0}</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_BirthdayCalendar" xml:space="preserve">
+    <value>Дні народження</value>
+    <comment>Picker detail line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_SubscribedCalendar" xml:space="preserve">
+    <value>Календар за підпискою</value>
+    <comment>Picker detail line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ReadOnlyCalendar" xml:space="preserve">
+    <value>Лише для читання</value>
+    <comment>Picker detail line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_EditableCalendar" xml:space="preserve">
+    <value>Можна редагувати</value>
+    <comment>Picker detail line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TabCalendar" xml:space="preserve">
+    <value>Календар</value>
+    <comment>Meetings page tab (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TabRecording" xml:space="preserve">
+    <value>Запис</value>
+    <comment>Meetings page tab (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TabNotes" xml:space="preserve">
+    <value>Нотатки</value>
+    <comment>Meetings page tab (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PageSubtitle" xml:space="preserve">
+    <value>Календар, запис і нотатки для зустрічі.</value>
+    <comment>Meetings page subtitle with tabs (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_CalendarsGroup" xml:space="preserve">
+    <value>Календарі</value>
+    <comment>Calendar tab group (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConnectTitle" xml:space="preserve">
+    <value>Під’єднати ваші календарі</value>
+    <comment>Empty state title (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConnectMessage" xml:space="preserve">
+    <value>Читати зустрічі з Microsoft 365, Outlook.com або Google. Вибери, які календарі показувати в Diduny.</value>
+    <comment>Empty state message (Win text, spec 12 section 3.2) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConnectMicrosoft" xml:space="preserve">
+    <value>Підключити Microsoft 365…</value>
+    <comment>Button (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConnectGoogle" xml:space="preserve">
+    <value>Підключити Google Календар…</value>
+    <comment>Button (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_MicrosoftNotSetUp" xml:space="preserve">
+    <value>Microsoft 365 не налаштовано в цій збірці.</value>
+    <comment>Row when the build has no Microsoft client ID (spec 12 section 1.3) (P7 A)</comment>
+  </data>
+  <data name="Calendar_GoogleNotSetUp" xml:space="preserve">
+    <value>Google Календар не налаштовано в цій збірці.</value>
+    <comment>Row when the build has no Google client ID (spec 12 section 1.3) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentTitle" xml:space="preserve">
+    <value>Підключити календарі</value>
+    <comment>Consent dialog title (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentParagraph1" xml:space="preserve">
+    <value>Diduny читає твої зустрічі, щоб нагадувати, відкривати посилання й називати записи.</value>
+    <comment>Consent paragraph (Q59) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentParagraph2" xml:space="preserve">
+    <value>Він читає назви, час, посилання, місця, порядок денний і учасників вибраних календарів. Календар він ніколи не змінює.</value>
+    <comment>Consent paragraph (Q59) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentParagraph3" xml:space="preserve">
+    <value>Дані лишаються на цьому ПК. Назва зустрічі й імена йдуть у Diduny Cloud лише тоді, коли цю зустріч записують із хмарним рушієм.</value>
+    <comment>Consent paragraph (Q59, Q63) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentCheckbox" xml:space="preserve">
+    <value>Я маю право доступу до цих календарів та дозволяю подальше локальне читання.</value>
+    <comment>Consent checkbox (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Connect" xml:space="preserve">
+    <value>Під’єднати</value>
+    <comment>Consent primary button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+    <comment>Button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_AccountMicrosoft" xml:space="preserve">
+    <value>Microsoft 365 · {0}</value>
+    <comment>Account row: email (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_AccountGoogle" xml:space="preserve">
+    <value>Google · {0}</value>
+    <comment>Account row: email (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_SelectedCount" xml:space="preserve">
+    <value>Вибрано: {0}</value>
+    <comment>Account row caption (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ManageCalendars" xml:space="preserve">
+    <value>Керувати календарями…</value>
+    <comment>Button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Refresh" xml:space="preserve">
+    <value>Оновити</value>
+    <comment>Button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Refreshing" xml:space="preserve">
+    <value>Оновлюємо календарі…</value>
+    <comment>Refresh row caption (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_LastRead" xml:space="preserve">
+    <value>Останнє читання: {0}</value>
+    <comment>Refresh row caption: time (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_AddAccount" xml:space="preserve">
+    <value>Додати ще один обліковий запис</value>
+    <comment>Link (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ShowAgendas" xml:space="preserve">
+    <value>Показувати порядок денний і учасників</value>
+    <comment>Toggle (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PickerTitle" xml:space="preserve">
+    <value>Виберіть календарі</value>
+    <comment>Picker title (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PickerSubtitle" xml:space="preserve">
+    <value>Лише вибрані календарі використовуються для зустрічей і нагадувань.</value>
+    <comment>Picker subtitle (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PickerFooter" xml:space="preserve">
+    <value>Diduny лише читає події календаря.</value>
+    <comment>Picker footer (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_RemoveAccount" xml:space="preserve">
+    <value>Вилучити обліковий запис</value>
+    <comment>Picker group button (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Disconnect" xml:space="preserve">
+    <value>Від’єднати календарі</value>
+    <comment>Picker destructive button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Done" xml:space="preserve">
+    <value>Готово</value>
+    <comment>Picker button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorRestore" xml:space="preserve">
+    <value>Не вдалося відновити збережене підключення календаря. Підключіться повторно.</value>
+    <comment>Error (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorRefresh" xml:space="preserve">
+    <value>Не вдалося оновити доступ до календаря. Відкрийте налаштування календаря та спробуйте знову.</value>
+    <comment>Error (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorMeetingChanged" xml:space="preserve">
+    <value>Ця зустріч змінилася або більше недоступна. Відкрийте меню Diduny та виберіть її знову.</value>
+    <comment>Error (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorAdminConsent" xml:space="preserve">
+    <value>Твоя організація має схвалити Diduny, перш ніж він зможе читати цей календар. Звернися до адміністратора.</value>
+    <comment>Error (spec 12 section 2.7) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorSignInAgain" xml:space="preserve">
+    <value>Увійди в {0} ще раз, щоб і далі читати цей календар.</value>
+    <comment>Error: account label (spec 12 section 2.7) (P7 A)</comment>
+  </data>
+  <data name="Calendar_SignInAgain" xml:space="preserve">
+    <value>Увійти знову</value>
+    <comment>Button (spec 12 section 2.7) (P7 A)</comment>
+  </data>
+  <data name="Calendar_LoopbackSuccess" xml:space="preserve">
+    <value>Можна закрити цю вкладку й повернутися до Diduny.</value>
+    <comment>Browser page after the Google sign-in (spec 12 section 2.2) (P7 A)</comment>
+  </data>
+  <data name="Calendar_WaitingForBrowser" xml:space="preserve">
+    <value>Чекаємо на браузер…</value>
+    <comment>Connect in progress (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PasteLinkHint" xml:space="preserve">
+    <value>Якщо браузер не відкрився, встав це посилання в нього:</value>
+    <comment>Connect in progress (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_CopyLink" xml:space="preserve">
+    <value>Копіювати посилання</value>
+    <comment>Button (new for Windows) (P7 A)</comment>
+  </data>
 </root>

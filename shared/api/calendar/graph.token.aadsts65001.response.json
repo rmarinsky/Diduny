@@ -1,0 +1,9 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link. Token endpoint error that MSAL raises as MsalServiceException.",
+  "error": "invalid_grant",
+  "error_description": "AADSTS65001: The user or administrator has not consented to use the application with ID 'fake-client-id'. Send an interactive authorization request for this user and resource.",
+  "error_codes": [
+    65001
+  ],
+  "suberror": "consent_required"
+}
