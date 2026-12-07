@@ -139,7 +139,11 @@ public sealed class TranscriptionBatchStorageTests : LibraryTestBase
         var duplicate = BatchItems.ForFile(TempFile("duplicate.m4a")) with { Status = BatchItemStatus.Duplicate };
         var batch = new TranscriptionBatch
         {
-            Id = Guid.NewGuid(), Name = "Retry", CreatedAt = Epoch1700, IsProcessingClosed = true, WorkItems = [failed, completed, duplicate],
+            Id = Guid.NewGuid(),
+            Name = "Retry",
+            CreatedAt = Epoch1700,
+            IsProcessingClosed = true,
+            WorkItems = [failed, completed, duplicate],
         };
 
         Assert.Equal([failed.Id], batch.RetryableWorkItems().Select(i => i.Id));
@@ -151,7 +155,11 @@ public sealed class TranscriptionBatchStorageTests : LibraryTestBase
         var completed = BatchItems.ForFile(TempFile("completed.m4a")) with { Status = BatchItemStatus.Completed };
         var batch = new TranscriptionBatch
         {
-            Id = Guid.NewGuid(), Name = "Completed", CreatedAt = Epoch1700, IsProcessingClosed = true, WorkItems = [completed],
+            Id = Guid.NewGuid(),
+            Name = "Completed",
+            CreatedAt = Epoch1700,
+            IsProcessingClosed = true,
+            WorkItems = [completed],
         };
 
         Assert.Equal([completed], batch.InspectableWorkItems());
