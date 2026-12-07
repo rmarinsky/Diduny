@@ -103,6 +103,7 @@ targets:
       - path: Diduny/Core/Models/SupportedLanguage.swift
       - path: Diduny/Core/Calendar/CalendarMeeting.swift
       - path: Diduny/Core/Calendar/CalendarConnection.swift
+      - path: Diduny/Core/Calendar/CalendarBlocking.swift
       - path: Diduny/Core/Agents/AgentSettings.swift
       - path: Diduny/Core/Agents/AgentCommandProtocol.swift
       - path: Diduny/Core/Vocabulary/VocabularyLearning.swift

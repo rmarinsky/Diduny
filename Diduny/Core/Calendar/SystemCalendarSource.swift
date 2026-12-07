@@ -41,7 +41,8 @@ actor SystemCalendarSource {
         let now = Date()
         let meetings = events(in: calendars.filter { included.contains($0.calendarIdentifier) },
                               from: now.addingTimeInterval(-86400), to: now.addingTimeInterval(7 * 86400))
-        return ScheduledCalendarSnapshot(calendars: choices, meetings: meetings)
+        return ScheduledCalendarSnapshot(calendars: choices, meetings: meetings,
+                                         defaultCalendarID: store.defaultCalendarForNewEvents?.calendarIdentifier)
     }
 
     /// Meetings in the selected calendars for an arbitrary range, used to link past recordings.
@@ -65,7 +66,7 @@ actor SystemCalendarSource {
         let predicate = store.predicateForEvents(withStart: from, end: to, calendars: calendars)
         return store.events(matching: predicate).compactMap { event -> CalendarMeeting? in
             guard let calendar = event.calendar, let start = event.startDate, let end = event.endDate,
-                  !event.calendarItemIdentifier.isEmpty else { return nil }
+                  !event.calendarItemIdentifier.isEmpty, !Self.isBlock(event) else { return nil }
             let occurrence = (event.hasRecurrenceRules || event.isDetached)
                 ? String((event.occurrenceDate ?? start).timeIntervalSince1970) : "single"
             let id = calendar.calendarIdentifier + "/" + event.calendarItemIdentifier + "/" + occurrence
@@ -93,8 +94,113 @@ actor SystemCalendarSource {
                                    calendarColorRGB: calendar.color.map(Self.rgb),
                                    eventIdentifier: event.eventIdentifier,
                                    lastModified: event.lastModifiedDate,
-                                   myResponse: me?.response)
+                                   myResponse: me?.response,
+                                   accountID: calendar.source.sourceIdentifier,
+                                   blockKey: Self.blockKey(event, start: start))
         }
+    }
+
+    // MARK: - Busy blocks
+
+    private static func isBlock(_ event: EKEvent) -> Bool {
+        CalendarBlocking.sourceKey(url: event.url, notes: event.notes) != nil
+    }
+
+    /// The same occurrence has the same key on every Mac and in every account it was sent to.
+    private static func blockKey(_ event: EKEvent, start: Date) -> String {
+        let id = event.calendarItemExternalIdentifier?.nilIfBlank ?? event.calendarItemIdentifier
+        return id + "@" + String(Int((event.occurrenceDate ?? start).timeIntervalSince1970))
+    }
+
+    /// Reads sources and earlier blocks, then creates, moves and deletes blocks to match.
+    func syncBlocks(_ request: CalendarBlockRequest) throws -> CalendarBlockResult {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { throw Failure.accessDenied }
+        let calendars = store.calendars(for: .event).filter { !$0.isSubscribed && $0.type != .birthday }
+        guard !calendars.isEmpty else { return CalendarBlockResult() }
+        let events = store.events(matching: store.predicateForEvents(withStart: request.from, end: request.to, calendars: calendars))
+        var sources: [CalendarBlocking.Source] = []
+        var placed: [CalendarBlocking.Placed] = []
+        var busy: [CalendarBlocking.Busy] = []
+        for event in events {
+            guard let calendar = event.calendar, let start = event.startDate, let end = event.endDate else { continue }
+            let account = calendar.source.sourceIdentifier
+            if let key = CalendarBlocking.sourceKey(url: event.url, notes: event.notes) {
+                if let id = event.eventIdentifier {
+                    placed.append(.init(eventID: id, sourceKey: key, accountID: account,
+                                        calendarID: calendar.calendarIdentifier, start: start, end: end))
+                }
+                continue
+            }
+            let me = event.attendees?.first(where: \.isCurrentUser)
+            guard !event.isAllDay, event.availability != .free, event.status != .canceled,
+                  me?.participantStatus != .declined, end > start else { continue }
+            busy.append(.init(accountID: account, start: start, end: end))
+            if request.sourceCalendars.contains(calendar.calendarIdentifier) {
+                sources.append(.init(key: Self.blockKey(event, start: start), accountID: account, start: start, end: end))
+            }
+        }
+        let changes = CalendarBlocking.plan(sources: sources, placed: placed, busy: busy,
+                                            targets: request.targets, excluded: request.excluded)
+        var result = CalendarBlockResult()
+        var removed = Set<String>()
+        for change in changes {
+            do {
+                switch change {
+                case let .create(sourceKey, accountID, calendarID, start, end):
+                    guard let calendar = store.calendar(withIdentifier: calendarID) else { result.failures += 1; continue }
+                    let block = EKEvent(eventStore: store)
+                    block.calendar = calendar
+                    block.title = CalendarBlocking.title
+                    block.startDate = start
+                    block.endDate = end
+                    block.availability = .busy
+                    block.url = CalendarBlocking.markerURL(sourceKey: sourceKey)
+                    block.notes = CalendarBlocking.note + "\n\n" + (block.url?.absoluteString ?? "")
+                    try store.save(block, span: .thisEvent, commit: false)
+                    result.blockedIn[sourceKey, default: []].insert(accountID)
+                case let .move(eventID, start, end):
+                    guard let block = store.event(withIdentifier: eventID) else { result.failures += 1; continue }
+                    block.startDate = start
+                    block.endDate = end
+                    try store.save(block, span: .thisEvent, commit: false)
+                case let .delete(eventID):
+                    removed.insert(eventID)
+                    guard let block = store.event(withIdentifier: eventID) else { continue }
+                    try store.remove(block, span: .thisEvent, commit: false)
+                }
+            } catch {
+                result.failures += 1
+                Log.app.error("[CalendarBlocks] change failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            }
+        }
+        for block in placed where !removed.contains(block.eventID) {
+            result.blockedIn[block.sourceKey, default: []].insert(block.accountID)
+        }
+        if !changes.isEmpty {
+            try store.commit()
+            Log.app.info("[CalendarBlocks] applied \(changes.count, privacy: .public) changes, \(result.count, privacy: .public) blocks")
+        }
+        return result
+    }
+
+    /// Deletes every Diduny block from a year ago to a year ahead.
+    func removeAllBlocks() throws -> Int {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { throw Failure.accessDenied }
+        let calendars = store.calendars(for: .event).filter(\.allowsContentModifications)
+        let now = Date()
+        var removed = 0
+        var start = now.addingTimeInterval(-365 * 86400)
+        while start < now.addingTimeInterval(365 * 86400) {
+            let end = start.addingTimeInterval(180 * 86400)
+            for event in store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: calendars))
+                where Self.isBlock(event) {
+                try store.remove(event, span: .thisEvent, commit: false)
+                removed += 1
+            }
+            start = end
+        }
+        if removed > 0 { try store.commit() }
+        return removed
     }
 
     private static func attendee(_ participant: EKParticipant, organizer: Bool) -> CalendarAttendee {
@@ -124,7 +230,9 @@ extension CalendarConnection {
         let source = SystemCalendarSource()
         let connection = CalendarConnection(defaults: .standard, authorize: { try await source.authorize() },
                                             read: { try await source.read(selected: $0) },
-                                            readRange: { try await source.readMeetings(selected: $0, from: $1, to: $2) })
+                                            readRange: { try await source.readMeetings(selected: $0, from: $1, to: $2) },
+                                            syncBlocks: { try await source.syncBlocks($0) },
+                                            removeBlocks: { try await source.removeAllBlocks() })
         connection.browserMeetings = { from, to in BrowserCalendarConnection.shared.meetings(from: from, to: to) }
         return connection
     }()

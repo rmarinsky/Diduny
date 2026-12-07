@@ -65,6 +65,12 @@ struct MainWindowView: View {
         .onDisappear {
             MainWindowController.shared.refreshActivationPolicy()
         }
+        // Once, for people who connected calendars before Busy blocks existed.
+        .onAppear { if CalendarConnection.shared.needsBlockingOffer { CalendarBlockingOffer.shared.present = true } }
+        .sheet(isPresented: Binding(get: { CalendarBlockingOffer.shared.present },
+                                    set: { CalendarBlockingOffer.shared.present = $0 })) {
+            CalendarBlockingOfferSheet(connection: .shared) { CalendarBlockingOffer.shared.present = false }
+        }
         .onChange(of: appState.shouldOpenSettings) { _, shouldOpen in
             if shouldOpen {
                 requestSection(.general)
@@ -101,6 +107,8 @@ struct MainWindowView: View {
         switch selectedSection {
         case .overview:
             OverviewView()
+        case .calendar:
+            CalendarWeekView()
         case .recordings:
             RecordingsLibraryView()
                 .environment(audioDeviceManager)

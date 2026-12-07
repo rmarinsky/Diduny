@@ -2,6 +2,7 @@ import SwiftUI
 
 enum MainSection: String, CaseIterable, Hashable {
     case overview
+    case calendar
     case recordings
     case notes
     case clipboard
@@ -23,7 +24,7 @@ enum MainSection: String, CaseIterable, Hashable {
     case about
 
     /// Sidebar rows.
-    static let mainItems: [MainSection] = [.overview, .recordings, .notes, .clipboard, .vocabulary]
+    static let mainItems: [MainSection] = [.overview, .calendar, .recordings, .notes, .clipboard, .vocabulary]
     static let settingsItems: [MainSection] = [.general, .modes, .languages, .typing, .meetings, .models, .account, .about]
 
     /// The page a sub-page goes back to; the sidebar shows that row selected. Nil for a sidebar row.
@@ -53,6 +54,7 @@ enum MainSection: String, CaseIterable, Hashable {
     var label: String {
         switch self {
         case .overview: String(localized: "Overview")
+        case .calendar: String(localized: "Calendar")
         case .recordings: String(localized: "Recordings")
         case .notes: String(localized: "Notes")
         case .clipboard: String(localized: "Clipboard")
@@ -75,6 +77,7 @@ enum MainSection: String, CaseIterable, Hashable {
     var iconName: String {
         switch self {
         case .overview: "square.grid.2x2"
+        case .calendar: "calendar.day.timeline.left"
         case .recordings: "waveform"
         case .notes: "doc.text"
         case .clipboard: "doc.on.clipboard"

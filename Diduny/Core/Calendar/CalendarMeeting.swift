@@ -31,6 +31,9 @@ struct CalendarMeeting: Identifiable, Codable, Equatable, Sendable {
     var eventIdentifier: String? = nil
     var lastModified: Date? = nil
     var myResponse: CalendarAttendee.Response? = nil
+    /// The macOS calendar account and the key Busy blocks of this occurrence carry.
+    var accountID: String? = nil
+    var blockKey: String? = nil
 
     var organizer: CalendarAttendee? { attendees?.first(where: \.isOrganizer) }
 

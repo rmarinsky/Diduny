@@ -1,0 +1,187 @@
+@testable import Diduny
+import XCTest
+
+@MainActor final class CalendarBlockingTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private var work: CalendarBlocking.Target { .init(accountID: "work", calendarID: "work-main") }
+    private var client: CalendarBlocking.Target { .init(accountID: "client", calendarID: "client-main") }
+    private var home: CalendarBlocking.Target { .init(accountID: "home", calendarID: "home-main") }
+
+    private func source(_ key: String, _ account: String, from: Double = 0, to: Double = 3600) -> CalendarBlocking.Source {
+        .init(key: key, accountID: account, start: t0.addingTimeInterval(from), end: t0.addingTimeInterval(to))
+    }
+
+    private func placed(_ id: String, _ key: String, _ target: CalendarBlocking.Target,
+                        from: Double = 0, to: Double = 3600) -> CalendarBlocking.Placed {
+        .init(eventID: id, sourceKey: key, accountID: target.accountID, calendarID: target.calendarID,
+              start: t0.addingTimeInterval(from), end: t0.addingTimeInterval(to))
+    }
+
+    func testMeetingBlocksEveryOtherAccountButNotItsOwn() {
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work")], placed: [], busy: [],
+                                            targets: [work, client, home], excluded: [])
+        XCTAssertEqual(changes, [
+            .create(sourceKey: "m1", accountID: "client", calendarID: "client-main", start: t0, end: t0.addingTimeInterval(3600)),
+            .create(sourceKey: "m1", accountID: "home", calendarID: "home-main", start: t0, end: t0.addingTimeInterval(3600))
+        ])
+    }
+
+    func testPlacedBlocksThatMatchAreLeftAloneSoPassesSettle() {
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work")],
+                                            placed: [placed("b1", "m1", client), placed("b2", "m1", home)],
+                                            busy: [], targets: [work, client, home], excluded: [])
+        XCTAssertEqual(changes, [])
+    }
+
+    func testMovedMeetingMovesItsBlocks() {
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work", from: 1800, to: 5400)],
+                                            placed: [placed("b1", "m1", client)], busy: [],
+                                            targets: [work, client], excluded: [])
+        XCTAssertEqual(changes, [.move(eventID: "b1", start: t0.addingTimeInterval(1800), end: t0.addingTimeInterval(5400))])
+    }
+
+    func testDeletedMeetingDeletesItsBlocks() {
+        let changes = CalendarBlocking.plan(sources: [], placed: [placed("b1", "gone", client)], busy: [],
+                                            targets: [work, client], excluded: [])
+        XCTAssertEqual(changes, [.delete(eventID: "b1")])
+    }
+
+    func testAccountWithBlockingOffLosesItsBlocks() {
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work")], placed: [placed("b1", "m1", client)],
+                                            busy: [], targets: [work], excluded: [])
+        XCTAssertEqual(changes, [.delete(eventID: "b1")])
+    }
+
+    func testExcludedEventGetsNoBlocks() {
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work")], placed: [placed("b1", "m1", client)],
+                                            busy: [], targets: [work, client], excluded: ["m1"])
+        XCTAssertEqual(changes, [.delete(eventID: "b1")])
+    }
+
+    func testTimeAlreadyBusyInTheTargetAccountGetsNoBlock() {
+        // The same invitation sent to two addresses: each account is already busy.
+        let busy = [CalendarBlocking.Busy(accountID: "client", start: t0.addingTimeInterval(-600), end: t0.addingTimeInterval(3600))]
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work")], placed: [], busy: busy,
+                                            targets: [work, client], excluded: [])
+        XCTAssertEqual(changes, [])
+    }
+
+    func testDuplicateBlocksFromTwoMacsKeepOne() {
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work")],
+                                            placed: [placed("b2", "m1", client), placed("b1", "m1", client)],
+                                            busy: [], targets: [work, client], excluded: [])
+        XCTAssertEqual(changes, [.delete(eventID: "b2")])
+    }
+
+    func testNewMainCalendarMovesBlocksThere() {
+        let moved = CalendarBlocking.Target(accountID: "client", calendarID: "client-other")
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work")], placed: [placed("b1", "m1", client)],
+                                            busy: [], targets: [work, moved], excluded: [])
+        XCTAssertEqual(changes, [
+            .delete(eventID: "b1"),
+            .create(sourceKey: "m1", accountID: "client", calendarID: "client-other", start: t0, end: t0.addingTimeInterval(3600))
+        ])
+    }
+
+    func testMarkerIsFoundInTheURLOrInTheNotes() throws {
+        let key = "4A1B-uid@google.com@1800000000"
+        let url = try XCTUnwrap(CalendarBlocking.markerURL(sourceKey: key))
+        XCTAssertEqual(CalendarBlocking.sourceKey(url: url, notes: nil), key)
+        XCTAssertEqual(CalendarBlocking.sourceKey(url: nil, notes: CalendarBlocking.note + "\n\n" + url.absoluteString), key)
+        XCTAssertNil(CalendarBlocking.sourceKey(url: URL(string: "https://meet.google.com/abc-defg-hij"), notes: "Agenda"))
+    }
+
+    func testMainCalendarIsThePickThenTheMacDefaultThenTheOneNamedLikeTheAccount() {
+        let calendars: [CalendarChoice] = [
+            .init(id: "g-team", title: "Team", source: "me@work.com", sourceID: "g", sourceKind: .calDAV),
+            .init(id: "g-main", title: "me@work.com", source: "me@work.com", sourceID: "g", sourceKind: .calDAV),
+            .init(id: "g-holidays", title: "Holidays", source: "me@work.com", sourceID: "g", sourceKind: .calDAV, readOnly: true),
+            .init(id: "i-home", title: "Home", source: "iCloud", sourceID: "i", sourceKind: .iCloud),
+            .init(id: "l-mac", title: "Calendar", source: "Default", sourceID: "l", sourceKind: .local)
+        ]
+        var accounts = CalendarAccount.accounts(from: calendars, defaultCalendarID: "i-home", picks: [:])
+        XCTAssertEqual(accounts.map(\.id), ["g", "i", "l"])
+        XCTAssertEqual(accounts.map(\.mainCalendarID), ["g-main", "i-home", "l-mac"])
+        XCTAssertEqual(accounts.map(\.canBlock), [true, true, false], "Nobody else sees a calendar on this Mac")
+        accounts = CalendarAccount.accounts(from: calendars, defaultCalendarID: nil, picks: ["g": "g-team", "i": "g-main"])
+        XCTAssertEqual(accounts.map(\.mainCalendarID), ["g-team", "i-home", "l-mac"], "A pick from another account is ignored")
+    }
+
+    func testSettingsFromBeforeBlockingStayOffUntilTheOfferIsAnswered() throws {
+        let saved = try JSONEncoder().encode(["version": 1])
+        let old = try JSONDecoder().decode(CalendarConfiguration.self, from: saved)
+        XCTAssertFalse(old.blocking)
+        XCTAssertFalse(old.blockingOffered)
+        let fresh = CalendarConfiguration()
+        XCTAssertTrue(fresh.blocking)
+        XCTAssertTrue(fresh.blockingOffered)
+        let roundTrip = try JSONDecoder().decode(CalendarConfiguration.self, from: JSONEncoder().encode(fresh))
+        XCTAssertTrue(roundTrip.blocking)
+    }
+
+    func testConnectionSendsShownCalendarsAndBlockingAccountsAndKeepsTheResult() async {
+        let defaults = UserDefaults(suiteName: "CalendarBlocking-\(UUID())")!
+        let snapshot = ScheduledCalendarSnapshot(calendars: [
+            .init(id: "w", title: "Work", source: "me@work.com", sourceID: "work", sourceKind: .exchange),
+            .init(id: "p", title: "Home", source: "iCloud", sourceID: "home", sourceKind: .iCloud)
+        ], meetings: [])
+        var requests: [CalendarBlockRequest] = []
+        let connection = CalendarConnection(defaults: defaults, authorize: { true }, read: { _ in snapshot },
+                                            syncBlocks: { request in
+                                                requests.append(request)
+                                                return CalendarBlockResult(blockedIn: ["m1": ["home"]])
+                                            })
+        await connection.connect()
+        await settle(connection)
+        XCTAssertEqual(requests.last?.sourceCalendars, ["w", "p"])
+        XCTAssertEqual(requests.last?.targets, [.init(accountID: "work", calendarID: "w"), .init(accountID: "home", calendarID: "p")])
+        XCTAssertEqual(connection.blockCount, 1)
+        let meeting = CalendarMeeting(id: "w/1/single", calendarID: "w", title: "Standup", start: Date(), end: Date().addingTimeInterval(900),
+                                      accountID: "work", blockKey: "m1")
+        XCTAssertEqual(connection.blockedAccounts(for: meeting), ["home"])
+
+        connection.setBlocks(into: "home", false)
+        await settle(connection)
+        XCTAssertEqual(requests.last?.targets, [.init(accountID: "work", calendarID: "w")])
+        connection.setBlocked(meeting, false)
+        await settle(connection)
+        XCTAssertEqual(requests.last?.excluded, ["m1"])
+        connection.disconnect()
+    }
+
+    /// Lets the pass a change started finish.
+    private func settle(_ connection: CalendarConnection) async {
+        for _ in 0..<20 { await Task.yield() }
+        while connection.blockSyncing { await Task.yield() }
+    }
+
+    func testBlockingOffRemovesBlocksAndOldSettingsAskOnce() async throws {
+        let defaults = UserDefaults(suiteName: "CalendarBlockingOffer-\(UUID())")!
+        defaults.set(try JSONEncoder().encode(["version": 1, "connected": true] as [String: AnyCodable]), forKey: "calendar.connection.v1")
+        let removed = expectation(description: "blocks removed")
+        let connection = CalendarConnection(defaults: defaults, authorize: { true },
+                                            read: { _ in ScheduledCalendarSnapshot(calendars: [], meetings: []) },
+                                            syncBlocks: { _ in XCTFail("No writes before the offer is answered"); return .init() },
+                                            removeBlocks: { removed.fulfill(); return 3 })
+        XCTAssertTrue(connection.needsBlockingOffer)
+        await connection.syncBlocksNow()
+        connection.answerBlockingOffer(enable: false)
+        XCTAssertFalse(connection.needsBlockingOffer)
+        XCTAssertFalse(connection.configuration.blocking)
+        await fulfillment(of: [removed], timeout: 2)
+    }
+}
+
+/// Mixed JSON values for hand-written saved settings.
+private enum AnyCodable: Encodable, ExpressibleByIntegerLiteral, ExpressibleByBooleanLiteral {
+    case int(Int), bool(Bool)
+    init(integerLiteral value: Int) { self = .int(value) }
+    init(booleanLiteral value: Bool) { self = .bool(value) }
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case let .int(value): try container.encode(value)
+        case let .bool(value): try container.encode(value)
+        }
+    }
+}
