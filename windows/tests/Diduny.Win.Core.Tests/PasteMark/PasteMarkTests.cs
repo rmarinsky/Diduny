@@ -209,6 +209,8 @@ public sealed class PasteMarkControllerTests
     public async Task A_known_caret_shows_the_disc_and_lands_there()
     {
         var surface = new FakeSurface();
+        var done = new TaskCompletionSource();
+        surface.Landed = () => done.TrySetResult();
         var controller = new PasteMarkController(new FakeCaretGeometry(new CaretRect(100, 200, 1, 17)), surface);
 
         controller.BeginWaiting(() => Assert.Fail("caret is known"));
@@ -216,6 +218,8 @@ public sealed class PasteMarkControllerTests
         controller.Land(caretKnown => known.TrySetResult(caretKnown));
 
         Assert.True(await known.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        // The completion fires before the landing starts; wait for Done, not for the completion.
+        await done.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(["show", "watch:True", "done"], surface.Calls.SkipWhile(c => c != "show").Take(3));
     }
 
@@ -250,7 +254,13 @@ public sealed class PasteMarkControllerTests
             Shown?.Invoke();
         }
 
-        public void Done() => Calls.Add("done");
+        public Action? Landed { get; set; }
+
+        public void Done()
+        {
+            Calls.Add("done");
+            Landed?.Invoke();
+        }
 
         public void Glide(CaretRect caret, TimeSpan duration) => Calls.Add("glide");
 
