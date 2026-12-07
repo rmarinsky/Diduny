@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Pick the engine for files and YouTube",
+    "headline": "Notes no longer wait for the next meeting to end",
     "highlights": [
-      "The New Transcription Batch window lists the engines on this Mac: Parakeet V3, each Whisper model you downloaded, and Apple Speech. Your pick applies to this batch.",
-      "With no model on this Mac, the window offers the download in place. When it finishes, you can create the batch.",
-      "After an engine error, a new batch works at once. You no longer need to restart Diduny."
+      "Recording the next meeting no longer holds back the notes of the last one. Only your power adapter and idle settings can still make them wait.",
+      "Back-to-back meetings get their notes during the day, not after the last call.",
+      "Settings › Notes no longer says that writing stops while you record."
     ]
   },
   "uk": {
-    "headline": "Вибір рушія для файлів і YouTube",
+    "headline": "Нотатки більше не чекають кінця наступної зустрічі",
     "highlights": [
-      "У вікні «Новий пакет транскрипції» є список рушіїв на цьому Mac: Parakeet V3, кожна завантажена модель Whisper і Apple Speech. Вибір діє для цього пакета.",
-      "Якщо на Mac ще немає моделі, вікно пропонує завантажити її одразу. Коли завантаження завершиться, можна створити пакет.",
-      "Після помилки рушія новий пакет працює одразу. Перезапускати Diduny більше не треба."
+      "Запис наступної зустрічі більше не затримує нотатки до попередньої. Затримати їх можуть лише ваші налаштування живлення й простою.",
+      "Зустрічі одна за одною отримують нотатки протягом дня, а не після останнього дзвінка.",
+      "Налаштування › Нотатки більше не кажуть, що під час запису нотатки не пишуться."
     ]
   }
 }

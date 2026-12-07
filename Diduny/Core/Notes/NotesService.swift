@@ -153,8 +153,6 @@ final class NotesService {
     private var autoTimer: Timer?
     private var completionObserver: NSObjectProtocol?
     private var retryScheduled = false
-    /// True while a meeting is being captured; set by the app delegate from the live recorder state.
-    private var isCapturing: () -> Bool = { false }
     private let failures = AutomaticNotesFailures()
     private let logger = Logger(subsystem: "ua.com.rmarinsky.diduny", category: "Notes")
 
@@ -196,8 +194,7 @@ final class NotesService {
     }
 
     /// Checks once a minute for new transcripts that should get notes automatically.
-    func start(isCapturing: @escaping () -> Bool) {
-        self.isCapturing = isCapturing
+    func start() {
         NotesSettings.migrate()
         NotesSettings.migrateAutoDates()
         autoTimer?.invalidate()
@@ -359,9 +356,8 @@ final class NotesService {
 
     /// Why a job cannot start yet, or nil when it can. Reads the live recorder, never library rows:
     /// a row left in `.recording` or `.needsRecovery` by a crash must not hold notes forever.
-    static func blocker(automatic: Bool, waitsForIdle: Bool, isCapturing: Bool,
+    static func blocker(automatic: Bool, waitsForIdle: Bool,
                         waitForPower: Bool, isOnPower: Bool, idleSeconds: TimeInterval) -> String? {
-        if isCapturing { return String(localized: "Waits while you record.") }
         guard automatic else { return nil }
         if waitForPower, !isOnPower { return String(localized: "Waits for the power adapter.") }
         if waitsForIdle, idleSeconds < 120 { return String(localized: "Waits until the Mac is idle.") }
@@ -369,7 +365,7 @@ final class NotesService {
     }
 
     private func blocker(for job: Job) -> String? {
-        Self.blocker(automatic: job.automatic, waitsForIdle: job.waitsForIdle, isCapturing: isCapturing(),
+        Self.blocker(automatic: job.automatic, waitsForIdle: job.waitsForIdle,
                      waitForPower: NotesSettings.waitForPower, isOnPower: Self.isOnPowerAdapter,
                      idleSeconds: job.waitsForIdle ? Self.idleSeconds : .infinity)
     }

@@ -267,9 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let launch = AppLaunchTracker.shared.begin()
         startRemoteDeletionQueue()
-        NotesService.shared.start(isCapturing: { [appState] in
-            appState.meetingRecordingState == .recording || appState.meetingTranslationRecordingState == .recording
-        })
+        NotesService.shared.start()
         // Local agents: the Diduny skill for Claude Code and Codex, and the settings file they may edit.
         // Not while unit tests run: the test host would write skills for the test build.
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {

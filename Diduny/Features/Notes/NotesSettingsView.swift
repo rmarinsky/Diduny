@@ -92,7 +92,7 @@ struct NotesSettingsView: View {
                 SettingsSwitch(title: "Tell me when the notes are ready", isOn: $notify)
             }
             LineRow(showsHairline: false) {
-                Text("Writing always stops while you record, and continues afterwards. Automatic notes cover recordings made after you turn them on.")
+                Text("Automatic notes cover recordings made after you turn them on.")
                     .font(DS.Font.meta).foregroundStyle(DS.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -876,10 +876,10 @@ private struct EarlierRecordingsRows: View {
 
     private var estimate: String {
         guard let rate = NotesSettings.secondsPerMinute(for: kind) else {
-            return String(localized: "Run a test first to see an estimate. Writing stops while you record.")
+            return String(localized: "Run a test first to see an estimate.")
         }
         let seconds = Int(rate * totalMinutes)
-        return String(localized: "About \(TestRows.duration(seconds)), based on your last test. Writing stops while you record.")
+        return String(localized: "About \(TestRows.duration(seconds)), based on your last test.")
     }
 
     private var confirmTitle: String {
@@ -949,8 +949,8 @@ private struct EarlierRecordingsRows: View {
         if let reason = state.pauseReason { return reason }
         if state.isFinished { return String(localized: "Open Notes to read them.") }
         if state.paused { return String(localized: "Paused by you. Nothing is sent until you continue.") }
-        if let current = state.currentTitle { return String(localized: "Now: \(current). Waits while you record.") }
-        return String(localized: "Waiting to start. Writing stops while you record.")
+        if let current = state.currentTitle { return String(localized: "Now: \(current).") }
+        return String(localized: "Waiting to start.")
     }
 }
 
