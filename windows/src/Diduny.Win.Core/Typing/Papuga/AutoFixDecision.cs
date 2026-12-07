@@ -110,3 +110,19 @@ public static partial class AutoFixDecision
         return distance[a.Length, b.Length];
     }
 }
+
+public static partial class AutoFixDecision
+{
+    public static bool IsInAllowlist(string word, IEnumerable<string> allowlist)
+    {
+        var normalized = LowerCore(word);
+        if (normalized.Length == 0)
+        {
+            return false;
+        }
+
+        return allowlist.Any(entry => LowerCore(entry) == normalized);
+    }
+
+    private static string LowerCore(string word) => BufferedToken.NormalizedCore(word).ToLowerInvariant();
+}
