@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Microsoft.UI.Dispatching;
 using Windows.Media.Core;
@@ -9,13 +10,23 @@ namespace Diduny.Win.Main;
 /// <summary>
 /// Port of: AudioPlaybackService (one recording plays at a time, spec 05 section 3.5). Windows.Media.Playback
 /// plays FLAC and WAV through Media Foundation. Events come on the UI thread.
+/// P7 D (spec 12 section 9.1, Mac AudioPlaybackService:26-92): a trimmed recording plays only its selection through
+/// <c>MediaPlaybackItem(source, start, durationLimit)</c>; <see cref="Position"/>, <see cref="Duration"/> and
+/// <see cref="Seek"/> are in the selection's time (0 = the selection start), clamped to it.
 /// </summary>
 public sealed class RecordingPlayer : IDisposable
 {
     private readonly DispatcherQueue dispatcher;
     private MediaPlayer? player;
+    private AudioTrimRange? range;
+
+    /// <summary>Raw positions of the item: true = the source's timeline, false = the selection's (found at open).</summary>
+    private bool absolutePositions;
 
     public RecordingPlayer(DispatcherQueue dispatcher) => this.dispatcher = dispatcher;
+
+    /// <summary>P7 D: the saved selection of a recording (null: the whole file). The host sets it once.</summary>
+    public static Func<Guid, AudioTrimRange?>? RangeLookup { get; set; }
 
     /// <summary>The recording that is loaded (playing or paused), or null.</summary>
     public Guid? CurrentId { get; private set; }
@@ -30,18 +41,21 @@ public sealed class RecordingPlayer : IDisposable
 
     public bool IsPlayingRecording(Guid id) => IsPlaying && CurrentId == id;
 
-    /// <summary>Playback position in seconds of the loaded recording; 0 when nothing is loaded.</summary>
-    public double Position => player?.PlaybackSession.Position.TotalSeconds ?? 0;
+    private double Offset => range is { } r && absolutePositions ? r.StartSeconds : 0;
 
-    /// <summary>Length in seconds once the media opened; 0 before.</summary>
-    public double Duration => player?.PlaybackSession.NaturalDuration.TotalSeconds ?? 0;
+    /// <summary>Playback position in seconds of the loaded recording (of its selection); 0 when nothing is loaded.</summary>
+    public double Position => player is null ? 0 : Math.Clamp(player.PlaybackSession.Position.TotalSeconds - Offset, 0, Math.Max(Duration, 0));
 
-    /// <summary>Moves the loaded recording to <paramref name="seconds"/> (the detail slider and chapters).</summary>
+    /// <summary>Length in seconds once the media opened (the selection's length when trimmed); 0 before.</summary>
+    public double Duration => player is null ? 0 : range?.DurationSeconds ?? player.PlaybackSession.NaturalDuration.TotalSeconds;
+
+    /// <summary>Moves the loaded recording to <paramref name="seconds"/> (the detail slider and chapters), clamped.</summary>
     public void Seek(double seconds)
     {
         if (player is not null && double.IsFinite(seconds))
         {
-            player.PlaybackSession.Position = TimeSpan.FromSeconds(Math.Max(0, seconds));
+            var limit = range?.DurationSeconds ?? double.MaxValue;
+            player.PlaybackSession.Position = TimeSpan.FromSeconds(Math.Clamp(seconds, 0, limit) + Offset);
         }
     }
 
@@ -63,10 +77,14 @@ public sealed class RecordingPlayer : IDisposable
 
     private double? pendingSeek;
 
-    /// <summary>Plays, pauses or resumes <paramref name="id"/>; another recording stops first.</summary>
-    public async Task ToggleAsync(Guid id, string path)
+    /// <summary>Plays, pauses or resumes <paramref name="id"/> with its saved selection; another recording stops first.</summary>
+    public Task ToggleAsync(Guid id, string path) => ToggleAsync(id, path, RangeLookup?.Invoke(id));
+
+    /// <summary>Plays, pauses or resumes <paramref name="id"/> limited to <paramref name="selection"/> (the trim
+    /// editor's Preview); a different selection loads it again.</summary>
+    public async Task ToggleAsync(Guid id, string path, AudioTrimRange? selection)
     {
-        if (CurrentId == id && player is not null)
+        if (CurrentId == id && player is not null && range == selection)
         {
             if (IsPlaying)
             {
@@ -82,6 +100,8 @@ public sealed class RecordingPlayer : IDisposable
 
         Stop();
         CurrentId = id;
+        range = selection;
+        absolutePositions = false;
         try
         {
             var file = await StorageFile.GetFileFromPathAsync(path);
@@ -90,8 +110,12 @@ public sealed class RecordingPlayer : IDisposable
             media.MediaEnded += OnEnded;
             media.MediaFailed += OnFailed;
             media.MediaOpened += OnOpened;
+            media.PlaybackSession.PositionChanged += OnPositionChanged;
             player = media;
-            media.Source = MediaSource.CreateFromStorageFile(file);
+            var source = MediaSource.CreateFromStorageFile(file);
+            media.Source = selection is { } r
+                ? new MediaPlaybackItem(source, TimeSpan.FromSeconds(r.StartSeconds), TimeSpan.FromSeconds(r.DurationSeconds))
+                : source;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
         {
@@ -107,7 +131,7 @@ public sealed class RecordingPlayer : IDisposable
         StateChanged?.Invoke();
     }
 
-    /// <summary>Stops and unloads. Call it before the playing recording is deleted.</summary>
+    /// <summary>Stops and unloads. Call it before the playing recording is deleted or its selection changes.</summary>
     public void Stop()
     {
         if (player is not null)
@@ -116,12 +140,14 @@ public sealed class RecordingPlayer : IDisposable
             player.MediaEnded -= OnEnded;
             player.MediaFailed -= OnFailed;
             player.MediaOpened -= OnOpened;
+            player.PlaybackSession.PositionChanged -= OnPositionChanged;
             player.Pause();
             player.Dispose();
             player = null;
         }
 
         pendingSeek = null;
+        range = null;
         var changed = CurrentId is not null || IsPlaying;
         CurrentId = null;
         IsPlaying = false;
@@ -149,10 +175,32 @@ public sealed class RecordingPlayer : IDisposable
     private void OnOpened(MediaPlayer sender, object args) =>
         dispatcher.TryEnqueue(() =>
         {
-            if (ReferenceEquals(sender, player) && pendingSeek is double seconds)
+            if (!ReferenceEquals(sender, player))
+            {
+                return;
+            }
+
+            // The item starts at its selection: a raw position near the start means the source's timeline.
+            if (range is { StartSeconds: > 0.02 } r)
+            {
+                absolutePositions = sender.PlaybackSession.Position.TotalSeconds >= r.StartSeconds / 2;
+            }
+
+            if (pendingSeek is double seconds)
             {
                 pendingSeek = null;
                 Seek(seconds);
+            }
+        });
+
+    // The selected end also holds while the slider is dragged (Mac AudioPlaybackTrimTests).
+    private void OnPositionChanged(MediaPlaybackSession sender, object args) =>
+        dispatcher.TryEnqueue(() =>
+        {
+            if (player is not null && ReferenceEquals(sender, player.PlaybackSession) && range is { } r
+                && sender.Position.TotalSeconds - Offset >= r.DurationSeconds - 0.01)
+            {
+                Stop();
             }
         });
 

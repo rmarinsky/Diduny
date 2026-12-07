@@ -205,3 +205,20 @@ EnumWindows
 GetWindowTextLength
 GetWindowText
 DwmGetWindowAttribute
+// P7 D: trimmed audio for transcription (spec 12 section 9.1)
+MFStartup
+MFShutdown
+MFCreateSourceReaderFromURL
+IMFSourceReader
+IMFMediaType
+IMFSample
+IMFMediaBuffer
+MFCreateMediaType
+MF_SOURCE_READER_CONSTANTS
+MF_SOURCE_READER_FLAG
+MFAudioFormat_Float
+MFMediaType_Audio
+MF_MT_MAJOR_TYPE
+MF_MT_SUBTYPE
+MF_MT_AUDIO_SAMPLES_PER_SECOND
+MF_MT_AUDIO_NUM_CHANNELS

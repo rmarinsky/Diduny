@@ -136,9 +136,15 @@ public sealed partial class RecordingsPage : UserControl
     /// </summary>
     internal void AddRowMenuItems(IList<MenuFlyoutItemBase> menu, RecordingRowItem item)
     {
-        // P7 D: row context menu items ("Copy Text", …) go here.
-        _ = menu;
-        _ = item;
+        // P7 D: row context menu items ("Transcribe Again…", "Copy Text", "Delete…"). ContextRequested also fires on
+        // Shift+F10 and the Menu key, so the keyboard opens the same menu.
+        var flyout = new MenuFlyout();
+        Detail.RecordingRowMenu.AddRowMenuItems(this, flyout, item);
+        foreach (var entry in flyout.Items.ToList())
+        {
+            flyout.Items.Remove(entry);
+            menu.Add(entry);
+        }
     }
 
     internal string TypeName(RecordingType type) => TypeName(RecordingRowMapper.Kind(type));
@@ -484,6 +490,9 @@ public sealed partial class RecordingsPage : UserControl
     }
 
     public Localizer Strings => services.Strings;
+
+    /// <summary>P7 D: the detail's trim, versions and chooser read <see cref="MainWindowServices.RecordingTools"/>.</summary>
+    internal MainWindowServices Services => services;
 
     /// <summary>The one player of the list (one recording plays at a time).</summary>
     public RecordingPlayer Player { get; }

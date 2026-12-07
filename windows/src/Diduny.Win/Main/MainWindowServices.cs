@@ -51,4 +51,6 @@ public sealed class MainWindowServices
 
     /// <summary>P7 A: calendar providers and the connection (Meetings, Calendar tab); null hides the tab.</summary>
     public CalendarComposition? Calendar { get; init; }
+    /// <summary>P7 D: trim, versions, transcribe again, Translate (spec 12 section 9); null hides them.</summary>
+    public IRecordingTools? RecordingTools { get; init; }
 }

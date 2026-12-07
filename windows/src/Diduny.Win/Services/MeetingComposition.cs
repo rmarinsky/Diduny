@@ -92,6 +92,7 @@ public sealed class MeetingComposition : IDisposable
             PartNotTranscribed = () => strings["MeetingEngine_PartNotTranscribed"],
             Board = Board, // P6 S4: the tray "Working on" rows (spec 11 section 9.1)
             Labeler = labeler,
+            TrimmedAudio = (source, range, ct) => Native.Audio.AudioRangeExporter.PrepareAudioAsync(source, range, ct), // P7 D
         });
         Queue = queue;
         var meetingEngines = new SettingsMeetingEngines(

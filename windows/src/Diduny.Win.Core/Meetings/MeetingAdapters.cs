@@ -109,6 +109,14 @@ public sealed class MeetingQueueDependencies
 
     /// <summary>Where the slices and WAV copies go. Default: the temp folder.</summary>
     public string? WorkDirectory { get; init; }
+
+    // P7 D
+    /// <summary>
+    /// A trimmed recording's selected audio as a new temp 16 kHz mono WAV, <c>(stored file, range)</c> (spec 12
+    /// section 9.1, Native <c>AudioRangeExporter</c>). The queue deletes it after the job, also on failure. Null: the
+    /// whole file is transcribed.
+    /// </summary>
+    public Func<string, AudioTrimRange, CancellationToken, Task<string>>? TrimmedAudio { get; init; }
 }
 
 // Port of: RecordingQueueService (Diduny/Core/Services/RecordingQueueService.swift), the meeting part: the actions,
@@ -367,10 +375,18 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
 
         var engine = request.EngineOverride ?? MeetingEngineIds.DidunyCloud;
         string? wavCopy = null;
+        string? trimmed = null;
         try
         {
             var path = audioPath;
-            if (engine != MeetingEngineIds.DidunyCloud)
+
+            // P7 D: a trimmed recording sends only its selection (16 kHz mono WAV: every engine takes it as is).
+            if (deps.TrimmedAudio is not null && Library.Trim.RecordingTrimRules.ValidTrimRange(recording) is { } range)
+            {
+                trimmed = await deps.TrimmedAudio(audioPath, range, CancellationToken.None);
+                path = trimmed;
+            }
+            else if (engine != MeetingEngineIds.DidunyCloud)
             {
                 wavCopy = WriteWork(MeetingFlacReader.ReadAsWav(audioPath));
                 path = wavCopy;
@@ -391,7 +407,8 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
             }
 
             var local = MeetingEngineIds.IsLocal(engine);
-            if (local && status == ProcessingStatus.Transcribed && request.SpeakerLabels != false)
+            // P7 D, OPEN-QUESTION: the Me / Others labeler reads the whole tracks file, so a trimmed run has no local labels.
+            if (local && status == ProcessingStatus.Transcribed && request.SpeakerLabels != false && trimmed is null)
             {
                 var labelled = await deps.Labeler.LabelAsync(recording, transcript.Text, transcript.Segments, CancellationToken.None);
                 transcript = new MeetingRunTranscript(labelled.Text, labelled.Segments);
@@ -425,6 +442,7 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
         finally
         {
             DeleteWork(wavCopy);
+            DeleteWork(trimmed);
         }
     }
 
