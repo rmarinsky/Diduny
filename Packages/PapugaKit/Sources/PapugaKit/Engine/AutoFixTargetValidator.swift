@@ -803,8 +803,8 @@ final class AutoFixTargetValidator {
     /// Nil when the undo could not delete the replacement blind (too long, see `keyboardFallbackPlan`).
     nonisolated static func blindRecoveryAnchor(after anchor: TextReplacementAnchor, replacement: String) -> TextReplacementAnchor? {
         guard keyboardFallbackPlan(source: replacement, boundary: " ", replacement: anchor.expectedSource) != nil,
-              // A leading combining mark joins the space before it into one Delete, so the count would be off.
-              replacement.unicodeScalars.first?.properties.isGraphemeExtend != true
+              // A leading mark or joiner merges with the space before it into one Delete, so the count would be off.
+              (" " + replacement).count == replacement.count + 1
         else { return nil }
         // An editor that shows its caret keeps it, moved by the change in length; one without stays nil.
         let caret = anchor.caretAfterBoundary.map { $0 - anchor.expectedSource.utf16.count + replacement.utf16.count }

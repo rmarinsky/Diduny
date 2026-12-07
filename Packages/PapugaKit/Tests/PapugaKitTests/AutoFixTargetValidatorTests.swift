@@ -925,6 +925,9 @@ final class AutoFixTargetValidatorTests: XCTestCase {
         XCTAssertNil(AutoFixTargetValidator.blindRecoveryAnchor(
             after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: "\u{301}abc"
         ), "a leading combining mark would make the blind delete count wrong")
+        XCTAssertNil(AutoFixTargetValidator.blindRecoveryAnchor(
+            after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: "\u{200D}a"
+        ), "a leading zero-width joiner merges with the space too")
         XCTAssertEqual(AutoFixTargetValidator.keyboardFallbackPlan(source: "робота", boundary: " ", replacement: "hj,jnf")?.deleteCount, 7)
     }
 
