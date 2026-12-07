@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "ytdlp": {
+    "version": "2026.10.26",
+    "x64": {
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_win.zip",
+      "sha256": "fd51b212cf8380c7a52ee08c0d6be7f3c59b2f2c832eaf7b45acfae6eab57419",
+      "size": 23885596
+    },
+    "arm64": {
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_win_arm64.zip",
+      "sha256": "5eaa4c61f3c09189f3a551bf1855c13aad61fb865cc33f06012a6c2dbe287a45",
+      "size": 23179217
+    },
+    "licenses": [
+      {
+        "name": "yt-dlp-LICENSE.txt",
+        "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.10.26/LICENSE",
+        "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+      },
+      {
+        "name": "yt-dlp-THIRD-PARTY-LICENSES.txt",
+        "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.10.26/THIRD_PARTY_LICENSES.txt",
+        "sha256": "472aefe951c7db35e1657c1d13fd337140511ed6f2b329205105ad441c5a02b7"
+      }
+    ]
+  },
+  "qjs": {
+    "version": "0.18.0",
+    "x64": {
+      "url": "https://github.com/quickjs-ng/quickjs/releases/download/v0.18.0/qjs-windows-x86_64.exe",
+      "sha256": "ff03398d74ea6e6bd3a8e58058f7003225abcac229d7d57775b7aaae812a49c7",
+      "size": 1873152
+    },
+    "arm64": {
+      "url": "https://github.com/quickjs-ng/quickjs/releases/download/v0.18.0/qjs-windows-x86_64.exe",
+      "sha256": "ff03398d74ea6e6bd3a8e58058f7003225abcac229d7d57775b7aaae812a49c7",
+      "size": 1873152
+    },
+    "licenses": [
+      {
+        "name": "qjs-LICENSE.txt",
+        "url": "https://raw.githubusercontent.com/quickjs-ng/quickjs/v0.18.0/LICENSE",
+        "sha256": "96f73f9d2a16c21a36b418f06073be26e7d6d5e7c1bc99756b21a4f2c74ef171"
+      }
+    ]
+  }
+}

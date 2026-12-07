@@ -6359,4 +6359,100 @@
   <data name="Overview_Pause" xml:space="preserve">
     <value>Пауза</value>
   </data>
+  <data name="Media_NoAudioTrack" xml:space="preserve">
+    <value>Вибраний файл не містить звукової доріжки.</value>
+  </data>
+  <data name="Media_InvalidDuration" xml:space="preserve">
+    <value>Вибраний файл має некоректну тривалість.</value>
+  </data>
+  <data name="Media_DurationLimitExceeded" xml:space="preserve">
+    <value>Вибраний файл перевищує ліміт транскрипції у {0} хв.</value>
+  </data>
+  <data name="Media_UnsupportedFormat" xml:space="preserve">
+    <value>Не вдалося видобути аудіо: цей формат файлу не підтримується.</value>
+  </data>
+  <data name="Media_MediaFoundationMissing" xml:space="preserve">
+    <value>На цьому ПК бракує медіакомпонентів Windows. Встанови Media Feature Pack і спробуй ще раз.</value>
+  </data>
+  <data name="Media_ExtractionFailed" xml:space="preserve">
+    <value>Не вдалося видобути аудіо: {0}</value>
+  </data>
+  <data name="Remote_UrlMalformed" xml:space="preserve">
+    <value>Введіть коректне HTTPS-посилання YouTube.</value>
+  </data>
+  <data name="Remote_UrlUnsupportedProvider" xml:space="preserve">
+    <value>Підтримуються лише посилання YouTube.</value>
+  </data>
+  <data name="Remote_UrlPlaylist" xml:space="preserve">
+    <value>Списки відтворення YouTube не підтримуються. Додайте посилання на окремі відео.</value>
+  </data>
+  <data name="Remote_UrlMissingVideoId" xml:space="preserve">
+    <value>Це посилання YouTube не вказує на підтримуване відео.</value>
+  </data>
+  <data name="Remote_RuntimeUnavailable" xml:space="preserve">
+    <value>Diduny не вдалося завантажити інструменти для YouTube. Перевір з'єднання й спробуй ще раз.</value>
+  </data>
+  <data name="Remote_MalformedMetadata" xml:space="preserve">
+    <value>Не вдалося перевірити це відео YouTube.</value>
+  </data>
+  <data name="Remote_UnsupportedLiveStream" xml:space="preserve">
+    <value>Поточні прямі трансляції YouTube не підтримуються.</value>
+  </data>
+  <data name="Remote_UnsupportedDrm" xml:space="preserve">
+    <value>Орендовані або захищені DRM відео не підтримуються.</value>
+  </data>
+  <data name="Remote_NoAudioOnlyStream" xml:space="preserve">
+    <value>Не підтримується: окремий аудіопотік недоступний.</value>
+  </data>
+  <data name="Remote_AuthorizationRequired" xml:space="preserve">
+    <value>YouTube вимагає входу. Відкрийте відео у вибраному профілі браузера, увійдіть і перевірте доступ.</value>
+  </data>
+  <data name="Remote_BrowserCookiesUnavailable" xml:space="preserve">
+    <value>Diduny не може прочитати cookies цього профілю браузера. Виберіть інший профіль або закрийте браузер і перевірте доступ знову.</value>
+  </data>
+  <data name="Remote_BotVerificationRequired" xml:space="preserve">
+    <value>YouTube вимагає перевірки. Відкрийте відео у вибраному профілі браузера, пройдіть перевірку й повторно перевірте доступ.</value>
+  </data>
+  <data name="Remote_SourceUnavailable" xml:space="preserve">
+    <value>Це відео приватне, видалене або недоступне у вашому регіоні. Відкрийте YouTube і перевірте, чи відтворюється воно у вибраному профілі.</value>
+  </data>
+  <data name="Remote_ExtractorOutdated" xml:space="preserve">
+    <value>Для сумісності з YouTube потрібно оновити Diduny.</value>
+  </data>
+  <data name="Remote_InsufficientDiskSpace" xml:space="preserve">
+    <value>Недостатньо вільного місця для підготовки аудіо.</value>
+  </data>
+  <data name="Remote_AcquisitionFailed" xml:space="preserve">
+    <value>Не вдалося отримати аудіо з цього відео.</value>
+  </data>
+  <data name="Remote_RuntimeFirstUse" xml:space="preserve">
+    <value>Першого разу Diduny завантажить інструменти для YouTube (близько {0}).</value>
+  </data>
+  <data name="Remote_NoBrowser" xml:space="preserve">
+    <value>Без браузера (лише публічні відео)</value>
+  </data>
+  <data name="Remote_BrowserBrave" xml:space="preserve">
+    <value>Brave</value>
+  </data>
+  <data name="Remote_BrowserChrome" xml:space="preserve">
+    <value>Google Chrome</value>
+  </data>
+  <data name="Remote_BrowserEdge" xml:space="preserve">
+    <value>Microsoft Edge</value>
+  </data>
+  <data name="Remote_BrowserFirefox" xml:space="preserve">
+    <value>Firefox</value>
+  </data>
+  <data name="Remote_BrowserZen" xml:space="preserve">
+    <value>Zen</value>
+  </data>
+  <data name="Remote_BrowserSessionName" xml:space="preserve">
+    <value>{0} — {1}</value>
+  </data>
+  <data name="Remote_BrowserUnavailable" xml:space="preserve">
+    <value>Цей браузер більше не доступний. Виберіть інший профіль браузера.</value>
+  </data>
+  <data name="Remote_CloseFirefoxFirst" xml:space="preserve">
+    <value>Закрийте Firefox або Zen, перш ніж відкривати певний профіль, і знову натисніть «Відкрити YouTube».</value>
+  </data>
 </root>
