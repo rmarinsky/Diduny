@@ -11,6 +11,13 @@ public static unsafe class InputInjector
     /// <summary>Port of ClipboardService.shortcutKeyHoldMicroseconds (12 ms).</summary>
     public static readonly TimeSpan ShortcutKeyHold = TimeSpan.FromMilliseconds(12);
 
+    /// <summary>
+    /// Port of: ClipboardService.onShortcutPosted. Raised after every shortcut Diduny posts (paste, copy, submit), once
+    /// its key-down is sent, on the sending thread; the typing engine drops the word it was following
+    /// (<c>TypingEngineHost.noteExternalEdit</c>, spec 13 section 8). Handlers must be quick and must not throw.
+    /// </summary>
+    public static event Action? ShortcutPosted;
+
     /// <summary>One key-down and key-up of the unassigned VK 0xE8.</summary>
     public static bool SendMenuMask()
     {
@@ -46,6 +53,7 @@ public static unsafe class InputInjector
         try
         {
             sent += Send([Key(VirtualKeys.LeftControl, ctrlScan, up: false, extended: false), Key(letter, letterScan, up: false, extended: false)]);
+            NotifyShortcutPosted();
             Thread.Sleep(ShortcutKeyHold);
         }
         finally
@@ -73,6 +81,7 @@ public static unsafe class InputInjector
         try
         {
             sent += Send([Key(VirtualKeys.Return, scan, up: false, extended: false)]);
+            NotifyShortcutPosted();
             Thread.Sleep(ShortcutKeyHold);
         }
         finally
@@ -82,6 +91,9 @@ public static unsafe class InputInjector
 
         return sent == 2;
     }
+
+    /// <summary>Raises <see cref="ShortcutPosted"/>; internal for the test (no input is sent).</summary>
+    internal static void NotifyShortcutPosted() => ShortcutPosted?.Invoke();
 
     internal static INPUT Key(uint vk, uint scan, bool up, bool extended)
     {

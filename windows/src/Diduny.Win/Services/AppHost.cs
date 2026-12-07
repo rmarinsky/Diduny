@@ -426,7 +426,13 @@ public sealed partial class AppHost : IDisposable
             () => TypingHints,
             typingStats,
             observation => vocabularyLearning?.Observe(observation));
+
+        // Port of: TypingEngineHost.activate `clipboard.onShortcutPosted = { noteExternalEdit() }` (spec 13 section 8):
+        // Diduny's own paste, copy or submit is an external edit. Unsubscribed in Dispose.
+        Diduny.Win.Native.Input.InputInjector.ShortcutPosted += OnShortcutPosted;
     }
+
+    private void OnShortcutPosted() => typingEngine?.NoteExternalEdit();
 
     // P8 integration end.
 
@@ -1062,6 +1068,7 @@ public sealed partial class AppHost : IDisposable
     public void Dispose()
     {
         foreground?.Dispose();
+        Diduny.Win.Native.Input.InputInjector.ShortcutPosted -= OnShortcutPosted; // P9 integration
         typingEngine?.Dispose(); // P8 S3
         typingEngine = null;
         foreground = null;
