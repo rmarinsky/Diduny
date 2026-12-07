@@ -652,7 +652,7 @@ final class AutoFixTargetValidator {
                 lastReplaceFailureReason = "anchor_invalid"
                 return nil
             }
-            return TextReplacementResult(recoveryAnchor: nil)
+            return TextReplacementResult(recoveryAnchor: Self.blindRecoveryAnchor(after: anchor, replacement: replacement))
         }
 
         // Where the user actually is, read before anything moves. By the time a fix
@@ -789,6 +789,21 @@ final class AutoFixTargetValidator {
     /// do nothing rather than eat an unknown amount of the user's text.
     nonisolated static let maxUnverifiedDeleteCharacters = 48
 
+    /// Lets a blind fix be undone the same blind way. It holds only until the next key: the
+    /// controller drops it then, because Delete at a moved caret would eat other text.
+    nonisolated static func blindRecoveryAnchor(after anchor: TextReplacementAnchor, replacement: String) -> TextReplacementAnchor {
+        TextReplacementAnchor(
+            targetPID: anchor.targetPID,
+            bundleID: anchor.bundleID,
+            focusedElementIdentity: anchor.focusedElementIdentity,
+            sourceRange: nil,
+            boundaryUTF16Length: 1,
+            caretAfterBoundary: nil,
+            expectedSource: replacement,
+            allowsKeyboardFallback: true
+        )
+    }
+
     nonisolated static func keyboardFallbackPlan(
         source: String,
         boundary: String,
@@ -813,8 +828,8 @@ final class AutoFixTargetValidator {
     /// e93324d); refusing it would remove AutoFix from web fields entirely.
     ///
     /// It is the weakest guarantee in the app: the replacement is posted blind
-    /// and, because `replaceAnchoredText` returns no recovery anchor for it,
-    /// **no undo is offered** — precisely where the mutation is least verified.
+    /// and its undo (`blindRecoveryAnchor`) lasts only until the next key —
+    /// precisely where the mutation is least verified.
     /// The delete count is bounded in `keyboardFallbackPlan` so the blast
     /// radius is at least fixed.
     nonisolated static func canUseKeyboardFallback(

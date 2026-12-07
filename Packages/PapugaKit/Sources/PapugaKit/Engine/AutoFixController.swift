@@ -189,6 +189,13 @@ final class AutoFixController {
     var typingBufferForTesting: String { buffer.text }
     var hasPendingUndoForTesting: Bool { lastFix != nil }
 
+    func setPendingUndoForTesting(_ anchor: TextReplacementAnchor) {
+        lastFix = PendingUndo(
+            original: "ghbdsn", replacement: "привіт", fromLayoutID: "US", targetLayoutID: "UA",
+            changesInputLayout: true, timestamp: ProcessInfo.processInfo.systemUptime, replacementAnchor: anchor
+        )
+    }
+
     /// Feeds one key-down the way the tap does after its hop to the main thread.
     func processKeyDownForTesting(keyCode: UInt16, typedString: String, flags: CGEventFlags = []) {
         processEvent(
@@ -348,6 +355,10 @@ final class AutoFixController {
         // the shortcut fires on keyUp.
         if isUndoShortcut(keyCode: keyCode, flags: flags) {
             return
+        }
+        // A blind undo deletes at the caret, so any key after the fix ends it.
+        if lastFix?.replacementAnchor.survivesLaterTyping == false {
+            lastFix = nil
         }
 
         let isBoundary = isWordBoundary(keyCode: keyCode, typedString: typedString)

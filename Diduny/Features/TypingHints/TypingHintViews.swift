@@ -172,7 +172,8 @@ private struct LogoHint: View {
         if let onClick {
             Button(action: onClick) { pills }
                 .buttonStyle(.plain)
-                .onHover { hovering in
+                // SwiftUI's onHover is silent while Diduny is not the active app, which is always here.
+                .background(AlwaysHover { hovering in
                     isHovered = hovering
                     if hovering {
                         hoverStart = Date()
@@ -180,7 +181,7 @@ private struct LogoHint: View {
                         hoveredTime += Date().timeIntervalSince(start)
                         hoverStart = nil
                     }
-                }
+                })
                 .accessibilityLabel(Text(verbatim: accessibilityTitle ?? title))
                 .accessibilityIdentifier(identifier)
         } else {
@@ -404,5 +405,32 @@ private struct ProposalHint: View {
             .padding(.horizontal, DS.Space.sm)
             .frame(height: 24)
             .background(background, in: RoundedRectangle(cornerRadius: DS.Radius.searchField, style: .continuous))
+    }
+}
+
+/// Reports the pointer entering and leaving even while the app is not active, as over another app's text.
+private struct AlwaysHover: NSViewRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeNSView(context: Context) -> TrackingView { TrackingView(onChange: onChange) }
+    func updateNSView(_ view: TrackingView, context: Context) { view.onChange = onChange }
+
+    final class TrackingView: NSView {
+        var onChange: (Bool) -> Void
+
+        init(onChange: @escaping (Bool) -> Void) {
+            self.onChange = onChange
+            super.init(frame: .zero)
+            addTrackingArea(NSTrackingArea(
+                rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil
+            ))
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override func mouseEntered(with event: NSEvent) { onChange(true) }
+        override func mouseExited(with event: NSEvent) { onChange(false) }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }

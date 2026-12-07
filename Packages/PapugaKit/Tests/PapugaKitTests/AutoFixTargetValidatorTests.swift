@@ -911,6 +911,17 @@ final class AutoFixTargetValidatorTests: XCTestCase {
         XCTAssertFalse(AutoFixTargetValidator.isWordStart(at: start!, in: value))
     }
 
+    func test_blindFixKeepsABlindUndoOfTheReplacement() {
+        let undo = AutoFixTargetValidator.blindRecoveryAnchor(
+            after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: "робота"
+        )
+        XCTAssertEqual(undo.expectedSource, "робота")
+        XCTAssertTrue(undo.allowsKeyboardFallback)
+        XCTAssertNil(undo.caretAfterBoundary)
+        XCTAssertFalse(undo.survivesLaterTyping)
+        XCTAssertEqual(AutoFixTargetValidator.keyboardFallbackPlan(source: "робота", boundary: " ", replacement: "hj,jnf")?.deleteCount, 7)
+    }
+
     func test_keyboardFallbackAnchorDoesNotSurviveLaterTyping() {
         // Deferred chip / reopened proposal: the user has typed since, and a blind
         // Delete burst at the current caret would eat that new text.
