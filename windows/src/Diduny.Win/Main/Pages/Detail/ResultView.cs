@@ -164,7 +164,7 @@ internal sealed class ResultView
 
     // MARK: - Pieces
 
-    private FrameworkElement Tabs(RecordingVersions versions)
+    private StackPanel Tabs(RecordingVersions versions)
     {
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         AutomationProperties.SetName(tabs, S["Versions_TranscriptLanguage"]);

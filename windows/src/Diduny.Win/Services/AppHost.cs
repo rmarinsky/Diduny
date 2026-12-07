@@ -253,7 +253,7 @@ public sealed class AppHost : IDisposable
     /// </summary>
     // P7 D: trim, versions, transcribe again (spec 12 section 9). The player of the Recordings page plays a trimmed
     // recording's selection only.
-    private Main.IRecordingTools RecordingToolsFor(DictationComposition composition)
+    private Main.LibraryRecordingTools RecordingToolsFor(DictationComposition composition)
     {
         var tools = new Main.LibraryRecordingTools(
             composition.Library, () => composition.Recordings.MeetingQueue, composition.Engines, composition.Keys, composition.TranslationClient, settings);

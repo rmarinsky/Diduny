@@ -156,7 +156,7 @@ public sealed partial class RecordingDetailView : Grid
     public void Show(RecordingRowItem row)
     {
         // P7 D: another recording while the trim editor is open asks first ("Save changes?").
-        if (item is { } shown && shown.Id != row.Id && navigation.IsEditing)
+        if (item is { } shown && shown.Id != row.Id && navigation.IsEditing && !DropTrimOfMissingRecording())
         {
             _ = SwitchGuardedAsync(shown.Id, row);
             return;

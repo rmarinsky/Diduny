@@ -65,6 +65,20 @@ public sealed partial class RecordingDetailView
         Render();
     }
 
+    /// <summary>The edited recording was deleted: its editor goes without a question. True when it went.</summary>
+    private bool DropTrimOfMissingRecording()
+    {
+        if (CurrentRecording is not null)
+        {
+            return false;
+        }
+
+        trimEditor = null;
+        trimHost.Child = null;
+        navigation.CanLeave = null;
+        return true;
+    }
+
     private void CloseTrim()
     {
         trimEditor = null;
