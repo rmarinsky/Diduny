@@ -1,0 +1,7 @@
+{
+  "quotaLow": true,
+  "quotaExhausted": true,
+  "billingFailed": true,
+  "subscriptionEnding": true,
+  "news": false
+}

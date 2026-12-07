@@ -7,8 +7,8 @@ namespace Diduny.Win.Core.Tests.Net;
 
 // Port of: AuthServiceTests (DidunyTests/AuthServiceTests.swift)
 // Skipped: test_legacySessionRequiresNewSignInBeforeLocalAccess (Supabase migration, Mac only),
-// test_authErrorDescriptions (UI text lives in the app resources), all Google, Telegram, messenger and add-email tests
-// (not ported yet), test_learningTheAccountIdKeepsAPendingAnalyticsWithdrawal (analytics not ported),
+// test_authErrorDescriptions (UI text lives in the app resources), all Google and messenger tests
+// (not ported yet; add-email and Telegram are in AccountExtrasAuthServiceTests.cs), test_learningTheAccountIdKeepsAPendingAnalyticsWithdrawal (analytics not ported),
 // testEmailCodeRowFitsTheOnboardingColumn (UI), ClientIdentityTests (Infrastructure/ClientIdentityTests.cs),
 // OptionalAnalyticsTests and AppLaunchLifecycleTests (other types).
 // Added: the 401 retry, sign-out and single-flight rules of spec 07 section 3, and the auth fixtures of shared/api.

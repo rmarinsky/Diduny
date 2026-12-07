@@ -31,6 +31,9 @@ public sealed class MainWindowServices
     /// <summary>Account, Plan (P4): billing/me, checkout, renewal. Null hides the Plan group.</summary>
     public Core.Billing.IBillingService? Billing { get; init; }
 
+    /// <summary>P6 S5: Account Sign-in methods (Add an email), Telegram and Notifications; null hides them.</summary>
+    public IAccountExtrasSource? AccountExtras { get; init; }
+
     /// <summary>About (P4): runs the Velopack check (the host applies a downloaded update when idle).</summary>
     public Func<Task<UpdateCheckResult>> CheckForUpdates { get; init; } = () => Task.FromResult(UpdateCheckResult.NotInstalled);
 

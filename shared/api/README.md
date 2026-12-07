@@ -58,3 +58,17 @@ Use a fake socket or a fake SSE stream.
 - A change to the API changes the fixture first, in the same PR as the code.
 - If one platform's test fails after a fixture change, that platform needs the same change before release.
 - Do not add a field to a fixture that the client does not read or send. Mark server-only fields with an `_unverified` note.
+
+## Fixtures added in P6 (account extras, spec 11 section 10.5)
+
+Status: pending review by Roman.
+
+| File | Call | Windows test |
+|---|---|---|
+| `auth.email-link.send.request.json` | `POST /api/v1/auth/email/link/send` body (Bearer); the email trimmed and lower-cased | `AuthServiceTests` |
+| `auth.email-link.verify.request.json` | `POST /api/v1/auth/email/link/verify` body (Bearer) | `AuthServiceTests` |
+| `auth.email-link.error.response.json` | 409 `email_taken` from send or verify: the email belongs to another account | `AuthServiceTests` |
+| `notifications.prefs.request.json` | `PUT /api/v1/notifications/prefs`: only the kind that changed | `NotificationPrefsServiceTests` |
+| `notifications.prefs.response.json` | `GET` and `PUT /api/v1/notifications/prefs`: every kind, `{"<kind>": bool}` | `NotificationPrefsServiceTests` |
+
+The Telegram fixtures (`telegram.link.response.json`, `telegram.link-code.response.json`) existed before; `AuthServiceTests` now decodes them too.

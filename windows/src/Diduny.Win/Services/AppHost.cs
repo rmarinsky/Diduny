@@ -176,6 +176,7 @@ public sealed class AppHost : IDisposable
                 LatestVersion = () => updates.LatestVersion,
                 Paths = paths,
                 Engines = dictation.EnginePages, // P5 S1
+                AccountExtras = new AuthAccountExtrasSource(dictation.Auth), // P6 S5
             };
             mainWindow.UsePages(services);
             mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
@@ -193,6 +194,16 @@ public sealed class AppHost : IDisposable
                 if (e.WindowActivationState != WindowActivationState.Deactivated)
                 {
                     microphones.Refresh();
+                }
+            };
+
+            // P6 S5: back from Telegram, read the link again while Account is open (spec 11 section 10.5).
+            // OPEN-QUESTION Q42: on page load and on main-window activation only; no timer.
+            mainWindow.Activated += (_, e) =>
+            {
+                if (e.WindowActivationState != WindowActivationState.Deactivated && mainWindow.CurrentSection == MainSection.Account)
+                {
+                    mainWindow.AccountPage?.OnWindowActivated();
                 }
             };
         }

@@ -18,7 +18,7 @@ namespace Diduny.Win.Main.Pages;
 /// step and checkout in the system browser, "Check payment status", the policy link.
 /// Windows v1 trims the offer: Pro monthly or annual from a segmented row; Support, Cloud and one-time annual are
 /// reached only through a <c>diduny://billing</c> link. No four-card comparison, no local/cloud table, no supporter
-/// community rows, no in-app policy sheet (the policy page opens in the browser), no "Add an email" field.
+/// community rows, no in-app policy sheet (the policy page opens in the browser). P6 S5 adds the "Add an email" row.
 /// </summary>
 public sealed partial class BillingSection : StackPanel
 {
@@ -29,6 +29,7 @@ public sealed partial class BillingSection : StackPanel
     private readonly DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
     private BillingSelection chosen = new(BillingProduct.Pro, BillingInterval.Monthly, BillingPaymentMode.Recurring);
     private bool reviewing;
+    private AddEmailRow? addEmailRow;
 
     public BillingSection(MainWindowServices services, IBillingService billing)
     {
@@ -114,7 +115,7 @@ public sealed partial class BillingSection : StackPanel
 
         if (billing.NeedsEmail)
         {
-            Add(Note(s["Billing_NeedsEmail"]));
+            NeedsEmail();
         }
 
         if (billing.Failure is { } failure)
@@ -145,6 +146,32 @@ public sealed partial class BillingSection : StackPanel
             status.ShowsHairline = false;
             Add(status);
         }
+    }
+
+    /// <summary>
+    /// P6 S5 (spec 11 section 10.2), Mac BillingSettingsSection: checkout asked for an email. Without one, the Add an
+    /// email row (kept across renders, so the typed address survives); once Account or this row adds it, say so.
+    /// </summary>
+    private void NeedsEmail()
+    {
+        if (services.AccountExtras is not { } extras)
+        {
+            Add(Note(s["Billing_NeedsEmail"]));
+            return;
+        }
+
+        if (services.Account.Email is null)
+        {
+            addEmailRow ??= new AddEmailRow(s, extras, "Account_AddEmailPayReason", "billing");
+            Add(addEmailRow);
+            return;
+        }
+
+        var added = Note(s["Account_AddEmailAdded"]);
+        added.Loaded += (_, _) => added.Foreground = ThemeBrushes.Get(added, "OkBrush");
+        added.ActualThemeChanged += (_, _) => added.Foreground = ThemeBrushes.Get(added, "OkBrush");
+        AutomationProperties.SetAutomationId(added, "billing.emailAdded");
+        Add(added);
     }
 
     private void Subscription(BillingState state)

@@ -2161,6 +2161,158 @@
     <value>Оновити тариф</value>
     <comment>P4 Mac Upgrade</comment>
   </data>
+  <data name="Account_SignInMethods" xml:space="preserve">
+    <value>Способи входу</value>
+    <comment>P6 S5 Account: Group heading</comment>
+  </data>
+  <data name="Account_EmailCode" xml:space="preserve">
+    <value>Код з листа</value>
+    <comment>P6 S5 Account: Sign-in methods row</comment>
+  </data>
+  <data name="Account_EmailCodeCaption" xml:space="preserve">
+    <value>Код, надісланий на {0}.</value>
+    <comment>P6 S5 Account: Row caption; {0} = email</comment>
+  </data>
+  <data name="Account_On" xml:space="preserve">
+    <value>Увімкнено</value>
+    <comment>P6 S5 Account: Row value (green)</comment>
+  </data>
+  <data name="Account_AddEmail" xml:space="preserve">
+    <value>Додати email</value>
+    <comment>P6 S5 Account: Row</comment>
+  </data>
+  <data name="Account_AddEmailReason" xml:space="preserve">
+    <value>Email ще не додано. Його треба додати перед першою оплатою, а ще він допоможе повернути доступ, якщо зникне Telegram.</value>
+    <comment>P6 S5 Account: Add an email caption, Sign-in methods</comment>
+  </data>
+  <data name="Account_AddEmailPayReason" xml:space="preserve">
+    <value>Щоб оплатити, додай email: туди прийде чек, і з ним можна повернути доступ, якщо зникне Telegram.</value>
+    <comment>P6 S5 Account: Add an email caption, Plan</comment>
+  </data>
+  <data name="Account_AddEmailCodeCaption" xml:space="preserve">
+    <value>Diduny перевіряє код, щойно ти введеш шосту цифру.</value>
+    <comment>P6 S5 Account: Add an email, code row caption</comment>
+  </data>
+  <data name="Account_AddEmailCodePlaceholder" xml:space="preserve">
+    <value>6-значний код</value>
+    <comment>P6 S5 Account: Field placeholder</comment>
+  </data>
+  <data name="Account_AddEmailCodeName" xml:space="preserve">
+    <value>Код із листа</value>
+    <comment>P6 S5 Account: Field name (Narrator)</comment>
+  </data>
+  <data name="Account_AddEmailSending" xml:space="preserve">
+    <value>Надсилаємо код</value>
+    <comment>P6 S5 Account: Spinner name (Narrator)</comment>
+  </data>
+  <data name="Account_AddEmailChecking" xml:space="preserve">
+    <value>Перевіряємо код</value>
+    <comment>P6 S5 Account: Spinner name (Narrator)</comment>
+  </data>
+  <data name="Account_AddEmailAdded" xml:space="preserve">
+    <value>Email додано. Щоб оплатити, обери план ще раз.</value>
+    <comment>P6 S5 Account: Plan note</comment>
+  </data>
+  <data name="Account_AddEmailErrorTaken" xml:space="preserve">
+    <value>Цей email належить іншому акаунту Diduny.</value>
+    <comment>P6 S5 Account: Error, 409 email_taken</comment>
+  </data>
+  <data name="Account_AddEmailErrorAlreadySet" xml:space="preserve">
+    <value>У цього акаунта вже є email.</value>
+    <comment>P6 S5 Account: Error, other 409</comment>
+  </data>
+  <data name="Account_AddEmailErrorWrongCode" xml:space="preserve">
+    <value>Неправильний або застарілий код. Перевір останній лист або надішли код ще раз.</value>
+    <comment>P6 S5 Account: Error, 422 on verify</comment>
+  </data>
+  <data name="Account_AddEmailErrorFailed" xml:space="preserve">
+    <value>Не вдалося додати email. Спробуй ще раз.</value>
+    <comment>P6 S5 Account: Error</comment>
+  </data>
+  <data name="Account_Telegram" xml:space="preserve">
+    <value>Telegram</value>
+    <comment>P6 S5 Account: Group heading</comment>
+  </data>
+  <data name="Account_TelegramBot" xml:space="preserve">
+    <value>Бот у Telegram</value>
+    <comment>P6 S5 Account: Row</comment>
+  </data>
+  <data name="Account_TelegramCaption" xml:space="preserve">
+    <value>Надсилай або пересилай голосові боту Diduny й отримуй їхній текст. Витрачає твої хмарні години.</value>
+    <comment>P6 S5 Account: Row caption, not linked</comment>
+  </data>
+  <data name="Account_TelegramLinkedCaption" xml:space="preserve">
+    <value>@{0}. Надсилай або пересилай голосові боту, і він відповість текстом.</value>
+    <comment>P6 S5 Account: Row caption, linked; {0} = Telegram username</comment>
+  </data>
+  <data name="Account_TelegramLinkedCaptionNoName" xml:space="preserve">
+    <value>Надсилай або пересилай голосові боту, і він відповість текстом.</value>
+    <comment>P6 S5 Account: Row caption, linked without a username</comment>
+  </data>
+  <data name="Account_TelegramConnect" xml:space="preserve">
+    <value>Під'єднати Telegram</value>
+    <comment>P6 S5 Account: Button</comment>
+  </data>
+  <data name="Account_TelegramDisconnect" xml:space="preserve">
+    <value>Від'єднати</value>
+    <comment>P6 S5 Account: Button</comment>
+  </data>
+  <data name="Account_TelegramConnectError" xml:space="preserve">
+    <value>Не вдалося під'єднати Telegram. Спробуй ще раз.</value>
+    <comment>P6 S5 Account: Error</comment>
+  </data>
+  <data name="Account_TelegramDisconnectError" xml:space="preserve">
+    <value>Не вдалося від'єднати Telegram. Спробуй ще раз.</value>
+    <comment>P6 S5 Account: Error</comment>
+  </data>
+  <data name="Account_Notifications" xml:space="preserve">
+    <value>Сповіщення</value>
+    <comment>P6 S5 Account: Group heading</comment>
+  </data>
+  <data name="Account_NotificationsError" xml:space="preserve">
+    <value>Не вдалося оновити сповіщення. Спробуй ще раз.</value>
+    <comment>P6 S5 Account: Error</comment>
+  </data>
+  <data name="Account_NotifyQuotaLow" xml:space="preserve">
+    <value>Закінчуються хмарні години</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifyQuotaLowCaption" xml:space="preserve">
+    <value>Коли цього місяця лишиться 15 хвилин хмарного часу.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
+  <data name="Account_NotifyQuotaExhausted" xml:space="preserve">
+    <value>Хмарні години вичерпано</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifyQuotaExhaustedCaption" xml:space="preserve">
+    <value>Коли хмарний час цього місяця вичерпано.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
+  <data name="Account_NotifyBillingFailed" xml:space="preserve">
+    <value>Проблеми з оплатою</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifyBillingFailedCaption" xml:space="preserve">
+    <value>Коли не вдалося списати оплату за продовження.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
+  <data name="Account_NotifySubscriptionEnding" xml:space="preserve">
+    <value>Підписка закінчується</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifySubscriptionEndingCaption" xml:space="preserve">
+    <value>За три дні до кінця скасованої підписки.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
+  <data name="Account_NotifyNews" xml:space="preserve">
+    <value>Новини</value>
+    <comment>P6 S5 Account: Notifications row</comment>
+  </data>
+  <data name="Account_NotifyNewsCaption" xml:space="preserve">
+    <value>Великі оновлення, не частіше ніж раз на кілька тижнів.</value>
+    <comment>P6 S5 Account: Row caption</comment>
+  </data>
   <data name="Quota_Toast" xml:space="preserve">
     <value>Хмарний ліміт вичерпано. Онови тариф, щоб і далі користуватися хмарою.</value>
     <comment>P4 Toast after a 402 [new]</comment>
