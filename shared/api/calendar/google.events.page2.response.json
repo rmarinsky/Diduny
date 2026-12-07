@@ -1,0 +1,56 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "items": [
+    {
+      "id": "declined0000",
+      "status": "confirmed",
+      "summary": "Vendor call",
+      "location": "https://acme.zoom.us/j/123456789?pwd=Fake1",
+      "start": {
+        "dateTime": "2026-12-10T15:00:00Z"
+      },
+      "end": {
+        "dateTime": "2026-12-10T16:00:00Z"
+      },
+      "attendees": [
+        {
+          "email": "vendor@example.com",
+          "organizer": true,
+          "responseStatus": "accepted"
+        },
+        {
+          "email": "person@example.com",
+          "self": true,
+          "responseStatus": "declined"
+        }
+      ],
+      "updated": "2026-12-03T09:00:00.000Z"
+    },
+    {
+      "id": "tokyo0000",
+      "status": "confirmed",
+      "summary": "",
+      "start": {
+        "dateTime": "2026-12-11T09:00:00+09:00",
+        "timeZone": "Asia/Tokyo"
+      },
+      "end": {
+        "dateTime": "2026-12-11T09:45:00+09:00",
+        "timeZone": "Asia/Tokyo"
+      },
+      "updated": "2026-12-03T10:00:00.000Z"
+    },
+    {
+      "id": "office0000",
+      "status": "confirmed",
+      "summary": "Office",
+      "eventType": "workingLocation",
+      "start": {
+        "date": "2026-12-11"
+      },
+      "end": {
+        "date": "2026-12-12"
+      }
+    }
+  ]
+}

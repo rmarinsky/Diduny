@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- P10 CLI (spec 15): `diduny`, the command line tool for local agents. Plain net10.0, no WinUI. It reads the library
+       with the Core model types, so the file formats never drift apart (Mac: the DidunyCLI target compiles the app's
+       model files). The app publish puts it in bin\diduny.exe as one self-contained file (spec 15 section 5). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>diduny</AssemblyName>
+    <RootNamespace>Diduny.Win.Cli</RootNamespace>
+    <!-- Restored for both app RIDs, so the app publish step can publish it. -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile Condition="'$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
+    <!-- Trim the .NET runtime out of the single file. Core stays whole: its JSON models use reflection. -->
+    <PublishTrimmed Condition="'$(SelfContained)' == 'true'">true</PublishTrimmed>
+    <!-- Core is rooted whole (below), so its reflection-based JSON keeps every member it reads. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <ApplicationIcon>..\Diduny.Win\Assets\Diduny.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- Channel, as the app (spec 08 section 1.2): Debug = DEV, Release = release. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);DEV_BUILD</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Diduny.Win.Core\Diduny.Win.Core.csproj" />
+    <TrimmerRootAssembly Include="Diduny.Win.Core" />
+  </ItemGroup>
+</Project>

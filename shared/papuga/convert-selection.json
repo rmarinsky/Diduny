@@ -1,0 +1,2147 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "docs/windows-handoff/tools/export_papuga_corpus.py",
+  "source": "Packages/PapugaKit/Tests/PapugaKitTests/Fixtures/typing/corpus.json",
+  "sourceSha256": "309b634c31ef73d3f5393656f4afbe72d5b6d14f50d0df4ea89a2feb992aec44",
+  "layouts": {
+    "mac": {
+      "source": "com.apple.keylayout.US",
+      "target": "com.apple.keylayout.Ukrainian-PC"
+    },
+    "windows": {
+      "source": "00000409",
+      "target": "00020422"
+    }
+  },
+  "provenance": "Derived from reviewed corpus cases whose keys type the same character on Mac Ukrainian-PC and Windows Ukrainian; the Mac Convert maps each key 1:1, so its output equals the corpus text. Not run on a Mac [unverified]; spec 13 Q71.",
+  "cases": [
+    {
+      "id": "convert.common.01",
+      "fromCorpus": "common.01",
+      "selection": "ghbdsn",
+      "sourceLayout": "00000409",
+      "expectedText": "привіт",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.02",
+      "fromCorpus": "common.02",
+      "selection": "lzre.",
+      "sourceLayout": "00000409",
+      "expectedText": "дякую",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.03",
+      "fromCorpus": "common.03",
+      "selection": "cmjujlys",
+      "sourceLayout": "00000409",
+      "expectedText": "сьогодні",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.04",
+      "fromCorpus": "common.04",
+      "selection": "pfdnhf",
+      "sourceLayout": "00000409",
+      "expectedText": "завтра",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.05",
+      "fromCorpus": "common.05",
+      "selection": "dxjhf",
+      "sourceLayout": "00000409",
+      "expectedText": "вчора",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.06",
+      "fromCorpus": "common.06",
+      "selection": "pfhfp",
+      "sourceLayout": "00000409",
+      "expectedText": "зараз",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.07",
+      "fromCorpus": "common.07",
+      "selection": "lj,ht",
+      "sourceLayout": "00000409",
+      "expectedText": "добре",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.08",
+      "fromCorpus": "common.08",
+      "selection": "gjufyj",
+      "sourceLayout": "00000409",
+      "expectedText": "погано",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.09",
+      "fromCorpus": "common.09",
+      "selection": "hj,jnf",
+      "sourceLayout": "00000409",
+      "expectedText": "робота",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.10",
+      "fromCorpus": "common.10",
+      "selection": "ghfw.'",
+      "sourceLayout": "00000409",
+      "expectedText": "працює",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.11",
+      "fromCorpus": "common.11",
+      "selection": "ghfw.dfnb",
+      "sourceLayout": "00000409",
+      "expectedText": "працювати",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.12",
+      "fromCorpus": "common.12",
+      "selection": "ghjuhfvf",
+      "sourceLayout": "00000409",
+      "expectedText": "програма",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.13",
+      "fromCorpus": "common.13",
+      "selection": "gthtdshrf",
+      "sourceLayout": "00000409",
+      "expectedText": "перевірка",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.14",
+      "fromCorpus": "common.14",
+      "selection": "hjprkflrf",
+      "sourceLayout": "00000409",
+      "expectedText": "розкладка",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.15",
+      "fromCorpus": "common.15",
+      "selection": "rkfdsfnehf",
+      "sourceLayout": "00000409",
+      "expectedText": "клавіатура",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.16",
+      "fromCorpus": "common.16",
+      "selection": "gjdsljvktyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "повідомлення",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.17",
+      "fromCorpus": "common.17",
+      "selection": "rjhbcnedfx",
+      "sourceLayout": "00000409",
+      "expectedText": "користувач",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.18",
+      "fromCorpus": "common.18",
+      "selection": "cbcntvf",
+      "sourceLayout": "00000409",
+      "expectedText": "система",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.19",
+      "fromCorpus": "common.19",
+      "selection": "dsryj",
+      "sourceLayout": "00000409",
+      "expectedText": "вікно",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.20",
+      "fromCorpus": "common.20",
+      "selection": "trhfy",
+      "sourceLayout": "00000409",
+      "expectedText": "екран",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.21",
+      "fromCorpus": "common.21",
+      "selection": "ryjgrf",
+      "sourceLayout": "00000409",
+      "expectedText": "кнопка",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.22",
+      "fromCorpus": "common.22",
+      "selection": "vbif",
+      "sourceLayout": "00000409",
+      "expectedText": "миша",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.23",
+      "fromCorpus": "common.23",
+      "selection": "afqk",
+      "sourceLayout": "00000409",
+      "expectedText": "файл",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.24",
+      "fromCorpus": "common.24",
+      "selection": "gfgrf",
+      "sourceLayout": "00000409",
+      "expectedText": "папка",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.25",
+      "fromCorpus": "common.25",
+      "selection": "ntrcn",
+      "sourceLayout": "00000409",
+      "expectedText": "текст",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.26",
+      "fromCorpus": "common.26",
+      "selection": "ckjdj",
+      "sourceLayout": "00000409",
+      "expectedText": "слово",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.27",
+      "fromCorpus": "common.27",
+      "selection": "htxtyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "речення",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.28",
+      "fromCorpus": "common.28",
+      "selection": "vjdf",
+      "sourceLayout": "00000409",
+      "expectedText": "мова",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.29",
+      "fromCorpus": "common.29",
+      "selection": "erhf]ycmrf",
+      "sourceLayout": "00000409",
+      "expectedText": "українська",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.30",
+      "fromCorpus": "common.30",
+      "selection": "fyuksqcmrf",
+      "sourceLayout": "00000409",
+      "expectedText": "англійська",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.31",
+      "fromCorpus": "common.31",
+      "selection": "k.lbyf",
+      "sourceLayout": "00000409",
+      "expectedText": "людина",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.32",
+      "fromCorpus": "common.32",
+      "selection": "ljgjvjuf",
+      "sourceLayout": "00000409",
+      "expectedText": "допомога",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.33",
+      "fromCorpus": "common.33",
+      "selection": "dslgjdslm",
+      "sourceLayout": "00000409",
+      "expectedText": "відповідь",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.34",
+      "fromCorpus": "common.34",
+      "selection": "pfgbnfyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "запитання",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.35",
+      "fromCorpus": "common.35",
+      "selection": "gjxfnjr",
+      "sourceLayout": "00000409",
+      "expectedText": "початок",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.36",
+      "fromCorpus": "common.36",
+      "selection": "rsytwm",
+      "sourceLayout": "00000409",
+      "expectedText": "кінець",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.37",
+      "fromCorpus": "common.37",
+      "selection": "dtxsh",
+      "sourceLayout": "00000409",
+      "expectedText": "вечір",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.38",
+      "fromCorpus": "common.38",
+      "selection": "hfyjr",
+      "sourceLayout": "00000409",
+      "expectedText": "ранок",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.39",
+      "fromCorpus": "common.39",
+      "selection": "ytlskz",
+      "sourceLayout": "00000409",
+      "expectedText": "неділя",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.40",
+      "fromCorpus": "common.40",
+      "selection": "gjytlskjr",
+      "sourceLayout": "00000409",
+      "expectedText": "понеділок",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.41",
+      "fromCorpus": "common.41",
+      "selection": "dsdnjhjr",
+      "sourceLayout": "00000409",
+      "expectedText": "вівторок",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.42",
+      "fromCorpus": "common.42",
+      "selection": "cthtlf",
+      "sourceLayout": "00000409",
+      "expectedText": "середа",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.43",
+      "fromCorpus": "common.43",
+      "selection": "xtndth",
+      "sourceLayout": "00000409",
+      "expectedText": "четвер",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.44",
+      "fromCorpus": "common.44",
+      "selection": "ce,jnf",
+      "sourceLayout": "00000409",
+      "expectedText": "субота",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.45",
+      "fromCorpus": "common.45",
+      "selection": "rjktuf",
+      "sourceLayout": "00000409",
+      "expectedText": "колега",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.46",
+      "fromCorpus": "common.46",
+      "selection": "pecnhsx",
+      "sourceLayout": "00000409",
+      "expectedText": "зустріч",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.47",
+      "fromCorpus": "common.47",
+      "selection": "pfdlfyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "завдання",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.48",
+      "fromCorpus": "common.48",
+      "selection": "gjvbkrf",
+      "sourceLayout": "00000409",
+      "expectedText": "помилка",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.49",
+      "fromCorpus": "common.49",
+      "selection": "hsityyz",
+      "sourceLayout": "00000409",
+      "expectedText": "рішення",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.50",
+      "fromCorpus": "common.50",
+      "selection": "htpekmnfn",
+      "sourceLayout": "00000409",
+      "expectedText": "результат",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.01",
+      "fromCorpus": "short.01",
+      "selection": "lsv",
+      "sourceLayout": "00000409",
+      "expectedText": "дім",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.02",
+      "fromCorpus": "short.02",
+      "selection": "hsr",
+      "sourceLayout": "00000409",
+      "expectedText": "рік",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.03",
+      "fromCorpus": "short.03",
+      "selection": "xfc",
+      "sourceLayout": "00000409",
+      "expectedText": "час",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.04",
+      "fromCorpus": "short.04",
+      "selection": "ysx",
+      "sourceLayout": "00000409",
+      "expectedText": "ніч",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.05",
+      "fromCorpus": "short.05",
+      "selection": "ltym",
+      "sourceLayout": "00000409",
+      "expectedText": "день",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.06",
+      "fromCorpus": "short.06",
+      "selection": "];f",
+      "sourceLayout": "00000409",
+      "expectedText": "їжа",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.07",
+      "fromCorpus": "short.07",
+      "selection": "cjy",
+      "sourceLayout": "00000409",
+      "expectedText": "сон",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.08",
+      "fromCorpus": "short.08",
+      "selection": "cskm",
+      "sourceLayout": "00000409",
+      "expectedText": "сіль",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.09",
+      "fromCorpus": "short.09",
+      "selection": "[ks,",
+      "sourceLayout": "00000409",
+      "expectedText": "хліб",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.10",
+      "fromCorpus": "short.10",
+      "selection": "lheu",
+      "sourceLayout": "00000409",
+      "expectedText": "друг",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.11",
+      "fromCorpus": "short.11",
+      "selection": "djlf",
+      "sourceLayout": "00000409",
+      "expectedText": "вода",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.12",
+      "fromCorpus": "short.12",
+      "selection": "vjht",
+      "sourceLayout": "00000409",
+      "expectedText": "море",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.13",
+      "fromCorpus": "short.13",
+      "selection": "vscn",
+      "sourceLayout": "00000409",
+      "expectedText": "міст",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.14",
+      "fromCorpus": "short.14",
+      "selection": "ksc",
+      "sourceLayout": "00000409",
+      "expectedText": "ліс",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.15",
+      "fromCorpus": "short.15",
+      "selection": "ljo",
+      "sourceLayout": "00000409",
+      "expectedText": "дощ",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.16",
+      "fromCorpus": "short.16",
+      "selection": "cysu",
+      "sourceLayout": "00000409",
+      "expectedText": "сніг",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.17",
+      "fromCorpus": "short.17",
+      "selection": "d[sl",
+      "sourceLayout": "00000409",
+      "expectedText": "вхід",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.18",
+      "fromCorpus": "short.18",
+      "selection": "db[sl",
+      "sourceLayout": "00000409",
+      "expectedText": "вихід",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.01",
+      "fromCorpus": "long.01",
+      "selection": "yfkfinedfyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "налаштування",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.02",
+      "fromCorpus": "long.02",
+      "selection": "dbrjhbcnfyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "використання",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.03",
+      "fromCorpus": "long.03",
+      "selection": "dslgjdslfkmyscnm",
+      "sourceLayout": "00000409",
+      "expectedText": "відповідальність",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.04",
+      "fromCorpus": "long.04",
+      "selection": "gjdsljvktyyzvb",
+      "sourceLayout": "00000409",
+      "expectedText": "повідомленнями",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.05",
+      "fromCorpus": "long.05",
+      "selection": "fdnjvfnbpfwsz",
+      "sourceLayout": "00000409",
+      "expectedText": "автоматизація",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.06",
+      "fromCorpus": "long.06",
+      "selection": "ghjuhfvedfyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "програмування",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.07",
+      "fromCorpus": "long.07",
+      "selection": "cgsdhj,snybwndj",
+      "sourceLayout": "00000409",
+      "expectedText": "співробітництво",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.08",
+      "fromCorpus": "long.08",
+      "selection": "gslndthl;tyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "підтвердження",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.09",
+      "fromCorpus": "long.09",
+      "selection": "ytpfkt;yscnm",
+      "sourceLayout": "00000409",
+      "expectedText": "незалежність",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.10",
+      "fromCorpus": "long.10",
+      "selection": "ytgthtl,fxedfybq",
+      "sourceLayout": "00000409",
+      "expectedText": "непередбачуваний",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.11",
+      "fromCorpus": "long.11",
+      "selection": "yfqhspyjvfysnysibq",
+      "sourceLayout": "00000409",
+      "expectedText": "найрізноманітніший",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.12",
+      "fromCorpus": "long.12",
+      "selection": "ghjlernbdyscnm",
+      "sourceLayout": "00000409",
+      "expectedText": "продуктивність",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.13",
+      "fromCorpus": "long.13",
+      "selection": "ghfwtplfnyscnm",
+      "sourceLayout": "00000409",
+      "expectedText": "працездатність",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.14",
+      "fromCorpus": "long.14",
+      "selection": "cfvjdljcrjyfktyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "самовдосконалення",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.15",
+      "fromCorpus": "long.15",
+      "selection": "dpf'vjhjpevsyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "взаєморозуміння",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.16",
+      "fromCorpus": "long.16",
+      "selection": "tktrnhjgjcnfxfyyz",
+      "sourceLayout": "00000409",
+      "expectedText": "електропостачання",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.17",
+      "fromCorpus": "long.17",
+      "selection": ",fufnjgjdth[jdbq",
+      "sourceLayout": "00000409",
+      "expectedText": "багатоповерховий",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.long.18",
+      "fromCorpus": "long.18",
+      "selection": "rjyrehtynjcghjvj;yscnm",
+      "sourceLayout": "00000409",
+      "expectedText": "конкурентоспроможність",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.01",
+      "fromCorpus": "hyphen.01",
+      "selection": ",elm-zrbq",
+      "sourceLayout": "00000409",
+      "expectedText": "будь-який",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.02",
+      "fromCorpus": "hyphen.02",
+      "selection": ",elm-[nj",
+      "sourceLayout": "00000409",
+      "expectedText": "будь-хто",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.03",
+      "fromCorpus": "hyphen.03",
+      "selection": ",elm-rjkb",
+      "sourceLayout": "00000409",
+      "expectedText": "будь-коли",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.04",
+      "fromCorpus": "hyphen.04",
+      "selection": ",elm-lt",
+      "sourceLayout": "00000409",
+      "expectedText": "будь-де",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.05",
+      "fromCorpus": "hyphen.05",
+      "selection": "[njcm-nfrb",
+      "sourceLayout": "00000409",
+      "expectedText": "хтось-таки",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.06",
+      "fromCorpus": "hyphen.06",
+      "selection": "gj-erhf]ycmrb",
+      "sourceLayout": "00000409",
+      "expectedText": "по-українськи",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.07",
+      "fromCorpus": "hyphen.07",
+      "selection": "gj-fyuksqcmrb",
+      "sourceLayout": "00000409",
+      "expectedText": "по-англійськи",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.08",
+      "fromCorpus": "hyphen.08",
+      "selection": "gj-gthit",
+      "sourceLayout": "00000409",
+      "expectedText": "по-перше",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.09",
+      "fromCorpus": "hyphen.09",
+      "selection": "gj-lheut",
+      "sourceLayout": "00000409",
+      "expectedText": "по-друге",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.10",
+      "fromCorpus": "hyphen.10",
+      "selection": "gj-nhtn'",
+      "sourceLayout": "00000409",
+      "expectedText": "по-третє",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.11",
+      "fromCorpus": "hyphen.11",
+      "selection": "gsdysxyj-c[slybq",
+      "sourceLayout": "00000409",
+      "expectedText": "північно-східний",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.12",
+      "fromCorpus": "hyphen.12",
+      "selection": "gsdltyyj-pf[slybq",
+      "sourceLayout": "00000409",
+      "expectedText": "південно-західний",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.13",
+      "fromCorpus": "hyphen.13",
+      "selection": "yferjdj-nt[ysxybq",
+      "sourceLayout": "00000409",
+      "expectedText": "науково-технічний",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.14",
+      "fromCorpus": "hyphen.14",
+      "selection": ";jdnj-,kfrbnybq",
+      "sourceLayout": "00000409",
+      "expectedText": "жовто-блакитний",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.15",
+      "fromCorpus": "hyphen.15",
+      "selection": "cbymj-;jdnbq",
+      "sourceLayout": "00000409",
+      "expectedText": "синьо-жовтий",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.16",
+      "fromCorpus": "hyphen.16",
+      "selection": "synthytn-vfufpby",
+      "sourceLayout": "00000409",
+      "expectedText": "інтернет-магазин",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.17",
+      "fromCorpus": "hyphen.17",
+      "selection": ",spytc-gkfy",
+      "sourceLayout": "00000409",
+      "expectedText": "бізнес-план",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.18",
+      "fromCorpus": "hyphen.18",
+      "selection": "ghtc-rjyathtywsz",
+      "sourceLayout": "00000409",
+      "expectedText": "прес-конференція",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.19",
+      "fromCorpus": "hyphen.19",
+      "selection": "dswt-ghtpbltyn",
+      "sourceLayout": "00000409",
+      "expectedText": "віце-президент",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.hyphen.20",
+      "fromCorpus": "hyphen.20",
+      "selection": "utythfk-vfqjh",
+      "sourceLayout": "00000409",
+      "expectedText": "генерал-майор",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.01",
+      "fromCorpus": "capitalized.01",
+      "selection": "Ghbdsn",
+      "sourceLayout": "00000409",
+      "expectedText": "Привіт",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.02",
+      "fromCorpus": "capitalized.02",
+      "selection": "Lzre.",
+      "sourceLayout": "00000409",
+      "expectedText": "Дякую",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.03",
+      "fromCorpus": "capitalized.03",
+      "selection": "Erhf]yf",
+      "sourceLayout": "00000409",
+      "expectedText": "Україна",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.04",
+      "fromCorpus": "capitalized.04",
+      "selection": "Rb]d",
+      "sourceLayout": "00000409",
+      "expectedText": "Київ",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.05",
+      "fromCorpus": "capitalized.05",
+      "selection": "Kmdsd",
+      "sourceLayout": "00000409",
+      "expectedText": "Львів",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.06",
+      "fromCorpus": "capitalized.06",
+      "selection": "Jltcf",
+      "sourceLayout": "00000409",
+      "expectedText": "Одеса",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.07",
+      "fromCorpus": "capitalized.07",
+      "selection": "{fhrsd",
+      "sourceLayout": "00000409",
+      "expectedText": "Харків",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.08",
+      "fromCorpus": "capitalized.08",
+      "selection": "Pfdnhf",
+      "sourceLayout": "00000409",
+      "expectedText": "Завтра",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.09",
+      "fromCorpus": "capitalized.09",
+      "selection": "Cmjujlys",
+      "sourceLayout": "00000409",
+      "expectedText": "Сьогодні",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.capitalized.10",
+      "fromCorpus": "capitalized.10",
+      "selection": "Gthtdshrf",
+      "sourceLayout": "00000409",
+      "expectedText": "Перевірка",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.continuous.01",
+      "fromCorpus": "continuous.01",
+      "selection": "ghbdsn cdsnt",
+      "sourceLayout": "00000409",
+      "expectedText": "привіт світе",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.continuous.02",
+      "fromCorpus": "continuous.02",
+      "selection": "lzre. le;t",
+      "sourceLayout": "00000409",
+      "expectedText": "дякую дуже",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.continuous.03",
+      "fromCorpus": "continuous.03",
+      "selection": "gjdsljvktyyz jnhbvfyj",
+      "sourceLayout": "00000409",
+      "expectedText": "повідомлення отримано",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.continuous.04",
+      "fromCorpus": "continuous.04",
+      "selection": "hjprkflrf ghfw.'",
+      "sourceLayout": "00000409",
+      "expectedText": "розкладка працює",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.continuous.05",
+      "fromCorpus": "continuous.05",
+      "selection": "gj-gthit gthtdshrf",
+      "sourceLayout": "00000409",
+      "expectedText": "по-перше перевірка",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.continuous.07",
+      "fromCorpus": "continuous.07",
+      "selection": "yfkfinedfyyz p,tht;tyj",
+      "sourceLayout": "00000409",
+      "expectedText": "налаштування збережено",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.1",
+      "fromCorpus": "short.report.1",
+      "selection": "vj'",
+      "sourceLayout": "00000409",
+      "expectedText": "моє",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.2",
+      "fromCorpus": "short.report.2",
+      "selection": "yt",
+      "sourceLayout": "00000409",
+      "expectedText": "не",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.3",
+      "fromCorpus": "short.report.3",
+      "selection": "zr",
+      "sourceLayout": "00000409",
+      "expectedText": "як",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.4",
+      "fromCorpus": "short.report.4",
+      "selection": "vtys",
+      "sourceLayout": "00000409",
+      "expectedText": "мені",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.5",
+      "fromCorpus": "short.report.5",
+      "selection": "wt",
+      "sourceLayout": "00000409",
+      "expectedText": "це",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.6",
+      "fromCorpus": "short.report.6",
+      "selection": "nb",
+      "sourceLayout": "00000409",
+      "expectedText": "ти",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.7",
+      "fromCorpus": "short.report.7",
+      "selection": "vb",
+      "sourceLayout": "00000409",
+      "expectedText": "ми",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.10",
+      "fromCorpus": "short.report.10",
+      "selection": "pf",
+      "sourceLayout": "00000409",
+      "expectedText": "за",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.11",
+      "fromCorpus": "short.report.11",
+      "selection": "lj",
+      "sourceLayout": "00000409",
+      "expectedText": "до",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.short.report.12",
+      "fromCorpus": "short.report.12",
+      "selection": "yf",
+      "sourceLayout": "00000409",
+      "expectedText": "на",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.continuous.short-report",
+      "fromCorpus": "continuous.short-report",
+      "selection": "yt vtys wt",
+      "sourceLayout": "00000409",
+      "expectedText": "не мені це",
+      "expectedLayout": "00020422"
+    },
+    {
+      "id": "convert.common.01.back",
+      "fromCorpus": "common.01",
+      "selection": "привіт",
+      "sourceLayout": "00020422",
+      "expectedText": "ghbdsn",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.02.back",
+      "fromCorpus": "common.02",
+      "selection": "дякую",
+      "sourceLayout": "00020422",
+      "expectedText": "lzre.",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.03.back",
+      "fromCorpus": "common.03",
+      "selection": "сьогодні",
+      "sourceLayout": "00020422",
+      "expectedText": "cmjujlys",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.04.back",
+      "fromCorpus": "common.04",
+      "selection": "завтра",
+      "sourceLayout": "00020422",
+      "expectedText": "pfdnhf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.05.back",
+      "fromCorpus": "common.05",
+      "selection": "вчора",
+      "sourceLayout": "00020422",
+      "expectedText": "dxjhf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.06.back",
+      "fromCorpus": "common.06",
+      "selection": "зараз",
+      "sourceLayout": "00020422",
+      "expectedText": "pfhfp",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.07.back",
+      "fromCorpus": "common.07",
+      "selection": "добре",
+      "sourceLayout": "00020422",
+      "expectedText": "lj,ht",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.08.back",
+      "fromCorpus": "common.08",
+      "selection": "погано",
+      "sourceLayout": "00020422",
+      "expectedText": "gjufyj",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.09.back",
+      "fromCorpus": "common.09",
+      "selection": "робота",
+      "sourceLayout": "00020422",
+      "expectedText": "hj,jnf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.10.back",
+      "fromCorpus": "common.10",
+      "selection": "працює",
+      "sourceLayout": "00020422",
+      "expectedText": "ghfw.'",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.11.back",
+      "fromCorpus": "common.11",
+      "selection": "працювати",
+      "sourceLayout": "00020422",
+      "expectedText": "ghfw.dfnb",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.12.back",
+      "fromCorpus": "common.12",
+      "selection": "програма",
+      "sourceLayout": "00020422",
+      "expectedText": "ghjuhfvf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.13.back",
+      "fromCorpus": "common.13",
+      "selection": "перевірка",
+      "sourceLayout": "00020422",
+      "expectedText": "gthtdshrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.14.back",
+      "fromCorpus": "common.14",
+      "selection": "розкладка",
+      "sourceLayout": "00020422",
+      "expectedText": "hjprkflrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.15.back",
+      "fromCorpus": "common.15",
+      "selection": "клавіатура",
+      "sourceLayout": "00020422",
+      "expectedText": "rkfdsfnehf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.16.back",
+      "fromCorpus": "common.16",
+      "selection": "повідомлення",
+      "sourceLayout": "00020422",
+      "expectedText": "gjdsljvktyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.17.back",
+      "fromCorpus": "common.17",
+      "selection": "користувач",
+      "sourceLayout": "00020422",
+      "expectedText": "rjhbcnedfx",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.18.back",
+      "fromCorpus": "common.18",
+      "selection": "система",
+      "sourceLayout": "00020422",
+      "expectedText": "cbcntvf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.19.back",
+      "fromCorpus": "common.19",
+      "selection": "вікно",
+      "sourceLayout": "00020422",
+      "expectedText": "dsryj",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.20.back",
+      "fromCorpus": "common.20",
+      "selection": "екран",
+      "sourceLayout": "00020422",
+      "expectedText": "trhfy",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.21.back",
+      "fromCorpus": "common.21",
+      "selection": "кнопка",
+      "sourceLayout": "00020422",
+      "expectedText": "ryjgrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.22.back",
+      "fromCorpus": "common.22",
+      "selection": "миша",
+      "sourceLayout": "00020422",
+      "expectedText": "vbif",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.23.back",
+      "fromCorpus": "common.23",
+      "selection": "файл",
+      "sourceLayout": "00020422",
+      "expectedText": "afqk",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.24.back",
+      "fromCorpus": "common.24",
+      "selection": "папка",
+      "sourceLayout": "00020422",
+      "expectedText": "gfgrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.25.back",
+      "fromCorpus": "common.25",
+      "selection": "текст",
+      "sourceLayout": "00020422",
+      "expectedText": "ntrcn",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.26.back",
+      "fromCorpus": "common.26",
+      "selection": "слово",
+      "sourceLayout": "00020422",
+      "expectedText": "ckjdj",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.27.back",
+      "fromCorpus": "common.27",
+      "selection": "речення",
+      "sourceLayout": "00020422",
+      "expectedText": "htxtyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.28.back",
+      "fromCorpus": "common.28",
+      "selection": "мова",
+      "sourceLayout": "00020422",
+      "expectedText": "vjdf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.29.back",
+      "fromCorpus": "common.29",
+      "selection": "українська",
+      "sourceLayout": "00020422",
+      "expectedText": "erhf]ycmrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.30.back",
+      "fromCorpus": "common.30",
+      "selection": "англійська",
+      "sourceLayout": "00020422",
+      "expectedText": "fyuksqcmrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.31.back",
+      "fromCorpus": "common.31",
+      "selection": "людина",
+      "sourceLayout": "00020422",
+      "expectedText": "k.lbyf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.32.back",
+      "fromCorpus": "common.32",
+      "selection": "допомога",
+      "sourceLayout": "00020422",
+      "expectedText": "ljgjvjuf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.33.back",
+      "fromCorpus": "common.33",
+      "selection": "відповідь",
+      "sourceLayout": "00020422",
+      "expectedText": "dslgjdslm",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.34.back",
+      "fromCorpus": "common.34",
+      "selection": "запитання",
+      "sourceLayout": "00020422",
+      "expectedText": "pfgbnfyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.35.back",
+      "fromCorpus": "common.35",
+      "selection": "початок",
+      "sourceLayout": "00020422",
+      "expectedText": "gjxfnjr",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.36.back",
+      "fromCorpus": "common.36",
+      "selection": "кінець",
+      "sourceLayout": "00020422",
+      "expectedText": "rsytwm",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.37.back",
+      "fromCorpus": "common.37",
+      "selection": "вечір",
+      "sourceLayout": "00020422",
+      "expectedText": "dtxsh",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.38.back",
+      "fromCorpus": "common.38",
+      "selection": "ранок",
+      "sourceLayout": "00020422",
+      "expectedText": "hfyjr",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.39.back",
+      "fromCorpus": "common.39",
+      "selection": "неділя",
+      "sourceLayout": "00020422",
+      "expectedText": "ytlskz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.40.back",
+      "fromCorpus": "common.40",
+      "selection": "понеділок",
+      "sourceLayout": "00020422",
+      "expectedText": "gjytlskjr",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.41.back",
+      "fromCorpus": "common.41",
+      "selection": "вівторок",
+      "sourceLayout": "00020422",
+      "expectedText": "dsdnjhjr",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.42.back",
+      "fromCorpus": "common.42",
+      "selection": "середа",
+      "sourceLayout": "00020422",
+      "expectedText": "cthtlf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.43.back",
+      "fromCorpus": "common.43",
+      "selection": "четвер",
+      "sourceLayout": "00020422",
+      "expectedText": "xtndth",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.44.back",
+      "fromCorpus": "common.44",
+      "selection": "субота",
+      "sourceLayout": "00020422",
+      "expectedText": "ce,jnf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.45.back",
+      "fromCorpus": "common.45",
+      "selection": "колега",
+      "sourceLayout": "00020422",
+      "expectedText": "rjktuf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.46.back",
+      "fromCorpus": "common.46",
+      "selection": "зустріч",
+      "sourceLayout": "00020422",
+      "expectedText": "pecnhsx",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.47.back",
+      "fromCorpus": "common.47",
+      "selection": "завдання",
+      "sourceLayout": "00020422",
+      "expectedText": "pfdlfyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.48.back",
+      "fromCorpus": "common.48",
+      "selection": "помилка",
+      "sourceLayout": "00020422",
+      "expectedText": "gjvbkrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.49.back",
+      "fromCorpus": "common.49",
+      "selection": "рішення",
+      "sourceLayout": "00020422",
+      "expectedText": "hsityyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.common.50.back",
+      "fromCorpus": "common.50",
+      "selection": "результат",
+      "sourceLayout": "00020422",
+      "expectedText": "htpekmnfn",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.01.back",
+      "fromCorpus": "short.01",
+      "selection": "дім",
+      "sourceLayout": "00020422",
+      "expectedText": "lsv",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.02.back",
+      "fromCorpus": "short.02",
+      "selection": "рік",
+      "sourceLayout": "00020422",
+      "expectedText": "hsr",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.03.back",
+      "fromCorpus": "short.03",
+      "selection": "час",
+      "sourceLayout": "00020422",
+      "expectedText": "xfc",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.04.back",
+      "fromCorpus": "short.04",
+      "selection": "ніч",
+      "sourceLayout": "00020422",
+      "expectedText": "ysx",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.05.back",
+      "fromCorpus": "short.05",
+      "selection": "день",
+      "sourceLayout": "00020422",
+      "expectedText": "ltym",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.06.back",
+      "fromCorpus": "short.06",
+      "selection": "їжа",
+      "sourceLayout": "00020422",
+      "expectedText": "];f",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.07.back",
+      "fromCorpus": "short.07",
+      "selection": "сон",
+      "sourceLayout": "00020422",
+      "expectedText": "cjy",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.08.back",
+      "fromCorpus": "short.08",
+      "selection": "сіль",
+      "sourceLayout": "00020422",
+      "expectedText": "cskm",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.09.back",
+      "fromCorpus": "short.09",
+      "selection": "хліб",
+      "sourceLayout": "00020422",
+      "expectedText": "[ks,",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.10.back",
+      "fromCorpus": "short.10",
+      "selection": "друг",
+      "sourceLayout": "00020422",
+      "expectedText": "lheu",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.11.back",
+      "fromCorpus": "short.11",
+      "selection": "вода",
+      "sourceLayout": "00020422",
+      "expectedText": "djlf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.12.back",
+      "fromCorpus": "short.12",
+      "selection": "море",
+      "sourceLayout": "00020422",
+      "expectedText": "vjht",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.13.back",
+      "fromCorpus": "short.13",
+      "selection": "міст",
+      "sourceLayout": "00020422",
+      "expectedText": "vscn",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.14.back",
+      "fromCorpus": "short.14",
+      "selection": "ліс",
+      "sourceLayout": "00020422",
+      "expectedText": "ksc",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.15.back",
+      "fromCorpus": "short.15",
+      "selection": "дощ",
+      "sourceLayout": "00020422",
+      "expectedText": "ljo",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.16.back",
+      "fromCorpus": "short.16",
+      "selection": "сніг",
+      "sourceLayout": "00020422",
+      "expectedText": "cysu",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.17.back",
+      "fromCorpus": "short.17",
+      "selection": "вхід",
+      "sourceLayout": "00020422",
+      "expectedText": "d[sl",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.18.back",
+      "fromCorpus": "short.18",
+      "selection": "вихід",
+      "sourceLayout": "00020422",
+      "expectedText": "db[sl",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.01.back",
+      "fromCorpus": "long.01",
+      "selection": "налаштування",
+      "sourceLayout": "00020422",
+      "expectedText": "yfkfinedfyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.02.back",
+      "fromCorpus": "long.02",
+      "selection": "використання",
+      "sourceLayout": "00020422",
+      "expectedText": "dbrjhbcnfyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.03.back",
+      "fromCorpus": "long.03",
+      "selection": "відповідальність",
+      "sourceLayout": "00020422",
+      "expectedText": "dslgjdslfkmyscnm",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.04.back",
+      "fromCorpus": "long.04",
+      "selection": "повідомленнями",
+      "sourceLayout": "00020422",
+      "expectedText": "gjdsljvktyyzvb",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.05.back",
+      "fromCorpus": "long.05",
+      "selection": "автоматизація",
+      "sourceLayout": "00020422",
+      "expectedText": "fdnjvfnbpfwsz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.06.back",
+      "fromCorpus": "long.06",
+      "selection": "програмування",
+      "sourceLayout": "00020422",
+      "expectedText": "ghjuhfvedfyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.07.back",
+      "fromCorpus": "long.07",
+      "selection": "співробітництво",
+      "sourceLayout": "00020422",
+      "expectedText": "cgsdhj,snybwndj",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.08.back",
+      "fromCorpus": "long.08",
+      "selection": "підтвердження",
+      "sourceLayout": "00020422",
+      "expectedText": "gslndthl;tyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.09.back",
+      "fromCorpus": "long.09",
+      "selection": "незалежність",
+      "sourceLayout": "00020422",
+      "expectedText": "ytpfkt;yscnm",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.10.back",
+      "fromCorpus": "long.10",
+      "selection": "непередбачуваний",
+      "sourceLayout": "00020422",
+      "expectedText": "ytgthtl,fxedfybq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.11.back",
+      "fromCorpus": "long.11",
+      "selection": "найрізноманітніший",
+      "sourceLayout": "00020422",
+      "expectedText": "yfqhspyjvfysnysibq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.12.back",
+      "fromCorpus": "long.12",
+      "selection": "продуктивність",
+      "sourceLayout": "00020422",
+      "expectedText": "ghjlernbdyscnm",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.13.back",
+      "fromCorpus": "long.13",
+      "selection": "працездатність",
+      "sourceLayout": "00020422",
+      "expectedText": "ghfwtplfnyscnm",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.14.back",
+      "fromCorpus": "long.14",
+      "selection": "самовдосконалення",
+      "sourceLayout": "00020422",
+      "expectedText": "cfvjdljcrjyfktyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.15.back",
+      "fromCorpus": "long.15",
+      "selection": "взаєморозуміння",
+      "sourceLayout": "00020422",
+      "expectedText": "dpf'vjhjpevsyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.16.back",
+      "fromCorpus": "long.16",
+      "selection": "електропостачання",
+      "sourceLayout": "00020422",
+      "expectedText": "tktrnhjgjcnfxfyyz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.17.back",
+      "fromCorpus": "long.17",
+      "selection": "багатоповерховий",
+      "sourceLayout": "00020422",
+      "expectedText": ",fufnjgjdth[jdbq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.long.18.back",
+      "fromCorpus": "long.18",
+      "selection": "конкурентоспроможність",
+      "sourceLayout": "00020422",
+      "expectedText": "rjyrehtynjcghjvj;yscnm",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.01.back",
+      "fromCorpus": "hyphen.01",
+      "selection": "будь-який",
+      "sourceLayout": "00020422",
+      "expectedText": ",elm-zrbq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.02.back",
+      "fromCorpus": "hyphen.02",
+      "selection": "будь-хто",
+      "sourceLayout": "00020422",
+      "expectedText": ",elm-[nj",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.03.back",
+      "fromCorpus": "hyphen.03",
+      "selection": "будь-коли",
+      "sourceLayout": "00020422",
+      "expectedText": ",elm-rjkb",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.04.back",
+      "fromCorpus": "hyphen.04",
+      "selection": "будь-де",
+      "sourceLayout": "00020422",
+      "expectedText": ",elm-lt",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.05.back",
+      "fromCorpus": "hyphen.05",
+      "selection": "хтось-таки",
+      "sourceLayout": "00020422",
+      "expectedText": "[njcm-nfrb",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.06.back",
+      "fromCorpus": "hyphen.06",
+      "selection": "по-українськи",
+      "sourceLayout": "00020422",
+      "expectedText": "gj-erhf]ycmrb",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.07.back",
+      "fromCorpus": "hyphen.07",
+      "selection": "по-англійськи",
+      "sourceLayout": "00020422",
+      "expectedText": "gj-fyuksqcmrb",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.08.back",
+      "fromCorpus": "hyphen.08",
+      "selection": "по-перше",
+      "sourceLayout": "00020422",
+      "expectedText": "gj-gthit",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.09.back",
+      "fromCorpus": "hyphen.09",
+      "selection": "по-друге",
+      "sourceLayout": "00020422",
+      "expectedText": "gj-lheut",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.10.back",
+      "fromCorpus": "hyphen.10",
+      "selection": "по-третє",
+      "sourceLayout": "00020422",
+      "expectedText": "gj-nhtn'",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.11.back",
+      "fromCorpus": "hyphen.11",
+      "selection": "північно-східний",
+      "sourceLayout": "00020422",
+      "expectedText": "gsdysxyj-c[slybq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.12.back",
+      "fromCorpus": "hyphen.12",
+      "selection": "південно-західний",
+      "sourceLayout": "00020422",
+      "expectedText": "gsdltyyj-pf[slybq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.13.back",
+      "fromCorpus": "hyphen.13",
+      "selection": "науково-технічний",
+      "sourceLayout": "00020422",
+      "expectedText": "yferjdj-nt[ysxybq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.14.back",
+      "fromCorpus": "hyphen.14",
+      "selection": "жовто-блакитний",
+      "sourceLayout": "00020422",
+      "expectedText": ";jdnj-,kfrbnybq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.15.back",
+      "fromCorpus": "hyphen.15",
+      "selection": "синьо-жовтий",
+      "sourceLayout": "00020422",
+      "expectedText": "cbymj-;jdnbq",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.16.back",
+      "fromCorpus": "hyphen.16",
+      "selection": "інтернет-магазин",
+      "sourceLayout": "00020422",
+      "expectedText": "synthytn-vfufpby",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.17.back",
+      "fromCorpus": "hyphen.17",
+      "selection": "бізнес-план",
+      "sourceLayout": "00020422",
+      "expectedText": ",spytc-gkfy",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.18.back",
+      "fromCorpus": "hyphen.18",
+      "selection": "прес-конференція",
+      "sourceLayout": "00020422",
+      "expectedText": "ghtc-rjyathtywsz",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.19.back",
+      "fromCorpus": "hyphen.19",
+      "selection": "віце-президент",
+      "sourceLayout": "00020422",
+      "expectedText": "dswt-ghtpbltyn",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.hyphen.20.back",
+      "fromCorpus": "hyphen.20",
+      "selection": "генерал-майор",
+      "sourceLayout": "00020422",
+      "expectedText": "utythfk-vfqjh",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.01.back",
+      "fromCorpus": "capitalized.01",
+      "selection": "Привіт",
+      "sourceLayout": "00020422",
+      "expectedText": "Ghbdsn",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.02.back",
+      "fromCorpus": "capitalized.02",
+      "selection": "Дякую",
+      "sourceLayout": "00020422",
+      "expectedText": "Lzre.",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.03.back",
+      "fromCorpus": "capitalized.03",
+      "selection": "Україна",
+      "sourceLayout": "00020422",
+      "expectedText": "Erhf]yf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.04.back",
+      "fromCorpus": "capitalized.04",
+      "selection": "Київ",
+      "sourceLayout": "00020422",
+      "expectedText": "Rb]d",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.05.back",
+      "fromCorpus": "capitalized.05",
+      "selection": "Львів",
+      "sourceLayout": "00020422",
+      "expectedText": "Kmdsd",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.06.back",
+      "fromCorpus": "capitalized.06",
+      "selection": "Одеса",
+      "sourceLayout": "00020422",
+      "expectedText": "Jltcf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.07.back",
+      "fromCorpus": "capitalized.07",
+      "selection": "Харків",
+      "sourceLayout": "00020422",
+      "expectedText": "{fhrsd",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.08.back",
+      "fromCorpus": "capitalized.08",
+      "selection": "Завтра",
+      "sourceLayout": "00020422",
+      "expectedText": "Pfdnhf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.09.back",
+      "fromCorpus": "capitalized.09",
+      "selection": "Сьогодні",
+      "sourceLayout": "00020422",
+      "expectedText": "Cmjujlys",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.capitalized.10.back",
+      "fromCorpus": "capitalized.10",
+      "selection": "Перевірка",
+      "sourceLayout": "00020422",
+      "expectedText": "Gthtdshrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.continuous.01.back",
+      "fromCorpus": "continuous.01",
+      "selection": "привіт світе",
+      "sourceLayout": "00020422",
+      "expectedText": "ghbdsn cdsnt",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.continuous.02.back",
+      "fromCorpus": "continuous.02",
+      "selection": "дякую дуже",
+      "sourceLayout": "00020422",
+      "expectedText": "lzre. le;t",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.continuous.03.back",
+      "fromCorpus": "continuous.03",
+      "selection": "повідомлення отримано",
+      "sourceLayout": "00020422",
+      "expectedText": "gjdsljvktyyz jnhbvfyj",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.continuous.04.back",
+      "fromCorpus": "continuous.04",
+      "selection": "розкладка працює",
+      "sourceLayout": "00020422",
+      "expectedText": "hjprkflrf ghfw.'",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.continuous.05.back",
+      "fromCorpus": "continuous.05",
+      "selection": "по-перше перевірка",
+      "sourceLayout": "00020422",
+      "expectedText": "gj-gthit gthtdshrf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.continuous.07.back",
+      "fromCorpus": "continuous.07",
+      "selection": "налаштування збережено",
+      "sourceLayout": "00020422",
+      "expectedText": "yfkfinedfyyz p,tht;tyj",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.1.back",
+      "fromCorpus": "short.report.1",
+      "selection": "моє",
+      "sourceLayout": "00020422",
+      "expectedText": "vj'",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.2.back",
+      "fromCorpus": "short.report.2",
+      "selection": "не",
+      "sourceLayout": "00020422",
+      "expectedText": "yt",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.3.back",
+      "fromCorpus": "short.report.3",
+      "selection": "як",
+      "sourceLayout": "00020422",
+      "expectedText": "zr",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.4.back",
+      "fromCorpus": "short.report.4",
+      "selection": "мені",
+      "sourceLayout": "00020422",
+      "expectedText": "vtys",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.5.back",
+      "fromCorpus": "short.report.5",
+      "selection": "це",
+      "sourceLayout": "00020422",
+      "expectedText": "wt",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.6.back",
+      "fromCorpus": "short.report.6",
+      "selection": "ти",
+      "sourceLayout": "00020422",
+      "expectedText": "nb",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.7.back",
+      "fromCorpus": "short.report.7",
+      "selection": "ми",
+      "sourceLayout": "00020422",
+      "expectedText": "vb",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.10.back",
+      "fromCorpus": "short.report.10",
+      "selection": "за",
+      "sourceLayout": "00020422",
+      "expectedText": "pf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.11.back",
+      "fromCorpus": "short.report.11",
+      "selection": "до",
+      "sourceLayout": "00020422",
+      "expectedText": "lj",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.short.report.12.back",
+      "fromCorpus": "short.report.12",
+      "selection": "на",
+      "sourceLayout": "00020422",
+      "expectedText": "yf",
+      "expectedLayout": "00000409"
+    },
+    {
+      "id": "convert.continuous.short-report.back",
+      "fromCorpus": "continuous.short-report",
+      "selection": "не мені це",
+      "sourceLayout": "00020422",
+      "expectedText": "yt vtys wt",
+      "expectedLayout": "00000409"
+    }
+  ]
+}

@@ -241,8 +241,9 @@ jobs:
           SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
         run: |
           VERSION=${GITHUB_REF_NAME#v}
+          # Only Mac v* releases: the repo also has Windows win-v* releases (release-windows.yml).
           PREV_TAG=$(gh release list --exclude-drafts --exclude-pre-releases --limit 20 --json tagName -q '.[].tagName' \
-            | grep -vx "$GITHUB_REF_NAME" | head -1)
+            | grep -E '^v[0-9]' | grep -vx "$GITHUB_REF_NAME" | head -1)
           [ -n "$PREV_TAG" ] || { echo "No previous release; skipping delta"; exit 0; }
 
           mkdir -p build/prev

@@ -1,0 +1,232 @@
+name: Release (Windows)
+
+# Builds, signs and publishes Diduny for Windows from a win-vX.Y.Z tag (DECISIONS 2, 3, 4; windows/docs/release.md).
+# Mac releases use v* tags and release.yml; the two never share a tag or a workflow.
+#
+# OPEN-QUESTION Q15 (Roman): who makes the win-v* tag. AGENTS.md says CI makes it and forbids a label scheme
+# until Roman decides, so nothing here creates tags. Note: a tag pushed with GITHUB_TOKEN does not start this
+# workflow; an automatic tagger must dispatch it (as prepare-release.yml dispatches release.yml).
+
+on:
+  push:
+    tags:
+      - "win-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing win-vX.Y.Z tag to build again"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-windows
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  VPK_VERSION: "1.2.161" # the same as the Velopack package in Diduny.Win.csproj
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Require a win-v tag
+        shell: bash
+        run: |
+          if [[ ! "$TAG" =~ ^win-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Windows releases run only from a win-vX.Y.Z tag, not '${TAG}'"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+
+      - name: Test Core and Native
+        working-directory: windows
+        run: |
+          dotnet test tests/Diduny.Win.Core.Tests -c Release
+          dotnet test tests/Diduny.Win.Native.Tests -c Release -p:Platform=x64
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - rid: win-x64
+            platform: x64
+          - rid: win-arm64
+            platform: ARM64
+    env:
+      RID: ${{ matrix.rid }}
+      # The Velopack channel is the runtime, so x64 and arm64 installs each read only their own
+      # releases.<channel>.json. The installed app keeps the channel it was packed with.
+      CHANNEL: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+
+      - name: Version from the tag
+        shell: bash
+        run: echo "VERSION=${TAG#win-v}" >> "$GITHUB_ENV"
+
+      - name: Publish
+        working-directory: windows
+        run: >
+          dotnet publish src/Diduny.Win -c Release -r $env:RID --self-contained
+          -p:Platform=${{ matrix.platform }} -p:Version=$env:VERSION -o ../build/publish
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk --version $env:VPK_VERSION
+
+      # Velopack makes a delta from the previous Windows release when its full package is in the output folder.
+      # Best effort: without it, users download the full package. Mac v* releases are never read.
+      - name: Get the previous Windows release
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName -q '.[].tagName' \
+            | grep -E '^win-v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$TAG" | head -1 || true)
+          [ -n "$prev" ] || { echo "No previous Windows release; no delta"; exit 0; }
+          gh release download "$prev" --dir build/releases \
+            --pattern "Diduny-*-${CHANNEL}-full.nupkg" --pattern "releases.${CHANNEL}.json"
+
+      - name: Signing secrets
+        id: signing
+        shell: bash
+        env:
+          WINDOWS_SIGN_USERNAME: ${{ secrets.WINDOWS_SIGN_USERNAME }}
+          WINDOWS_SIGN_PASSWORD: ${{ secrets.WINDOWS_SIGN_PASSWORD }}
+          WINDOWS_SIGN_CREDENTIAL_ID: ${{ secrets.WINDOWS_SIGN_CREDENTIAL_ID }}
+          WINDOWS_SIGN_TOTP_SECRET: ${{ secrets.WINDOWS_SIGN_TOTP_SECRET }}
+        run: |
+          if [ -n "$WINDOWS_SIGN_USERNAME" ] && [ -n "$WINDOWS_SIGN_PASSWORD" ] \
+            && [ -n "$WINDOWS_SIGN_CREDENTIAL_ID" ] && [ -n "$WINDOWS_SIGN_TOTP_SECRET" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=UNSIGNED BUILD::WINDOWS_SIGN_* secrets are missing. This build is NOT signed and is published only as a draft. Do not give it to users."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # SSL.com eSigner CodeSignTool (windows/tools/sign.ps1). OPEN-QUESTION: confirm the vendor and this
+      # download when the certificate is issued (windows/docs/release.md).
+      - name: Install CodeSignTool
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
+          Invoke-WebRequest -Uri 'https://www.ssl.com/download/codesigntool-for-windows/' -OutFile "$env:RUNNER_TEMP\CodeSignTool.zip"
+          Expand-Archive "$env:RUNNER_TEMP\CodeSignTool.zip" -DestinationPath "$env:RUNNER_TEMP\CodeSignTool"
+          $bat = Get-ChildItem "$env:RUNNER_TEMP\CodeSignTool" -Recurse -Filter CodeSignTool.bat | Select-Object -First 1
+          "CODESIGNTOOL_DIR=$($bat.DirectoryName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      # vpk signs each unsigned exe and dll (ours, Velopack's stub and Update.exe) and Setup.exe. Files that
+      # Microsoft already signed (.NET, Windows App SDK) keep their signatures.
+      - name: Pack (Velopack)
+        env:
+          WINDOWS_SIGN_USERNAME: ${{ secrets.WINDOWS_SIGN_USERNAME }}
+          WINDOWS_SIGN_PASSWORD: ${{ secrets.WINDOWS_SIGN_PASSWORD }}
+          WINDOWS_SIGN_CREDENTIAL_ID: ${{ secrets.WINDOWS_SIGN_CREDENTIAL_ID }}
+          WINDOWS_SIGN_TOTP_SECRET: ${{ secrets.WINDOWS_SIGN_TOTP_SECRET }}
+        run: |
+          $sign = @()
+          if ('${{ steps.signing.outputs.enabled }}' -eq 'true') {
+            $sign = @('--signTemplate', "pwsh -NoProfile -File $env:GITHUB_WORKSPACE\windows\tools\sign.ps1 {{file}}")
+          }
+          vpk pack --packId Diduny --packVersion $env:VERSION --packTitle Diduny --packAuthors Diduny `
+            --packDir build/publish --mainExe Diduny.exe --icon windows/src/Diduny.Win/Assets/Diduny.ico `
+            --runtime $env:RID --channel $env:CHANNEL --outputDir build/releases @sign
+          if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
+
+      - name: Verify signatures and timestamps
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
+          $pkg = "build/releases/Diduny-$env:VERSION-$env:CHANNEL-full.nupkg"
+          Expand-Archive $pkg -DestinationPath build/verify
+          $files = @(Get-Item "build/releases/Diduny-$env:CHANNEL-Setup.exe") + @(Get-ChildItem build/verify -Recurse -Include *.exe, *.dll)
+          $bad = $files | Where-Object { $s = Get-AuthenticodeSignature -LiteralPath $_.FullName; $s.Status -ne 'Valid' -or -not $s.TimeStamperCertificate }
+          if ($bad) { $bad | ForEach-Object { Write-Host "::error::not signed or no timestamp: $($_.Name)" }; exit 1 }
+          Write-Host "$($files.Count) files signed with a timestamp"
+
+      # The index for this release lists only its own packages (the previous full package was only for the delta).
+      - name: Collect release files
+        run: |
+          $index = Get-Content "build/releases/releases.$env:CHANNEL.json" -Raw | ConvertFrom-Json
+          $index.Assets = @($index.Assets | Where-Object Version -eq $env:VERSION)
+          New-Item -ItemType Directory -Force build/upload | Out-Null
+          $index | ConvertTo-Json -Depth 5 -Compress | Set-Content -Encoding utf8NoBOM "build/upload/releases.$env:CHANNEL.json"
+          foreach ($a in $index.Assets) { Copy-Item "build/releases/$($a.FileName)" build/upload/ }
+          Copy-Item "build/releases/Diduny-$env:CHANNEL-Setup.exe" build/upload/
+          Get-ChildItem build/upload | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.rid }}
+          path: build/upload/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: upload
+          merge-multiple: true
+
+      # The release is always a draft: users (and Velopack, which does not see drafts) get it only after Roman
+      # submits the installers to Microsoft WDSI and publishes it (windows/docs/release.md, DECISIONS 3).
+      # --latest=false: the Mac app and its download links use releases/latest, so a Windows release must never
+      # take that mark. The Mac Sparkle appcast lives on gh-pages and does not read GitHub releases.
+      - name: Create or update the draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIGNED: ${{ secrets.WINDOWS_SIGN_USERNAME != '' }}
+        run: |
+          VERSION="${TAG#win-v}"
+          cat > notes.md <<EOF
+          Diduny for Windows ${VERSION}.
+
+          - Windows on Intel or AMD: \`Diduny-win-x64-Setup.exe\`
+          - Windows on Arm: \`Diduny-win-arm64-Setup.exe\`
+
+          Installed apps update by themselves.
+          EOF
+          # The Setup.exe names have no version, so each release carries its own pair.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" upload/* --clobber
+          else
+            gh release create "$TAG" upload/* --verify-tag --draft --latest=false \
+              --title "Diduny for Windows ${VERSION}" --notes-file notes.md
+          fi
+          if [ "$SIGNED" != "true" ]; then
+            echo "::warning title=UNSIGNED BUILD::Draft $TAG is NOT signed. Never publish it; delete it after the dry run."
+          else
+            {
+              echo "Draft $TAG is ready. Next (windows/docs/release.md):"
+              echo "1. Submit Diduny-win-x64-Setup.exe and Diduny-win-arm64-Setup.exe to Microsoft WDSI."
+              echo "2. gh release edit $TAG --draft=false --latest=false"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

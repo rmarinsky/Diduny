@@ -1,0 +1,9 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "access_token": "fake-google-access-token",
+  "expires_in": 3599,
+  "refresh_token": "fake-google-refresh-token",
+  "scope": "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.readonly",
+  "token_type": "Bearer",
+  "id_token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJzdWIiOiIxMDAwMDAwMDAwMDAwMDAwMDAwMDEiLCJlbWFpbCI6InBlcnNvbkBleGFtcGxlLmNvbSIsImF1ZCI6ImZha2UtY2xpZW50LWlkIn0.fake-signature"
+}

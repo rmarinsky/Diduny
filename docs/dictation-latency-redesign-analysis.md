@@ -1,5 +1,7 @@
 # Diduny Dictation Latency And Live Transcript Redesign
 
+> **Status:** Historical analysis (2026-06-15). Mostly shipped (b8953f6, 57a8ec7): the non-activating DictationOverlay panel (`LiveDictationOverlayStore`, `LivePanelView`), the pre-connect audio buffer, no voice diarization in dictation, FLAC after paste. Server cleanup still runs before paste. Realtime is no longer behind `transcriptionRealtimeSocketEnabled`; the engine choice decides it. The file:line references below are stale.
+
 Дата аналізу: 2026-06-15
 
 Фокус: voice dictation flow, тобто швидкість від дії користувача до старту запису, live feedback під час диктування, stop-to-text, copy/paste і auto-paste. Meeting/translation flows враховані тільки там, де вони впливають на спільну архітектуру.

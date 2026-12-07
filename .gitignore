@@ -173,3 +173,11 @@ coverage/
 # Raw screen recordings for the release GIF (large; the rendered GIF is committed)
 release-demo/clips/
 release-demo/frames/
+
+# Windows (.NET) build output
+windows/**/bin/
+windows/**/obj/
+windows/**/TestResults/
+windows/Releases/
+windows/artifacts/
+windows/.vs/

@@ -5,14 +5,16 @@
 ## Automated production-decision integration
 
 ```sh
-xcodebuild test -project papuga.xcodeproj -scheme papuga -destination 'platform=macOS' -only-testing:papugaTests/AutoFixTypingCorpusTests CODE_SIGNING_ALLOWED=NO
+swift test --package-path Packages/PapugaKit --filter AutoFixTypingCorpusTests
 ```
 
 Exercises `AutoFixWordEvaluator`, also called by `AutoFixController`: actual Carbon layouts, AppleNL, system spelling, shipped frequency dictionaries, source protection, target selection, punctuation interpretation, and immediate-delivery policy. No mapping result, language score, spelling verdict, or replacement decision is mocked. Each fixture is an individually named XCTest activity. Missing categories and layouts fail instead of silently testing nothing.
 
 Positive cases assert the exact replacement and target layout. Negative cases assert that no automatic replacement is permitted; they do not forbid a non-mutating proposal. English spelling mistakes are separate negatives. The `continuous` cases are intentionally excluded at this layer: pretending a completed phrase is a single token would not test continuation or races.
 
-## Interactive system check
+## Interactive system check (papuga repo)
+
+The interactive driver is not in this repo. It lives in the papuga repo (`mac-apps/papuga/scripts/papuga-autofix-corpus.swift`) and drives the papuga DEV app, not Diduny. Run it from the papuga repo:
 
 ```sh
 swift scripts/papuga-autofix-corpus.swift papugaTests/Fixtures/typing/corpus.json /private/tmp/papuga-typing-report.json common.01
@@ -20,9 +22,9 @@ swift scripts/papuga-autofix-corpus.swift papugaTests/Fixtures/typing/corpus.jso
 # Omit the final prefix to run every case.
 ```
 
-Requires the installed DEV app, macOS Accessibility/Input Monitoring permissions, US and Ukrainian-PC layouts, and exclusive keyboard focus. Do not use the keyboard or change focus while it runs. It sends physical key codes through System Events, observes TextEdit's actual content and the system's selected layout, and exits nonzero on any mismatch. No Enter-to-accept step is used. Continuous cases type the following word without waiting for a proposal or correction.
+Requires the installed papuga DEV app, macOS Accessibility/Input Monitoring permissions, US and Ukrainian-PC layouts, and exclusive keyboard focus. Do not use the keyboard or change focus while it runs. It sends physical key codes through System Events, observes TextEdit's actual content and the system's selected layout, and exits nonzero on any mismatch. No Enter-to-accept step is used. Continuous cases type the following word without waiting for a proposal or correction.
 
-The driver restarts only DEV with process-local argument-domain overrides (TextEdit `autoMutate`, automatic layout switching, no custom replacement rules). On success or a caught error it closes only its UUID-named temporary document, restores the starting layout, and relaunches DEV without overrides. It does not rewrite preference files, touch clipboard contents, or close other documents. A forced process termination can bypass cleanup; relaunch DEV normally in that case. Partial completed results are retained on harness errors. Failed/interrupted test documents are retained for inspection (their paths are printed); only successful synthetic documents are deleted.
+The driver restarts only papuga DEV with process-local argument-domain overrides (TextEdit `autoMutate`, automatic layout switching, no custom replacement rules). On success or a caught error it closes only its UUID-named temporary document, restores the starting layout, and relaunches DEV without overrides. It does not rewrite preference files, touch clipboard contents, or close other documents. A forced process termination can bypass cleanup; relaunch DEV normally in that case. Partial completed results are retained on harness errors. Failed/interrupted test documents are retained for inspection (their paths are printed); only successful synthetic documents are deleted.
 
 `observationDelayMS` is the post-input observation delay, not a precise measured latency guarantee. `scenarioElapsedMS` includes typing and automation overhead. The continuation cases are the primary race/lost-input check. This interactive runner is not a CI check and TextEdit results do not prove behavior in Teams, Telegram, browser editors, password fields, or other applications.
 

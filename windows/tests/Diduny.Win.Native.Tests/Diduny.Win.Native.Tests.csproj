@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows only: the hook's gesture engine on synthetic events, dock geometry, layout toggle, Credential Manager. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    <Platforms>x64;ARM64</Platforms>
+    <RootNamespace>Diduny.Win.Native.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CA1707;CA1416;CA1861</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Compile Include="..\Diduny.Win.Core.Tests\TestSupport\ManualScheduler.cs" Link="TestSupport\ManualScheduler.cs" />
+    <!-- The WinUI app has no test project; its Velopack source is linked here (no XAML in it). -->
+    <Compile Include="..\..\src\Diduny.Win\Services\WindowsGithubSource.cs" Link="Update\WindowsGithubSource.cs" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\hello-en.wav" CopyToOutputDirectory="PreserveNewest" />
+    <!-- P9 S2: generated media fixtures (spec 14 section 5.5), made by tests/assets/media/generate_fixtures.py. -->
+    <None Include="..\assets\media\*.mp3;..\assets\media\*.m4a;..\assets\media\*.mp4;..\assets\media\*.ogg;..\assets\media\*.opus;..\assets\media\*.aiff" Link="Assets\media\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\Diduny\Resources\ggml-silero-v6.2.0.bin" Link="Assets\ggml-silero-v6.2.0.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Diduny.Win.Native\Diduny.Win.Native.csproj" />
+  </ItemGroup>
+</Project>

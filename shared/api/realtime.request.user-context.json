@@ -1,0 +1,23 @@
+{
+  "_note": "user_context of the realtime dictation config frame built from Settings → Vocabulary: the person's words first, then the built-in protected names (most confident first, then A–Z). No glossary outside translation.",
+  "user_context": {
+    "domain": "payments",
+    "terms": [
+      "Diduny",
+      "Olena Petrenko",
+      "AppKit",
+      "ChatGPT",
+      "Cursor",
+      "Figma",
+      "GitHub",
+      "LiqPay",
+      "OpenAI",
+      "Payoneer",
+      "SwiftUI",
+      "UIKit",
+      "VS Code",
+      "WayForPay",
+      "Xcode"
+    ]
+  }
+}

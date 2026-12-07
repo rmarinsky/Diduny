@@ -1,0 +1,2 @@
+# P7 A: local calendar OAuth client IDs (spec 12 section 1.1). Never commit them.
+calendar.local.props

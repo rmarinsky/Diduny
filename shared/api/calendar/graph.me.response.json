@@ -1,0 +1,6 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "displayName": "Test Person",
+  "mail": null,
+  "userPrincipalName": "person@example.com"
+}

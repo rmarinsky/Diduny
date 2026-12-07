@@ -1,0 +1,369 @@
+{
+  "schemaVersion": 1,
+  "klid": "00000409",
+  "name": "US",
+  "file": "KBDUS.DLL",
+  "generatedBy": "windows/tools/layout-dump",
+  "windowsVersion": "10.0.26200.0",
+  "notes": "ToUnicodeEx output per scan code (set 1, hex) and state; null = types nothing. A key listed in deadKeys is a dead key and its value is the spacing accent. compositions = what the next key types right after the dead key.",
+  "keys": [
+    {
+      "scanCode": "02",
+      "none": "1",
+      "shift": "!",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "03",
+      "none": "2",
+      "shift": "@",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "04",
+      "none": "3",
+      "shift": "#",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "05",
+      "none": "4",
+      "shift": "$",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "06",
+      "none": "5",
+      "shift": "%",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "07",
+      "none": "6",
+      "shift": "^",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "08",
+      "none": "7",
+      "shift": "&",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "09",
+      "none": "8",
+      "shift": "*",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "0A",
+      "none": "9",
+      "shift": "(",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "0B",
+      "none": "0",
+      "shift": ")",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "0C",
+      "none": "-",
+      "shift": "_",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "0D",
+      "none": "=",
+      "shift": "+",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "10",
+      "none": "q",
+      "shift": "Q",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "11",
+      "none": "w",
+      "shift": "W",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "12",
+      "none": "e",
+      "shift": "E",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "13",
+      "none": "r",
+      "shift": "R",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "14",
+      "none": "t",
+      "shift": "T",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "15",
+      "none": "y",
+      "shift": "Y",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "16",
+      "none": "u",
+      "shift": "U",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "17",
+      "none": "i",
+      "shift": "I",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "18",
+      "none": "o",
+      "shift": "O",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "19",
+      "none": "p",
+      "shift": "P",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "1A",
+      "none": "[",
+      "shift": "{",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "1B",
+      "none": "]",
+      "shift": "}",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "1E",
+      "none": "a",
+      "shift": "A",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "1F",
+      "none": "s",
+      "shift": "S",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "20",
+      "none": "d",
+      "shift": "D",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "21",
+      "none": "f",
+      "shift": "F",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "22",
+      "none": "g",
+      "shift": "G",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "23",
+      "none": "h",
+      "shift": "H",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "24",
+      "none": "j",
+      "shift": "J",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "25",
+      "none": "k",
+      "shift": "K",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "26",
+      "none": "l",
+      "shift": "L",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "27",
+      "none": ";",
+      "shift": ":",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "28",
+      "none": "'",
+      "shift": "\"",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "29",
+      "none": "`",
+      "shift": "~",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2B",
+      "none": "\\",
+      "shift": "|",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2C",
+      "none": "z",
+      "shift": "Z",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2D",
+      "none": "x",
+      "shift": "X",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2E",
+      "none": "c",
+      "shift": "C",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2F",
+      "none": "v",
+      "shift": "V",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "30",
+      "none": "b",
+      "shift": "B",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "31",
+      "none": "n",
+      "shift": "N",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "32",
+      "none": "m",
+      "shift": "M",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "33",
+      "none": ",",
+      "shift": "<",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "34",
+      "none": ".",
+      "shift": ">",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "35",
+      "none": "/",
+      "shift": "?",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "39",
+      "none": " ",
+      "shift": " ",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "56",
+      "none": "\\",
+      "shift": "|",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "73",
+      "none": null,
+      "shift": null,
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "7D",
+      "none": null,
+      "shift": null,
+      "altGr": null,
+      "shiftAltGr": null
+    }
+  ],
+  "deadKeys": []
+}

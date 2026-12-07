@@ -1,0 +1,21 @@
+{
+  "description": "SSE events of GET /api/v1/jobs/{jobId}/events for one meeting job. Each item is one event block: 'event: <event>' then 'data: <data>' then an empty line. Lines that start with ':' are keep-alive.",
+  "events": [
+    { "comment": "keep-alive" },
+    { "event": "status", "data": "processing" },
+    { "event": "status", "data": { "status": "processing", "progress": 40 } },
+    { "event": "status", "data": { "status": "finalizing", "progress": 95 } },
+    {
+      "event": "completed",
+      "data": {
+        "text": "Speaker 1: Добрий день. Speaker 2: Привіт.",
+        "tokens": [
+          { "text": "Добрий день.", "start_ms": 0, "end_ms": 1400, "speaker": "1", "language": "uk" },
+          { "text": " Привіт.", "start_ms": 1900, "end_ms": 2500, "speaker": "2", "language": "uk" }
+        ],
+        "insertsSpacesBetweenTokens": false
+      }
+    }
+  ],
+  "note": "data that is an object is sent as one line of JSON text. 'status' data can be a bare status word or an object."
+}
