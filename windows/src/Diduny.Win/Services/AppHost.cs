@@ -89,6 +89,7 @@ public sealed partial class AppHost : IDisposable
     private MeetingTrayState meetingState;
     private Calendar.CalendarReminderComposition? calendarReminders; // P7 B
     private Calendar.CalendarSettingsSource? calendarSettings; // P7 B
+    private Core.Vocabulary.VocabularyStore? vocabularyLearning; // P8 S5
 
     public AppHost(SingleInstance instance, string[] args)
     {
@@ -176,6 +177,7 @@ public sealed partial class AppHost : IDisposable
             textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth, OnQuotaReached);
             dictation.Transcription.UsageLimitReached += (_, _) => OnQuotaReached();
             StartCalendar(dictation, meeting); // P7 B
+            StartVocabularyLearning(); // P8 S5
         }
 
         mainWindow = new MainWindow(strings);
@@ -201,6 +203,7 @@ public sealed partial class AppHost : IDisposable
                 Calendar = calendar, // P7 A
                 RecordingTools = RecordingToolsFor(dictation), // P7 D
                 CalendarReminders = calendarSettings, // P7 B
+                VocabularyLearning = vocabularyLearning, // P8 S5
             };
             mainWindow.UsePages(services);
             calendar?.Start(); // P7 A
@@ -380,6 +383,32 @@ public sealed partial class AppHost : IDisposable
 
     // P7 B end.
 
+    // P8 S5: vocabulary learning (spec 13 section 11.2). The side files live in the app data folder.
+    // Integration hookups for the other P8 streams:
+    // - S2: the app's ITypingHostCalls.Observe forwards to vocabularyLearning.Observe (on the typing worker; it is cheap).
+    // - S1: replace the isKnownWord placeholder by the spelling authority (en, uk and the typed language). Until then
+    //   typed and undone words count as known, so nothing is learned from them; Convert does not ask the speller.
+    // - S3: replace the isPrivateField placeholder by VocabularyStore.PrivateField(focusedField).
+    private void StartVocabularyLearning()
+    {
+        vocabularyLearning = new Core.Vocabulary.VocabularyStore(
+            new Core.Vocabulary.SettingsVocabularyLearningSettings(settings),
+            paths.Root,
+            Core.Time.SystemWallClock.Instance,
+            isKnownWord: (_, _) => true,
+            isPrivateField: () => false);
+
+        // Mac TypingSettingsModel.setLearnVocabulary: turning the switch off deletes every counter with its file.
+        settings.Changed += key =>
+        {
+            if (key == SettingsStore.Keys.TypingLearnVocabulary && !settings.TypingLearnVocabulary)
+            {
+                vocabularyLearning.ClearTypedEvidence();
+            }
+        };
+    }
+    // P8 S5 end.
+
     /// <summary>The library loads once; then the dictation and the meeting recoveries run (spec 03 section 2.4).</summary>
     private static async Task StartLibraryAsync(DictationComposition dictation, MeetingComposition meeting)
     {
@@ -453,7 +482,7 @@ public sealed partial class AppHost : IDisposable
 
         if (gesture.Kind == GestureKind.SwapSelectionLayout)
         {
-            convert ??= new ConvertComposition(dispatcher, settings, strings);
+            convert ??= new ConvertComposition(dispatcher, settings, strings, c => vocabularyLearning?.ObserveManualSwitch(c.Original, c.Converted)); // P8 S5
             convert.Run();
             return;
         }
