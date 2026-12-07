@@ -89,6 +89,14 @@ public sealed class RecordingsLibrary : IDisposable
     public Task<bool> CompleteTranscriptionAsync(Guid id, ProcessingStatus status, string text, IReadOnlyList<TimedTranscriptSegment>? segments, TranscriptVersion.VersionKind kind, string? translationTargetLanguageCode = null, GeneratedTranscriptProvenance? provenance = null, string? provider = null) =>
         RunAsync(s => s.CompleteTranscription(id, status, text, segments, kind, translationTargetLanguageCode, provenance, provider));
 
+    // P7 D
+    /// <summary>Saves the trim selection (null: the full original). False when refused or not saved.</summary>
+    public Task<bool> UpdateTrimRangeAsync(Guid id, AudioTrimRange? range) => RunAsync(s => s.UpdateTrimRange(id, range));
+
+    /// <summary>A translation of a version's text (the result's Translate menu) as a new translation version.</summary>
+    public Task<bool> AddTranslationVersionAsync(Guid id, string text, string targetLanguageCode, string? sourceLanguageCode) =>
+        RunAsync(s => s.CompleteTranscription(id, ProcessingStatus.Translated, text, null, TranscriptVersion.VersionKind.Translation, targetLanguageCode, sourceLanguageCode: sourceLanguageCode));
+
     /// <summary>Deletes rows with their files (spec 08 section 6). False = nothing changed.</summary>
     public Task<bool> DeleteAsync(IReadOnlyCollection<Guid> ids) => RunAsync(s => s.DeleteRecordings(ids));
 

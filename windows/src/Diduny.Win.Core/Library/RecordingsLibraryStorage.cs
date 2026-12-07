@@ -507,6 +507,48 @@ public sealed class RecordingsLibraryStorage
         });
     }
 
+    // P7 D
+    // Port of: RecordingsLibraryStorage.updateTrimRange (Diduny/Core/Storage/RecordingsLibraryStorage.swift)
+    /// <summary>
+    /// Saves the non-destructive selection; the audio file is never written. The full range is saved as null. Refused
+    /// (false) while recording, needing recovery or processing, for an invalid range and when the write failed (the row
+    /// stays as it was). A legacy scalar transcript becomes a version first, so it keeps its source selection.
+    /// </summary>
+    public bool UpdateTrimRange(Guid id, AudioTrimRange? range)
+    {
+        if (!AllowsLibraryMutation())
+        {
+            return false;
+        }
+
+        var index = IndexOf(id);
+        if (index < 0 || !Trim.RecordingTrimRules.CanTrimAudio(recordings[index]))
+        {
+            return false;
+        }
+
+        var previous = recordings[index];
+        if (range is { } candidate && !candidate.IsValid(previous.DurationSeconds))
+        {
+            return false;
+        }
+
+        var normalized = range is { StartSeconds: 0 } full && full.EndSeconds == previous.DurationSeconds ? null : range;
+        if (previous.TrimRange == normalized)
+        {
+            return true;
+        }
+
+        recordings[index] = previous with { TranscriptHistory = previous.ResolvedTranscriptHistory, TrimRange = normalized };
+        if (!SaveMetadataSynchronously())
+        {
+            recordings[index] = previous;
+            return false;
+        }
+
+        return true;
+    }
+
     // MARK: - Audio file access
 
     public string AudioFilePath(Recording recording) => Path.Combine(paths.RecordingsDirectory, recording.AudioFileName);
