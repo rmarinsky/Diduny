@@ -19,8 +19,9 @@ public enum SecretFilter {
         #"\b(?:\d[ -]?){12,18}\d\b"#, // card number
     ].map { try! NSRegularExpression(pattern: $0) }
 
-    /// No `_`: identifiers such as gpt_4o_mini are vocabulary, not passwords.
-    private static let passwordSymbols = CharacterSet(charactersIn: "!@#$%^&*+=?~|<>;")
+    private static let passwordSymbols = CharacterSet(charactersIn: "!@#$%^&*_+=?~|<>;")
+    /// Lowercase snake_case of three or more parts, such as gpt_4o_mini: vocabulary, not a password.
+    private static let identifier = try! NSRegularExpression(pattern: #"^[a-z][a-z0-9]*(?:_[a-z0-9]+){2,}$"#)
 
     public static func looksSecret(_ text: String) -> Bool {
         let range = NSRange(text.startIndex..., in: text)
@@ -40,7 +41,8 @@ public enum SecretFilter {
         let hasLetter = word.rangeOfCharacter(from: .letters) != nil
         let hasDigit = word.rangeOfCharacter(from: .decimalDigits) != nil
         // A password: letters, digits and a symbol together.
-        if word.count >= 8, hasLetter, hasDigit, word.rangeOfCharacter(from: passwordSymbols) != nil { return true }
+        if word.count >= 8, hasLetter, hasDigit, word.rangeOfCharacter(from: passwordSymbols) != nil,
+           identifier.firstMatch(in: word, range: NSRange(word.startIndex..., in: word)) == nil { return true }
         // A key or hash: long, letters with digits, and random.
         guard word.count >= 16, hasLetter, hasDigit else { return false }
         let isHex = word.allSatisfy(\.isHexDigit)
