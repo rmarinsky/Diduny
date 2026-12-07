@@ -186,3 +186,17 @@ IUIAutomationTextPattern2
 TextUnit
 TextPatternRangeEndpoint
 UIA_CONTROLTYPE_ID
+// Call detection (P6 S3, spec 11 section 7.2)
+CreateToolhelp32Snapshot
+Process32FirstW
+Process32NextW
+PROCESSENTRY32W
+IAudioSessionManager2
+IAudioSessionEnumerator
+IAudioSessionControl2
+IAudioSessionNotification
+AudioSessionState
+EnumWindows
+GetWindowTextLength
+GetWindowText
+DwmGetWindowAttribute

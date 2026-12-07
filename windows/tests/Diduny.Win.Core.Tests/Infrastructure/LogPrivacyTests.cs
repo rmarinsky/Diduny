@@ -1,4 +1,8 @@
+using System.IO.Compression;
+using Diduny.Win.Core.Diagnostics;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings;
+using Diduny.Win.Core.Meetings.Detection;
 
 namespace Diduny.Win.Core.Tests.Infrastructure;
 
@@ -66,6 +70,98 @@ public sealed class LogPrivacyTests : IDisposable
         Assert.Contains(": pasted <private> into Notepad", text, StringComparison.Ordinal);
         Assert.DoesNotContain("привіт", text, StringComparison.Ordinal);
         Directory.Delete(dir, recursive: true);
+    }
+
+    /// <summary>P6 S3 (spec 11 section 7.6): the call detector reads window titles and process paths in memory only.
+    /// After a join, an end, a prompt and an offer, neither the log nor the diagnostics export holds them.</summary>
+    [Fact]
+    public async Task Call_detection_logs_no_window_title_or_process_path()
+    {
+        const string title = "Salary review with Olena Petrenko | Meeting | Microsoft Teams";
+        const string path = @"C:\Users\olena\AppData\Local\Microsoft\WindowsApps\ms-teams.exe";
+        var dir = Path.Combine(Path.GetTempPath(), "diduny-calllog-" + Guid.NewGuid().ToString("N"));
+        var logs = Path.Combine(dir, "Logs");
+        var lines = new List<string>();
+        var file = new FileLogSink(logs);
+        var capture = new ForwardingSink((time, category, level, message) =>
+        {
+            lock (lines)
+            {
+                lines.Add(message);
+            }
+
+            file.Write(time, category, level, message);
+        });
+        Log.AddSink(capture);
+        try
+        {
+            logger.Info($"window={title} process={path}");
+            var snapshot = new CallSnapshot(
+                [new CallAudioProcess(Path.GetFileName(path), true, true)],
+                [new CallWindow(Path.GetFileName(path), title, IsForeground: true)]);
+            var clock = 0.0;
+            var monitor = new MeetingJoinMonitor(
+                _ => Task.FromResult(CallSignals.From(snapshot)),
+                () => true,
+                () => clock++,
+                (_, _) => clock < 3 ? Task.CompletedTask : throw new OperationCanceledException());
+            var events = new List<DetectedCallEvent>();
+            monitor.Detected += events.Add;
+            monitor.Start();
+            monitor.Stop();
+            var joined = Assert.Single(events);
+            Assert.Equal(CallEventKind.Joined, joined.Kind);
+            var again = new MeetingJoinMonitor(_ => Task.FromResult<IReadOnlyList<AppSignal>>([]), () => true);
+            var signals = CallSignals.From(snapshot);
+            again.Ingest(signals, 0);
+            again.Ingest(signals, 1);
+            Assert.Equal(CallEventKind.Ended, again.Ingest([], 40)?.Kind);
+            await Task.Yield();
+        }
+        finally
+        {
+            capture.Closed = true;
+            file.Dispose();
+        }
+
+        lock (lines)
+        {
+            Assert.Contains(lines, l => l.Contains("Meeting teams: candidate -> prompted", StringComparison.Ordinal));
+            Assert.All(lines, l =>
+            {
+                Assert.DoesNotContain("Olena", l, StringComparison.Ordinal);
+                Assert.DoesNotContain("Salary", l, StringComparison.Ordinal);
+                Assert.DoesNotContain("WindowsApps", l, StringComparison.Ordinal);
+                Assert.DoesNotContain("ms-teams.exe", l, StringComparison.Ordinal);
+            });
+        }
+
+        File.WriteAllText(Path.Combine(dir, "settings.json"), "{}");
+        using var buffer = new MemoryStream();
+        DiagnosticsExport.Write(buffer, new Dictionary<string, object?>(), Path.Combine(dir, "settings.json"), logs);
+        buffer.Position = 0;
+        using var zip = new ZipArchive(buffer, ZipArchiveMode.Read);
+        var all = string.Join('\n', zip.Entries.Select(e => new StreamReader(e.Open()).ReadToEnd()));
+        Assert.Contains("candidate -> prompted", all, StringComparison.Ordinal);
+        foreach (var secret in new[] { "Olena", "Salary", "WindowsApps", "ms-teams.exe", @"C:\Users" })
+        {
+            Assert.DoesNotContain(secret, all, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Directory.Delete(dir, recursive: true);
+    }
+
+    private sealed class ForwardingSink(Action<DateTimeOffset, string, LogLevel, string> write) : ILogSink
+    {
+        public bool Closed { get; set; }
+
+        public void Write(DateTimeOffset time, string category, LogLevel level, string message)
+        {
+            if (!Closed)
+            {
+                write(time, category, level, message);
+            }
+        }
     }
 
     private string CaptureLine()

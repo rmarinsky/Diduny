@@ -16,6 +16,8 @@ using Diduny.Win.Native.Clipboard;
 //   mic <seconds> <out.wav> [deviceId]   record the microphone as 16 kHz mono s16le; prints duration and peak level
 //   mics                       print how many capture devices are active (names are private)
 //   integrity <pid>            print the integrity level of a process and whether SendInput may reach it
+//   calls [seconds]            P6 call detection: each second, the supported apps with audio (input/output), their call
+//                              windows (never the titles), the valid signals and the scan time
 Log.AddSink(new ConsoleSink());
 var command = args.Length > 0 ? args[0] : "help";
 switch (command)
@@ -101,6 +103,25 @@ switch (command)
         {
             var pid = uint.Parse(args[1], CultureInfo.InvariantCulture);
             Console.WriteLine($"target=0x{PasteService.IntegrityLevelOf(pid) ?? 0:X} own=0x{PasteService.IntegrityLevelOf((uint)Environment.ProcessId) ?? 0:X} canSend={PasteService.CanSendInputTo(pid)}");
+            break;
+        }
+    case "calls":
+        {
+            var seconds = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 30;
+            for (var i = 0; i < seconds; i++)
+            {
+                var scan = Diduny.Win.Native.Meetings.CallSnapshotSource.Scan();
+                var audio = string.Join(", ", scan.Snapshot.Audio
+                    .Where(a => Diduny.Win.Core.Meetings.Detection.CallApps.IsSupported(a.ImageName))
+                    .Select(a => $"{Path.GetFileNameWithoutExtension(a.ImageName).ToLowerInvariant()} {(a.InputActive ? "input" : string.Empty)}{(a.InputActive && a.OutputActive ? "+" : string.Empty)}{(a.OutputActive ? "output" : string.Empty)}"));
+                var windows = string.Join(", ", scan.Snapshot.Windows
+                    .Where(w => Diduny.Win.Core.Meetings.Detection.CallSignals.IsCallWindow(w.ImageName, w.Title))
+                    .Select(w => $"{Path.GetFileNameWithoutExtension(w.ImageName).ToLowerInvariant()} call window{(w.IsForeground ? " (front)" : string.Empty)}"));
+                var signals = string.Join(", ", scan.Signals.Select(s => $"{Diduny.Win.Core.Meetings.Detection.CallClients.RawValue(s.Client)}{(s.IsBrowser ? " browser" : string.Empty)}"));
+                Console.WriteLine($"ms={scan.Milliseconds:0.0} processes={scan.Processes} consentStore={scan.UsedConsentStore} audio=[{audio}] windows=[{windows}] signals=[{signals}]");
+                Thread.Sleep(1000);
+            }
+
             break;
         }
     default:

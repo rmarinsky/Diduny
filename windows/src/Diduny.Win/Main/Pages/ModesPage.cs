@@ -299,6 +299,7 @@ public sealed partial class ModesPage : UserControl
             field.Width = 200;
             cloud.Controls.Add(field);
             panel.Children.Add(cloud);
+            panel.Children.Add(Meetings.SuggestRecordingRow.Create(services, () => loading)); // P6 S3
             panel.Children.Add(MeetingsPage.SilenceRow(services, () => loading, last: true));
             return panel;
         }
