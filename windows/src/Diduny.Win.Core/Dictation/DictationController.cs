@@ -1,6 +1,8 @@
 using Diduny.Win.Core.Dictation.Silence;
+using Diduny.Win.Core.Engines;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Core.Time;
@@ -54,6 +56,8 @@ public sealed class DictationControllerDependencies
     /// <summary>P5 S4, Mac <c>ClipboardHistoryService.recordDelivery</c>: one clipboard history entry for the delivered
     /// text; the flag says it was pasted. Default: nothing.</summary>
     public Action<string, bool> RecordDelivery { get; init; } = (_, _) => { };
+    // P5 S1: engine routing (spec 10 §8.4). Null: Diduny Cloud only, as in v1.
+    public IDictationEngines? Engines { get; init; }
 }
 
 // Port of: the voice dictation flow of AppDelegate+Recording (Diduny/App/AppDelegate+Recording.swift):
@@ -105,6 +109,7 @@ public sealed class DictationController
     private bool forceSubmitActive;
     private int stopGeneration;
     private IReadOnlyList<string> activeTranslationHints = [];
+    private DictationEngineSession? ownEngine;
 
     public DictationController(DictationControllerDependencies dependencies)
     {
@@ -308,7 +313,7 @@ public sealed class DictationController
 
         // OPEN-QUESTION: v1 is cloud only. The Mac routes a signed-out user to the local engine and, without a model,
         // shows "Sign in to use Diduny Cloud, or download a local model in Settings."; Windows refuses the start.
-        if (!deps.Cloud.IsSignedIn)
+        if (deps.Engines is null && !deps.Cloud.IsSignedIn)
         {
             Log.App.Warning($"Dictation start: not signed in");
             SetError(new DictationMessage(DictationMessageKeys.SignInRequired));
@@ -324,6 +329,27 @@ public sealed class DictationController
             Log.App.Info($"Translation start: target {Log.Public(TranslationTargetLanguage)}, hints {activeTranslationHints.Count}");
         }
 
+        // P5 S1: the engine of this recording (call site 1 of the engine port).
+        ownEngine = null;
+        if (deps.Engines is { } engines)
+        {
+            var routed = engines.Start(deps.Cloud.IsSignedIn, IsTranslation ? TranslationTargetLanguage : null, (committed, provisional) => deps.Post(() =>
+            {
+                if (State == DictationState.Recording)
+                {
+                    deps.Feedback.ShowLiveText(committed, provisional);
+                }
+            }));
+            if (routed.Refusal is { } refusal)
+            {
+                SetError(EngineMessageKeys.ForRefusal(refusal));
+                return;
+            }
+
+            ownEngine = routed.Session;
+            _ = ownEngine?.StartAsync(CancellationToken.None);
+        }
+
         var cts = new CancellationTokenSource();
         pipelineCts = cts;
         BeginKeepAwake();
@@ -331,13 +357,14 @@ public sealed class DictationController
 
         // The pipe and the realtime session exist BEFORE the recorder starts; the socket connects in the background.
         RealtimeLink? link = null;
+        var own = ownEngine;
         var capture = new DictationCapturePipeline(
             deps.Recovery.MakeRecordingPath(),
-            chunk => link?.Session.SendAudio(chunk),
+            own is null ? chunk => link?.Session.SendAudio(chunk) : own.Append,
             () => deps.Post(() => _ = HandleNoSpeechAsync()),
             deps.NoSpeechGateBytes);
         pipeline = capture;
-        link = StartRealtimeSession();
+        link = own is null ? StartRealtimeSession() : null;
         StartSilenceMonitor();
 
         MicrophoneStartResult started;
@@ -450,7 +477,15 @@ public sealed class DictationController
 
             var realtimeResult = await realtimeStop;
             string cleaned;
-            if (realtimeResult.Text.Length > 0)
+            var usedOwnEngine = ownEngine;
+            ownEngine = null;
+            string? ownEngineId = usedOwnEngine?.EngineId;
+            if (usedOwnEngine is not null && capture is not null)
+            {
+                // P5 S1: own engines: no server cleanup, the local lexicon pass only (spec 10 §9.6).
+                cleaned = deps.Cloud.LocalLexiconPostprocess(await usedOwnEngine.FinishAsync(capture.WavPath, ct));
+            }
+            else if (realtimeResult.Text.Length > 0)
             {
                 Log.App.Info($"Dictation stop: realtime text ({realtimeResult.Text.Length} chars)");
                 cleaned = await CleanRealtimeResultTextAsync(realtimeResult.Text, realtimeResult, ct);
@@ -463,26 +498,39 @@ public sealed class DictationController
                     throw new EmptyTranscriptionException();
                 }
 
-                if (IsTranslation)
+                try
                 {
-                    var raw = await deps.Cloud.TranslateAsync(audio, TranslationTargetLanguage!, activeTranslationHints, ct);
-                    Log.App.Info($"Translation stop: HTTP cloud translation ({raw.Length} chars)");
-                    // The translate config carries no filler words: the full clean runs (3 s).
-                    cleaned = await deps.Cloud.CleanAsync(raw, deps.Settings.FillerWords, TranscriptCleanupService.DefaultTimeout, ct);
+                    if (IsTranslation)
+                    {
+                        var raw = await deps.Cloud.TranslateAsync(audio, TranslationTargetLanguage!, activeTranslationHints, ct);
+                        Log.App.Info($"Translation stop: HTTP cloud translation ({raw.Length} chars)");
+                        // The translate config carries no filler words: the full clean runs (3 s).
+                        cleaned = await deps.Cloud.CleanAsync(raw, deps.Settings.FillerWords, TranscriptCleanupService.DefaultTimeout, ct);
+                    }
+                    else
+                    {
+                        var raw = await deps.Cloud.TranscribeAsync(audio, deps.Settings.FillerWords, deps.Settings.SpeechLanguageHints, ct);
+                        Log.App.Info($"Dictation stop: HTTP transcription ({raw.Length} chars)");
+                        // POST /transcriptions already removed stutters and filler words; only the local lexicon is left.
+                        cleaned = deps.Cloud.LocalLexiconPostprocess(raw);
+                    }
                 }
-                else
+                catch (UsageLimitExceededException) when (deps.Engines is { CanFallBackToLocal: true } engines && capture is not null)
                 {
-                    var raw = await deps.Cloud.TranscribeAsync(audio, deps.Settings.FillerWords, deps.Settings.SpeechLanguageHints, ct);
-                    Log.App.Info($"Dictation stop: HTTP transcription ({raw.Length} chars)");
-                    // POST /transcriptions already removed stutters and filler words; only the local lexicon is left.
-                    cleaned = deps.Cloud.LocalLexiconPostprocess(raw);
+                    // P5 S1: cloud limit → the selected local Whisper model (spec 10 §9.7, call site 3).
+                    Log.App.Info($"Dictation stop: cloud limit, switching to the local model");
+                    deps.Feedback.ShowInfo(new DictationMessage(EngineMessageKeys.CloudLimitSwitching, EngineMessageKeys.CloudLimitSwitchingDuration));
+                    ownEngineId = MeetingEngineIds.Whisper;
+                    cleaned = deps.Cloud.LocalLexiconPostprocess(
+                        await engines.TranscribeLocallyAsync(capture.WavPath, IsTranslation ? TranslationTargetLanguage : null, deps.Cloud.IsSignedIn, ct));
                 }
             }
 
             // Spoken commands run only on original-language dictation; a translation turns "; " into ", ".
+            // P5 S1: spoken commands run only on Diduny Cloud (spec 10 §5.1).
             var output = IsTranslation
                 ? TranscriptCleanupService.ReplaceSemicolonsWithCommas(cleaned)
-                : SpokenCommandProcessor.Apply(cleaned);
+                : ownEngineId is null ? SpokenCommandProcessor.Apply(cleaned) : cleaned;
             var text = MessageFormatting.RequireNonempty(
                 MessageFormatting.PreparedMessageText(output, isMessage: true, deps.Settings.MessageFormattingMode));
 
@@ -506,6 +554,7 @@ public sealed class DictationController
                 SourceDevice = sourceDevice,
                 TranslationTargetLanguageCode = LibraryTargetLanguage,
                 CreatedAt = startTime,
+                GeneratedTranscriptProvenance = ownEngineId is null ? null : new GeneratedTranscriptProvenance { Provider = ownEngineId },
             });
 
             LastTranscription = text;
@@ -926,6 +975,13 @@ public sealed class DictationController
         if (!finalize)
         {
             pipeline?.DetachRealtime();
+
+            // P5 S1: a cancel or a failed start ends the own engine too.
+            if (ownEngine is { } own)
+            {
+                ownEngine = null;
+                await own.CancelAsync();
+            }
         }
 
         var link = realtime;

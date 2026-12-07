@@ -2695,4 +2695,412 @@
     <value>{0} item(s)</value>
     <comment>{0} = number of rows</comment>
   </data>
+  <data name="Engines_LocalEngineNotReady" xml:space="preserve">
+    <value>The selected local engine isn't ready on this PC. Download it in Local models, or choose another engine in Settings › Modes.</value>
+    <comment>Dictation error (P5 S1)</comment>
+  </data>
+  <data name="Engines_EngineUnavailable" xml:space="preserve">
+    <value>The selected engine isn't available. Check Settings › Providers.</value>
+    <comment>Dictation error (P5 S1)</comment>
+  </data>
+  <data name="Engines_CloudLimitSwitching" xml:space="preserve">
+    <value>Cloud limit reached. Switching to local model.</value>
+    <comment>Panel info, 2 s (P5 S1)</comment>
+  </data>
+  <data name="Engines_LocalModelsTab" xml:space="preserve">
+    <value>Local models</value>
+    <comment>Engines sub-page (P5 S1)</comment>
+  </data>
+  <data name="Engines_ProvidersTab" xml:space="preserve">
+    <value>Providers</value>
+    <comment>Engines sub-page (P5 S1)</comment>
+  </data>
+  <data name="Models_Title" xml:space="preserve">
+    <value>Local models</value>
+    <comment>Page title (P5 S1)</comment>
+  </data>
+  <data name="Models_Subtitle" xml:space="preserve">
+    <value>Run on this PC. Audio never leaves it.</value>
+    <comment>Page subtitle (P5 S1)</comment>
+  </data>
+  <data name="Models_ShowModelsThatCan" xml:space="preserve">
+    <value>Show models that can</value>
+    <comment>Filter label (P5 S1)</comment>
+  </data>
+  <data name="Models_In" xml:space="preserve">
+    <value>in</value>
+    <comment>Filter label (P5 S1)</comment>
+  </data>
+  <data name="Models_FilterAnything" xml:space="preserve">
+    <value>do anything</value>
+    <comment>Filter value (P5 S1)</comment>
+  </data>
+  <data name="Models_FilterLiveText" xml:space="preserve">
+    <value>show text live</value>
+    <comment>Filter value (P5 S1)</comment>
+  </data>
+  <data name="Models_FilterTranslateItself" xml:space="preserve">
+    <value>translate into English without Diduny</value>
+    <comment>Filter value (P5 S1)</comment>
+  </data>
+  <data name="Models_AnyLanguage" xml:space="preserve">
+    <value>any language</value>
+    <comment>Filter value (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnModel" xml:space="preserve">
+    <value>Model</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnLive" xml:space="preserve">
+    <value>Live text</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnTranslation" xml:space="preserve">
+    <value>Translation</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnLanguages" xml:space="preserve">
+    <value>Languages</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnSpeed" xml:space="preserve">
+    <value>Speed</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnAccuracy" xml:space="preserve">
+    <value>Accuracy</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_ColumnSize" xml:space="preserve">
+    <value>Size</value>
+    <comment>Column (P5 S1)</comment>
+  </data>
+  <data name="Models_Yes" xml:space="preserve">
+    <value>Yes</value>
+    <comment>Cell (P5 S1)</comment>
+  </data>
+  <data name="Models_ItselfEnglishOnly" xml:space="preserve">
+    <value>Itself: English only</value>
+    <comment>Cell (P5 S1)</comment>
+  </data>
+  <data name="Models_ByDidunyAnyLanguage" xml:space="preserve">
+    <value>Any language</value>
+    <comment>Cell (P5 S1)</comment>
+  </data>
+  <data name="Models_English" xml:space="preserve">
+    <value>English</value>
+    <comment>Cell (P5 S1)</comment>
+  </data>
+  <data name="Models_Recommended" xml:space="preserve">
+    <value>Recommended</value>
+    <comment>Badge (P5 S1)</comment>
+  </data>
+  <data name="Models_NoMatch" xml:space="preserve">
+    <value>No models match.</value>
+    <comment>Empty table (P5 S1)</comment>
+  </data>
+  <data name="Models_Download" xml:space="preserve">
+    <value>Download</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Use" xml:space="preserve">
+    <value>Use</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Active" xml:space="preserve">
+    <value>Active</value>
+    <comment>State (P5 S1)</comment>
+  </data>
+  <data name="Models_Failed" xml:space="preserve">
+    <value>Failed</value>
+    <comment>State (P5 S1)</comment>
+  </data>
+  <data name="Models_Retry" xml:space="preserve">
+    <value>Retry</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Delete" xml:space="preserve">
+    <value>Delete {0}</value>
+    <comment>Button, {0} = size (P5 S1)</comment>
+  </data>
+  <data name="Models_DeleteName" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Trash button name (P5 S1)</comment>
+  </data>
+  <data name="Models_Keep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_ErrorDamaged" xml:space="preserve">
+    <value>The downloaded model is damaged. Try again.</value>
+    <comment>Download error (P5 S1)</comment>
+  </data>
+  <data name="Models_ErrorDiskSpace" xml:space="preserve">
+    <value>Not enough free disk space for this model.</value>
+    <comment>Download error (P5 S1)</comment>
+  </data>
+  <data name="Models_ErrorFailed" xml:space="preserve">
+    <value>Download failed. Try again, or download it later in Settings &gt; Local models.</value>
+    <comment>Download error (P5 S1)</comment>
+  </data>
+  <data name="Models_WhisperOptions" xml:space="preserve">
+    <value>Whisper options</value>
+    <comment>Group (P5 S1)</comment>
+  </data>
+  <data name="Models_Language" xml:space="preserve">
+    <value>Language</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Models_LanguageCaption" xml:space="preserve">
+    <value>Used by Whisper only.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Models_LanguageAuto" xml:space="preserve">
+    <value>Auto-detect</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Prompt" xml:space="preserve">
+    <value>Initial prompt</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Models_PromptCaption" xml:space="preserve">
+    <value>Names and terms Whisper should expect.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Models_Edit" xml:space="preserve">
+    <value>Edit</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Models_UnloadAfter" xml:space="preserve">
+    <value>Unload the model after</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Models_UnloadCaption" xml:space="preserve">
+    <value>Frees memory when you are not recording.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload30" xml:space="preserve">
+    <value>30 seconds</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload60" xml:space="preserve">
+    <value>1 minute</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload120" xml:space="preserve">
+    <value>2 minutes</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload300" xml:space="preserve">
+    <value>5 minutes</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_Unload600" xml:space="preserve">
+    <value>10 minutes</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_UnloadNever" xml:space="preserve">
+    <value>Keep loaded</value>
+    <comment>Value (P5 S1)</comment>
+  </data>
+  <data name="Models_CompareGroup" xml:space="preserve">
+    <value>Compare and test</value>
+    <comment>Group (P5 S1)</comment>
+  </data>
+  <data name="Models_CompareEngines" xml:space="preserve">
+    <value>Compare engines…</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_ProvidersTitle" xml:space="preserve">
+    <value>Providers</value>
+    <comment>Page title (P5 S1)</comment>
+  </data>
+  <data name="Engines_ProvidersSubtitle" xml:space="preserve">
+    <value>What each engine does by itself, and what Diduny adds on top of it.</value>
+    <comment>Page subtitle (P5 S1)</comment>
+  </data>
+  <data name="Engines_AddElevenLabs" xml:space="preserve">
+    <value>Add ElevenLabs</value>
+    <comment>Group (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyPlaceholder" xml:space="preserve">
+    <value>Paste your ElevenLabs API key</value>
+    <comment>Field (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyFieldName" xml:space="preserve">
+    <value>ElevenLabs API key</value>
+    <comment>Field name (P5 S1)</comment>
+  </data>
+  <data name="Engines_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Checking" xml:space="preserve">
+    <value>Checking...</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyRejected" xml:space="preserve">
+    <value>ElevenLabs rejected this key. Check it and paste it again.</value>
+    <comment>Error (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyStoreFailed" xml:space="preserve">
+    <value>Couldn't save the key to Windows Credential Manager.</value>
+    <comment>Error (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeyBilling" xml:space="preserve">
+    <value>ElevenLabs transcribes with your key and bills you. Audio and the key are not sent to Diduny.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Engines_Retention" xml:space="preserve">
+    <value>Diduny asks ElevenLabs to delete each file transcript after use. ElevenLabs may keep backups for up to 30 days and in its logs; zero retention is not supported. Live (realtime) transcripts are not claimed to be deleted. Audio is sent to ElevenLabs only for jobs set to ElevenLabs.</value>
+    <comment>Caption (P5 S1)</comment>
+  </data>
+  <data name="Engines_BeforeYouStart" xml:space="preserve">
+    <value>Before you start</value>
+    <comment>Expander (P5 S1)</comment>
+  </data>
+  <data name="Engines_Step1" xml:space="preserve">
+    <value>1. Create an API key in your ElevenLabs dashboard.</value>
+    <comment>Step (P5 S1)</comment>
+  </data>
+  <data name="Engines_Step2" xml:space="preserve">
+    <value>2. If you restrict the key, enable Speech to Text, and User (read) to see credits.</value>
+    <comment>Step (P5 S1)</comment>
+  </data>
+  <data name="Engines_Step3" xml:space="preserve">
+    <value>3. Accept the Scribe terms in your ElevenLabs dashboard before your first recording. Without this, ElevenLabs rejects live transcription.</value>
+    <comment>Step (P5 S1)</comment>
+  </data>
+  <data name="Engines_OpenDashboard" xml:space="preserve">
+    <value>Open ElevenLabs dashboard</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_UseByDefault" xml:space="preserve">
+    <value>Use {0} by default?</value>
+    <comment>Dialog title, {0} = engine (P5 S1)</comment>
+  </data>
+  <data name="Engines_UseByDefaultBody" xml:space="preserve">
+    <value>Nothing changes unless you choose. You can switch back in the pickers at any time.</value>
+    <comment>Dialog body (P5 S1)</comment>
+  </data>
+  <data name="Engines_NotNow" xml:space="preserve">
+    <value>Not now</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Apply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_JobDictation" xml:space="preserve">
+    <value>Dictation</value>
+    <comment>Job (P5 S1)</comment>
+  </data>
+  <data name="Engines_JobDictationTranslation" xml:space="preserve">
+    <value>Dictation translation</value>
+    <comment>Job (P5 S1)</comment>
+  </data>
+  <data name="Engines_KeySaved" xml:space="preserve">
+    <value>Key saved</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Engines_UsedThisMonth" xml:space="preserve">
+    <value>Used this month</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Engines_Key" xml:space="preserve">
+    <value>Key</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Engines_Replace" xml:space="preserve">
+    <value>Replace</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Connection" xml:space="preserve">
+    <value>Connection</value>
+    <comment>Row (P5 S1)</comment>
+  </data>
+  <data name="Engines_Test" xml:space="preserve">
+    <value>Test</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_RemoveTheKey" xml:space="preserve">
+    <value>Remove the key</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Keep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Button (P5 S1)</comment>
+  </data>
+  <data name="Engines_NotTested" xml:space="preserve">
+    <value>Not tested yet.</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_Testing" xml:space="preserve">
+    <value>Testing...</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_Works" xml:space="preserve">
+    <value>Works</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_InvalidKey" xml:space="preserve">
+    <value>Invalid key</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_MissingPermission" xml:space="preserve">
+    <value>Missing permission</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_TermsNotAccepted" xml:space="preserve">
+    <value>Terms not accepted</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_NetworkError" xml:space="preserve">
+    <value>Network error</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_TestFailed" xml:space="preserve">
+    <value>Test failed</value>
+    <comment>Status (P5 S1)</comment>
+  </data>
+  <data name="Engines_DetailMissingPermission" xml:space="preserve">
+    <value>This key lacks the speech_to_text permission. Enable it for the key in the ElevenLabs dashboard.</value>
+    <comment>Detail (P5 S1)</comment>
+  </data>
+  <data name="Engines_DetailTerms" xml:space="preserve">
+    <value>Accept the Scribe terms in your ElevenLabs dashboard, then test again.</value>
+    <comment>Detail (P5 S1)</comment>
+  </data>
+  <data name="Engines_DetailNetwork" xml:space="preserve">
+    <value>Can't reach ElevenLabs. Your key is unchanged.</value>
+    <comment>Detail (P5 S1)</comment>
+  </data>
+  <data name="Engines_UsageUnavailable" xml:space="preserve">
+    <value>Usage unavailable right now.</value>
+    <comment>Usage (P5 S1)</comment>
+  </data>
+  <data name="Engines_Credits" xml:space="preserve">
+    <value>{0} credits</value>
+    <comment>Usage (P5 S1)</comment>
+  </data>
+  <data name="Engines_CreditsOf" xml:space="preserve">
+    <value>{0} of {1} credits</value>
+    <comment>Usage (P5 S1)</comment>
+  </data>
 </root>

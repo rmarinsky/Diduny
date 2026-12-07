@@ -21,4 +21,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Diduny.Win.Native.Tests" />
   </ItemGroup>
+  <!-- whisper.cpp v1.9.5 + diduny_whisper shim (spec 10 §9.2, windows/native/whisper/README.md), next to the exe. -->
+  <ItemGroup>
+    <None Include="..\..\native\whisper\prebuilt\win-$(CsWin32PlatformTarget)\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
 </Project>

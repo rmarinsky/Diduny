@@ -2,8 +2,12 @@ using Diduny.Win.Core.Billing;
 using Diduny.Win.Core.Clipboard;
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Dictation.Silence;
+using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.Engines.ElevenLabs;
+using Diduny.Win.Core.Engines.Whisper;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.PasteMark;
 using Diduny.Win.Core.Realtime;
@@ -18,6 +22,7 @@ using Diduny.Win.Native.Security;
 using Diduny.Win.Native.Selection;
 using Diduny.Win.Native.Shell;
 using Diduny.Win.PasteMark;
+using Diduny.Win.Native.Whisper;
 using Microsoft.UI.Dispatching;
 
 namespace Diduny.Win.Services;
@@ -32,6 +37,8 @@ public sealed class DictationComposition : IDisposable
     private readonly DispatcherQueue dispatcher;
     private readonly EdgePanelController panel;
     private readonly HttpClient http;
+    private readonly HttpClient vendorHttp;
+    private readonly WhisperRuntime whisperRuntime;
     private readonly DictationGestureRouter router;
     private readonly DictationGestureRouter translationRouter;
     private readonly PasteMarkOverlay pasteMarkOverlay;
@@ -89,6 +96,22 @@ public sealed class DictationComposition : IDisposable
 
         var microphone = new WasapiMicrophoneSource();
 
+        // P5 S1: own engines (Whisper on this PC, own ElevenLabs key), spec 10 sections 8, 9.
+        vendorHttp = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        Keys = new ProviderKeyStore(new CredentialSecretStore(CredentialTarget(channel)));
+        WhisperModels = new WhisperModelManager(settings, vendorHttp);
+        whisperRuntime = new WhisperRuntime(() => settings.WhisperModelUnloadAfter);
+        var remoteDeletes = new RemoteDeletionQueue(
+            RemoteDeletionQueue.DefaultFilePath,
+            new Dictionary<string, IRemoteTranscriptDeleter> { [MeetingEngineIds.ElevenLabs] = new ElevenLabsTranscriptDeleter(vendorHttp) },
+            Keys.Key);
+        Engines = new TranscriptionEngines(settings, WhisperModels, whisperRuntime, Keys, vendorHttp, remoteDeletes);
+        var translations = new TranslationClient(Auth, transport);
+        var dictationEngines = new DictationEngines(Engines, settings, (text, target, ct) => translations.TranslateAsync(text, "auto", target, null, ct));
+        EnginePages = new Main.Pages.Engines.EnginePageServices(
+            WhisperModels, Keys, Engines.Modes, new ElevenLabsAccount(new ElevenLabsAccountService(vendorHttp)), remoteDeletes);
+        _ = remoteDeletes.ProcessAsync();
+
         Controller = new DictationController(new DictationControllerDependencies
         {
             Microphone = microphone,
@@ -98,6 +121,7 @@ public sealed class DictationComposition : IDisposable
             Host = new Host(isRestartingForUpdate, () => IsInProgress(Translation!) || isMeetingActive()),
             Settings = dictationSettings,
             Cloud = cloud,
+            Engines = dictationEngines,
             Library = Library,
             Recovery = recovery,
             Post = action => dispatcher.TryEnqueue(() => action()),
@@ -124,6 +148,7 @@ public sealed class DictationComposition : IDisposable
             Host = new Host(isRestartingForUpdate, () => IsInProgress(Controller) || isMeetingActive()),
             Settings = dictationSettings,
             Cloud = cloud,
+            Engines = dictationEngines,
             Library = Library,
             Recovery = recovery,
             Post = action => dispatcher.TryEnqueue(() => action()),
@@ -185,6 +210,17 @@ public sealed class DictationComposition : IDisposable
     public Func<SpeechUserContext?> UserContext { get; }
     /// <summary>P5 S4: the clipboard history's Diduny entry for a delivered dictation or voice translation.</summary>
     public Action<string, ClipboardEntryOrigin, bool> RecordClipboardDelivery { get; set; } = (_, _, _) => { };
+    /// <summary>P5 S1: own provider keys (Credential Manager).</summary>
+    public ProviderKeyStore Keys { get; }
+
+    /// <summary>P5 S1: the Whisper model catalog and downloads.</summary>
+    public WhisperModelManager WhisperModels { get; }
+
+    /// <summary>P5 S1: engine readiness and routing.</summary>
+    public TranscriptionEngines Engines { get; }
+
+    /// <summary>P5 S1: what the Engines page needs.</summary>
+    public Main.Pages.Engines.EnginePageServices EnginePages { get; }
 
     public CloudTranscriptionService Transcription { get; }
 
@@ -289,25 +325,32 @@ public sealed class DictationComposition : IDisposable
         }
 
         Library.Dispose();
+        whisperRuntime.Dispose();
+        vendorHttp.Dispose();
         http.Dispose();
         pasteMarkOverlay.Dispose();
     }
 
     /// <summary>
     /// P5 S2: the Silero VAD context for "Stop after silence" (spec 10 section 2.2), model <c>ggml-silero-v6.2.0.bin</c>
-    /// next to the exe. OPEN-QUESTION: the native binding (Diduny.Win.Native/Whisper/SileroVad.cs) comes with stream S1;
-    /// at the merge this returns it for the model path. Until then the monitor is unavailable and dictation never
-    /// stops on silence (the Mac behaviour for a missing model).
+    /// next to the exe, loaded through the S1 whisper.cpp binding. Null when the model is missing or fails to load:
+    /// dictation then never stops on silence (the Mac behaviour for a missing model).
     /// </summary>
     private static ISileroVad? CreateSileroVad()
     {
-        var model = Path.Combine(AppContext.BaseDirectory, "ggml-silero-v6.2.0.bin");
-        if (!File.Exists(model))
+        var vad = SileroVad.TryLoad(Path.Combine(AppContext.BaseDirectory, SileroVad.ModelFileName));
+        return vad is null ? null : new SileroVadAdapter(vad);
+    }
+
+    private sealed class SileroVadAdapter(SileroVad vad) : ISileroVad
+    {
+        public IReadOnlyList<float>? DetectSpeech(ReadOnlySpan<float> samples)
         {
-            Log.Audio.Warning($"Silence auto-stop: VAD model missing");
+            var probabilities = vad.Detect(samples);
+            return probabilities.Length == 0 && !samples.IsEmpty ? null : probabilities;
         }
 
-        return null;
+        public void Dispose() => vad.Dispose();
     }
 
     /// <summary>Spec 08 section 10: <c>Diduny/&lt;channel&gt;/&lt;key&gt;</c> with dev, test or release.</summary>
