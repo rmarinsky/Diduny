@@ -76,6 +76,18 @@ public sealed class LogPrivacyTests : IDisposable
         Directory.Delete(dir, recursive: true);
     }
 
+    /// <summary>Sinks are never removed: a line that races Dispose must not reopen the file and keep it open.</summary>
+    [Fact]
+    public void File_sink_drops_a_write_after_dispose()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "diduny-log-" + Guid.NewGuid().ToString("N"));
+        var file = new FileLogSink(dir);
+        file.Dispose();
+        file.Write(DateTimeOffset.Now, logger.Category, LogLevel.Info, "late");
+        Assert.Empty(Directory.GetFiles(dir));
+        Directory.Delete(dir, recursive: true);
+    }
+
     /// <summary>CLAUDE.md privacy: the email, the code, the Telegram username and the t.me URL never reach a log.</summary>
     [Fact]
     public async Task P6_account_extras_never_log_the_email_code_username_or_url()
@@ -123,18 +135,12 @@ public sealed class LogPrivacyTests : IDisposable
         const string path = @"C:\Users\olena\AppData\Local\Microsoft\WindowsApps\ms-teams.exe";
         var dir = Path.Combine(Path.GetTempPath(), "diduny-calllog-" + Guid.NewGuid().ToString("N"));
         var logs = Path.Combine(dir, "Logs");
-        var lines = new List<string>();
-        var file = new FileLogSink(logs);
-        var capture = new ForwardingSink((time, category, level, message) =>
-        {
-            lock (lines)
-            {
-                lines.Add(message);
-            }
 
-            file.Write(time, category, level, message);
-        });
+        // Sinks are process-wide and other tests log to the app category in parallel: keep only the lines this test's
+        // flow writes (the monitor logs synchronously on it), then write them to the file once nothing else can.
+        var capture = new FlowSink();
         Log.AddSink(capture);
+        capture.Own();
         try
         {
             logger.Info($"window={title} process={path}");
@@ -163,20 +169,25 @@ public sealed class LogPrivacyTests : IDisposable
         finally
         {
             capture.Closed = true;
-            file.Dispose();
         }
 
-        lock (lines)
+        var lines = capture.Lines.Select(l => l.Message).ToList();
+        using (var file = new FileLogSink(logs))
         {
-            Assert.Contains(lines, l => l.Contains("Meeting teams: candidate -> prompted", StringComparison.Ordinal));
-            Assert.All(lines, l =>
+            foreach (var l in capture.Lines)
             {
-                Assert.DoesNotContain("Olena", l, StringComparison.Ordinal);
-                Assert.DoesNotContain("Salary", l, StringComparison.Ordinal);
-                Assert.DoesNotContain("WindowsApps", l, StringComparison.Ordinal);
-                Assert.DoesNotContain("ms-teams.exe", l, StringComparison.Ordinal);
-            });
+                file.Write(l.Time, l.Category, l.Level, l.Message);
+            }
         }
+
+        Assert.Contains(lines, l => l.Contains("Meeting teams: candidate -> prompted", StringComparison.Ordinal));
+        Assert.All(lines, l =>
+        {
+            Assert.DoesNotContain("Olena", l, StringComparison.Ordinal);
+            Assert.DoesNotContain("Salary", l, StringComparison.Ordinal);
+            Assert.DoesNotContain("WindowsApps", l, StringComparison.Ordinal);
+            Assert.DoesNotContain("ms-teams.exe", l, StringComparison.Ordinal);
+        });
 
         File.WriteAllText(Path.Combine(dir, "settings.json"), "{}");
         using var buffer = new MemoryStream();
@@ -193,15 +204,38 @@ public sealed class LogPrivacyTests : IDisposable
         Directory.Delete(dir, recursive: true);
     }
 
-    private sealed class ForwardingSink(Action<DateTimeOffset, string, LogLevel, string> write) : ILogSink
+    /// <summary>Keeps the lines written on the execution flow that called <see cref="Own"/> (and its async
+    /// continuations), so lines that parallel tests write to the same categories stay out.</summary>
+    private sealed class FlowSink : ILogSink
     {
+        private readonly AsyncLocal<FlowSink?> owner = new();
+        private readonly List<(DateTimeOffset Time, string Category, LogLevel Level, string Message)> lines = [];
+
         public bool Closed { get; set; }
+
+        public List<(DateTimeOffset Time, string Category, LogLevel Level, string Message)> Lines
+        {
+            get
+            {
+                lock (lines)
+                {
+                    return [.. lines];
+                }
+            }
+        }
+
+        public void Own() => owner.Value = this;
 
         public void Write(DateTimeOffset time, string category, LogLevel level, string message)
         {
-            if (!Closed)
+            if (Closed || owner.Value != this)
             {
-                write(time, category, level, message);
+                return;
+            }
+
+            lock (lines)
+            {
+                lines.Add((time, category, level, message));
             }
         }
     }

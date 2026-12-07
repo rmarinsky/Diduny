@@ -208,6 +208,7 @@ public sealed class MeetingControllerEngineTests : LibraryTestBase
         Vad.Probability = 0.1f;
         Talk(6);
         await WaitForAsync(() => controller.State == MeetingState.Success);
+        await controller.SilenceStopCompletion; // the folder cleanup runs after Success; Dispose deletes the folder
         Assert.True(Vad.Frames > 0);
     }
 
@@ -226,6 +227,7 @@ public sealed class MeetingControllerEngineTests : LibraryTestBase
         calls.IsCallActive = false;
         Talk(6, silent: true);
         await WaitForAsync(() => controller.State == MeetingState.Success);
+        await controller.SilenceStopCompletion; // the folder cleanup runs after Success; Dispose deletes the folder
         Assert.Contains(1, feedback.Countdowns);
     }
 
