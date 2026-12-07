@@ -3790,4 +3790,348 @@
     <value>Translate meeting</value>
     <comment>Shortcut name (P6 S2)</comment>
   </data>
+  <data name="Reminder_StartingNow" xml:space="preserve">
+    <value>Starting now</value>
+    <comment>Calendar status line (P7 B)</comment>
+  </data>
+  <data name="Reminder_StartedAgo" xml:space="preserve">
+    <value>Started {0} min ago · ends {1}</value>
+    <comment>Calendar status line; {0} minutes, {1} end time (P7 B)</comment>
+  </data>
+  <data name="Reminder_StartsInMinutes" xml:space="preserve">
+    <value>Starts in {0} min</value>
+  </data>
+  <data name="Reminder_StartsInHours" xml:space="preserve">
+    <value>Starts in {0} h</value>
+  </data>
+  <data name="Reminder_StartsInHoursMinutes" xml:space="preserve">
+    <value>Starts in {0} h {1} min</value>
+  </data>
+  <data name="Reminder_TodayAt" xml:space="preserve">
+    <value>Today at {0}</value>
+  </data>
+  <data name="Reminder_TomorrowAt" xml:space="preserve">
+    <value>Tomorrow at {0}</value>
+  </data>
+  <data name="Reminder_WeekdayAt" xml:space="preserve">
+    <value>{0} at {1}</value>
+    <comment>{0} weekday, {1} time (P7 B)</comment>
+  </data>
+  <data name="Reminder_DateAt" xml:space="preserve">
+    <value>{0} at {1}</value>
+    <comment>{0} day and month, {1} time (P7 B)</comment>
+  </data>
+  <data name="Reminder_People" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Reminder_Accepted" xml:space="preserve">
+    <value>{0} accepted</value>
+  </data>
+  <data name="Reminder_Maybe" xml:space="preserve">
+    <value>{0} maybe</value>
+  </data>
+  <data name="Reminder_DeclinedCount" xml:space="preserve">
+    <value>{0} declined</value>
+  </data>
+  <data name="Reminder_NoResponse" xml:space="preserve">
+    <value>{0} no response</value>
+  </data>
+  <data name="Reminder_LengthMinutes" xml:space="preserve">
+    <value>({0} min)</value>
+    <comment>Schedule line length (P7 B)</comment>
+  </data>
+  <data name="Reminder_Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>Tray tooltip countdown once the meeting started (P7 B)</comment>
+  </data>
+  <data name="Reminder_Meeting" xml:space="preserve">
+    <value>Meeting</value>
+    <comment>Title when meeting names are hidden (P7 B)</comment>
+  </data>
+  <data name="Reminder_UnknownAttendee" xml:space="preserve">
+    <value>Unknown attendee</value>
+  </data>
+  <data name="Reminder_UpcomingMeeting" xml:space="preserve">
+    <value>Upcoming meeting</value>
+  </data>
+  <data name="Reminder_MeetingStarting" xml:space="preserve">
+    <value>Meeting starting</value>
+    <comment>Accessible name of the start reminder (P7 B)</comment>
+  </data>
+  <data name="Reminder_PeopleTitle" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="Reminder_OrganizedBy" xml:space="preserve">
+    <value>Organized by {0}</value>
+  </data>
+  <data name="Reminder_AndMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="Reminder_You" xml:space="preserve">
+    <value>(you)</value>
+  </data>
+  <data name="Reminder_Agenda" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="Reminder_AlsoStarting" xml:space="preserve">
+    <value>Also starting</value>
+  </data>
+  <data name="Reminder_ResponseAccepted" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="Reminder_ResponseDeclined" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="Reminder_ResponseMaybe" xml:space="preserve">
+    <value>Maybe</value>
+  </data>
+  <data name="Reminder_ResponseNone" xml:space="preserve">
+    <value>No response</value>
+  </data>
+  <data name="Reminder_Join" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="Reminder_JoinAndRecord" xml:space="preserve">
+    <value>Join and record</value>
+  </data>
+  <data name="Reminder_CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Reminder_RecordMeeting" xml:space="preserve">
+    <value>Record meeting</value>
+  </data>
+  <data name="Reminder_ProcessingCloud" xml:space="preserve">
+    <value>Records with a live transcript in the cloud</value>
+  </data>
+  <data name="Reminder_ProcessingLocal" xml:space="preserve">
+    <value>Records on this PC · transcribed after the meeting</value>
+  </data>
+  <data name="Reminder_ProcessingRecordOnly" xml:space="preserve">
+    <value>Records audio only · download a model to transcribe</value>
+  </data>
+  <data name="Reminder_Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Reminder_OnThisPc" xml:space="preserve">
+    <value>On this PC, after the meeting</value>
+  </data>
+  <data name="Reminder_LiveInCloud" xml:space="preserve">
+    <value>Live transcript in the cloud</value>
+  </data>
+  <data name="Reminder_AppliesToThisMeeting" xml:space="preserve">
+    <value>Applies to this meeting only</value>
+  </data>
+  <data name="Reminder_DownloadModel" xml:space="preserve">
+    <value>Download model</value>
+  </data>
+  <data name="Reminder_Snooze" xml:space="preserve">
+    <value>Snooze</value>
+  </data>
+  <data name="Reminder_Snooze1" xml:space="preserve">
+    <value>1 minute</value>
+  </data>
+  <data name="Reminder_Snooze5" xml:space="preserve">
+    <value>5 minutes</value>
+  </data>
+  <data name="Reminder_Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Reminder_DismissEsc" xml:space="preserve">
+    <value>Dismiss (Esc)</value>
+  </data>
+  <data name="Reminder_RefreshFailed" xml:space="preserve">
+    <value>Calendar access could not be refreshed. Open Calendar settings and try again.</value>
+  </data>
+  <data name="Reminder_MeetingChanged" xml:space="preserve">
+    <value>This meeting changed or is no longer available. Reopen the Diduny tray menu and select it again.</value>
+  </data>
+  <data name="Reminder_JoinSignIn" xml:space="preserve">
+    <value>The meeting is open. Sign in to Diduny in Account settings before starting a recording.</value>
+  </data>
+  <data name="Reminder_JoinOpenFailed" xml:space="preserve">
+    <value>The meeting link could not be opened. Recording has not started.</value>
+  </data>
+  <data name="Reminder_JoinBusy" xml:space="preserve">
+    <value>The meeting is open. Finish the current recording task before starting another.</value>
+  </data>
+  <data name="Reminder_JoinLinkFailed" xml:space="preserve">
+    <value>The current recording could not be linked. An existing meeting link was kept.</value>
+  </data>
+  <data name="Reminder_LinkSaveFailed" xml:space="preserve">
+    <value>Recording started, but the calendar link could not be saved.</value>
+  </data>
+  <data name="Reminder_MeetingEnded" xml:space="preserve">
+    <value>{0} has ended</value>
+  </data>
+  <data name="Reminder_StillRecording" xml:space="preserve">
+    <value>Diduny is still recording this meeting.</value>
+  </data>
+  <data name="Reminder_GroupReminders" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="Reminder_BeforeMeeting" xml:space="preserve">
+    <value>Before a meeting</value>
+  </data>
+  <data name="Reminder_BeforeMeetingCaption" xml:space="preserve">
+    <value>A small window in the middle of the screen with the meeting's details.</value>
+  </data>
+  <data name="Reminder_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Reminder_Lead1" xml:space="preserve">
+    <value>1 minute before</value>
+  </data>
+  <data name="Reminder_Lead5" xml:space="preserve">
+    <value>5 minutes before</value>
+  </data>
+  <data name="Reminder_Lead15" xml:space="preserve">
+    <value>15 minutes before</value>
+  </data>
+  <data name="Reminder_Lead60" xml:space="preserve">
+    <value>1 hour before</value>
+  </data>
+  <data name="Reminder_WhenStarts" xml:space="preserve">
+    <value>When a meeting starts</value>
+  </data>
+  <data name="Reminder_StyleFullScreen" xml:space="preserve">
+    <value>Full screen</value>
+  </data>
+  <data name="Reminder_StyleWindow" xml:space="preserve">
+    <value>Small window</value>
+  </data>
+  <data name="Reminder_RepeatRow" xml:space="preserve">
+    <value>Show again while the meeting is running</value>
+  </data>
+  <data name="Reminder_RepeatCaption" xml:space="preserve">
+    <value>Until you join or dismiss it, including after the PC wakes or is unlocked. Full-screen reminders can always be dismissed with Esc.</value>
+  </data>
+  <data name="Reminder_GroupJoining" xml:space="preserve">
+    <value>Joining</value>
+  </data>
+  <data name="Reminder_OpenLinksIn" xml:space="preserve">
+    <value>Open meeting links in</value>
+  </data>
+  <data name="Reminder_DefaultBrowser" xml:space="preserve">
+    <value>Default browser</value>
+  </data>
+  <data name="Reminder_OpenInApps" xml:space="preserve">
+    <value>Open Zoom and Teams in their apps</value>
+  </data>
+  <data name="Reminder_RecordOnJoin" xml:space="preserve">
+    <value>Record when I choose Join</value>
+  </data>
+  <data name="Reminder_TranscribeRow" xml:space="preserve">
+    <value>Transcribe calendar recordings</value>
+  </data>
+  <data name="Reminder_TranscribeCaption" xml:space="preserve">
+    <value>Calendar meetings follow Settings › Modes › Meeting.</value>
+  </data>
+  <data name="Reminder_TranscribeLocal" xml:space="preserve">
+    <value>Local</value>
+  </data>
+  <data name="Reminder_TranscribeCloud" xml:space="preserve">
+    <value>Cloud</value>
+  </data>
+  <data name="Reminder_TranscribeRecordOnly" xml:space="preserve">
+    <value>Record only</value>
+  </data>
+  <data name="Reminder_VocabGroup" xml:space="preserve">
+    <value>Meetings</value>
+    <comment>Vocabulary group (P7 B)</comment>
+  </data>
+  <data name="Reminder_VocabUseCalendar" xml:space="preserve">
+    <value>Use meeting title and attendee names from the calendar</value>
+  </data>
+  <data name="Reminder_VocabUseCalendarHint" xml:space="preserve">
+    <value>The title and names go to Diduny Cloud only for that meeting's recording.</value>
+  </data>
+  <data name="Reminder_LineEvent" xml:space="preserve">
+    <value>Event: {0}, {1}.</value>
+    <comment>Detail calendar line; {0} title, {1} time range (P7 B)</comment>
+  </data>
+  <data name="Reminder_LineSameTime" xml:space="preserve">
+    <value>At the same time: {0}.</value>
+  </data>
+  <data name="Reminder_LineWhich" xml:space="preserve">
+    <value>Which meeting was this?</value>
+  </data>
+  <data name="Reminder_LineNone" xml:space="preserve">
+    <value>No calendar event.</value>
+  </data>
+  <data name="Reminder_LineNoOverlap" xml:space="preserve">
+    <value>No calendar event overlaps this recording.</value>
+  </data>
+  <data name="Reminder_LineReadFailed" xml:space="preserve">
+    <value>Diduny couldn't read your calendar. Check calendar access in Settings › Meetings.</value>
+  </data>
+  <data name="Reminder_FindOne" xml:space="preserve">
+    <value>Find one</value>
+  </data>
+  <data name="Reminder_Attach" xml:space="preserve">
+    <value>Attach</value>
+  </data>
+  <data name="Reminder_Detach" xml:space="preserve">
+    <value>Detach</value>
+  </data>
+  <data name="Reminder_OpenMeetingLink" xml:space="preserve">
+    <value>Open meeting link</value>
+  </data>
+  <data name="Reminder_AttachedTo" xml:space="preserve">
+    <value>Attached to {0}.</value>
+  </data>
+  <data name="Reminder_DetachedFrom" xml:space="preserve">
+    <value>Detached from {0}.</value>
+  </data>
+  <data name="Reminder_Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Reminder_LinkSaveError" xml:space="preserve">
+    <value>The calendar link could not be saved.</value>
+  </data>
+  <data name="Reminder_LinkRemoveFailed" xml:space="preserve">
+    <value>The calendar link could not be removed.</value>
+  </data>
+  <data name="TrayCal_Timeline" xml:space="preserve">
+    <value>Today's meetings timeline</value>
+  </data>
+  <data name="TrayCal_NowEnds" xml:space="preserve">
+    <value>Now · ends {0}</value>
+  </data>
+  <data name="TrayCal_Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="TrayCal_Today" xml:space="preserve">
+    <value>Today ({0})</value>
+  </data>
+  <data name="TrayCal_Tomorrow" xml:space="preserve">
+    <value>Tomorrow ({0})</value>
+  </data>
+  <data name="TrayCal_NoUpcoming" xml:space="preserve">
+    <value>No upcoming meetings</value>
+  </data>
+  <data name="TrayCal_CopyMeetingLink" xml:space="preserve">
+    <value>Copy meeting link</value>
+  </data>
+  <data name="TrayCal_Group" xml:space="preserve">
+    <value>Tray</value>
+    <comment>Meetings page group (Mac "Menu bar") (P7 B)</comment>
+  </data>
+  <data name="TrayCal_ShowNext" xml:space="preserve">
+    <value>Show the next meeting in the tray</value>
+  </data>
+  <data name="TrayCal_AllDay" xml:space="preserve">
+    <value>All day</value>
+  </data>
+  <data name="TrayCal_ShowTomorrow" xml:space="preserve">
+    <value>Show tomorrow's meetings</value>
+  </data>
+  <data name="TrayCal_ShowWithoutLink" xml:space="preserve">
+    <value>Show meetings without a link</value>
+  </data>
+  <data name="TrayCal_HideNames" xml:space="preserve">
+    <value>Hide meeting names</value>
+  </data>
+  <data name="TrayCal_HideNamesCaption" xml:space="preserve">
+    <value>Hides titles, people and agendas in the tray and reminders, for example while sharing your screen.</value>
+  </data>
 </root>

@@ -221,6 +221,7 @@ public sealed partial class RecordingDetailView : Grid
         }
 
         AddChapters();
+        Detail.CalendarLineView.AddTo(content, item.Id, S); // P7 B: the calendar line (spec 12 section 6.3)
     }
 
     // MARK: - Blocks

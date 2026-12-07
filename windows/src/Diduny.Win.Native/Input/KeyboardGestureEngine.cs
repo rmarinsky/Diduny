@@ -32,6 +32,7 @@ public sealed class KeyboardGestureEngine
     // P6 S2: a Translate meeting records: Esc ×3 is armed, Ctrl+Alt+B is not (no chapters).
     private volatile bool isChapterSuppressed;
     private volatile bool passThrough;
+    private volatile bool reminderEscapeArmed; // P7 B
     private bool wasPassThrough;
     private ShortcutCaptureMachine? capture;
     private Action<CaptureOutput>? captureOutput;
@@ -249,6 +250,17 @@ public sealed class KeyboardGestureEngine
         }
     }
 
+    /// <summary>
+    /// P7 B: the full-screen calendar reminder is on screen. Windows may refuse it the focus, so the next plain Esc
+    /// is swallowed and posts <see cref="GestureKind.ReminderDismiss"/>; it does not count toward Esc ×3
+    /// (spec 12 section 4.2). OPEN-QUESTION Q58. Any thread (a volatile flag the callback reads).
+    /// </summary>
+    public bool ReminderEscapeArmed
+    {
+        get => reminderEscapeArmed;
+        set => reminderEscapeArmed = value;
+    }
+
     /// <summary>External cancel or silence stop (Mac resetHandsFreeMode). Call on the hook thread.</summary>
     public void ResetHandsFreeMode()
     {
@@ -316,6 +328,15 @@ public sealed class KeyboardGestureEngine
 
         if (swallowedUntilUp[vk])
         {
+            return true;
+        }
+
+        // P7 B (Q58): one Esc dismisses the full-screen reminder; the app behind does not get it.
+        if (vk == VirtualKeys.Escape && !isRepeat && reminderEscapeArmed && capture is null && !AnyModifierDown())
+        {
+            reminderEscapeArmed = false;
+            swallowedUntilUp[vk] = true;
+            output.Post(new GestureEvent(GestureKind.ReminderDismiss));
             return true;
         }
 
@@ -625,6 +646,19 @@ public sealed class KeyboardGestureEngine
 
     private static bool IsModifier(uint vk) => vk is >= VirtualKeys.LeftShift and <= VirtualKeys.RightMenu
         or VirtualKeys.LeftWin or VirtualKeys.RightWin;
+
+    private bool AnyModifierDown()
+    {
+        for (var vk = VirtualKeys.LeftShift; vk <= VirtualKeys.RightMenu; vk++)
+        {
+            if (down[vk])
+            {
+                return true;
+            }
+        }
+
+        return down[VirtualKeys.LeftWin] || down[VirtualKeys.RightWin];
+    }
 
     private static ModifierFamilies Family(uint vk) => KeyFor(vk).Family();
 

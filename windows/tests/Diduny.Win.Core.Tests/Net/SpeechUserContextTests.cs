@@ -41,6 +41,52 @@ public sealed class SpeechUserContextTests : IDisposable
         Assert.Equal([new SpeechTranslationTerm("реліз", "release")], context.TranslationTerms);
     }
 
+    // Port of: currentFromSettings, the calendar part (spec 12 section 3.5).
+    [Fact]
+    public void Current_adds_the_meeting_title_and_spoken_attendee_names_unless_turned_off()
+    {
+        var settings = SettingsStore.Load(Path.Combine(dir, "settings.json"));
+        settings.SpeechVocabularyTerms = ["Марінський"];
+        settings.SpeechDomain = "Windows app";
+        var meeting = new Core.Calendar.CalendarMeeting
+        {
+            Id = "m",
+            CalendarId = "work",
+            Title = "Weekly sync",
+            Start = DateTimeOffset.UnixEpoch,
+            End = DateTimeOffset.UnixEpoch,
+            Attendees =
+            [
+                new() { Name = "Olena Petrenko" },
+                new() { Name = null, Email = "a@b.c" },
+                new() { Name = "x@y.z" },
+            ],
+        };
+        var lexicon = new ProtectedLexiconMatcher(ProtectedLexiconService.BuiltInEntries);
+
+        Assert.True(settings.SpeechUsesCalendarContext);
+        var context = SpeechUserContext.Current(settings, lexicon, meeting);
+        Assert.Equal("Windows app", context.Domain);
+        Assert.Equal("Meeting: Weekly sync", context.Text);
+        Assert.Equal("Марінський", context.Terms[0]);
+        Assert.Contains("GitHub", context.Terms);
+        Assert.Equal("Olena Petrenko", context.Terms[^1]);
+        Assert.DoesNotContain("a@b.c", context.Terms);
+        Assert.DoesNotContain("x@y.z", context.Terms);
+
+        // The realtime config embeds the payload as it is (spec 12 section 3.7 contract check).
+        var payload = context.Payload(translation: false)!;
+        Assert.Equal("Meeting: Weekly sync", (string)payload["text"]!);
+        Assert.Contains("Olena Petrenko", payload["terms"]!.AsArray().Select(t => (string)t!));
+
+        settings.SpeechUsesCalendarContext = false;
+        Assert.False(SettingsStore.Load(Path.Combine(dir, "settings.json")).SpeechUsesCalendarContext);
+        var off = SpeechUserContext.Current(settings, lexicon, meeting);
+        Assert.Empty(off.Text);
+        Assert.DoesNotContain("Olena Petrenko", off.Terms);
+        Assert.False(off.Payload(translation: false)!.ContainsKey("text"));
+    }
+
     [Fact]
     public void A_fresh_store_has_no_vocabulary()
     {

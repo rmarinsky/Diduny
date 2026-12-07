@@ -54,4 +54,35 @@ public sealed class RecordingsLibraryTests : LibraryTestBase
         Assert.Empty(library.Items);
         Assert.Single(library.UsageStatRows);
     }
+
+    // P7 B
+    [Fact]
+    public async Task LinkCalendarMeeting_stores_the_meeting_and_detach_declines()
+    {
+        using var library = new RecordingsLibrary(Paths, Options());
+        await library.LoadAsync(TestContext.Current.CancellationToken);
+        var id = (await library.AddAsync([1], new NewRecording { Type = RecordingType.Meeting, DurationSeconds = 1 }, forceSave: true))!.Value;
+        var start = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+        var meeting = new Core.Calendar.CalendarMeeting
+        {
+            Id = "event-1",
+            CalendarId = "work",
+            Title = "Planning",
+            Start = start,
+            End = start.AddMinutes(30),
+            Attendees = [new Core.Calendar.CalendarAttendee { Name = "Olena", IsOrganizer = true }],
+        };
+
+        Assert.True(await library.LinkCalendarMeetingAsync(id, meeting));
+        var linked = RecordingsLibrary.LinkedCalendarMeeting(library.Items.Single(r => r.Id == id));
+        Assert.NotNull(linked);
+        Assert.Equal("Planning", linked.Title);
+        Assert.Equal(start, linked.Start);
+        Assert.Equal("Olena", Assert.Single(linked.Attendees!).Name);
+
+        Assert.True(await library.LinkCalendarMeetingAsync(id, null));
+        var row = library.Items.Single(r => r.Id == id);
+        Assert.Null(RecordingsLibrary.LinkedCalendarMeeting(row));
+        Assert.True(row.CalendarLinkDeclined);
+    }
 }

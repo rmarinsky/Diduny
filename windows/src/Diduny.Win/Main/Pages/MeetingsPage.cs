@@ -36,6 +36,12 @@ public sealed partial class MeetingsPage : UserControl
         AutomationProperties.SetName(this, s["Meetings_Title"]);
         services.Settings.Changed += _ => dispatcher.TryEnqueue(QueueReload);
         services.Microphones.Changed += (_, _) => dispatcher.TryEnqueue(QueueReload);
+        if (services.Calendar is { } calendar) // P7 B
+        {
+            calendar.Changed += () => dispatcher.TryEnqueue(QueueReload);
+            calendar.Reminders.Changed += () => dispatcher.TryEnqueue(QueueReload);
+        }
+
         Build();
     }
 
@@ -108,6 +114,14 @@ public sealed partial class MeetingsPage : UserControl
         openAudio.Click += (_, _) => ShowAudio(true);
         audio.Controls.Add(openAudio);
         column.Children.Add(audio);
+
+        // P7 B: Reminders, Joining and Tray (spec 12 section 3.3), only when a calendar is connected. Stream A's tab bar
+        // moves them to the Calendar tab.
+        if (services.Calendar is { } calendar)
+        {
+            Calendar.CalendarReminderGroups.Add(column, calendar, s, () => loading, () => OpenModesRequested?.Invoke());
+        }
+
         return root;
     }
 

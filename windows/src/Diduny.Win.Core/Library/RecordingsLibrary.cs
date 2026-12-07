@@ -101,6 +101,38 @@ public sealed class RecordingsLibrary : IDisposable
         return true;
     });
 
+    // P7 B: the calendar link (spec 12 sections 4.5, 6.3). Stream A types Recording.CalendarMeeting (6.1); until then the
+    // contract type goes through its JSON with the library's options (Mac dates).
+
+    /// <summary>
+    /// Port of: RecordingsLibraryStorage.linkCalendarMeeting: sets <c>calendarMeeting</c> (full copy with attendees) and
+    /// clears the candidates and the declined flag.
+    /// </summary>
+    public Task<bool> LinkCalendarMeetingAsync(Guid id, Calendar.CalendarMeeting? meeting) => UpdateAsync(id, r => r with
+    {
+        CalendarMeeting = meeting is null ? null : System.Text.Json.JsonSerializer.SerializeToElement(meeting, LibraryJson.Options),
+        CalendarCandidates = meeting is null ? r.CalendarCandidates : null,
+        CalendarLinkDeclined = meeting is null ? true : null,
+    });
+
+    /// <summary>The linked calendar meeting of a row, or null (also when the stored JSON does not read).</summary>
+    public static Calendar.CalendarMeeting? LinkedCalendarMeeting(Recording recording)
+    {
+        ArgumentNullException.ThrowIfNull(recording);
+        try
+        {
+            return recording.CalendarMeeting is { ValueKind: System.Text.Json.JsonValueKind.Object } json
+                ? System.Text.Json.JsonSerializer.Deserialize<Calendar.CalendarMeeting>(json, LibraryJson.Options)
+                : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    // P7 B end.
+
     /// <summary>The audio file of a row (it may not exist; see <see cref="Recording.HasAttachedAudio"/>).</summary>
     public string AudioPath(Recording recording) => Path.Combine(paths.RecordingsDirectory, recording.AudioFileName);
 

@@ -219,3 +219,17 @@ DrawText
 SetTextColor
 SetBkMode
 AlphaBlend
+// P7 B: session lock, meeting links (spec 12 sections 4.1, 4.4)
+WTSRegisterSessionNotification
+WTSUnRegisterSessionNotification
+WM_WTSSESSION_CHANGE
+AssocQueryString
+// P7 B: tray calendar art, reminder windows (spec 12 sections 4.2, 5.2)
+CreateSolidBrush
+CreatePen
+RoundRect
+MoveToEx
+LineTo
+AttachThreadInput
+MONITORINFO
+GetStockObject

@@ -50,7 +50,8 @@ public sealed class MeetingComposition : IDisposable
         // P6 S1: the after-Stop queue with every engine, the lanes and the journal, and the meeting engines
         // (spec 11 sections 1 and 3.4).
         var meetingSettings = new SettingsStoreMeetingSettings(settings, dictation.DictationSettings);
-        var cloud = new CloudMeetingServices(dictation.Auth, dictation.Cleanup, dictation.RealtimeClients, dictation.UserContext); // P5 S2: vocabulary
+        // P5 S2: vocabulary. P7 B: the live session of a calendar meeting adds its title and names (spec 12 section 3.5).
+        var cloud = new CloudMeetingServices(dictation.Auth, dictation.Cleanup, dictation.RealtimeClients, () => Core.Net.SpeechUserContext.Current(settings, calendarMeeting: LinkedCalendarMeeting()));
 
         // P6 S2: Translate meeting services. The queue's translate and translateParts run its runner (Diduny Cloud one
         // way, Whisper into English, else the engine then the Diduny text step, POST /api/v1/translations).
@@ -139,7 +140,7 @@ public sealed class MeetingComposition : IDisposable
             // P6 S4: the tray "Working on" rows and Me / Others after a local engine (spec 11 sections 6, 9).
             ProcessingBoard = Board,
             SpeakerLabeler = labeler,
-            CallActivity = callActivity, // P6 S3: a detected call holds the silence stop
+            CallActivity = Calls = new Core.Calendar.Reminders.CalendarSilenceHold(callActivity, () => LinkedCalendarMeeting(), () => DateTimeOffset.Now), // P6 S3 + P7 B: a detected call or the linked running event holds the silence stop
             Engines = meetingEngines, // P6 S1
             CreateVad = SileroVadAdapter.Create, // P6 S1
             OnBattery = IsOnBattery, // P6 S1
@@ -178,6 +179,18 @@ public sealed class MeetingComposition : IDisposable
     public ProcessingBoard Board { get; } = new();
 
     public MeetingController Controller { get; }
+
+    // P7 B: the calendar reminders read the power events (lock, unlock, wake) and the call detector, start the calendar
+    // meeting and tell the silence hold which event the recording belongs to (spec 12 sections 4.1, 4.5).
+    public PowerEvents Power => power;
+
+    public Core.Meetings.ICallActivity Calls { get; }
+
+    public Func<Core.Calendar.CalendarMeeting?> LinkedCalendarMeeting { get; set; } = () => null;
+
+    public Task StartCalendarMeetingAsync(MeetingStartRequest request) => Controller.StartAsync(request);
+
+    // P7 B end.
 
     public MeetingRecoveryService Recovery { get; }
 

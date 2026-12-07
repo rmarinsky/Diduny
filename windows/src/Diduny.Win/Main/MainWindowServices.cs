@@ -48,4 +48,7 @@ public sealed class MainWindowServices
 
     /// <summary>P5 S1: the Engines page (Local models, Providers); null hides it.</summary>
     public Pages.Engines.EnginePageServices? Engines { get; init; }
+
+    /// <summary>P7 B: the calendar reminder settings (Meetings page groups, Vocabulary "Meetings"); null hides them.</summary>
+    public Calendar.CalendarSettingsSource? Calendar { get; init; }
 }
