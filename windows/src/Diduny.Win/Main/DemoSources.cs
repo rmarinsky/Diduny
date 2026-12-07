@@ -130,6 +130,9 @@ public sealed class FakeRecordingsSource : IRecordingsSource
         }
     }
 
+    /// <summary>P9 batches demo: adds a row (a YouTube file row with captions) at the top.</summary>
+    public void Add(RecordingRowItem item) => Update(list => list.Insert(0, item));
+
     private void Update(Action<List<RecordingRowItem>> change)
     {
         lock (gate)

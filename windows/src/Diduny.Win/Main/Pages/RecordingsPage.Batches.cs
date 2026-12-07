@@ -384,6 +384,13 @@ public sealed partial class RecordingsPage
 
     private string Format(string format, params object[] values) => string.Format(culture, format, values);
 
+    /// <summary>The demo: the "Batches" filter of the filter menu (Q102).</summary>
+    internal void ShowBatchesFilter()
+    {
+        menuFilter = Core.Library.Search.RecordingsMenuFilter.Batches;
+        ApplyFilters();
+    }
+
     internal void ToggleGroupExpanded(Guid id)
     {
         if (!expandedGroups.Remove(id))

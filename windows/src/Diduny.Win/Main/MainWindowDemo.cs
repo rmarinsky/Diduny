@@ -12,7 +12,8 @@ namespace Diduny.Win.Main;
 /// <item><c>--theme=light|dark</c> (default: follow Windows)</item>
 /// <item><c>--lang=en|uk</c> (default: the system language)</item>
 /// <item><c>--section=recordings|general|account|modes|modes-meeting|languages|meetings|audio|about|billing</c> (default: recordings);
-/// P8: <c>overview|typing|typing-test|vocabulary|vocabulary-decisions</c></item>
+/// P8: <c>overview|typing|typing-test|vocabulary|vocabulary-decisions</c>; P9: <c>batches|batch-composer|group|youtube</c>
+/// (<c>--no-model</c>)</item>
 /// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c>, <c>--quota-used</c></item>
 /// <item><c>--billing=offline|free|pro</c> (default: offline, as the Mac reference)</item>
 /// <item><c>--no-email</c>, <c>--telegram</c>, <c>--telegram-off</c> (P6 S5 Account groups)</item>
@@ -98,6 +99,7 @@ public static class MainWindowDemo
             _ => MainSection.Recordings,
         });
         Typing.TypingPagesDemo.Open(Value("--section")); // P8 S4
+        Pages.Batches.BatchesDemo.Use(window, (FakeRecordingsSource)services.Recordings, strings, args, Value("--section")); // P9 batches
         if (Value("--section") == "billing")
         {
             // diduny://billing as the host routes it.
