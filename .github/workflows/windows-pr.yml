@@ -8,6 +8,10 @@ on:
     paths:
       - "windows/**"
       - "shared/**"
+      # P8: the Mac corpus (exported to shared/papuga/) and the PapugaKit data files Core embeds.
+      - "Packages/PapugaKit/Tests/PapugaKitTests/Fixtures/typing/**"
+      - "Packages/PapugaKit/Sources/PapugaKit/Resources/**"
+      - "docs/windows-handoff/tools/export_papuga_corpus.py"
       - ".github/workflows/windows-pr.yml"
       - ".github/workflows/release-windows.yml"
   workflow_dispatch:
@@ -32,6 +36,12 @@ jobs:
         working-directory: windows
     steps:
       - uses: actions/checkout@v4
+
+      # Spec 13 section 1.2: shared/papuga/ is an export of the Mac corpus. Fails when someone edits the export by
+      # hand or changes the Mac corpus without exporting again.
+      - name: Papuga corpus export is current
+        working-directory: .
+        run: python docs/windows-handoff/tools/export_papuga_corpus.py --check
 
       - uses: actions/setup-dotnet@v4
         with:
