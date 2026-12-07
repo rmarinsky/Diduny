@@ -21,6 +21,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\..\shared\fixtures\*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <!-- P8 S1: the Papuga corpus and the Windows layout snapshots (spec 13 section 1.3). -->
+    <None Include="..\..\..\shared\papuga\**\*.json" LinkBase="papuga" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Diduny.Win.Core\Diduny.Win.Core.csproj" />

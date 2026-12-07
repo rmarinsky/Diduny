@@ -1,0 +1,369 @@
+{
+  "schemaVersion": 1,
+  "klid": "00000422",
+  "name": "Ukrainian",
+  "file": "KBDUR.DLL",
+  "generatedBy": "windows/tools/layout-dump",
+  "windowsVersion": "10.0.26200.0",
+  "notes": "ToUnicodeEx output per scan code (set 1, hex) and state; null = types nothing. A key listed in deadKeys is a dead key and its value is the spacing accent. compositions = what the next key types right after the dead key.",
+  "keys": [
+    {
+      "scanCode": "02",
+      "none": "1",
+      "shift": "!",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "03",
+      "none": "2",
+      "shift": "\"",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "04",
+      "none": "3",
+      "shift": "№",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "05",
+      "none": "4",
+      "shift": ";",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "06",
+      "none": "5",
+      "shift": "%",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "07",
+      "none": "6",
+      "shift": ":",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "08",
+      "none": "7",
+      "shift": "?",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "09",
+      "none": "8",
+      "shift": "*",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "0A",
+      "none": "9",
+      "shift": "(",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "0B",
+      "none": "0",
+      "shift": ")",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "0C",
+      "none": "-",
+      "shift": "_",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "0D",
+      "none": "=",
+      "shift": "+",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "10",
+      "none": "й",
+      "shift": "Й",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "11",
+      "none": "ц",
+      "shift": "Ц",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "12",
+      "none": "у",
+      "shift": "У",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "13",
+      "none": "к",
+      "shift": "К",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "14",
+      "none": "е",
+      "shift": "Е",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "15",
+      "none": "н",
+      "shift": "Н",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "16",
+      "none": "г",
+      "shift": "Г",
+      "altGr": "ґ",
+      "shiftAltGr": "Ґ"
+    },
+    {
+      "scanCode": "17",
+      "none": "ш",
+      "shift": "Ш",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "18",
+      "none": "щ",
+      "shift": "Щ",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "19",
+      "none": "з",
+      "shift": "З",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "1A",
+      "none": "х",
+      "shift": "Х",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "1B",
+      "none": "ї",
+      "shift": "Ї",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "1E",
+      "none": "ф",
+      "shift": "Ф",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "1F",
+      "none": "і",
+      "shift": "І",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "20",
+      "none": "в",
+      "shift": "В",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "21",
+      "none": "а",
+      "shift": "А",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "22",
+      "none": "п",
+      "shift": "П",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "23",
+      "none": "р",
+      "shift": "Р",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "24",
+      "none": "о",
+      "shift": "О",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "25",
+      "none": "л",
+      "shift": "Л",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "26",
+      "none": "д",
+      "shift": "Д",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "27",
+      "none": "ж",
+      "shift": "Ж",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "28",
+      "none": "є",
+      "shift": "Є",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "29",
+      "none": "ё",
+      "shift": "Ё",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2B",
+      "none": "\\",
+      "shift": "/",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2C",
+      "none": "я",
+      "shift": "Я",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2D",
+      "none": "ч",
+      "shift": "Ч",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2E",
+      "none": "с",
+      "shift": "С",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "2F",
+      "none": "м",
+      "shift": "М",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "30",
+      "none": "и",
+      "shift": "И",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "31",
+      "none": "т",
+      "shift": "Т",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "32",
+      "none": "ь",
+      "shift": "Ь",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "33",
+      "none": "б",
+      "shift": "Б",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "34",
+      "none": "ю",
+      "shift": "Ю",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "35",
+      "none": ".",
+      "shift": ",",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "39",
+      "none": " ",
+      "shift": " ",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "56",
+      "none": "ґ",
+      "shift": "Ґ",
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "73",
+      "none": null,
+      "shift": null,
+      "altGr": null,
+      "shiftAltGr": null
+    },
+    {
+      "scanCode": "7D",
+      "none": null,
+      "shift": null,
+      "altGr": null,
+      "shiftAltGr": null
+    }
+  ],
+  "deadKeys": []
+}

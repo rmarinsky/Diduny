@@ -7,6 +7,17 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\..\shared\shortcuts.json" LogicalName="Diduny.shared.shortcuts.json" />
   </ItemGroup>
+  <!-- P8 S1 (spec 13 section 4.2): the Mac PapugaKit data files, embedded from their Mac path so they stay the same
+       bytes; and the pinned Hunspell dictionaries (section 4.4, Typing/Papuga/Spelling/Dictionaries/NOTICE.md). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\Packages\PapugaKit\Sources\PapugaKit\Resources\FrequencyWords\*.txt" LogicalName="Diduny.papuga.FrequencyWords.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\..\Packages\PapugaKit\Sources\PapugaKit\Resources\FrequencyWords\NOTICE.md" LogicalName="Diduny.papuga.FrequencyWords.NOTICE.md" />
+    <EmbeddedResource Include="..\..\..\Packages\PapugaKit\Sources\PapugaKit\Resources\ProtectedLexicon\*.json" LogicalName="Diduny.papuga.ProtectedLexicon.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Typing\Papuga\Spelling\Dictionaries\*.aff;Typing\Papuga\Spelling\Dictionaries\*.dic" LogicalName="Diduny.papuga.Hunspell.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="WeCantSpell.Hunspell" Version="7.0.1" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Diduny.Win.Core.Tests" />
   </ItemGroup>
