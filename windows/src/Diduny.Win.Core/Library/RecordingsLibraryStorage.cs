@@ -433,6 +433,88 @@ public sealed class RecordingsLibraryStorage
         });
     }
 
+    // P7 C
+    // Port of: RecordingsLibraryStorage.updateOrganization (Diduny/Core/Storage/RecordingsLibraryStorage.swift)
+
+    /// <summary>
+    /// Project, tags, linked people and speaker names. Values are trimmed, empty ones dropped, repeats removed
+    /// (case-insensitive); an empty list is stored as null. No write when nothing changed. A failed write restores the
+    /// row and returns false.
+    /// </summary>
+    public bool UpdateOrganization(Guid id, Func<Recording, Recording> change)
+    {
+        if (!AllowsLibraryMutation())
+        {
+            return false;
+        }
+
+        var index = IndexOf(id);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var previous = recordings[index];
+        var changed = change(previous);
+        if (changed.Id != id)
+        {
+            throw new InvalidOperationException("An update cannot change the recording id.");
+        }
+
+        var project = changed.Project?.Trim();
+        var speakers = (changed.SpeakerNames ?? new Dictionary<string, string>())
+            .Select(p => (p.Key, Value: p.Value.Trim()))
+            .Where(p => p.Value.Length > 0)
+            .ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+        var cleaned = changed with
+        {
+            Project = string.IsNullOrEmpty(project) ? null : project,
+            Tags = CleanNames(changed.Tags),
+            People = CleanNames(changed.People),
+            SpeakerNames = speakers.Count == 0 ? null : speakers,
+        };
+        var sameOtherFields = previous with
+        {
+            Project = cleaned.Project,
+            Tags = cleaned.Tags,
+            People = cleaned.People,
+            SpeakerNames = cleaned.SpeakerNames,
+        } == cleaned;
+        if (sameOtherFields && previous.Project == cleaned.Project && SameList(previous.Tags, cleaned.Tags)
+            && SameList(previous.People, cleaned.People) && SameMap(previous.SpeakerNames, cleaned.SpeakerNames))
+        {
+            return true;
+        }
+
+        recordings[index] = cleaned;
+        if (!SaveMetadataSynchronously())
+        {
+            recordings[index] = previous;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Port of: RecordingsLibraryStorage.cleanNames: trim, drop blanks, case-insensitive dedupe, empty → null.</summary>
+    public static IReadOnlyList<string>? CleanNames(IEnumerable<string>? names)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var cleaned = (names ?? [])
+            .Select(n => n.Trim())
+            .Where(n => n.Length > 0 && seen.Add(n.ToLowerInvariant()))
+            .ToList();
+        return cleaned.Count == 0 ? null : cleaned;
+    }
+
+    private static bool SameList(IReadOnlyList<string>? a, IReadOnlyList<string>? b) =>
+        (a ?? []).SequenceEqual(b ?? [], StringComparer.Ordinal) && (a is null) == (b is null);
+
+    private static bool SameMap(IReadOnlyDictionary<string, string>? a, IReadOnlyDictionary<string, string>? b) =>
+        (a is null) == (b is null) && (a is null || (a.Count == b!.Count && a.All(p => b.TryGetValue(p.Key, out var v) && v == p.Value)));
+
+    // End P7 C
+
     public void UpdateRecording(
         Guid id,
         ProcessingStatus status,
