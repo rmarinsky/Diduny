@@ -1,4 +1,5 @@
 import Foundation
+import PapugaKit
 
 struct SpeechTranslationTerm: Equatable {
     var source: String
@@ -52,18 +53,38 @@ struct SpeechUserContext: Equatable {
         }
     }
 
+    /// Term count and size of the config's `user_context` for the log: the words are personal data.
+    static func logSummary(of config: [String: Any]) -> String {
+        guard let payload = config["user_context"] as? [String: Any] else { return "none" }
+        let terms = (payload["terms"] as? [String])?.count ?? 0
+        let bytes = (try? JSONSerialization.data(withJSONObject: payload).count) ?? 0
+        return "terms=\(terms) bytes=\(bytes)"
+    }
+
+    /// The person's vocabulary for every engine: their words, then what their replacements write
+    /// ("Сакара" → "Saqara" adds "Saqara"). Case-insensitive duplicates keep the first.
+    static func vocabularyTerms(settings: SettingsStorage = .shared) -> [String] {
+        var seen = Set<String>()
+        return (settings.speechVocabularyTerms + settings.typingCustomReplaceRules.map(\.target))
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && !SecretFilter.looksSecret($0) && seen.insert($0.lowercased()).inserted }
+    }
+
     /// From Settings: the person's words, then Diduny's built-in names, then the meeting's attendees.
     static func current(calendarMeeting: CalendarMeeting? = nil, settings: SettingsStorage = .shared) -> SpeechUserContext {
         let meeting = settings.speechUsesCalendarContext ? calendarMeeting : nil
         // Attendees with only an email give no spoken name.
         let attendees = meeting?.attendees?.compactMap { $0.name?.nilIfBlank }.filter { !$0.contains("@") } ?? []
+        // Nothing secret-looking leaves the Mac (SecretFilter): terms and glossary pairs are dropped,
+        // free text loses the secret words.
         return SpeechUserContext(
-            domain: settings.speechDomain,
-            text: meeting?.title.nilIfBlank.map { "Meeting: \($0)" } ?? "",
-            terms: settings.speechVocabularyTerms
+            domain: SecretFilter.redacted(settings.speechDomain),
+            text: meeting?.title.nilIfBlank.map { SecretFilter.redacted("Meeting: \($0)") } ?? "",
+            terms: (vocabularyTerms(settings: settings)
                 + ProtectedLexiconService.shared.vocabularyHints(language: nil, limit: termsLimit)
-                + attendees,
+                + attendees).filter { !SecretFilter.looksSecret($0) },
             translationTerms: settings.speechTranslationTerms
+                .filter { !SecretFilter.looksSecret($0.source) && !SecretFilter.looksSecret($0.target) }
         )
     }
 

@@ -631,11 +631,14 @@ final class AutoFixTargetValidator {
     /// `editor_content_mismatch` used to cover four different causes — Telegram's
     /// 7-of-7 failures were undiagnosable from field logs.
     private(set) var lastReplaceFailureReason: String?
+    /// Why the last successful replacement left no undo; nil when it left one. Field logs only.
+    private(set) var lastUndoGapReason: String?
 
     /// Uses the exact anchored range when available. Web editors without AX text readback may use
     /// the verified keyboard fallback, but only for an ordinary space boundary.
     func replaceAnchoredText(_ anchor: TextReplacementAnchor, with replacement: String) -> TextReplacementResult? {
         lastReplaceFailureReason = nil
+        lastUndoGapReason = nil
         guard let sourceRange = anchor.sourceRange,
               let caretAfterBoundary = anchor.caretAfterBoundary,
               let focused = validatedElement(for: anchor)
@@ -652,7 +655,7 @@ final class AutoFixTargetValidator {
                 lastReplaceFailureReason = "anchor_invalid"
                 return nil
             }
-            return TextReplacementResult(recoveryAnchor: nil)
+            return TextReplacementResult(recoveryAnchor: Self.blindRecoveryAnchor(after: anchor, replacement: replacement))
         }
 
         // Where the user actually is, read before anything moves. By the time a fix
@@ -736,9 +739,15 @@ final class AutoFixTargetValidator {
         )
         // Read back the actual selection instead of assuming how an editor behaves after setting
         // AXSelectedText. A non-collapsed/unknown selection cannot produce a safe recovery anchor.
-        guard let resultingSelection = Self.selectedTextRange(for: focused),
-              resultingSelection == AXTextRange(location: resultingCaret, length: 0)
-        else {
+        // Chromium editors (T3 Code, Slack) report the new caret a few milliseconds late.
+        let expectedSelection = AXTextRange(location: resultingCaret, length: 0)
+        var resultingSelection = Self.selectedTextRange(for: focused)
+        for _ in 0..<10 where resultingSelection != expectedSelection {
+            Thread.sleep(forTimeInterval: 0.005)
+            resultingSelection = Self.selectedTextRange(for: focused)
+        }
+        guard let resultingSelection, resultingSelection == expectedSelection else {
+            lastUndoGapReason = resultingSelection == nil ? "caret_unreadable" : "caret_elsewhere"
             return TextReplacementResult(recoveryAnchor: nil)
         }
 
@@ -789,6 +798,28 @@ final class AutoFixTargetValidator {
     /// do nothing rather than eat an unknown amount of the user's text.
     nonisolated static let maxUnverifiedDeleteCharacters = 48
 
+    /// Lets a blind fix be undone the same blind way. It holds only until the next key: the
+    /// controller drops it then, because Delete at a moved caret would eat other text.
+    /// Nil when the undo could not delete the replacement blind (too long, see `keyboardFallbackPlan`).
+    nonisolated static func blindRecoveryAnchor(after anchor: TextReplacementAnchor, replacement: String) -> TextReplacementAnchor? {
+        guard keyboardFallbackPlan(source: replacement, boundary: " ", replacement: anchor.expectedSource) != nil,
+              // A leading mark or joiner merges with the space before it into one Delete, so the count would be off.
+              (" " + replacement).count == replacement.count + 1
+        else { return nil }
+        // An editor that shows its caret keeps it, moved by the change in length; one without stays nil.
+        let caret = anchor.caretAfterBoundary.map { $0 - anchor.expectedSource.utf16.count + replacement.utf16.count }
+        return TextReplacementAnchor(
+            targetPID: anchor.targetPID,
+            bundleID: anchor.bundleID,
+            focusedElementIdentity: anchor.focusedElementIdentity,
+            sourceRange: nil,
+            boundaryUTF16Length: 1,
+            caretAfterBoundary: caret,
+            expectedSource: replacement,
+            allowsKeyboardFallback: true
+        )
+    }
+
     nonisolated static func keyboardFallbackPlan(
         source: String,
         boundary: String,
@@ -813,8 +844,8 @@ final class AutoFixTargetValidator {
     /// e93324d); refusing it would remove AutoFix from web fields entirely.
     ///
     /// It is the weakest guarantee in the app: the replacement is posted blind
-    /// and, because `replaceAnchoredText` returns no recovery anchor for it,
-    /// **no undo is offered** — precisely where the mutation is least verified.
+    /// and its undo (`blindRecoveryAnchor`) lasts only until the next key —
+    /// precisely where the mutation is least verified.
     /// The delete count is bounded in `keyboardFallbackPlan` so the blast
     /// radius is at least fixed.
     nonisolated static func canUseKeyboardFallback(

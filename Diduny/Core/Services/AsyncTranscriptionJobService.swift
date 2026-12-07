@@ -139,7 +139,7 @@ final class AsyncTranscriptionJobService {
         request.setValue(String(multipart.contentLength), forHTTPHeaderField: "Content-Length")
 
         Log.transcription.info(
-            "submitJob: file-backed audio upload, source=\(sourceSize) bytes, multipart=\(multipart.contentLength) bytes"
+            "submitJob: file-backed audio upload, source=\(sourceSize) bytes, multipart=\(multipart.contentLength) bytes, user_context: \(SpeechUserContext.logSummary(of: config), privacy: .public)"
         )
         Log.transcription.notice("submitJob upload diagnostics: \(diagnostics.message)")
 

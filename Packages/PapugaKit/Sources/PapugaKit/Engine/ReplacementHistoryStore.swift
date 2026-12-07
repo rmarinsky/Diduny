@@ -63,6 +63,8 @@ final class ReplacementHistoryStore {
 
     func record(_ entry: ReplacementHistoryEntry) {
         guard isEnabled else { return }
+        // A password or key typed in an ordinary field is never written down.
+        guard !SecretFilter.looksSecret(entry.original), !SecretFilter.looksSecret(entry.converted) else { return }
 
         if Thread.isMainThread {
             self.entries.insert(entry, at: 0)

@@ -648,7 +648,8 @@ final class RecordingQueueService {
     private static func transcribeWithElevenLabs(audioURL: URL, diarize: Bool) async throws -> GeneratedTranscript {
         let hints = SettingsStorage.shared.speechLanguageHints
         let result = try await ElevenLabsBatchService().transcribe(
-            audioURL: audioURL, languageCode: hints.count == 1 ? hints[0] : nil, diarize: diarize)
+            audioURL: audioURL, languageCode: hints.count == 1 ? hints[0] : nil, diarize: diarize,
+            keyterms: ElevenLabsProvider.keyterms(from: SpeechUserContext.current()))
         if let id = result.transcriptionID {
             Task {
                 await RemoteDeletionQueue.shared.enqueue(providerID: STTProviderID.elevenLabs, remoteID: id)

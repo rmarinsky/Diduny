@@ -189,6 +189,13 @@ final class AutoFixController {
     var typingBufferForTesting: String { buffer.text }
     var hasPendingUndoForTesting: Bool { lastFix != nil }
 
+    func setPendingUndoForTesting(_ anchor: TextReplacementAnchor) {
+        lastFix = PendingUndo(
+            original: "ghbdsn", replacement: "привіт", fromLayoutID: "US", targetLayoutID: "UA",
+            changesInputLayout: true, timestamp: ProcessInfo.processInfo.systemUptime, replacementAnchor: anchor
+        )
+    }
+
     /// Feeds one key-down the way the tap does after its hop to the main thread.
     func processKeyDownForTesting(keyCode: UInt16, typedString: String, flags: CGEventFlags = []) {
         processEvent(
@@ -348,6 +355,10 @@ final class AutoFixController {
         // the shortcut fires on keyUp.
         if isUndoShortcut(keyCode: keyCode, flags: flags) {
             return
+        }
+        // A blind undo deletes at the caret, so any key after the fix ends it.
+        if lastFix?.replacementAnchor.survivesLaterTyping == false {
+            lastFix = nil
         }
 
         let isBoundary = isWordBoundary(keyCode: keyCode, typedString: typedString)
@@ -2094,6 +2105,7 @@ final class AutoFixController {
                 },
                 dismiss: { [weak self] in
                     self?.logProposalResolution(proposal, resolution: "esc")
+                    self?.recordDeclined(proposal)
                     self?.showProposalRecovery(proposal)
                 },
                 typedOver: { [weak self] in
@@ -2106,6 +2118,7 @@ final class AutoFixController {
                 },
                 neverReplace: { [weak self] in
                     self?.logProposalResolution(proposal, resolution: "never_replace")
+                    self?.recordDeclined(proposal)
                     self?.neverReplace(proposal)
                 }
             )
@@ -2196,6 +2209,22 @@ final class AutoFixController {
     /// history is terminal, so without this the acceptance rate of the panel —
     /// the number every timing decision here should be tuned against — was
     /// unknowable.
+    /// Keeps a declined suggestion in the Decisions log, so a wrong suggestion can be reviewed later.
+    private func recordDeclined(_ proposal: AutoFixProposal) {
+        // The entry cuts long text, and a cut secret may no longer look like one.
+        guard !SecretFilter.looksSecret(proposal.original), !SecretFilter.looksSecret(proposal.candidate) else { return }
+        replacementHistory.record(
+            ReplacementHistoryEntry(
+                kind: .proposalDeclined,
+                original: proposal.original,
+                converted: proposal.candidate,
+                sourceLayoutID: proposal.fromLayoutID,
+                targetLayoutID: proposal.targetLayoutID,
+                bundleID: proposal.bundleID
+            )
+        )
+    }
+
     private func logProposalResolution(_ proposal: AutoFixProposal, resolution: String) {
         eventLog.track(AnalyticsEvent(
             kind: AnalyticsKind.autoFixProposalResolved,
@@ -2429,6 +2458,14 @@ final class AutoFixController {
     }
 
     private func showReplacementFeedback(canUndo: Bool) {
+        if !canUndo {
+            eventLog.track(AnalyticsEvent(
+                kind: AnalyticsKind.autoFixNoUndo,
+                frontmostBundleID: AppContextProvider.frontmostBundleID(),
+                inputLayout: nil,
+                properties: ["reason": .string(targetValidator.lastUndoGapReason ?? "unknown")]
+            ))
+        }
         guard settings().autoFixToastEnabled else { return }
         presenter.showFixToast(
             near: NSEvent.mouseLocation,

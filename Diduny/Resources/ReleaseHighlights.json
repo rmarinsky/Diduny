@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Notes no longer wait for the next meeting to end",
+    "headline": "Undo a layout fix in any app, and one vocabulary for every engine",
     "highlights": [
-      "Recording the next meeting no longer holds back the notes of the last one. Only your power adapter and idle settings can still make them wait.",
-      "Back-to-back meetings get their notes during the day, not after the last call.",
-      "Settings › Notes no longer says that writing stops while you record."
+      "Hover the fix hint to see Undo. The hint stays 4 seconds, waits while the pointer is on it, and now also works in T3 Code, Slack and browsers until you type the next key.",
+      "Your vocabulary and replacements now help Soniox, ElevenLabs and Whisper hear your words. Diduny leaves out words that look like passwords, keys, emails or card numbers, both from what it sends and from the typing history.",
+      "Notes no longer wait for the next meeting to end, Vocabulary › Decisions also shows manual layout switches and declined suggestions, and Stop works again after two presses of Esc."
     ]
   },
   "uk": {
-    "headline": "Нотатки більше не чекають кінця наступної зустрічі",
+    "headline": "Скасування виправлення розкладки в будь-якому застосунку й один словник для всіх рушіїв",
     "highlights": [
-      "Запис наступної зустрічі більше не затримує нотатки до попередньої. Затримати їх можуть лише ваші налаштування живлення й простою.",
-      "Зустрічі одна за одною отримують нотатки протягом дня, а не після останнього дзвінка.",
-      "Налаштування › Нотатки більше не кажуть, що під час запису нотатки не пишуться."
+      "Наведіть мишку на підказку виправлення, щоб побачити Undo. Підказка тримається 4 секунди, чекає, поки мишка на ній, і тепер працює також у T3 Code, Slack і браузерах, доки ви не натиснете наступну клавішу.",
+      "Ваш словник і заміни тепер допомагають Soniox, ElevenLabs і Whisper чути ваші слова. Diduny пропускає слова, схожі на паролі, ключі, імейли чи номери карток, і в тому, що надсилає, і в історії набору.",
+      "Нотатки більше не чекають кінця наступної зустрічі, Словник › Рішення показує також ручні перемикання розкладки й відхилені пропозиції, а Stop знову працює після двох натискань Esc."
     ]
   }
 }

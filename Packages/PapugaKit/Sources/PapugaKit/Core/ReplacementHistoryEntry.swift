@@ -8,6 +8,8 @@ struct ReplacementHistoryEntry: Codable, Identifiable, Equatable {
         case autoFixApplied
         case autoRuleApplied
         case autoFixUndone
+        /// You pressed Esc on a suggestion or chose never to replace the word.
+        case proposalDeclined
 
         var displayName: String {
             switch self {
@@ -15,6 +17,7 @@ struct ReplacementHistoryEntry: Codable, Identifiable, Equatable {
             case .autoFixApplied: return "Автозаміна"
             case .autoRuleApplied: return "Правило задіяно"
             case .autoFixUndone: return "Скасована автозаміна"
+            case .proposalDeclined: return "Відхилена пропозиція"
             }
         }
 
@@ -24,6 +27,7 @@ struct ReplacementHistoryEntry: Codable, Identifiable, Equatable {
             case .autoFixApplied: return "wand.and.stars"
             case .autoRuleApplied: return "checkmark.seal"
             case .autoFixUndone: return "arrow.uturn.backward"
+            case .proposalDeclined: return "xmark"
             }
         }
     }

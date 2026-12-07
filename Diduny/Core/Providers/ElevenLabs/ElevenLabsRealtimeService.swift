@@ -122,7 +122,8 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
         apiKey: String,
         languageHints: [String],
         sampleRate: Int,
-        commitStrategy: CommitStrategy
+        commitStrategy: CommitStrategy,
+        keyterms: [String] = []
     ) -> URLRequest {
         var components = URLComponents(string: "wss://api.elevenlabs.io/v1/speech-to-text/realtime")!
         var items = [
@@ -135,6 +136,7 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
             items.append(URLQueryItem(name: "language_code", value: first))
             items += languages.dropFirst().map { URLQueryItem(name: "secondary_languages", value: $0) }
         }
+        items += keyterms.map { URLQueryItem(name: "keyterms", value: $0) }
         components.queryItems = items
         var request = URLRequest(url: components.url!)
         request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
@@ -168,7 +170,11 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
             apiKey: apiKey,
             languageHints: languageHints,
             sampleRate: audioConfig.sampleRate,
-            commitStrategy: commitStrategy
+            commitStrategy: commitStrategy,
+            keyterms: ElevenLabsProvider.keyterms(
+                from: SpeechUserContext.current(),
+                maxTotalCharacters: ElevenLabsProvider.realtimeKeytermsCharacters
+            )
         )
         let (stream, continuation) = AsyncStream<String>.makeStream()
         lock.withLock {

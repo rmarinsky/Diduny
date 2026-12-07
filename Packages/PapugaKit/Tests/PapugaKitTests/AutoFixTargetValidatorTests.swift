@@ -911,6 +911,26 @@ final class AutoFixTargetValidatorTests: XCTestCase {
         XCTAssertFalse(AutoFixTargetValidator.isWordStart(at: start!, in: value))
     }
 
+    func test_blindFixKeepsABlindUndoOfTheReplacement() throws {
+        let undo = try XCTUnwrap(AutoFixTargetValidator.blindRecoveryAnchor(
+            after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: "робота"
+        ))
+        XCTAssertEqual(undo.expectedSource, "робота")
+        XCTAssertTrue(undo.allowsKeyboardFallback)
+        XCTAssertEqual(undo.caretAfterBoundary, 10, "the caret after 'hjvfy ' (9) moves by one for the longer word")
+        XCTAssertFalse(undo.survivesLaterTyping)
+        XCTAssertNil(AutoFixTargetValidator.blindRecoveryAnchor(
+            after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: String(repeating: "x", count: 49)
+        ), "an undo that would have to delete more than the cap is not offered")
+        XCTAssertNil(AutoFixTargetValidator.blindRecoveryAnchor(
+            after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: "\u{301}abc"
+        ), "a leading combining mark would make the blind delete count wrong")
+        XCTAssertNil(AutoFixTargetValidator.blindRecoveryAnchor(
+            after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: "\u{200D}a"
+        ), "a leading zero-width joiner merges with the space too")
+        XCTAssertEqual(AutoFixTargetValidator.keyboardFallbackPlan(source: "робота", boundary: " ", replacement: "hj,jnf")?.deleteCount, 7)
+    }
+
     func test_keyboardFallbackAnchorDoesNotSurviveLaterTyping() {
         // Deferred chip / reopened proposal: the user has typed since, and a blind
         // Delete burst at the current caret would eat that new text.

@@ -345,6 +345,24 @@ final class TypingHintPresenterTests {
         #expect(calls.isEmpty)
     }
 
+    @Test("the undo hint waits while the pointer is on it, then leaves after its time")
+    func undoHintPausesOnHover() async throws {
+        let sut = makePresenter(undoHintDuration: 0.05)
+        sut.showFixToast(near: .zero) {}
+        toast.containsMouse = true
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(toast.isVisible)
+
+        toast.containsMouse = false
+        await waitUntil { !toast.isVisible }
+        #expect(!toast.isVisible)
+    }
+
+    @Test("the undo hint stays 4 s by default")
+    func undoHintDefaultDuration() {
+        #expect(TypingHintPresenter.undoHintDuration == 4)
+    }
+
     @Test("a new hint restarts the timer of the shared panel; dismissFixToast hides it and leaves the chip")
     func toastIsReplacedAndDismissed() async {
         let sut = makePresenter(undoHintDuration: 0.02)
