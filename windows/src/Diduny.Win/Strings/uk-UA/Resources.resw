@@ -5809,4 +5809,490 @@
     <value>Видалений запис</value>
     <comment>Notes backfill (P7)</comment>
   </data>
+  <data name="Hint_OopsFixed" xml:space="preserve">
+    <value>Ой, виправив</value>
+  </data>
+  <data name="Hint_UndoFix" xml:space="preserve">
+    <value>Скасувати заміну</value>
+  </data>
+  <data name="Hint_Swapped" xml:space="preserve">
+    <value>Поміняв</value>
+  </data>
+  <data name="Hint_BringBack" xml:space="preserve">
+    <value>Повернути підказку</value>
+  </data>
+  <data name="Hint_ApplyAgain" xml:space="preserve">
+    <value>Застосувати знову</value>
+  </data>
+  <data name="Hint_PossibleReplacement" xml:space="preserve">
+    <value>Можлива заміна</value>
+  </data>
+  <data name="Hint_PossibleFix" xml:space="preserve">
+    <value>Можливе виправлення</value>
+  </data>
+  <data name="Hint_NeverReplace" xml:space="preserve">
+    <value>Ніколи не замінювати “{0}”</value>
+  </data>
+  <data name="Hint_NeverFix" xml:space="preserve">
+    <value>Ніколи не виправляти “{0}”</value>
+  </data>
+  <data name="Hint_ReplaceAndRule" xml:space="preserve">
+    <value>Замінити й створити правило. Enter</value>
+  </data>
+  <data name="Hint_FixThisCase" xml:space="preserve">
+    <value>Виправити поточний випадок. Enter</value>
+  </data>
+  <data name="Hint_ReceiptLabel" xml:space="preserve">
+    <value>Можлива заміна {0} на {1}</value>
+  </data>
+  <data name="Hint_ApplyDeferred" xml:space="preserve">
+    <value>Застосувати відкладену підказку</value>
+  </data>
+  <data name="Hint_Close" xml:space="preserve">
+    <value>Закрити підказку</value>
+  </data>
+  <data name="Hint_CloseTooltip" xml:space="preserve">
+    <value>Закрити підказку. Її можна повернути протягом 10 секунд. Esc</value>
+  </data>
+  <data name="Hint_NeverSuggest" xml:space="preserve">
+    <value>Більше не пропонувати цю заміну</value>
+  </data>
+  <data name="Hint_Replace" xml:space="preserve">
+    <value>Замінити</value>
+  </data>
+  <data name="Typing_Title" xml:space="preserve">
+    <value>Одруківки</value>
+  </data>
+  <data name="Typing_Subtitle" xml:space="preserve">
+    <value>Виправляє текст, набраний не в тій розкладці клавіатури.</value>
+  </data>
+  <data name="Typing_StartFailed" xml:space="preserve">
+    <value>Diduny не зміг почати стежити за клавіатурою.</value>
+  </data>
+  <data name="Typing_TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Typing_Elevated" xml:space="preserve">
+    <value>У програмах, запущених від імені адміністратора, виправлення вимкнено.</value>
+  </data>
+  <data name="Typing_Enabled" xml:space="preserve">
+    <value>Виправляти текст у не тій розкладці, поки я набираю</value>
+  </data>
+  <data name="Typing_Sensitivity" xml:space="preserve">
+    <value>Як часто виправляти</value>
+  </data>
+  <data name="Typing_SensitivityCaption" xml:space="preserve">
+    <value>«Обережно» виправляє лише очевидні випадки. «Більше підказок» питає перед неочевидними.</value>
+  </data>
+  <data name="Typing_Careful" xml:space="preserve">
+    <value>Обережно</value>
+  </data>
+  <data name="Typing_Balanced" xml:space="preserve">
+    <value>Збалансовано</value>
+  </data>
+  <data name="Typing_MoreHints" xml:space="preserve">
+    <value>Більше підказок</value>
+  </data>
+  <data name="Typing_SwitchLayout" xml:space="preserve">
+    <value>Перемикати розкладку клавіатури після виправлення</value>
+  </data>
+  <data name="Typing_UndoHint" xml:space="preserve">
+    <value>Показувати підказку скасування біля курсора</value>
+  </data>
+  <data name="Typing_AppsGroup" xml:space="preserve">
+    <value>Програми</value>
+  </data>
+  <data name="Typing_Apps" xml:space="preserve">
+    <value>Програми, де виправлення вимкнено</value>
+  </data>
+  <data name="Typing_AppsEmpty" xml:space="preserve">
+    <value>Виправлення працюють у всіх програмах.</value>
+  </data>
+  <data name="Typing_Change" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="Typing_AppsSubtitle" xml:space="preserve">
+    <value>У цих програмах Diduny не змінює те, що ви набираєте</value>
+  </data>
+  <data name="Typing_AppsSearch" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Typing_AppsNothingFound" xml:space="preserve">
+    <value>Нічого не знайдено</value>
+  </data>
+  <data name="Typing_AppsChosen" xml:space="preserve">
+    <value>Виправлення вимкнено в</value>
+  </data>
+  <data name="Typing_AppsOther" xml:space="preserve">
+    <value>Інші програми</value>
+  </data>
+  <data name="Typing_ShortcutsGroup" xml:space="preserve">
+    <value>Клавіатурні скорочення</value>
+  </data>
+  <data name="Typing_Convert" xml:space="preserve">
+    <value>Змінити розкладку виділеного</value>
+  </data>
+  <data name="Typing_ConvertCaption" xml:space="preserve">
+    <value>Ctrl+Shift, натиснуті разом. 1× для них вимкнено.</value>
+  </data>
+  <data name="Typing_UndoShortcut" xml:space="preserve">
+    <value>Скасувати останнє виправлення розкладки</value>
+  </data>
+  <data name="Typing_UndoShortcutCaption" xml:space="preserve">
+    <value>Типово без клавіш. Клацніть поле й натисніть потрібні клавіші.</value>
+  </data>
+  <data name="Typing_VocabularyGroup" xml:space="preserve">
+    <value>Словник</value>
+  </data>
+  <data name="Typing_Learn" xml:space="preserve">
+    <value>Додавати до словника слова, які я часто набираю</value>
+  </data>
+  <data name="Typing_LearnCaption" xml:space="preserve">
+    <value>Лише слова, які траплялися кілька разів. Нічого з полів паролів. До Diduny Cloud надсилаються лише як підказки для хмарної диктовки.</value>
+  </data>
+  <data name="Typing_Words" xml:space="preserve">
+    <value>Слова й імена</value>
+  </data>
+  <data name="Typing_WordsCount" xml:space="preserve">
+    <value>{0} з 300</value>
+  </data>
+  <data name="Typing_WordsCountWaiting" xml:space="preserve">
+    <value>{0} з 300, {1} чекає на вас</value>
+  </data>
+  <data name="Typing_OpenVocabulary" xml:space="preserve">
+    <value>Відкрити словник</value>
+  </data>
+  <data name="Typing_SpeedGroup" xml:space="preserve">
+    <value>Швидкість друку</value>
+  </data>
+  <data name="Typing_Speed" xml:space="preserve">
+    <value>Швидкість друку</value>
+  </data>
+  <data name="Typing_SpeedCaption" xml:space="preserve">
+    <value>За нею рахується заощаджений час в Огляді.</value>
+  </data>
+  <data name="Typing_Wpm" xml:space="preserve">
+    <value>{0} слів/хв</value>
+  </data>
+  <data name="Typing_TypingTest" xml:space="preserve">
+    <value>Перевірка друку</value>
+  </data>
+  <data name="TypingTest_Title" xml:space="preserve">
+    <value>Перевірка швидкості друку</value>
+  </data>
+  <data name="TypingTest_SavedBaseline" xml:space="preserve">
+    <value>Збережений результат: {0} слів/хв</value>
+  </data>
+  <data name="TypingTest_NetSpeed" xml:space="preserve">
+    <value>Чиста швидкість</value>
+  </data>
+  <data name="TypingTest_Accuracy" xml:space="preserve">
+    <value>Точність</value>
+  </data>
+  <data name="TypingTest_Elapsed" xml:space="preserve">
+    <value>Минуло</value>
+  </data>
+  <data name="TypingTest_FixTime" xml:space="preserve">
+    <value>Час виправлень</value>
+  </data>
+  <data name="TypingTest_Errors" xml:space="preserve">
+    <value>Помилки</value>
+  </data>
+  <data name="TypingTest_Edits" xml:space="preserve">
+    <value>Виправлення</value>
+  </data>
+  <data name="TypingTest_Reference" xml:space="preserve">
+    <value>Зразок</value>
+  </data>
+  <data name="TypingTest_Complete" xml:space="preserve">
+    <value>{0}% завершено</value>
+  </data>
+  <data name="TypingTest_Extra" xml:space="preserve">
+    <value>Зайві символи: {0}</value>
+  </data>
+  <data name="TypingTest_Input" xml:space="preserve">
+    <value>Введення</value>
+  </data>
+  <data name="TypingTest_Saved" xml:space="preserve">
+    <value>Збережено</value>
+  </data>
+  <data name="TypingTest_Active" xml:space="preserve">
+    <value>Активних: {0}</value>
+  </data>
+  <data name="TypingTest_Placeholder" xml:space="preserve">
+    <value>Точно повторіть текст зразка</value>
+  </data>
+  <data name="TypingTest_Reset" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="TypingTest_Save" xml:space="preserve">
+    <value>Зберегти результат</value>
+  </data>
+  <data name="TypingTest_FooterExact" xml:space="preserve">
+    <value>Текст збігається. Зберігається чиста швидкість у словах за хвилину з урахуванням виправлень.</value>
+  </data>
+  <data name="TypingTest_FooterFix" xml:space="preserve">
+    <value>Виправте виділені символи перед збереженням.</value>
+  </data>
+  <data name="TypingTest_FooterAccuracy" xml:space="preserve">
+    <value>Точність враховує помилково введені символи, навіть якщо їх виправлено.</value>
+  </data>
+  <data name="TypingTest_Language" xml:space="preserve">
+    <value>Мова</value>
+  </data>
+  <data name="TypingTest_English" xml:space="preserve">
+    <value>Англійська</value>
+  </data>
+  <data name="TypingTest_Ukrainian" xml:space="preserve">
+    <value>Українська</value>
+  </data>
+  <data name="Vocab_TabWords" xml:space="preserve">
+    <value>Слів</value>
+  </data>
+  <data name="Vocab_TabDecisions" xml:space="preserve">
+    <value>Рішення</value>
+  </data>
+  <data name="Vocab_TypingSettings" xml:space="preserve">
+    <value>Налаштування набору тексту</value>
+  </data>
+  <data name="Vocab_Signals" xml:space="preserve">
+    <value>Сигнали</value>
+  </data>
+  <data name="Vocab_Replaced" xml:space="preserve">
+    <value>Замінено</value>
+  </data>
+  <data name="Vocab_Hints" xml:space="preserve">
+    <value>Підказки</value>
+  </data>
+  <data name="Vocab_UndoneByYou" xml:space="preserve">
+    <value>Скасовано вами</value>
+  </data>
+  <data name="Vocab_Period" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="Vocab_Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Vocab_Week" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Vocab_Month" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Vocab_AllTime" xml:space="preserve">
+    <value>За весь час</value>
+  </data>
+  <data name="Vocab_Search" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Vocab_Show" xml:space="preserve">
+    <value>Показати</value>
+  </data>
+  <data name="Vocab_KindAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="Vocab_KindHints" xml:space="preserve">
+    <value>Підказки</value>
+  </data>
+  <data name="Vocab_KindReplacements" xml:space="preserve">
+    <value>Заміни</value>
+  </data>
+  <data name="Vocab_KindUndone" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="Vocab_LabelUndone" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="Vocab_LabelHint" xml:space="preserve">
+    <value>Підказка</value>
+  </data>
+  <data name="Vocab_LabelRule" xml:space="preserve">
+    <value>Правило</value>
+  </data>
+  <data name="Vocab_LabelSpelling" xml:space="preserve">
+    <value>Виправлення написання</value>
+  </data>
+  <data name="Vocab_LabelLayout" xml:space="preserve">
+    <value>Виправлення розкладки</value>
+  </data>
+  <data name="Vocab_MakeRule" xml:space="preserve">
+    <value>Створити правило</value>
+  </data>
+  <data name="Vocab_NeverFix" xml:space="preserve">
+    <value>Ніколи не виправляти</value>
+  </data>
+  <data name="Vocab_DecisionsNote" xml:space="preserve">
+    <value>Очевидні перевірки, як-от слово, яке вже написане правильно, лише рахуються, текст не зберігається.</value>
+  </data>
+  <data name="Vocab_DecisionsLog" xml:space="preserve">
+    <value>Журнал рішень</value>
+  </data>
+  <data name="Vocab_KeepLogFor" xml:space="preserve">
+    <value>Зберігати журнал</value>
+  </data>
+  <data name="Vocab_OneWeek" xml:space="preserve">
+    <value>1 тиждень</value>
+  </data>
+  <data name="Vocab_OneMonth" xml:space="preserve">
+    <value>1 місяць</value>
+  </data>
+  <data name="Vocab_ThreeMonths" xml:space="preserve">
+    <value>3 місяці</value>
+  </data>
+  <data name="Vocab_Forever" xml:space="preserve">
+    <value>Назавжди</value>
+  </data>
+  <data name="Vocab_ClearDecisions" xml:space="preserve">
+    <value>Очистити рішення</value>
+  </data>
+  <data name="Vocab_Clear" xml:space="preserve">
+    <value>Очистити</value>
+  </data>
+  <data name="Vocab_ClearEverything" xml:space="preserve">
+    <value>Очистити все</value>
+  </data>
+  <data name="Vocab_Keep" xml:space="preserve">
+    <value>Залишити</value>
+  </data>
+  <data name="Vocab_NoDecisions" xml:space="preserve">
+    <value>Рішень ще немає.</value>
+  </data>
+  <data name="Vocab_Replacements" xml:space="preserve">
+    <value>Заміни</value>
+  </data>
+  <data name="Vocab_ReplacementCaption" xml:space="preserve">
+    <value>Набір тексту</value>
+  </data>
+  <data name="Vocab_NoReplacements" xml:space="preserve">
+    <value>Замін немає.</value>
+  </data>
+  <data name="Vocab_ReplacementsHint" xml:space="preserve">
+    <value>Заміна змінює ваш текст під час набору чи диктування. Вона ніколи не додається без вашого кліку.</value>
+  </data>
+  <data name="Overview_Week" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Overview_Month" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Overview_Year" xml:space="preserve">
+    <value>Рік</value>
+  </data>
+  <data name="Overview_HeroLabel" xml:space="preserve">
+    <value>ЗАОЩАДЖЕНИЙ ЧАС · {0}</value>
+  </data>
+  <data name="Overview_Hrs" xml:space="preserve">
+    <value>год</value>
+  </data>
+  <data name="Overview_HeroBaseline" xml:space="preserve">
+    <value>За базової швидкості друку {0} слів/хв</value>
+  </data>
+  <data name="Overview_HeroWithFixes" xml:space="preserve">
+    <value>Диктовка і {0} виправлень розкладки. Розраховано для швидкості друку {1} слів/хв</value>
+  </data>
+  <data name="Overview_HeroTypingMedia" xml:space="preserve">
+    <value>{0} друку · {1} медіа</value>
+  </data>
+  <data name="Overview_CompactMinutes" xml:space="preserve">
+    <value>≈ {0} хв</value>
+  </data>
+  <data name="Overview_CompactHours" xml:space="preserve">
+    <value>≈ {0} год</value>
+  </data>
+  <data name="Overview_LastWeek" xml:space="preserve">
+    <value>минулий тиждень</value>
+  </data>
+  <data name="Overview_Trend" xml:space="preserve">
+    <value> {0}% проти {1}</value>
+  </data>
+  <data name="Overview_Recordings" xml:space="preserve">
+    <value>Записи</value>
+  </data>
+  <data name="Overview_Words" xml:space="preserve">
+    <value>Транскрибовано слів</value>
+  </data>
+  <data name="Overview_LayoutFixes" xml:space="preserve">
+    <value>Виправлення розкладки</value>
+  </data>
+  <data name="Overview_Wpm" xml:space="preserve">
+    <value>Швидкість друку, слів/хв</value>
+  </data>
+  <data name="Overview_Streak" xml:space="preserve">
+    <value>Днів поспіль: {0}</value>
+  </data>
+  <data name="Overview_Milestone" xml:space="preserve">
+    <value>Днів до цілі: {0}</value>
+  </data>
+  <data name="Overview_StartToday" xml:space="preserve">
+    <value>Почніть сьогодні</value>
+  </data>
+  <data name="Overview_ChartWeek" xml:space="preserve">
+    <value>Заощаджений час за тиждень</value>
+  </data>
+  <data name="Overview_ChartMonth" xml:space="preserve">
+    <value>Заощаджений час за місяць</value>
+  </data>
+  <data name="Overview_ChartYear" xml:space="preserve">
+    <value>Заощаджений час за рік</value>
+  </data>
+  <data name="Overview_PerDay" xml:space="preserve">
+    <value>хвилин на день</value>
+  </data>
+  <data name="Overview_PerMonth" xml:space="preserve">
+    <value>хвилин на місяць</value>
+  </data>
+  <data name="Overview_Avg" xml:space="preserve">
+    <value>у середньому {0} хв</value>
+  </data>
+  <data name="Overview_BarMinutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="Overview_PendingOne" xml:space="preserve">
+    <value>1 пропозиція чекає на ваше рішення</value>
+  </data>
+  <data name="Overview_PendingMany" xml:space="preserve">
+    <value>Пропозицій, що чекають на ваше рішення: {0}</value>
+  </data>
+  <data name="Overview_PendingCaption" xml:space="preserve">
+    <value>Знайдено, поки ви друкували й диктували.</value>
+  </data>
+  <data name="Overview_Recent" xml:space="preserve">
+    <value>Останні записи</value>
+  </data>
+  <data name="Overview_SeeAll" xml:space="preserve">
+    <value>Усі записи ›</value>
+  </data>
+  <data name="Overview_NoRecordings" xml:space="preserve">
+    <value>Записів ще немає</value>
+  </data>
+  <data name="Overview_TodayAt" xml:space="preserve">
+    <value>Сьогодні, {0}</value>
+  </data>
+  <data name="Overview_Yesterday" xml:space="preserve">
+    <value>Учора</value>
+  </data>
+  <data name="Overview_Duration" xml:space="preserve">
+    <value>{0} хв {1} с</value>
+  </data>
+  <data name="Overview_RowVoice" xml:space="preserve">
+    <value>Голосова нотатка - {0}</value>
+  </data>
+  <data name="Overview_RowTranslation" xml:space="preserve">
+    <value>Переклад - {0}</value>
+  </data>
+  <data name="Overview_RowMeeting" xml:space="preserve">
+    <value>Зустріч - {0}</value>
+  </data>
+  <data name="Overview_RowMeetingTranslation" xml:space="preserve">
+    <value>Переклад зустрічі - {0}</value>
+  </data>
+  <data name="Overview_RowFile" xml:space="preserve">
+    <value>Файл - {0}</value>
+  </data>
+  <data name="Overview_Play" xml:space="preserve">
+    <value>Відтворити</value>
+  </data>
+  <data name="Overview_Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
 </root>

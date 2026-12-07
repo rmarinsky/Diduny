@@ -5809,4 +5809,490 @@
     <value>Deleted recording</value>
     <comment>Notes backfill (P7)</comment>
   </data>
+  <data name="Hint_OopsFixed" xml:space="preserve">
+    <value>Oops, fixed</value>
+  </data>
+  <data name="Hint_UndoFix" xml:space="preserve">
+    <value>Undo fix</value>
+  </data>
+  <data name="Hint_Swapped" xml:space="preserve">
+    <value>Swapped</value>
+  </data>
+  <data name="Hint_BringBack" xml:space="preserve">
+    <value>Bring back the hint</value>
+  </data>
+  <data name="Hint_ApplyAgain" xml:space="preserve">
+    <value>Apply again</value>
+  </data>
+  <data name="Hint_PossibleReplacement" xml:space="preserve">
+    <value>Possible replacement</value>
+  </data>
+  <data name="Hint_PossibleFix" xml:space="preserve">
+    <value>Possible fix</value>
+  </data>
+  <data name="Hint_NeverReplace" xml:space="preserve">
+    <value>Never replace “{0}”</value>
+  </data>
+  <data name="Hint_NeverFix" xml:space="preserve">
+    <value>Never fix “{0}”</value>
+  </data>
+  <data name="Hint_ReplaceAndRule" xml:space="preserve">
+    <value>Replace and create a rule. Enter</value>
+  </data>
+  <data name="Hint_FixThisCase" xml:space="preserve">
+    <value>Fix this case. Enter</value>
+  </data>
+  <data name="Hint_ReceiptLabel" xml:space="preserve">
+    <value>Possible replacement of {0} with {1}</value>
+  </data>
+  <data name="Hint_ApplyDeferred" xml:space="preserve">
+    <value>Apply the deferred fix</value>
+  </data>
+  <data name="Hint_Close" xml:space="preserve">
+    <value>Close the hint</value>
+  </data>
+  <data name="Hint_CloseTooltip" xml:space="preserve">
+    <value>Close the hint. You can bring it back within 10 seconds. Esc</value>
+  </data>
+  <data name="Hint_NeverSuggest" xml:space="preserve">
+    <value>Never suggest this replacement again</value>
+  </data>
+  <data name="Hint_Replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="Typing_Title" xml:space="preserve">
+    <value>Mistyping</value>
+  </data>
+  <data name="Typing_Subtitle" xml:space="preserve">
+    <value>Fixes text typed in the wrong keyboard layout.</value>
+  </data>
+  <data name="Typing_StartFailed" xml:space="preserve">
+    <value>Diduny could not start watching the keyboard.</value>
+  </data>
+  <data name="Typing_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Typing_Elevated" xml:space="preserve">
+    <value>Fixes are off in apps run as administrator.</value>
+  </data>
+  <data name="Typing_Enabled" xml:space="preserve">
+    <value>Fix wrong-layout text as I type</value>
+  </data>
+  <data name="Typing_Sensitivity" xml:space="preserve">
+    <value>How often to fix</value>
+  </data>
+  <data name="Typing_SensitivityCaption" xml:space="preserve">
+    <value>Careful fixes only clear cases. More hints asks before unclear ones.</value>
+  </data>
+  <data name="Typing_Careful" xml:space="preserve">
+    <value>Careful</value>
+  </data>
+  <data name="Typing_Balanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="Typing_MoreHints" xml:space="preserve">
+    <value>More hints</value>
+  </data>
+  <data name="Typing_SwitchLayout" xml:space="preserve">
+    <value>Switch the keyboard layout after a fix</value>
+  </data>
+  <data name="Typing_UndoHint" xml:space="preserve">
+    <value>Show an undo hint at the cursor</value>
+  </data>
+  <data name="Typing_AppsGroup" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="Typing_Apps" xml:space="preserve">
+    <value>Apps where fixes are off</value>
+  </data>
+  <data name="Typing_AppsEmpty" xml:space="preserve">
+    <value>Fixes work in every app.</value>
+  </data>
+  <data name="Typing_Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Typing_AppsSubtitle" xml:space="preserve">
+    <value>Diduny does not change what you type in these apps</value>
+  </data>
+  <data name="Typing_AppsSearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Typing_AppsNothingFound" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="Typing_AppsChosen" xml:space="preserve">
+    <value>Fixes are off in</value>
+  </data>
+  <data name="Typing_AppsOther" xml:space="preserve">
+    <value>Other apps</value>
+  </data>
+  <data name="Typing_ShortcutsGroup" xml:space="preserve">
+    <value>Shortcuts</value>
+  </data>
+  <data name="Typing_Convert" xml:space="preserve">
+    <value>Switch layout of selected text</value>
+  </data>
+  <data name="Typing_ConvertCaption" xml:space="preserve">
+    <value>Ctrl+Shift pressed together. 1× is off for them.</value>
+  </data>
+  <data name="Typing_UndoShortcut" xml:space="preserve">
+    <value>Undo the last layout fix</value>
+  </data>
+  <data name="Typing_UndoShortcutCaption" xml:space="preserve">
+    <value>No keys by default. Click the field and press the keys you want.</value>
+  </data>
+  <data name="Typing_VocabularyGroup" xml:space="preserve">
+    <value>Vocabulary</value>
+  </data>
+  <data name="Typing_Learn" xml:space="preserve">
+    <value>Add words I keep typing to Vocabulary</value>
+  </data>
+  <data name="Typing_LearnCaption" xml:space="preserve">
+    <value>Only words seen several times. Nothing from password fields. Sent to Diduny Cloud only as hints for cloud dictation.</value>
+  </data>
+  <data name="Typing_Words" xml:space="preserve">
+    <value>Words and names</value>
+  </data>
+  <data name="Typing_WordsCount" xml:space="preserve">
+    <value>{0} of 300</value>
+  </data>
+  <data name="Typing_WordsCountWaiting" xml:space="preserve">
+    <value>{0} of 300, {1} waiting for you</value>
+  </data>
+  <data name="Typing_OpenVocabulary" xml:space="preserve">
+    <value>Open Vocabulary</value>
+  </data>
+  <data name="Typing_SpeedGroup" xml:space="preserve">
+    <value>Typing speed</value>
+  </data>
+  <data name="Typing_Speed" xml:space="preserve">
+    <value>Typing speed</value>
+  </data>
+  <data name="Typing_SpeedCaption" xml:space="preserve">
+    <value>Used to count the time saved in Overview.</value>
+  </data>
+  <data name="Typing_Wpm" xml:space="preserve">
+    <value>{0} WPM</value>
+  </data>
+  <data name="Typing_TypingTest" xml:space="preserve">
+    <value>Typing test</value>
+  </data>
+  <data name="TypingTest_Title" xml:space="preserve">
+    <value>Typing Speed Test</value>
+  </data>
+  <data name="TypingTest_SavedBaseline" xml:space="preserve">
+    <value>Saved baseline: {0} WPM</value>
+  </data>
+  <data name="TypingTest_NetSpeed" xml:space="preserve">
+    <value>Net speed</value>
+  </data>
+  <data name="TypingTest_Accuracy" xml:space="preserve">
+    <value>Accuracy</value>
+  </data>
+  <data name="TypingTest_Elapsed" xml:space="preserve">
+    <value>Elapsed</value>
+  </data>
+  <data name="TypingTest_FixTime" xml:space="preserve">
+    <value>Fix time</value>
+  </data>
+  <data name="TypingTest_Errors" xml:space="preserve">
+    <value>Errors</value>
+  </data>
+  <data name="TypingTest_Edits" xml:space="preserve">
+    <value>Edits</value>
+  </data>
+  <data name="TypingTest_Reference" xml:space="preserve">
+    <value>Reference</value>
+  </data>
+  <data name="TypingTest_Complete" xml:space="preserve">
+    <value>{0}% complete</value>
+  </data>
+  <data name="TypingTest_Extra" xml:space="preserve">
+    <value>Extra input: {0}</value>
+  </data>
+  <data name="TypingTest_Input" xml:space="preserve">
+    <value>Input</value>
+  </data>
+  <data name="TypingTest_Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="TypingTest_Active" xml:space="preserve">
+    <value>{0} active</value>
+  </data>
+  <data name="TypingTest_Placeholder" xml:space="preserve">
+    <value>Repeat the reference text exactly</value>
+  </data>
+  <data name="TypingTest_Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="TypingTest_Save" xml:space="preserve">
+    <value>Save Baseline</value>
+  </data>
+  <data name="TypingTest_FooterExact" xml:space="preserve">
+    <value>Exact match. Saving uses net WPM, including corrections.</value>
+  </data>
+  <data name="TypingTest_FooterFix" xml:space="preserve">
+    <value>Fix highlighted characters before saving.</value>
+  </data>
+  <data name="TypingTest_FooterAccuracy" xml:space="preserve">
+    <value>Accuracy includes mistyped characters even after they are corrected.</value>
+  </data>
+  <data name="TypingTest_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="TypingTest_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="TypingTest_Ukrainian" xml:space="preserve">
+    <value>Ukrainian</value>
+  </data>
+  <data name="Vocab_TabWords" xml:space="preserve">
+    <value>Words</value>
+  </data>
+  <data name="Vocab_TabDecisions" xml:space="preserve">
+    <value>Decisions</value>
+  </data>
+  <data name="Vocab_TypingSettings" xml:space="preserve">
+    <value>Typing settings</value>
+  </data>
+  <data name="Vocab_Signals" xml:space="preserve">
+    <value>Signals</value>
+  </data>
+  <data name="Vocab_Replaced" xml:space="preserve">
+    <value>Replaced</value>
+  </data>
+  <data name="Vocab_Hints" xml:space="preserve">
+    <value>Hints</value>
+  </data>
+  <data name="Vocab_UndoneByYou" xml:space="preserve">
+    <value>Undone by you</value>
+  </data>
+  <data name="Vocab_Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Vocab_Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Vocab_Week" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Vocab_Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Vocab_AllTime" xml:space="preserve">
+    <value>All time</value>
+  </data>
+  <data name="Vocab_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Vocab_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Vocab_KindAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Vocab_KindHints" xml:space="preserve">
+    <value>Hints</value>
+  </data>
+  <data name="Vocab_KindReplacements" xml:space="preserve">
+    <value>Replacements</value>
+  </data>
+  <data name="Vocab_KindUndone" xml:space="preserve">
+    <value>Undone</value>
+  </data>
+  <data name="Vocab_LabelUndone" xml:space="preserve">
+    <value>Undone</value>
+  </data>
+  <data name="Vocab_LabelHint" xml:space="preserve">
+    <value>Hint</value>
+  </data>
+  <data name="Vocab_LabelRule" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="Vocab_LabelSpelling" xml:space="preserve">
+    <value>Spelling fix</value>
+  </data>
+  <data name="Vocab_LabelLayout" xml:space="preserve">
+    <value>Layout fix</value>
+  </data>
+  <data name="Vocab_MakeRule" xml:space="preserve">
+    <value>Make a rule</value>
+  </data>
+  <data name="Vocab_NeverFix" xml:space="preserve">
+    <value>Never fix</value>
+  </data>
+  <data name="Vocab_DecisionsNote" xml:space="preserve">
+    <value>Obvious checks, like a word that is already right, are counted without saving any text.</value>
+  </data>
+  <data name="Vocab_DecisionsLog" xml:space="preserve">
+    <value>Decisions log</value>
+  </data>
+  <data name="Vocab_KeepLogFor" xml:space="preserve">
+    <value>Keep the log for</value>
+  </data>
+  <data name="Vocab_OneWeek" xml:space="preserve">
+    <value>1 week</value>
+  </data>
+  <data name="Vocab_OneMonth" xml:space="preserve">
+    <value>1 month</value>
+  </data>
+  <data name="Vocab_ThreeMonths" xml:space="preserve">
+    <value>3 months</value>
+  </data>
+  <data name="Vocab_Forever" xml:space="preserve">
+    <value>Forever</value>
+  </data>
+  <data name="Vocab_ClearDecisions" xml:space="preserve">
+    <value>Clear decisions</value>
+  </data>
+  <data name="Vocab_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Vocab_ClearEverything" xml:space="preserve">
+    <value>Clear everything</value>
+  </data>
+  <data name="Vocab_Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="Vocab_NoDecisions" xml:space="preserve">
+    <value>No decisions yet.</value>
+  </data>
+  <data name="Vocab_Replacements" xml:space="preserve">
+    <value>Replacements</value>
+  </data>
+  <data name="Vocab_ReplacementCaption" xml:space="preserve">
+    <value>Typing</value>
+  </data>
+  <data name="Vocab_NoReplacements" xml:space="preserve">
+    <value>No replacements.</value>
+  </data>
+  <data name="Vocab_ReplacementsHint" xml:space="preserve">
+    <value>A replacement changes your text as you type or dictate. It is never added without your click.</value>
+  </data>
+  <data name="Overview_Week" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Overview_Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Overview_Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="Overview_HeroLabel" xml:space="preserve">
+    <value>TIME SAVED · THIS {0}</value>
+  </data>
+  <data name="Overview_Hrs" xml:space="preserve">
+    <value>hrs</value>
+  </data>
+  <data name="Overview_HeroBaseline" xml:space="preserve">
+    <value>Based on {0} WPM typing baseline</value>
+  </data>
+  <data name="Overview_HeroWithFixes" xml:space="preserve">
+    <value>Dictation and {0} of layout fixes. Based on {1} WPM typing baseline</value>
+  </data>
+  <data name="Overview_HeroTypingMedia" xml:space="preserve">
+    <value>{0} typing · {1} media</value>
+  </data>
+  <data name="Overview_CompactMinutes" xml:space="preserve">
+    <value>≈ {0} min</value>
+  </data>
+  <data name="Overview_CompactHours" xml:space="preserve">
+    <value>≈ {0} hrs</value>
+  </data>
+  <data name="Overview_LastWeek" xml:space="preserve">
+    <value>last week</value>
+  </data>
+  <data name="Overview_Trend" xml:space="preserve">
+    <value> {0}% vs {1}</value>
+  </data>
+  <data name="Overview_Recordings" xml:space="preserve">
+    <value>Recordings</value>
+  </data>
+  <data name="Overview_Words" xml:space="preserve">
+    <value>Words transcribed</value>
+  </data>
+  <data name="Overview_LayoutFixes" xml:space="preserve">
+    <value>Layout fixes</value>
+  </data>
+  <data name="Overview_Wpm" xml:space="preserve">
+    <value>Typing speed WPM</value>
+  </data>
+  <data name="Overview_Streak" xml:space="preserve">
+    <value>{0}-day streak</value>
+  </data>
+  <data name="Overview_Milestone" xml:space="preserve">
+    <value>{0} days to milestone</value>
+  </data>
+  <data name="Overview_StartToday" xml:space="preserve">
+    <value>Start today</value>
+  </data>
+  <data name="Overview_ChartWeek" xml:space="preserve">
+    <value>Time saved this week</value>
+  </data>
+  <data name="Overview_ChartMonth" xml:space="preserve">
+    <value>Time saved this month</value>
+  </data>
+  <data name="Overview_ChartYear" xml:space="preserve">
+    <value>Time saved this year</value>
+  </data>
+  <data name="Overview_PerDay" xml:space="preserve">
+    <value>minutes per day</value>
+  </data>
+  <data name="Overview_PerMonth" xml:space="preserve">
+    <value>minutes per month</value>
+  </data>
+  <data name="Overview_Avg" xml:space="preserve">
+    <value>avg {0}m</value>
+  </data>
+  <data name="Overview_BarMinutes" xml:space="preserve">
+    <value>{0}m</value>
+  </data>
+  <data name="Overview_PendingOne" xml:space="preserve">
+    <value>1 suggestion waits for your decision</value>
+  </data>
+  <data name="Overview_PendingMany" xml:space="preserve">
+    <value>{0} suggestions wait for your decision</value>
+  </data>
+  <data name="Overview_PendingCaption" xml:space="preserve">
+    <value>Found while you typed and dictated.</value>
+  </data>
+  <data name="Overview_Recent" xml:space="preserve">
+    <value>Recent recordings</value>
+  </data>
+  <data name="Overview_SeeAll" xml:space="preserve">
+    <value>See all ›</value>
+  </data>
+  <data name="Overview_NoRecordings" xml:space="preserve">
+    <value>No recordings yet</value>
+  </data>
+  <data name="Overview_TodayAt" xml:space="preserve">
+    <value>Today, {0}</value>
+  </data>
+  <data name="Overview_Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Overview_Duration" xml:space="preserve">
+    <value>{0}m {1}s</value>
+  </data>
+  <data name="Overview_RowVoice" xml:space="preserve">
+    <value>Voice note - {0}</value>
+  </data>
+  <data name="Overview_RowTranslation" xml:space="preserve">
+    <value>Translation - {0}</value>
+  </data>
+  <data name="Overview_RowMeeting" xml:space="preserve">
+    <value>Meeting - {0}</value>
+  </data>
+  <data name="Overview_RowMeetingTranslation" xml:space="preserve">
+    <value>Meeting translation - {0}</value>
+  </data>
+  <data name="Overview_RowFile" xml:space="preserve">
+    <value>File - {0}</value>
+  </data>
+  <data name="Overview_Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="Overview_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
 </root>

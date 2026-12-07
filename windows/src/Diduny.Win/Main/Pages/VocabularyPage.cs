@@ -11,9 +11,9 @@ namespace Diduny.Win.Main.Pages;
 
 /// <summary>
 /// Port of: VocabularySettingsView (Diduny/Features/Settings/VocabularySettingsView.swift), the Words tab content only
-/// (spec 10 section 6.1): Words and names, What you usually talk about, Translation glossary. Hidden until later
-/// phases: the Words / Decisions control and Typing settings (P8), Waiting for you and Replacements (P8), Meetings
-/// calendar toggle (P7). Every change is written at once. The words are personal: never logged.
+/// (spec 10 section 6.1): Words and names, What you usually talk about, Translation glossary. P8 adds the Words /
+/// Decisions control, Typing settings and Replacements (VocabularyPage.Decisions.cs); Waiting for you comes with the
+/// vocabulary store. Every change is written at once. The words are personal: never logged.
 /// </summary>
 public sealed partial class VocabularyPage : UserControl
 {
@@ -24,11 +24,14 @@ public sealed partial class VocabularyPage : UserControl
     private readonly StackPanel column;
     private bool focusWordsOnBuild;
 
-    public VocabularyPage(MainWindowServices services)
+    /// <param name="typing">P8: the Decisions tab, Typing settings and Replacements; null keeps the P7 page.</param>
+    public VocabularyPage(MainWindowServices services, VocabularyTyping? typing = null)
     {
         this.services = services;
+        this.typing = typing;
         s = services.Strings;
         var (root, page) = Page(s["Vocab_Title"], s["Vocab_Subtitle"], "section.vocabulary");
+        AddTypingHeader(page); // P8 S4
         column = new StackPanel();
         page.Children.Add(column);
         Content = root;
@@ -41,9 +44,15 @@ public sealed partial class VocabularyPage : UserControl
     private void Build()
     {
         column.Children.Clear();
+        if (BuildDecisionsTab()) // P8 S4
+        {
+            return;
+        }
+
         BuildWords();
         BuildDomain();
         BuildGlossary();
+        BuildReplacements(); // P8 S4
         Calendar.CalendarReminderGroups.AddVocabulary(column, services.CalendarReminders, Settings, s, () => Heading(s["Reminder_VocabGroup"]), Hint); // P7 B
     }
 

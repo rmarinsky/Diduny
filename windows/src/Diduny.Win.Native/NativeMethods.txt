@@ -250,3 +250,4 @@ LineTo
 AttachThreadInput
 MONITORINFO
 GetStockObject
+SetLayeredWindowAttributes
