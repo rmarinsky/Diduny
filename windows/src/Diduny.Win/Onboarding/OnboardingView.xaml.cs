@@ -28,7 +28,7 @@ public sealed partial class OnboardingView : UserControl
     private readonly Func<bool?> trayPromoted;
     private readonly bool billingAvailable;
     private readonly DispatcherQueue dispatcher;
-    private readonly AccountPage signIn;
+    private readonly SignInView signIn;
     private readonly OnboardingPanelReveal panelReveal;
     private OnboardingScreen screen = OnboardingScreen.Welcome;
     private bool loadingInputs;
@@ -60,8 +60,8 @@ public sealed partial class OnboardingView : UserControl
 
         SignInTitle.Text = s["Onboarding_SignInTitle"];
         SignInSubtitle.Text = s["Onboarding_SignInSubtitle"];
-        signIn = new AccountPage(services);
-        signIn.ShowSignInOnly();
+        // The same sign-in rows as the Account page (Mac AccountSignInView in both places).
+        signIn = new SignInView(services);
         SignInHost.Content = signIn;
 
         CaptureTitle.Text = s["Onboarding_PanelTitle"];
