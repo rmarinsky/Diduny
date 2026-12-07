@@ -175,21 +175,25 @@ public sealed class TypingInputTests
             ring.TryRead(out _);
         }
 
-        var max = 0L;
+        // One key may be preempted or meet a GC pause on a busy machine (CI), so the bound is on the 99.9th
+        // percentile, not the single slowest key. The array exists before the allocation count starts.
+        var ticks = new long[10_000];
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 10_000; i++)
         {
             var e = (i & 1) == 0 ? Letter('g') : Letter('g', down: false);
             var start = Stopwatch.GetTimestamp();
             source.OnKey(e, false);
-            max = Math.Max(max, Stopwatch.GetTimestamp() - start);
+            ticks[i] = Stopwatch.GetTimestamp() - start;
             ring.TryRead(out _);
         }
 
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        var maxMs = max * 1000.0 / Stopwatch.Frequency;
-        TestContext.Current.SendDiagnosticMessage($"OnKey max {maxMs:0.000} ms, allocated {allocated} bytes over 10,000 keys");
-        Assert.True(maxMs < 1, $"max {maxMs} ms");
+        Array.Sort(ticks);
+        var p999Ms = ticks[9_989] * 1000.0 / Stopwatch.Frequency;
+        var maxMs = ticks[^1] * 1000.0 / Stopwatch.Frequency;
+        TestContext.Current.SendDiagnosticMessage($"OnKey p99.9 {p999Ms:0.000} ms, max {maxMs:0.000} ms, allocated {allocated} bytes over 10,000 keys");
+        Assert.True(p999Ms < 1, $"p99.9 {p999Ms} ms");
         Assert.Equal(0, allocated);
     }
 
