@@ -83,8 +83,15 @@ public sealed class ModeDefaults(SettingsStore settings, IReadOnlySet<string>? k
 
     public static string StorageKey(MeetingSegment segment) => "sttJobDefault.meeting." + SegmentRawValue(segment);
 
-    /// <summary>New-install value of a mode. Files default to Parakeet on the Mac; P9 decides Windows.</summary>
-    public static string NewInstallEngine(SttJob job) => job == SttJob.File ? MeetingEngineIds.Parakeet : MeetingEngineIds.DidunyCloud;
+    /// <summary>
+    /// New-install value of a mode. Files default to Parakeet on the Mac; on Windows Parakeet is not shipped
+    /// (OPEN-QUESTION Q20), so files run on Whisper Large v3 Turbo (spec 14 sections 6.1 and 15.1, Q90).
+    /// </summary>
+    public static string NewInstallEngine(SttJob job) => job == SttJob.File ? MeetingEngineIds.Whisper : MeetingEngineIds.DidunyCloud;
+
+    /// <summary>The new-install selection of a mode: the Files job names its Whisper model (<c>ggml-large-v3-turbo</c>).</summary>
+    public static JobProviderSelection NewInstallSelection(SttJob job) =>
+        job == SttJob.File ? new JobProviderSelection(MeetingEngineIds.Whisper, Whisper.WhisperModelCatalog.RecommendedName) : new JobProviderSelection(NewInstallEngine(job));
 
     public static string NewInstallEngine(MeetingSegment segment) =>
         segment == MeetingSegment.Cloud ? MeetingEngineIds.DidunyCloud : MeetingEngineIds.Whisper;
@@ -100,7 +107,7 @@ public sealed class ModeDefaults(SettingsStore settings, IReadOnlySet<string>? k
     public JobProviderSelection Selection(SttJob job) =>
         job == SttJob.Meeting
             ? Selection(MeetingStartsIn)
-            : store.StoredSelection(ProviderDefaultsStore.StorageKey(job)) ?? new JobProviderSelection(NewInstallEngine(job));
+            : store.StoredSelection(ProviderDefaultsStore.StorageKey(job)) ?? NewInstallSelection(job);
 
     public JobProviderSelection Selection(MeetingSegment segment) =>
         store.StoredSelection(StorageKey(segment)) ?? new JobProviderSelection(NewInstallEngine(segment));

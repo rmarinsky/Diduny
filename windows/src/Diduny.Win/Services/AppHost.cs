@@ -178,6 +178,7 @@ public sealed partial class AppHost : IDisposable
                 text => clipboardHistory.RecordDelivery(text, Core.Clipboard.ClipboardEntryOrigin.Translated, pasted: true)); // P5 S4
             textTranslation = new TextTranslationFlow(dispatcher, settings, strings, dictation.Auth, OnQuotaReached);
             dictation.Transcription.UsageLimitReached += (_, _) => OnQuotaReached();
+            meeting.CloudJobService.UsageLimitReached += (_, _) => OnQuotaReached(); // P9 jobs: a 402 on POST /api/v1/jobs
             StartCalendar(dictation, meeting); // P7 B
             StartVocabularyLearning(); // P8 S5
             CreateTypingEngine(); // P8 integration

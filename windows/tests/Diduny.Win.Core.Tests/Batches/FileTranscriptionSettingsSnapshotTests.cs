@@ -12,6 +12,9 @@ public sealed class FileTranscriptionSettingsSnapshotTests : EngineTestBase
 {
     private const string Turbo = WhisperModelCatalog.RecommendedName;
 
+    // The Mac new-install Files engine: the fallback tests store it explicitly (Windows stores Turbo).
+    private static readonly JobProviderSelection Parakeet = new(MeetingEngineIds.Parakeet);
+
     private FileTranscriptionSettingsSnapshot FileSnapshot(
         JobProviderSelection? stored = null,
         Dictionary<string, EngineReadiness>? readiness = null,
@@ -42,12 +45,26 @@ public sealed class FileTranscriptionSettingsSnapshotTests : EngineTestBase
         }
     }
 
+    // Windows: the Mac test_filesDefaultToParakeetV3OnANewInstall applies only when Parakeet ships (Q20). On Windows a
+    // new install stores Whisper Large v3 Turbo for files (spec 14 sections 6.1, 15.1), even when Parakeet reads ready.
     [Fact]
-    public void Files_default_to_parakeet_v3_on_a_new_install_when_parakeet_is_ready()
+    public void Files_default_to_large_v3_turbo_on_a_new_install()
     {
-        var snapshot = FileSnapshot();
-        Assert.Equal(MeetingEngineIds.Parakeet, snapshot.OnDeviceEngineId);
+        Assert.Equal(new JobProviderSelection(MeetingEngineIds.Whisper, Turbo), new ModeDefaults(Settings).Selection(SttJob.File));
+        Assert.Equal(MeetingEngineIds.Whisper, ModeDefaults.NewInstallEngine(SttJob.File));
+
+        var snapshot = FileSnapshot(downloaded: [Turbo]);
+        Assert.Null(snapshot.OnDeviceEngineId);
         Assert.Equal(FileTranscriptionProvider.Local, snapshot.Provider);
+        Assert.Equal(Turbo, snapshot.LocalModelName);
+        Assert.Null(snapshot.UnavailableMessage);
+    }
+
+    [Fact]
+    public void A_stored_parakeet_files_engine_runs_parakeet_when_ready()
+    {
+        var snapshot = FileSnapshot(new JobProviderSelection(MeetingEngineIds.Parakeet));
+        Assert.Equal(MeetingEngineIds.Parakeet, snapshot.OnDeviceEngineId);
         Assert.Null(snapshot.UnavailableMessage);
     }
 
@@ -66,7 +83,7 @@ public sealed class FileTranscriptionSettingsSnapshotTests : EngineTestBase
     [Fact]
     public void Files_fall_back_to_large_v3_turbo_when_parakeet_is_not_downloaded()
     {
-        var snapshot = FileSnapshot(
+        var snapshot = FileSnapshot(Parakeet,
             readiness: new() { [MeetingEngineIds.Parakeet] = new(EngineReadinessState.NotDownloaded, 480_000_000) },
             downloaded: ["ggml-base", Turbo],
             selected: "ggml-base");
@@ -78,7 +95,7 @@ public sealed class FileTranscriptionSettingsSnapshotTests : EngineTestBase
     [Fact]
     public void Files_fall_back_to_selected_whisper_model_when_turbo_is_absent()
     {
-        var snapshot = FileSnapshot(
+        var snapshot = FileSnapshot(Parakeet,
             readiness: new() { [MeetingEngineIds.Parakeet] = new(EngineReadinessState.NotDownloaded, 1) },
             downloaded: ["ggml-small"],
             selected: "ggml-small");
@@ -90,7 +107,7 @@ public sealed class FileTranscriptionSettingsSnapshotTests : EngineTestBase
     [Fact]
     public void Files_refuse_when_nothing_on_this_pc_can_run()
     {
-        var snapshot = FileSnapshot(readiness: new() { [MeetingEngineIds.Parakeet] = new(EngineReadinessState.NotDownloaded, 1) });
+        var snapshot = FileSnapshot(Parakeet, readiness: new() { [MeetingEngineIds.Parakeet] = new(EngineReadinessState.NotDownloaded, 1) });
         Assert.Equal(BatchText.English.NothingReady, snapshot.UnavailableMessage);
     }
 

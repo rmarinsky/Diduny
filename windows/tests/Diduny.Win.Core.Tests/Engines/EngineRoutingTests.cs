@@ -56,6 +56,7 @@ public sealed class EngineRoutingTests : EngineTestBase
         var readiness = Readiness((MeetingEngineIds.Parakeet, NotDownloaded));
         var expected = ResolveResult.Fallback(MeetingEngineIds.Whisper, Turbo, NotDownloaded);
         Modes.SetSelection(new JobProviderSelection(MeetingEngineIds.Parakeet), MeetingSegment.RecordOnly);
+        Modes.SetSelection(new JobProviderSelection(MeetingEngineIds.Parakeet), SttJob.File);
         Assert.Equal(expected, Resolve(SttJob.Meeting, readiness, Whisper("ggml-tiny", Turbo, "ggml-tiny"), MeetingSegment.RecordOnly));
         Assert.Equal(expected, Resolve(SttJob.File, readiness, Whisper(null, Turbo)));
     }
@@ -64,6 +65,7 @@ public sealed class EngineRoutingTests : EngineTestBase
     public void Unsupported_hardware_falls_back_too()
     {
         var unsupported = new EngineReadiness(EngineReadinessState.UnsupportedHardware);
+        Modes.SetSelection(new JobProviderSelection(MeetingEngineIds.Parakeet), SttJob.File);
         var result = Resolve(SttJob.File, Readiness((MeetingEngineIds.Parakeet, unsupported)), Whisper(null, Turbo));
         Assert.Equal(ResolveResult.Fallback(MeetingEngineIds.Whisper, Turbo, unsupported), result);
     }
@@ -72,6 +74,7 @@ public sealed class EngineRoutingTests : EngineTestBase
     public void No_Turbo_uses_the_selected_downloaded_Whisper_model_then_none()
     {
         var readiness = Readiness((MeetingEngineIds.Parakeet, NotDownloaded));
+        Modes.SetSelection(new JobProviderSelection(MeetingEngineIds.Parakeet), SttJob.File);
         Assert.Equal(ResolveResult.Fallback(MeetingEngineIds.Whisper, "ggml-tiny", NotDownloaded), Resolve(SttJob.File, readiness, Whisper("ggml-tiny", "ggml-tiny")));
         Assert.Equal(ResolveResult.NoEngine(NotDownloaded), Resolve(SttJob.File, readiness, Whisper("ggml-tiny")));
     }

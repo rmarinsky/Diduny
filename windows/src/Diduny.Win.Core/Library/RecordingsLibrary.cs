@@ -114,6 +114,9 @@ public sealed class RecordingsLibrary : IDisposable
     /// <summary>Deletes rows with their files (spec 08 section 6). False = nothing changed.</summary>
     public Task<bool> DeleteAsync(IReadOnlyCollection<Guid> ids) => RunAsync(s => s.DeleteRecordings(ids));
 
+    /// <summary>P9: deletes a batch with its rows (spec 14 section 13). False = nothing changed, or no batch storage.</summary>
+    public Task<bool> DeleteBatchAsync(Batches.TranscriptionBatch batch) => RunAsync(s => s.DeleteBatch(batch));
+
     /// <summary>Discard of a cancelled live meeting row and its in-progress folder.</summary>
     public Task<bool> DeleteCancelledInProgressAsync(Guid id) => RunAsync(s => s.DeleteCancelledInProgressRecording(id));
 
