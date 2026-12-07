@@ -3,7 +3,7 @@
   "en": {
     "headline": "Notes no longer wait for the next meeting to end",
     "highlights": [
-      "Notes for a meeting start as soon as its transcript is ready, also while you record the next meeting.",
+      "Recording the next meeting no longer holds back the notes of the last one. Only your power adapter and idle settings can still make them wait.",
       "Back-to-back meetings get their notes during the day, not after the last call.",
       "Settings › Notes no longer says that writing stops while you record."
     ]
@@ -11,7 +11,7 @@
   "uk": {
     "headline": "Нотатки більше не чекають кінця наступної зустрічі",
     "highlights": [
-      "Нотатки до зустрічі починають писатися, щойно готовий транскрипт, навіть коли ви записуєте наступну зустріч.",
+      "Запис наступної зустрічі більше не затримує нотатки до попередньої. Затримати їх можуть лише ваші налаштування живлення й простою.",
       "Зустрічі одна за одною отримують нотатки протягом дня, а не після останнього дзвінка.",
       "Налаштування › Нотатки більше не кажуть, що під час запису нотатки не пишуться."
     ]
