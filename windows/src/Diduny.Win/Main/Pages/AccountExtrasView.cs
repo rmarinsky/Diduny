@@ -1,7 +1,6 @@
 using System.Globalization;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Net;
-using Diduny.Win.Core.Session;
 using Diduny.Win.Main.Controls;
 using Diduny.Win.Services;
 using Microsoft.UI.Dispatching;
@@ -14,7 +13,7 @@ namespace Diduny.Win.Main.Pages;
 
 /// <summary>
 /// P6 S5 (spec 11 sections 10.1-10.4): the signed-in Account groups between the account card and Plan.
-/// Port of: SignInMethodsSection (Diduny/Features/Settings/GoogleAccountViews.swift, with the Google link row),
+/// Port of: SignInMethodsSection (Diduny/Features/Settings/GoogleAccountViews.swift, without the Google row: Q38),
 /// TelegramSettingsSection and NotificationsSettingsSection (Diduny/Features/Settings/). The controls are built once and
 /// updated, so a typed address or code survives a re-render.
 /// </summary>
@@ -30,10 +29,6 @@ public sealed partial class AccountExtrasView : StackPanel
     private readonly SettingsRow emailCodeRow;
     private readonly TextBlock emailOn;
     private readonly AddEmailRow addEmail;
-    private readonly SettingsRow googleLinkedRow;
-    private readonly SettingsRow googleWaitingRow;
-    private readonly SettingsRow googleLinkRow;
-    private readonly TextBlock googleError;
 
     private readonly StackPanel telegramGroup = new();
     private readonly SettingsRow telegramRow;
@@ -57,6 +52,7 @@ public sealed partial class AccountExtrasView : StackPanel
         culture = CultureInfo.GetCultureInfo(s.Language);
 
         // 2. Sign-in methods: "Email code · On", or Add an email for an account without one.
+        // OPEN-QUESTION Q38: no Google row (no endpoint to link Google to a signed-in account in spec 07).
         signInGroup.Children.Add(GroupHeading(s["Account_SignInMethods"]));
         emailOn = Body(s["Account_On"]);
         emailOn.Loaded += (_, _) => emailOn.Foreground = ThemeBrushes.Get(emailOn, "OkBrush");
@@ -67,22 +63,6 @@ public sealed partial class AccountExtrasView : StackPanel
         addEmail = new AddEmailRow(s, source, "Account_AddEmailReason", "account");
         signInGroup.Children.Add(emailCodeRow);
         signInGroup.Children.Add(addEmail);
-
-        // Google: linked (Unlink), waiting for the browser, or Link Google (spec 07 section 4.3; Q38 answered by the Mac).
-        googleLinkedRow = new SettingsRow { Title = s["Account_Google"], ShowsHairline = false };
-        var unlink = new Button { Content = s["Account_GoogleUnlink"], Style = Style("ChipButtonStyle") };
-        AutomationProperties.SetAutomationId(unlink, "account.unlinkGoogle");
-        unlink.Click += (_, _) => _ = RunGoogleAsync(services.Account.UnlinkGoogleAsync);
-        googleLinkedRow.Controls.Add(unlink);
-        googleWaitingRow = SignInView.GoogleWaitingRow(services);
-        googleWaitingRow.ShowsHairline = false;
-        googleLinkRow = new SettingsRow { Title = s["Account_Google"], Caption = s["Account_GoogleLinkCaption"], ShowsHairline = false };
-        googleLinkRow.Controls.Add(SignInView.GoogleButton(s["Account_GoogleLink"], "account.linkGoogle", () => _ = RunGoogleAsync(services.Account.LinkGoogleAsync)));
-        googleError = SignInView.ErrorLine();
-        signInGroup.Children.Add(googleLinkedRow);
-        signInGroup.Children.Add(googleWaitingRow);
-        signInGroup.Children.Add(googleLinkRow);
-        signInGroup.Children.Add(googleError);
         AutomationProperties.SetAutomationId(signInGroup, "account.signInMethods");
 
         // 3. Telegram, when the server has a bot.
@@ -144,7 +124,6 @@ public sealed partial class AccountExtrasView : StackPanel
 
         _ = source.RefreshAccountAsync();
         _ = source.RefreshTelegramAsync();
-        _ = services.Account.RefreshGoogleAvailabilityAsync();
     }
 
     private static string NotificationKey(NotificationKind kind) => kind switch
@@ -184,16 +163,6 @@ public sealed partial class AccountExtrasView : StackPanel
         emailCodeRow.Caption = email is null ? null : string.Format(culture, s["Account_EmailCodeCaption"], email);
         addEmail.Visibility = email is null ? Visibility.Visible : Visibility.Collapsed;
 
-        var google = services.Account.Google;
-        var waiting = google is null && services.Account.IsWaitingForGoogle;
-        googleLinkedRow.Visibility = google is null ? Visibility.Collapsed : Visibility.Visible;
-        googleLinkedRow.Caption = google is null ? null : string.Format(culture, s["Account_GoogleLinkedCaption"], google.Email);
-        googleWaitingRow.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
-        SignInView.SetWaitingSpinner(googleWaitingRow, waiting);
-        googleLinkRow.Visibility = google is null && !waiting && services.Account.GoogleAvailable ? Visibility.Visible : Visibility.Collapsed;
-        var googleShown = google is not null || waiting || services.Account.GoogleAvailable;
-        emailCodeRow.ShowsHairline = googleShown;
-
         var link = signedIn ? source.Telegram : null;
         telegramGroup.Visibility = link is null ? Visibility.Collapsed : Visibility.Visible;
         if (link is not null)
@@ -230,21 +199,6 @@ public sealed partial class AccountExtrasView : StackPanel
 
         settingSwitches = false;
         SetError(notificationsError, source.NotificationsFailed ? s["Account_NotificationsError"] : null);
-    }
-
-    private async Task RunGoogleAsync(Func<Task<AuthError?>> action)
-    {
-        SetError(googleError, null);
-        var error = await action();
-        Log.Ui.Info($"google account change result={error?.ToString() ?? "ok"}");
-        if (error is null)
-        {
-            SignInView.BringWindowToFront(this);
-        }
-        else if (error != AuthError.GoogleCancelled)
-        {
-            SetError(googleError, SignInView.ErrorText(s, error.Value, "Account_ErrorGoogleFailed"));
-        }
     }
 
     private async Task ConnectTelegramAsync()

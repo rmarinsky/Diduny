@@ -17,8 +17,62 @@
                 <TextBox x:Name="ProxyBox" Width="260" LostFocus="OnProxyCommitted" KeyDown="OnProxyKeyDown" automation:AutomationProperties.AutomationId="account.proxyURL" />
             </c:SettingsRow>
 
-            <!-- Sign-in rows and the signed-in header (SignInView, shared with the setup guide). -->
-            <ContentPresenter x:Name="SignInHost" />
+            <!-- Signed out -->
+            <StackPanel x:Name="SignedOutPanel">
+                <c:SettingsRow x:Name="GoogleRow">
+                    <Button x:Name="GoogleButton" Style="{StaticResource ChipButtonStyle}" Click="OnGoogleClick" automation:AutomationProperties.AutomationId="account.google">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <TextBlock Text="G" FontWeight="SemiBold" Foreground="#FF4285F4" VerticalAlignment="Center" />
+                            <TextBlock x:Name="GoogleButtonText" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </c:SettingsRow>
+                <c:SettingsRow x:Name="EmailRow">
+                    <TextBox x:Name="EmailBox" Width="200" InputScope="EmailSmtpAddress" TextChanged="OnEmailChanged" KeyDown="OnEmailKeyDown"
+                             automation:AutomationProperties.AutomationId="account.email" />
+                    <Button x:Name="SendCodeButton" Style="{StaticResource BrandAccentButtonStyle}" Click="OnSendCode" IsEnabled="False"
+                            automation:AutomationProperties.AutomationId="account.sendCode" />
+                </c:SettingsRow>
+            </StackPanel>
+
+            <!-- Code sent -->
+            <StackPanel x:Name="CodePanel" Visibility="Collapsed">
+                <c:SettingsRow x:Name="CodeRow">
+                    <TextBox x:Name="CodeBox" Width="140" InputScope="Number" MaxLength="12" TextChanged="OnCodeChanged" KeyDown="OnCodeKeyDown"
+                             automation:AutomationProperties.AutomationId="account.otp" />
+                    <Button x:Name="VerifyButton" Style="{StaticResource BrandAccentButtonStyle}" Click="OnVerify" IsEnabled="False"
+                            automation:AutomationProperties.AutomationId="account.verify" />
+                </c:SettingsRow>
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,9,0,9">
+                    <Button x:Name="ResendButton" Style="{StaticResource ChipButtonStyle}" Click="OnResend" />
+                    <Button x:Name="ChangeEmailButton" Style="{StaticResource ChipButtonStyle}" Click="OnChangeEmail" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Signed in: avatar initial, email, where the credentials are, Sign Out. -->
+            <Grid x:Name="SignedInPanel" Visibility="Collapsed" ColumnSpacing="12" Padding="0,9,0,9" automation:AutomationProperties.AutomationId="account.signedIn">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="30" Height="30" VerticalAlignment="Center">
+                    <Ellipse Fill="{ThemeResource TintBrush}" />
+                    <TextBlock x:Name="AvatarLetter" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextBrush}" />
+                </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock x:Name="EmailText" Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="CredentialsText" Style="{StaticResource MetaTextStyle}" />
+                </StackPanel>
+                <Button x:Name="SignOutButton" Grid.Column="2" Style="{StaticResource ChipButtonStyle}" Click="OnSignOut" VerticalAlignment="Center"
+                        automation:AutomationProperties.AutomationId="account.signOut" />
+            </Grid>
+
+            <ProgressRing x:Name="Busy" Width="16" Height="16" HorizontalAlignment="Left" Margin="0,9,0,0" IsActive="False" Visibility="Collapsed"
+                          Foreground="{ThemeResource AccentBrush}" />
+            <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{ThemeResource NoBrush}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"
+                       automation:AutomationProperties.LiveSetting="Assertive" />
 
             <!-- P6 S5 (AccountExtrasView): Sign-in methods, Telegram, Notifications (spec 11 section 10.1). -->
             <ContentPresenter x:Name="ExtrasHost" />

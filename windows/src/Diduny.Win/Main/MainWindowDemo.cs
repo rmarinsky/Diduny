@@ -17,7 +17,6 @@ namespace Diduny.Win.Main;
 /// <item><c>--empty</c> (no recordings), <c>--signed-out</c>, <c>--mic-denied</c>, <c>--quota-used</c></item>
 /// <item><c>--billing=offline|free|pro</c> (default: offline, as the Mac reference)</item>
 /// <item><c>--no-email</c>, <c>--telegram</c>, <c>--telegram-off</c> (P6 S5 Account groups)</item>
-/// <item><c>--google</c> (a linked Google account), <c>--google-waiting</c> (the Google waiting row)</item>
 /// <item><c>--detail=meeting|translation|recovery</c> (open that row in the detail pane)</item>
 /// </list>
 /// </summary>
@@ -46,18 +45,6 @@ public static class MainWindowDemo
         if (args.Contains("--no-email"))
         {
             account.SetEmail(null);
-        }
-
-        // Google and Telegram sign-in: --google (a linked Google account), --google-waiting (the browser is open).
-        if (args.Contains("--google"))
-        {
-            account.Google = new Core.Session.GoogleAccount("tester@example.com", "Olena Kovalenko", null);
-        }
-
-        account.IsWaitingForGoogle = args.Contains("--google-waiting");
-        if (args.Contains("--telegram"))
-        {
-            account.TelegramUsername = "olena_test";
         }
 
         var extras = new FakeAccountExtrasSource(

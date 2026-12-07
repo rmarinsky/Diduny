@@ -47,46 +47,6 @@ public enum AuthError
 
     /// <summary>DELETE /telegram/link failed: "Couldn't disconnect Telegram. Try again."</summary>
     TelegramDisconnectFailed,
-
-    // Port of: GoogleSignInError (Diduny/Core/Services/GoogleSignIn.swift) and the Google messages of AuthService.
-
-    /// <summary>GET /auth/google/config gave no client id: "Google sign-in isn't available now. Use an email code."</summary>
-    GoogleUnavailable,
-
-    /// <summary>The wait was cancelled (in the app or on the Google page): "Google sign-in was cancelled." The UI shows nothing.</summary>
-    GoogleCancelled,
-
-    /// <summary>The listener or the exchange failed: "Google sign-in didn't finish. Try again."</summary>
-    GoogleFailed,
-
-    /// <summary>POST /auth/google answered 403: "Google can't confirm this address. Use an email code."</summary>
-    GoogleCannotConfirm,
-
-    /// <summary>POST /auth/google/link answered 409: "This Google account is used by another Diduny account."</summary>
-    GoogleAccountTaken,
-
-    /// <summary>DELETE /auth/google/link failed: "Couldn't unlink Google. Try again."</summary>
-    GoogleUnlinkFailed,
-
-    // Port of: MessengerSignInError (Diduny/Core/Services/AuthService.swift) and the messenger messages of AuthService.
-
-    /// <summary>messenger/start answered 404 (no bot): "Telegram sign-in isn't available right now. Use Google or an email code."</summary>
-    TelegramSignInUnavailable,
-
-    /// <summary>messenger/start failed otherwise, or its URL is not https://t.me: "Couldn't open Telegram. Try again."</summary>
-    TelegramOpenFailed,
-
-    /// <summary>messenger/verify 401 <c>wrong_code</c>: "Wrong code. Check the latest message from the Diduny bot."</summary>
-    MessengerWrongCode,
-
-    /// <summary>messenger/verify 401 <c>not_started</c>: "Press Start in the Diduny bot first. It then sends the code."</summary>
-    MessengerNotStarted,
-
-    /// <summary>messenger/verify 401 with another reason (expired, used, locked): "This sign-in has expired. Start again."</summary>
-    MessengerExpired,
-
-    /// <summary>messenger/verify answered neither 2xx, 401 nor 429 (an outage keeps the sign-in going): "Couldn't check the code. Try again."</summary>
-    CodeCheckFailed,
 }
 
 public sealed class AuthException : Exception
@@ -163,14 +123,10 @@ public sealed record UserResponse
 // section 10). The username is private: never log it.
 public sealed record TelegramLink(bool Linked, string? Username = null);
 
-// Port of: AuthService.MessengerSignIn (Diduny/Core/Services/AuthService.swift). POST /auth/messenger/start (spec 07
-// section 4.5): open Url (the bot), then send the code it posts with LoginId. The URL is private: never log it.
-public sealed record MessengerSignIn(string LoginId, Uri Url, long ExpiresAt);
-
-// Port of: AuthService (Diduny/Core/Services/AuthService.swift): session, email code, Google sign-in and link/unlink
-// (signInWithGoogle, linkGoogle, unlinkGoogle, googleGrant), messenger sign-in (messengerSignInStart,
-// messengerSignInVerify), refresh, logout, me, adding an email (addEmailSend, addEmailVerify) and the Telegram bot link
-// (refreshTelegramLink, telegramConnectURL, unlinkTelegram).
+// Port of: AuthService (Diduny/Core/Services/AuthService.swift): session, email code, refresh, logout, me, adding an
+// email (addEmailSend, addEmailVerify) and the Telegram bot link (refreshTelegramLink, telegramConnectURL, unlinkTelegram).
+// TODO: Google sign-in and link/unlink (signInWithGoogle, linkGoogle, unlinkGoogle, googleGrant) and messenger sign-in
+// (messengerSignInStart, messengerSignInVerify) are not ported yet (spec 07 sections 4.3, 4.5; spec 11 section 0.3).
 // TODO: AnalyticsService.reset on sign-out and moveAnalyticsWithdrawals arrive with the analytics port.
 /// <summary>
 /// The signed-in session. Tokens live in <see cref="ISecretStore"/> (spec 08 section 10). Never log a token or an email.
@@ -194,22 +150,12 @@ public sealed class AuthService
     private CancellationTokenSource? refreshCancel;
     private int otpFlowGeneration;
     private DateTimeOffset? accountRefreshedAt;
-    private readonly Func<string, IGoogleAuthorization>? makeGoogleSession;
-    private IGoogleAuthorization? googleSession;
 
-    /// <param name="transport">The proxy client.</param>
-    /// <param name="store">The secure token store.</param>
-    /// <param name="time">The clock.</param>
-    /// <param name="makeGoogleSession">
-    /// Starts one Google authorization for a client id (the app passes <see cref="GoogleAuthorizationSession.Start"/> with
-    /// the system browser). Null: Google sign-in is not available (tests never open a browser).
-    /// </param>
-    public AuthService(ProxyTransport transport, ISecretStore store, TimeProvider? time = null, Func<string, IGoogleAuthorization>? makeGoogleSession = null)
+    public AuthService(ProxyTransport transport, ISecretStore store, TimeProvider? time = null)
     {
         this.transport = transport;
         this.store = store;
         this.time = time ?? TimeProvider.System;
-        this.makeGoogleSession = makeGoogleSession;
 
         var hasCompleteSession = SecretKeys.HasCompleteSession(store)
             && long.TryParse(store.Read(SecretKeys.AccessTokenExpiresAt), out _);
@@ -245,12 +191,6 @@ public sealed class AuthService
     public string? AccountId => UserId ?? UserEmail;
 
     public GoogleAccount? GoogleAccount { get; private set; }
-
-    /// <summary>Google is open in a browser and the app waits for the redirect.</summary>
-    public bool IsWaitingForGoogle { get; private set; }
-
-    /// <summary>While waiting: the link of the Google page, to paste into any browser. Never log it.</summary>
-    public Uri? GoogleAuthorizationUrl => Volatile.Read(ref googleSession)?.AuthorizationUrl;
 
     /// <summary>Null until read, or while the server has no Telegram bot (404).</summary>
     public TelegramLink? TelegramLink { get; private set; }
@@ -511,196 +451,6 @@ public sealed class AuthService
         OnChanged();
     }
 
-    // Port of: AuthService.messengerSignInStart (Diduny/Core/Services/AuthService.swift)
-
-    /// <summary>
-    /// POST /api/v1/auth/messenger/start <c>{"channel"}</c>: starts sign-in through a messenger bot ("telegram"). Only an
-    /// https URL with host t.me is returned. 429 is TooManyAttempts, 404 (no bot) TelegramSignInUnavailable, anything
-    /// else TelegramOpenFailed.
-    /// </summary>
-    public async Task<MessengerSignIn> StartMessengerSignInAsync(string channel, CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(channel);
-        var response = await transport.SendAsync(
-            transport.JsonRequest(HttpMethod.Post, "/api/v1/auth/messenger/start", new JsonObject { ["channel"] = channel }),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (response.IsSuccess && ProxyJson.Decode<MessengerStartBody>(response.Body) is { } start
-            && IsTelegramUrl(start.Url, out var url))
-        {
-            return new MessengerSignIn(start.LoginId, url, start.ExpiresAt);
-        }
-
-        var kind = response.StatusCode switch
-        {
-            429 => AuthError.TooManyAttempts,
-
-            // The server has no bot: trying again will not help.
-            404 => AuthError.TelegramSignInUnavailable,
-            _ => AuthError.TelegramOpenFailed,
-        };
-        Log.Network.Warning($"[Auth] Messenger sign-in start refused: HTTP {Log.Public(response.StatusCode)} kind={kind}");
-        throw new AuthException(kind, response.StatusCode);
-    }
-
-    // Port of: AuthService.messengerSignInVerify (Diduny/Core/Services/AuthService.swift)
-
-    /// <summary>
-    /// POST /api/v1/auth/messenger/verify <c>{"loginId","code"}</c>: exchanges the code the bot sent for a session (an
-    /// account without email on first sign-in). Only a 401 is about the code (its <c>reason</c>); an outage keeps the
-    /// sign-in going (CodeCheckFailed).
-    /// </summary>
-    public async Task VerifyMessengerSignInAsync(string loginId, string code, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(loginId);
-        if (!IsValidOtp(code))
-        {
-            throw new AuthException(AuthError.InvalidOtp);
-        }
-
-        var response = await transport.SendAsync(
-            transport.JsonRequest(HttpMethod.Post, "/api/v1/auth/messenger/verify", new JsonObject { ["loginId"] = loginId, ["code"] = code }),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccess)
-        {
-            var kind = response.StatusCode switch
-            {
-                429 => AuthError.TooManyAttempts,
-                401 => ProxyJson.Decode<MessengerFailure>(response.Body)?.Reason switch
-                {
-                    "wrong_code" => AuthError.MessengerWrongCode,
-                    "not_started" => AuthError.MessengerNotStarted,
-                    _ => AuthError.MessengerExpired,
-                },
-                _ => AuthError.CodeCheckFailed,
-            };
-            Log.Network.Warning($"[Auth] Messenger sign-in verify refused: HTTP {Log.Public(response.StatusCode)} kind={kind}");
-            throw new AuthException(kind, response.StatusCode);
-        }
-
-        CompleteSignIn(response.Body, email: null);
-    }
-
-    // Port of: AuthService.googleGrant (Diduny/Core/Services/AuthService.swift), its config call
-
-    /// <summary>
-    /// GET /api/v1/auth/google/config: the Google client id, or null when the server answers anything else (Google
-    /// sign-in is off). Network failures throw.
-    /// </summary>
-    public async Task<string?> GetGoogleClientIdAsync(CancellationToken cancellationToken = default)
-    {
-        var response = await transport.SendAsync(
-            new HttpRequestMessage(HttpMethod.Get, transport.Url("/api/v1/auth/google/config")),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        return response.StatusCode == 200 && ProxyJson.Decode<GoogleClient>(response.Body)?.ClientId is { Length: > 0 } clientId
-            ? clientId
-            : null;
-    }
-
-    /// <summary>Whether the Google rows show: the config answered with a client id and this app can open a browser.</summary>
-    public async Task<bool> IsGoogleAvailableAsync(CancellationToken cancellationToken = default)
-    {
-        if (makeGoogleSession is null)
-        {
-            return false;
-        }
-
-        try
-        {
-            return await GetGoogleClientIdAsync(cancellationToken).ConfigureAwait(false) is not null;
-        }
-        catch (Exception ex) when (IsExpectedFailure(ex) && !cancellationToken.IsCancellationRequested)
-        {
-            Log.Network.Warning($"[Auth] Google config failed: {Log.Error(ex)}");
-            return false;
-        }
-    }
-
-    // Port of: AuthService.signInWithGoogle (Diduny/Core/Services/AuthService.swift)
-
-    /// <summary>
-    /// Opens Google in the browser, waits for the redirect to this PC, then POST /api/v1/auth/google
-    /// <c>{"code","codeVerifier","redirectUri"}</c>. 403 is GoogleCannotConfirm (offer the email code).
-    /// </summary>
-    public async Task SignInWithGoogleAsync(CancellationToken cancellationToken = default)
-    {
-        var grant = await GoogleGrantAsync(cancellationToken).ConfigureAwait(false);
-        var response = await transport.SendAsync(
-            transport.JsonRequest(HttpMethod.Post, "/api/v1/auth/google", GoogleBody(grant)),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        switch (response.StatusCode)
-        {
-            case >= 200 and <= 299:
-                CompleteSignIn(response.Body, email: null);
-                break;
-            case 403:
-                throw new AuthException(AuthError.GoogleCannotConfirm, 403);
-            default:
-                Log.Network.Error($"[Auth] Google sign-in: server answered {Log.Public(response.StatusCode)}");
-                throw new AuthException(AuthError.GoogleFailed, response.StatusCode);
-        }
-    }
-
-    // Port of: AuthService.linkGoogle (Diduny/Core/Services/AuthService.swift)
-
-    /// <summary>
-    /// Adds a Google account to the signed-in user (its email may differ from the account email): POST
-    /// /api/v1/auth/google/link (Bearer) → <c>{"user"}</c>. 409 is GoogleAccountTaken.
-    /// </summary>
-    public async Task LinkGoogleAsync(CancellationToken cancellationToken = default)
-    {
-        var grant = await GoogleGrantAsync(cancellationToken).ConfigureAwait(false);
-        var response = await PerformWithAuthAsync(
-            () => transport.JsonRequest(HttpMethod.Post, "/api/v1/auth/google/link", GoogleBody(grant)),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        switch (response.StatusCode)
-        {
-            case >= 200 and <= 299:
-                var user = ProxyJson.Decode<UserResponse>(response.Body)?.User ?? throw new AuthException(AuthError.InvalidResponse);
-                SetGoogleAccount(user);
-                OnChanged();
-                break;
-            case 409:
-                throw new AuthException(AuthError.GoogleAccountTaken, 409);
-            default:
-                Log.Network.Error($"[Auth] Google link: server answered {Log.Public(response.StatusCode)}");
-                throw new AuthException(AuthError.GoogleFailed, response.StatusCode);
-        }
-    }
-
-    // Port of: AuthService.unlinkGoogle (Diduny/Core/Services/AuthService.swift)
-
-    /// <summary>DELETE /api/v1/auth/google/link (Bearer). Any non-2xx is GoogleUnlinkFailed.</summary>
-    public async Task UnlinkGoogleAsync(CancellationToken cancellationToken = default)
-    {
-        var response = await PerformWithAuthAsync(
-            () => transport.JsonRequest(HttpMethod.Delete, "/api/v1/auth/google/link", new JsonObject()),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccess)
-        {
-            Log.Network.Warning($"[Auth] Google unlink failed: HTTP {Log.Public(response.StatusCode)}");
-            throw new AuthException(AuthError.GoogleUnlinkFailed, response.StatusCode);
-        }
-
-        SetGoogleAccount((GoogleAccount?)null);
-        OnChanged();
-    }
-
-    // Port of: AuthService.reopenGoogle (Diduny/Core/Services/AuthService.swift). Windows has no browser menu: the
-    // default browser opens the same page again.
-
-    /// <summary>While waiting: opens the same Google page again.</summary>
-    public void ReopenGoogle() => Volatile.Read(ref googleSession)?.Open();
-
-    // Port of: AuthService.cancelGoogle (Diduny/Core/Services/AuthService.swift)
-    public void CancelGoogle() => Volatile.Read(ref googleSession)?.Cancel();
-
-    internal static JsonObject GoogleBody(GoogleGrant grant) => new()
-    {
-        ["code"] = grant.Code,
-        ["codeVerifier"] = grant.CodeVerifier,
-        ["redirectUri"] = grant.RedirectUri,
-    };
-
     // Port of: AuthService.addEmailSend (Diduny/Core/Services/AuthService.swift)
 
     /// <summary>
@@ -898,38 +648,6 @@ public sealed class AuthService
         }
     }
 
-    // Port of: AuthService.googleGrant (Diduny/Core/Services/AuthService.swift)
-    private async Task<GoogleGrant> GoogleGrantAsync(CancellationToken cancellationToken)
-    {
-        CancelGoogle();
-        if (makeGoogleSession is null
-            || await GetGoogleClientIdAsync(cancellationToken).ConfigureAwait(false) is not { } clientId)
-        {
-            throw new AuthException(AuthError.GoogleUnavailable);
-        }
-
-        var google = makeGoogleSession(clientId);
-        Volatile.Write(ref googleSession, google);
-        IsWaitingForGoogle = true;
-        OnChanged();
-        try
-        {
-            using var registration = cancellationToken.Register(google.Cancel);
-            google.Open();
-            return await google.GrantAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            if (Interlocked.CompareExchange(ref googleSession, null, google) == google)
-            {
-                IsWaitingForGoogle = false;
-                OnChanged();
-            }
-
-            (google as IDisposable)?.Dispose();
-        }
-    }
-
     /// <summary>The account got an email elsewhere (another PC): read it, so the Add an email row goes away.</summary>
     private async Task RefreshIfEmailAddedElsewhereAsync(ProxyResponse response, CancellationToken cancellationToken)
     {
@@ -1087,7 +805,6 @@ public sealed class AuthService
         TelegramLink = null;
         PendingOtpEmail = null;
         accountRefreshedAt = null;
-        CancelGoogle();
         State = AuthState.LoggedOut;
         OnChanged();
     }
@@ -1100,19 +817,3 @@ internal sealed record TelegramLinkCode(string? Url);
 
 // Port of: AuthService.checkAddEmail Failure (Diduny/Core/Services/AuthService.swift).
 internal sealed record ErrorBody(string? Error);
-
-// Port of: GoogleClient (Diduny/Core/Services/AuthService.swift). GET /auth/google/config.
-internal sealed record GoogleClient(string? ClientId);
-
-// Port of: AuthService.MessengerSignIn decoding (Diduny/Core/Services/AuthService.swift).
-internal sealed record MessengerStartBody
-{
-    public required string LoginId { get; init; }
-
-    public required string Url { get; init; }
-
-    public required long ExpiresAt { get; init; }
-}
-
-// Port of: AuthService.messengerSignInVerify Failure (Diduny/Core/Services/AuthService.swift).
-internal sealed record MessengerFailure(string? Reason);

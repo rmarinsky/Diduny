@@ -62,12 +62,7 @@ public sealed class DictationComposition : IDisposable
 
         http = ProxyTransport.CreateHttpClient(identity);
         var transport = new ProxyTransport(http, () => settings.ProxyBaseUrl(channel)) { UpgradeRequired = upgradeRequired };
-        // Google sign-in (spec 07 section 4.3): the loopback listener on 127.0.0.1 and the system browser.
-        var googleTexts = new GoogleRedirectTexts(strings["Google_RedirectDone"], strings["Google_RedirectCancelled"]);
-        Auth = new AuthService(
-            transport,
-            new CredentialSecretStore(CredentialTarget(channel)),
-            makeGoogleSession: clientId => GoogleAuthorizationSession.Start(clientId, OpenInBrowser, googleTexts));
+        Auth = new AuthService(transport, new CredentialSecretStore(CredentialTarget(channel)));
         var usage = new UsageService(Auth, transport);
         Transcription = new CloudTranscriptionService(Auth, transport);
         Cleanup = new TranscriptCleanupService(Auth, transport);
@@ -356,19 +351,6 @@ public sealed class DictationComposition : IDisposable
 
     /// <summary>Spec 08 section 10: <c>Diduny/&lt;channel&gt;/&lt;key&gt;</c> with dev, test or release.</summary>
     private static string CredentialTarget(AppChannel channel) => channel.HeaderValue();
-
-    /// <summary>Opens a URL in the default browser. Never log the URL (it carries the Google state and challenge).</summary>
-    private static void OpenInBrowser(Uri url)
-    {
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true })?.Dispose();
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            Log.Network.Warning($"[Auth] browser did not open {Log.Error(ex)}");
-        }
-    }
 
     private static async void Run(Func<Task> action, string source)
     {

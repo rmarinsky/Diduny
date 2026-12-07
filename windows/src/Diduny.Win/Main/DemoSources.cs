@@ -174,103 +174,7 @@ public sealed class FakeAccountSource(bool signedIn, bool quotaUsed = false) : I
 
     public bool GoogleAvailable => true;
 
-    /// <summary>Demo <c>--google</c>: the account has a linked Google account (the Mac UI-testing profile).</summary>
-    public Core.Session.GoogleAccount? Google { get; set; }
-
-    /// <summary>Demo <c>--telegram</c>: the bot link's username, for the header of an account without email.</summary>
-    public string? TelegramUsername { get; set; }
-
-    /// <summary>Demo <c>--google-waiting</c> shows the waiting row at once.</summary>
-    public bool IsWaitingForGoogle { get; set; }
-
-    public Uri? GoogleAuthorizationUrl => IsWaitingForGoogle ? new Uri("https://accounts.google.com/o/oauth2/v2/auth?client_id=demo") : null;
-
     public event EventHandler? Changed;
-
-    private TaskCompletionSource<bool>? googleWait;
-
-    public Task RefreshGoogleAvailabilityAsync() => Task.CompletedTask;
-
-    /// <summary>Waits 2 s "in the browser" (Cancel stops it), then signs in with the demo Google profile. No browser opens.</summary>
-    public async Task<Core.Session.AuthError?> SignInWithGoogleAsync()
-    {
-        if (!await WaitForGoogleAsync())
-        {
-            return Core.Session.AuthError.GoogleCancelled;
-        }
-
-        SignedIn = true;
-        Email = "tester@example.com";
-        Google = new Core.Session.GoogleAccount("tester@example.com", "Olena Kovalenko", null);
-        Usage = new CloudUsage(0.6, 2, false);
-        Changed?.Invoke(this, EventArgs.Empty);
-        return null;
-    }
-
-    public async Task<Core.Session.AuthError?> LinkGoogleAsync()
-    {
-        if (!await WaitForGoogleAsync())
-        {
-            return Core.Session.AuthError.GoogleCancelled;
-        }
-
-        Google = new Core.Session.GoogleAccount("olena.google@example.com", "Olena Kovalenko", null);
-        Changed?.Invoke(this, EventArgs.Empty);
-        return null;
-    }
-
-    public async Task<Core.Session.AuthError?> UnlinkGoogleAsync()
-    {
-        await Task.Delay(300);
-        Google = null;
-        Changed?.Invoke(this, EventArgs.Empty);
-        return null;
-    }
-
-    public void ReopenGoogle()
-    {
-    }
-
-    public void CancelGoogle() => googleWait?.TrySetResult(false);
-
-    public async Task<(Core.Session.MessengerSignIn? Login, Core.Session.AuthError? Error)> StartTelegramSignInAsync()
-    {
-        await Task.Delay(400);
-        return (new Core.Session.MessengerSignIn("demo-login", new Uri("https://t.me/example_test_bot?start=demo"), 0), null);
-    }
-
-    /// <summary>"123456" signs in (an account without email), "000000" is a wrong code, "111111" not started, else expired.</summary>
-    public async Task<Core.Session.AuthError?> VerifyTelegramSignInAsync(string loginId, string code)
-    {
-        await Task.Delay(400);
-        switch (code)
-        {
-            case "123456":
-                SignedIn = true;
-                Email = null;
-                TelegramUsername = "olena_test";
-                Usage = new CloudUsage(0.6, 2, false);
-                Changed?.Invoke(this, EventArgs.Empty);
-                return null;
-            case "000000":
-                return Core.Session.AuthError.MessengerWrongCode;
-            case "111111":
-                return Core.Session.AuthError.MessengerNotStarted;
-            default:
-                return Core.Session.AuthError.MessengerExpired;
-        }
-    }
-
-    private async Task<bool> WaitForGoogleAsync()
-    {
-        googleWait = new TaskCompletionSource<bool>();
-        IsWaitingForGoogle = true;
-        Changed?.Invoke(this, EventArgs.Empty);
-        var finished = await Task.WhenAny(googleWait.Task, Task.Delay(2000)) != googleWait.Task || await googleWait.Task;
-        IsWaitingForGoogle = false;
-        Changed?.Invoke(this, EventArgs.Empty);
-        return finished;
-    }
 
     /// <summary>P6 S5 demo: <c>--no-email</c> (an account made through Telegram), then Add an email sets it.</summary>
     public void SetEmail(string? email)
@@ -306,8 +210,6 @@ public sealed class FakeAccountSource(bool signedIn, bool quotaUsed = false) : I
     {
         SignedIn = false;
         Email = null;
-        Google = null;
-        TelegramUsername = null;
         Usage = null;
         Changed?.Invoke(this, EventArgs.Empty);
         return Task.CompletedTask;

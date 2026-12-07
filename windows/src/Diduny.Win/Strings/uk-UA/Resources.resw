@@ -692,6 +692,10 @@
     <value>Продовжити з Google</value>
     <comment>Button</comment>
   </data>
+  <data name="Account_EmailTitleOnly" xml:space="preserve">
+    <value>Увійди за кодом з листа</value>
+    <comment>Row, when email is the only sign-in method</comment>
+  </data>
   <data name="Account_EmailTitle" xml:space="preserve">
     <value>Або код з листа</value>
     <comment>Row</comment>
@@ -756,6 +760,10 @@
     <value>Забагато спроб. Спробуй ще раз за кілька хвилин.</value>
     <comment>Error (429, spec 07 section 3)</comment>
   </data>
+  <data name="Account_SignedIn" xml:space="preserve">
+    <value>Вхід виконано</value>
+    <comment>[new] Signed in without an email</comment>
+  </data>
   <data name="Account_Credentials" xml:space="preserve">
     <value>Дані для входу зберігаються в диспетчері облікових даних Windows.</value>
     <comment>[new] Mac: macOS Keychain</comment>
@@ -763,142 +771,6 @@
   <data name="Account_SignOut" xml:space="preserve">
     <value>Вийти</value>
     <comment>Button</comment>
-  </data>
-  <data name="Account_TelegramSignInTitle" xml:space="preserve">
-    <value>Увійти через Telegram</value>
-    <comment>Row (Mac AccountSignInView.telegramRow)</comment>
-  </data>
-  <data name="Account_TelegramSignInCaption" xml:space="preserve">
-    <value>Відкриває бота Diduny в Telegram. Натисніть Start, і він надішле код. Ще бот перетворює голосові на текст.</value>
-    <comment>Row caption</comment>
-  </data>
-  <data name="Account_TelegramSignInButton" xml:space="preserve">
-    <value>Продовжити з Telegram</value>
-    <comment>Button</comment>
-  </data>
-  <data name="Account_TelegramCodeTitle" xml:space="preserve">
-    <value>Введіть код із Telegram</value>
-    <comment>Row, after the bot opened</comment>
-  </data>
-  <data name="Account_TelegramCodeCaption" xml:space="preserve">
-    <value>Бот Diduny надсилає 6 цифр, коли ви натиснете Start. Diduny перевіряє код, щойно ви введете шосту цифру.</value>
-    <comment>Row caption</comment>
-  </data>
-  <data name="Account_TelegramCodePlaceholder" xml:space="preserve">
-    <value>6-значний код</value>
-    <comment>Field placeholder</comment>
-  </data>
-  <data name="Account_TelegramCodeName" xml:space="preserve">
-    <value>Код із Telegram</value>
-    <comment>Field name (Narrator)</comment>
-  </data>
-  <data name="Account_TelegramReopen" xml:space="preserve">
-    <value>Відкрити Telegram ще раз</value>
-    <comment>Button</comment>
-  </data>
-  <data name="Account_Cancel" xml:space="preserve">
-    <value>Скасувати</value>
-    <comment>Button (Telegram code row, Google waiting row)</comment>
-  </data>
-  <data name="Account_SignedInTelegram" xml:space="preserve">
-    <value>Вхід через Telegram</value>
-    <comment>Signed-in header of an account without email and without a known username</comment>
-  </data>
-  <data name="Account_Signing" xml:space="preserve">
-    <value>Вхід</value>
-    <comment>Progress ring name (Narrator)</comment>
-  </data>
-  <data name="Account_GoogleWaitingTitle" xml:space="preserve">
-    <value>Завершіть у браузері</value>
-    <comment>Row while Google is open in the browser</comment>
-  </data>
-  <data name="Account_GoogleWaitingCaption" xml:space="preserve">
-    <value>Google відкрито в новій вкладці. Коли закінчите, Diduny сам повернеться на передній план.</value>
-    <comment>Row caption</comment>
-  </data>
-  <data name="Account_GoogleWaitingName" xml:space="preserve">
-    <value>Очікування Google</value>
-    <comment>Progress ring name (Narrator)</comment>
-  </data>
-  <data name="Account_GoogleReopen" xml:space="preserve">
-    <value>Відкрити браузер ще раз</value>
-    <comment>[new] Button; the Mac has a browser menu (Open in another browser)</comment>
-  </data>
-  <data name="Account_GoogleCopyLink" xml:space="preserve">
-    <value>Скопіювати посилання</value>
-    <comment>Button: the Google page link, to paste into any browser</comment>
-  </data>
-  <data name="Account_Google" xml:space="preserve">
-    <value>Google</value>
-    <comment>Sign-in methods row</comment>
-  </data>
-  <data name="Account_GoogleLinkedCaption" xml:space="preserve">
-    <value>{0}. Вхід одним кліком.</value>
-    <comment>Sign-in methods row caption; {0} = the Google email</comment>
-  </data>
-  <data name="Account_GoogleLinkCaption" xml:space="preserve">
-    <value>Вхід одним кліком, а тут з'являться ваші ім'я та фото. Відкриється в браузері.</value>
-    <comment>[new] Sign-in methods row caption (the Mac names the chosen browser)</comment>
-  </data>
-  <data name="Account_GoogleLink" xml:space="preserve">
-    <value>Прив'язати Google</value>
-    <comment>Button</comment>
-  </data>
-  <data name="Account_GoogleUnlink" xml:space="preserve">
-    <value>Відв'язати</value>
-    <comment>Button</comment>
-  </data>
-  <data name="Account_ErrorGoogleUnavailable" xml:space="preserve">
-    <value>Вхід через Google зараз недоступний. Скористайтеся кодом з листа.</value>
-    <comment>Error: no Google client id</comment>
-  </data>
-  <data name="Account_ErrorGoogleFailed" xml:space="preserve">
-    <value>Вхід через Google не завершився. Спробуйте ще раз.</value>
-    <comment>Error</comment>
-  </data>
-  <data name="Account_ErrorGoogleCannotConfirm" xml:space="preserve">
-    <value>Google не може підтвердити цю адресу. Скористайтеся кодом з листа.</value>
-    <comment>Error: POST /auth/google 403</comment>
-  </data>
-  <data name="Account_ErrorGoogleTaken" xml:space="preserve">
-    <value>Цей акаунт Google уже використовує інший акаунт Diduny.</value>
-    <comment>Error: POST /auth/google/link 409</comment>
-  </data>
-  <data name="Account_ErrorGoogleUnlink" xml:space="preserve">
-    <value>Не вдалося відв'язати Google. Спробуйте ще раз.</value>
-    <comment>Error</comment>
-  </data>
-  <data name="Account_ErrorTelegramUnavailable" xml:space="preserve">
-    <value>Вхід через Telegram зараз недоступний. Скористайтеся Google або кодом на email.</value>
-    <comment>Error: messenger/start 404</comment>
-  </data>
-  <data name="Account_ErrorTelegramOpen" xml:space="preserve">
-    <value>Не вдалося відкрити Telegram. Спробуйте ще раз.</value>
-    <comment>Error</comment>
-  </data>
-  <data name="Account_ErrorTelegramWrongCode" xml:space="preserve">
-    <value>Неправильний код. Перевірте останнє повідомлення від бота Diduny.</value>
-    <comment>Error: messenger/verify 401 wrong_code</comment>
-  </data>
-  <data name="Account_ErrorTelegramNotStarted" xml:space="preserve">
-    <value>Спершу натисніть Start у боті Diduny. Тоді він надішле код.</value>
-    <comment>Error: messenger/verify 401 not_started</comment>
-  </data>
-  <data name="Account_ErrorTelegramExpired" xml:space="preserve">
-    <value>Цей вхід уже не діє. Почніть знову.</value>
-    <comment>Error: messenger/verify 401, other reason</comment>
-  </data>
-  <data name="Account_ErrorCodeCheck" xml:space="preserve">
-    <value>Не вдалося перевірити код. Спробуйте ще раз.</value>
-    <comment>Error: messenger/verify outage</comment>
-  </data>
-  <data name="Google_RedirectDone" xml:space="preserve">
-    <value>Готово. Поверніться до Diduny. Цю вкладку можна закрити.</value>
-    <comment>Browser page after the Google redirect</comment>
-  </data>
-  <data name="Google_RedirectCancelled" xml:space="preserve">
-    <value>Вхід через Google скасовано. Цю вкладку можна закрити.</value>
-    <comment>Browser page after a cancel on the Google page</comment>
   </data>
   <data name="Account_CloudUsage" xml:space="preserve">
     <value>Використання хмари</value>

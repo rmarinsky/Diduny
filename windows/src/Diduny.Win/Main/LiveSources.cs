@@ -174,7 +174,6 @@ public sealed class AuthAccountSource : IAccountSource
     private readonly AuthService auth;
     private readonly UsageService usage;
     private CloudUsage? lastUsage;
-    private bool? googleAvailable;
 
     public AuthAccountSource(AuthService auth, UsageService usage)
     {
@@ -199,75 +198,8 @@ public sealed class AuthAccountSource : IAccountSource
 
     public CloudUsage? Usage => lastUsage;
 
-    // Unknown shows the row: it hides only when the config says Google is off, or the check failed (spec 07 section 4.3).
-    public bool GoogleAvailable => googleAvailable ?? true;
-
-    public GoogleAccount? Google => auth.GoogleAccount;
-
-    public string? TelegramUsername => auth.TelegramLink?.Username;
-
-    public bool IsWaitingForGoogle => auth.IsWaitingForGoogle;
-
-    public Uri? GoogleAuthorizationUrl => auth.GoogleAuthorizationUrl;
-
-    public async Task RefreshGoogleAvailabilityAsync()
-    {
-        var available = await auth.IsGoogleAvailableAsync();
-        if (available != googleAvailable)
-        {
-            googleAvailable = available;
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    public Task<AuthError?> SignInWithGoogleAsync() => RunGoogleAsync(auth.SignInWithGoogleAsync, "sign-in");
-
-    public Task<AuthError?> LinkGoogleAsync() => RunGoogleAsync(auth.LinkGoogleAsync, "link");
-
-    public async Task<AuthError?> UnlinkGoogleAsync()
-    {
-        try
-        {
-            await auth.UnlinkGoogleAsync();
-            return null;
-        }
-        catch (Exception ex) when (AccountCallMapping.IsExpected(ex))
-        {
-            Log.Network.Warning($"[Account] google unlink failed {Log.Error(ex)}");
-            return AuthError.GoogleUnlinkFailed;
-        }
-    }
-
-    public void ReopenGoogle() => auth.ReopenGoogle();
-
-    public void CancelGoogle() => auth.CancelGoogle();
-
-    public async Task<(MessengerSignIn? Login, AuthError? Error)> StartTelegramSignInAsync()
-    {
-        try
-        {
-            return (await auth.StartMessengerSignInAsync("telegram"), null);
-        }
-        catch (Exception ex) when (AccountCallMapping.IsExpected(ex))
-        {
-            Log.Network.Warning($"[Account] telegram sign-in start failed {Log.Error(ex)}");
-            return (null, ex is AuthException known ? known.Error : AuthError.TelegramOpenFailed);
-        }
-    }
-
-    public async Task<AuthError?> VerifyTelegramSignInAsync(string loginId, string code)
-    {
-        try
-        {
-            await auth.VerifyMessengerSignInAsync(loginId, code);
-            return null;
-        }
-        catch (Exception ex) when (AccountCallMapping.IsExpected(ex))
-        {
-            Log.Network.Warning($"[Account] telegram sign-in verify failed {Log.Error(ex)}");
-            return ex is AuthException known ? known.Error : AuthError.CodeCheckFailed;
-        }
-    }
+    // OPEN-QUESTION: Google sign-in (loopback PKCE, spec 07 section 4.3) is not ported to AuthService yet; the row stays hidden.
+    public bool GoogleAvailable => false;
 
     public async Task<AccountCallResult> SendCodeAsync(string email)
     {
@@ -315,26 +247,6 @@ public sealed class AuthAccountSource : IAccountSource
         {
             lastUsage = CloudUsage.From(response);
             Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private async Task<AuthError?> RunGoogleAsync(Func<CancellationToken, Task> call, string step)
-    {
-        try
-        {
-            await call(CancellationToken.None);
-            return null;
-        }
-        catch (Exception ex) when (AccountCallMapping.IsExpected(ex))
-        {
-            Log.Network.Warning($"[Account] google {Log.Public(step)} failed {Log.Error(ex)}");
-            if (ex is AuthException { Error: AuthError.GoogleUnavailable } && googleAvailable != false)
-            {
-                googleAvailable = false;
-                Changed?.Invoke(this, EventArgs.Empty);
-            }
-
-            return ex is AuthException known ? known.Error : AuthError.GoogleFailed;
         }
     }
 }
