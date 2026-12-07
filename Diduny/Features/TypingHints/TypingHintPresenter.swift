@@ -27,8 +27,8 @@ protocol TypingHintSurface: AnyObject {
 /// `AutoFixProposalCoordinator`; only the panels' look is Diduny's.
 @MainActor
 final class TypingHintPresenter: TypingHintPresenting {
-    /// Papuga's defaults.
-    nonisolated static let undoHintDuration: TimeInterval = 2.5
+    /// Time to reach the Undo button (Roman, 2026-12-07: 2.5 s was too short). The pointer on the hint stops it.
+    nonisolated static let undoHintDuration: TimeInterval = 4
     /// A hint with nothing to click ("Swapped", a fix that cannot be undone) is a receipt: shorter.
     nonisolated static let receiptDuration: TimeInterval = 1.2
     nonisolated static let recoveryDuration: TimeInterval = 10
@@ -103,7 +103,9 @@ final class TypingHintPresenter: TypingHintPresenting {
                 action()
             }
         }), near: point)
-        toastTask = after(onClick == nil ? receiptDuration : undoHintDuration) { $0.dismissFixToast() }
+        toastTask = onClick == nil
+            ? after(receiptDuration) { $0.dismissFixToast() }
+            : countdown(undoHintDuration) { $0.dismissFixToast() }
     }
 
     func showSwapHint(near point: NSPoint) {
@@ -248,6 +250,28 @@ final class TypingHintPresenter: TypingHintPresenting {
         proposalActions = nil
         setGateArmed(false)
         proposal.hide()
+    }
+
+    /// Like `after`, but the time does not run while the pointer is on the toast (the Undo hint's countdown bar
+    /// stops the same way).
+    private func countdown(
+        _ seconds: TimeInterval, _ action: @escaping @MainActor (TypingHintPresenter) -> Void
+    ) -> Task<Void, Never> {
+        Task { [weak self] in
+            let tick: TimeInterval = 0.05
+            var left = seconds
+            while left > 0 {
+                do {
+                    try await Task.sleep(for: .seconds(tick))
+                } catch {
+                    return
+                }
+                guard let self else { return }
+                if !self.toast.containsMouse { left -= tick }
+            }
+            guard let self else { return }
+            action(self)
+        }
     }
 
     private func after(_ seconds: TimeInterval, _ action: @escaping @MainActor (TypingHintPresenter) -> Void) -> Task<Void, Never> {

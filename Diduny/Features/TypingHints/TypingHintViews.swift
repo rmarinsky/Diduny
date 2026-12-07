@@ -60,7 +60,8 @@ struct TypingHintView: View {
             case let .undo(onClick):
                 LogoHint(
                     title: String(localized: "Oops, fixed"),
-                    then: onClick == nil ? nil : content.title,
+                    action: onClick == nil ? nil : String(localized: "Undo"),
+                    accessibilityTitle: content.title,
                     identifier: "typingHint.undo.action",
                     onClick: onClick
                 )
@@ -147,29 +148,40 @@ private struct HintPill: View {
 }
 
 /// The hint after a layout or typing fix: the logo pops in and flips, then the pill opens with `title`.
-/// With `then`, the words change to it a moment later ("Oops, fixed", then "Undo fix").
+/// With `action` ("Undo"), the pointer on the pill shows the action's button, and a bar under the pill drains
+/// over `TypingHintPresenter.undoHintDuration`; the pointer stops the bar, as it stops the presenter's timer.
 private struct LogoHint: View {
     let title: String
-    var then: String?
+    var action: String?
+    var accessibilityTitle: String?
     let identifier: String
     let onClick: (() -> Void)?
     @State private var isVisible = false
     @State private var isOpen = false
-    @State private var showsThen = false
     @State private var isHovered = false
+    @State private var startedAt = Date()
+    /// Time spent under the pointer, which the bar does not count.
+    @State private var hoveredTime: TimeInterval = 0
+    @State private var hoverStart: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The words follow while the logo's 0.45 s flip ends (Roman, 2026-11-17: 0.5 s was too long a pause).
     static let landing: TimeInterval = 0.2
-    /// How long the first words stay before `then`.
-    static let firstWords: TimeInterval = 0.6
 
     var body: some View {
         if let onClick {
             Button(action: onClick) { pills }
                 .buttonStyle(.plain)
-                .onHover { isHovered = $0 }
-                .accessibilityLabel(Text(verbatim: then ?? title))
+                .onHover { hovering in
+                    isHovered = hovering
+                    if hovering {
+                        hoverStart = Date()
+                    } else if let start = hoverStart {
+                        hoveredTime += Date().timeIntervalSince(start)
+                        hoverStart = nil
+                    }
+                }
+                .accessibilityLabel(Text(verbatim: accessibilityTitle ?? title))
                 .accessibilityIdentifier(identifier)
         } else {
             pills
@@ -179,25 +191,46 @@ private struct LogoHint: View {
         }
     }
 
-    /// The hidden pills give the panel the width of the longer words, so the change never clips.
+    /// The hidden pill gives the panel the width with the action's button, so hovering never clips.
     private var pills: some View {
         ZStack(alignment: .leading) {
-            ForEach([title, then].compactMap(\.self), id: \.self) { words in
-                LogoPill(phase: .done, title: words, isOpen: true, isVisible: true).hidden()
+            if action != nil {
+                LogoPill(phase: .done, title: title, isOpen: true, isVisible: true, action: action, showsAction: true)
+                    .hidden()
             }
             LogoPill(
-                phase: .done, title: showsThen ? then ?? title : title, isOpen: isOpen, isVisible: isVisible,
-                flipsOnAppear: true, isHighlighted: isHovered
+                phase: .done, title: title, isOpen: isOpen, isVisible: isVisible,
+                flipsOnAppear: true, isHighlighted: isHovered, action: action, showsAction: isHovered
             )
+            .overlay(alignment: .bottom) {
+                if action != nil, isOpen { countdownBar }
+            }
         }
         .task {
+            startedAt = Date()
             isVisible = true
             if !reduceMotion { try? await Task.sleep(for: .seconds(Self.landing)) }
             isOpen = true
-            guard then != nil else { return }
-            try? await Task.sleep(for: .seconds(Self.firstWords))
-            showsThen = true
         }
+    }
+
+    /// Linear in every motion setting, like a progress bar (M16). Redraws stop while the pointer is on the pill.
+    private var countdownBar: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: isHovered)) { timeline in
+            let running = timeline.date.timeIntervalSince(startedAt) - hoveredTime
+                - (hoverStart.map { timeline.date.timeIntervalSince($0) } ?? 0)
+            let left = max(0, 1 - running / TypingHintPresenter.undoHintDuration)
+            Capsule()
+                .fill(DS.Palette.accentFill)
+                .frame(maxWidth: .infinity)
+                .frame(height: 2)
+                .scaleEffect(x: left, y: 1, anchor: .leading)
+        }
+        // Under the pill, inside the room `LogoPill.margin` leaves for the landing sparks.
+        .padding(.horizontal, LogoPill.margin + LogoPill.height / 2)
+        .padding(.bottom, LogoPill.margin - 5)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
