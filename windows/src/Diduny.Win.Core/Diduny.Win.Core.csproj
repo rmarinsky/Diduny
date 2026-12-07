@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\..\shared\shortcuts.json" LogicalName="Diduny.shared.shortcuts.json" />
+    <!-- P8 Papuga: the Mac protected lexicon, byte-identical (spec 13 section 4.2). -->
+    <EmbeddedResource Include="..\..\..\Packages\PapugaKit\Sources\PapugaKit\Resources\ProtectedLexicon\protected-lexicon-core.json" LogicalName="Diduny.Papuga.protected-lexicon-core.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Diduny.Win.Core.Tests" />
