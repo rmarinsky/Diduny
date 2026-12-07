@@ -104,11 +104,11 @@ public sealed class KeyboardLayoutMap
 
     internal bool TryGetStrokes(string character, out KeyStroke[] strokes) => sequences.TryGetValue(character, out strokes!);
 
-    internal KeyOutput? Output(KeyStroke stroke) => outputs.TryGetValue(stroke, out var output) ? output : null;
+    public KeyOutput? Output(KeyStroke stroke) => outputs.TryGetValue(stroke, out var output) ? output : null;
 
     /// <summary>What <paramref name="next"/> types after <paramref name="dead"/>: the composition, else the accent
     /// followed by the key's own text (Windows ToUnicodeEx behaviour).</summary>
-    internal string Compose(KeyStroke dead, KeyStroke next) =>
+    public string Compose(KeyStroke dead, KeyStroke next) =>
         compositions.TryGetValue((dead, next), out var text)
             ? text
             : (Output(dead)?.Text ?? string.Empty) + (Output(next) is { IsDead: false } o ? o.Text : string.Empty);
