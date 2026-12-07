@@ -27,6 +27,8 @@ public sealed partial class MeetingsPage : UserControl
     private bool loading;
     private bool showingAudio;
     private bool reloadQueued;
+    private readonly CalendarSettingsSection? calendarSection; // P7 A
+    private int tab; // P7 A: 0 Calendar, 1 Recording (with the tab bar)
 
     public MeetingsPage(MainWindowServices services)
     {
@@ -36,6 +38,14 @@ public sealed partial class MeetingsPage : UserControl
         AutomationProperties.SetName(this, s["Meetings_Title"]);
         services.Settings.Changed += _ => dispatcher.TryEnqueue(QueueReload);
         services.Microphones.Changed += (_, _) => dispatcher.TryEnqueue(QueueReload);
+        // P7 A: the Calendar tab (spec 12 section 3.1). Release builds with no configured provider have no tab bar.
+        if (services.Calendar is { } calendar && (calendar.Config.AnyConfigured || services.Channel == AppChannel.Dev))
+        {
+            calendarSection = new CalendarSettingsSection(calendar, s, services.Clipboard, () => XamlRoot, () => ActualTheme);
+            calendar.Connection.Changed += () => dispatcher.TryEnqueue(QueueReload);
+            calendar.ConnectingChanged += () => dispatcher.TryEnqueue(QueueReload);
+        }
+
         Build();
     }
 
@@ -71,7 +81,7 @@ public sealed partial class MeetingsPage : UserControl
         loading = true;
         try
         {
-            Content = showingAudio ? AudioPage() : MeetingsContent();
+            Content = showingAudio ? AudioPage() : calendarSection is null ? MeetingsContent() : TabbedContent(); // P7 A
         }
         finally
         {
@@ -109,6 +119,43 @@ public sealed partial class MeetingsPage : UserControl
         audio.Controls.Add(openAudio);
         column.Children.Add(audio);
         return root;
+    }
+
+    // P7 A: the tab bar (spec 12 section 3.1). Calendar (default) and Recording; stream E adds Notes.
+    private ScrollViewer TabbedContent()
+    {
+        ScrollViewer root;
+        StackPanel column;
+        if (tab == 0)
+        {
+            (root, column) = Page(s["Meetings_Title"], s["Calendar_PageSubtitle"], "section.meetings");
+            column.Children.Add(TabBar());
+            calendarSection!.Build(column, () => loading);
+            return root;
+        }
+
+        root = MeetingsContent();
+        column = (StackPanel)root.Content;
+        column.Children.OfType<TextBlock>().ElementAt(1).Text = s["Calendar_PageSubtitle"];
+        column.Children.Insert(2, TabBar());
+        return root;
+    }
+
+    private SegmentedControl TabBar()
+    {
+        var tabs = new SegmentedControl { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 16) };
+        tabs.SetItems(s["Meetings_Title"], [s["Calendar_TabCalendar"], s["Calendar_TabRecording"]]);
+        tabs.SelectedIndex = tab;
+        AutomationProperties.SetAutomationId(tabs, "meetings.tabs");
+        tabs.SelectionChanged += index =>
+        {
+            if (index != tab)
+            {
+                tab = index;
+                QueueReload();
+            }
+        };
+        return tabs;
     }
 
     // MARK: Audio sub-page

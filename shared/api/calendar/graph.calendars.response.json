@@ -1,0 +1,38 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "value": [
+    {
+      "id": "AAMkCal0001",
+      "name": "Calendar",
+      "hexColor": "#4285f4",
+      "canEdit": true,
+      "isDefaultCalendar": true,
+      "owner": {
+        "name": "Test Person",
+        "address": "person@example.com"
+      }
+    },
+    {
+      "id": "AAMkCal0002",
+      "name": "Birthdays",
+      "hexColor": "",
+      "canEdit": false,
+      "isDefaultCalendar": false,
+      "owner": {
+        "name": "Test Person",
+        "address": "person@example.com"
+      }
+    },
+    {
+      "id": "AAMkCal0003",
+      "name": "Team schedule",
+      "hexColor": "#34a853",
+      "canEdit": false,
+      "isDefaultCalendar": false,
+      "owner": {
+        "name": "Team",
+        "address": "team@example.com"
+      }
+    }
+  ]
+}

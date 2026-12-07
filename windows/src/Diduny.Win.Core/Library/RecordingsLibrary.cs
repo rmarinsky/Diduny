@@ -72,6 +72,11 @@ public sealed class RecordingsLibrary : IDisposable
     /// <summary>Changes one row and saves it; false when the row is missing, the library is locked or the write failed.</summary>
     public Task<bool> UpdateAsync(Guid id, Func<Recording, Recording> change) => RunAsync(s => s.Update(id, change));
 
+    // P7 A
+    /// <summary>Stores calendar links and candidates for meeting rows (<see cref="RecordingsLibraryStorage.ApplyCalendarMatches"/>).</summary>
+    public Task<bool> ApplyCalendarMatchesAsync(IReadOnlyDictionary<Guid, Calendar.CalendarRecordingMatch> matches) =>
+        RunAsync(s => s.ApplyCalendarMatches(matches));
+
     public Task<bool> UpdateStatusAsync(Guid id, ProcessingStatus status, string? text = null, string? error = null, string? translationTargetLanguageCode = null) =>
         RunAsync(s =>
         {

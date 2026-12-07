@@ -3790,4 +3790,256 @@
     <value>Translate meeting</value>
     <comment>Shortcut name (P6 S2)</comment>
   </data>
+  <data name="Calendar_UnknownAttendee" xml:space="preserve">
+    <value>Unknown attendee</value>
+    <comment>Attendee without name or email (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartingNow" xml:space="preserve">
+    <value>Starting now</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartedAgo" xml:space="preserve">
+    <value>Started {0} min ago · ends {1}</value>
+    <comment>Meeting status line: minutes, end time (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartsInMinutes" xml:space="preserve">
+    <value>Starts in {0} min</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartsInHours" xml:space="preserve">
+    <value>Starts in {0} h</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_StartsInHoursMinutes" xml:space="preserve">
+    <value>Starts in {0} h {1} min</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TodayAt" xml:space="preserve">
+    <value>Today at {0}</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TomorrowAt" xml:space="preserve">
+    <value>Tomorrow at {0}</value>
+    <comment>Meeting status line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_DayAt" xml:space="preserve">
+    <value>{0} at {1}</value>
+    <comment>Meeting status line: weekday or date, time (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>Short countdown of a running meeting (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_DurationMinutes" xml:space="preserve">
+    <value>({0} min)</value>
+    <comment>Schedule line duration (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_People" xml:space="preserve">
+    <value>{0} people</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Accepted" xml:space="preserve">
+    <value>{0} accepted</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Maybe" xml:space="preserve">
+    <value>{0} maybe</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Declined" xml:space="preserve">
+    <value>{0} declined</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_NoResponse" xml:space="preserve">
+    <value>{0} no response</value>
+    <comment>Attendee summary (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_BirthdayCalendar" xml:space="preserve">
+    <value>Birthday calendar</value>
+    <comment>Picker detail line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_SubscribedCalendar" xml:space="preserve">
+    <value>Subscribed calendar</value>
+    <comment>Picker detail line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ReadOnlyCalendar" xml:space="preserve">
+    <value>Read-only calendar</value>
+    <comment>Picker detail line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_EditableCalendar" xml:space="preserve">
+    <value>Editable calendar</value>
+    <comment>Picker detail line (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TabCalendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Meetings page tab (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TabRecording" xml:space="preserve">
+    <value>Recording</value>
+    <comment>Meetings page tab (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_TabNotes" xml:space="preserve">
+    <value>Notes</value>
+    <comment>Meetings page tab (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PageSubtitle" xml:space="preserve">
+    <value>Calendar, recording and notes for a meeting.</value>
+    <comment>Meetings page subtitle with tabs (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_CalendarsGroup" xml:space="preserve">
+    <value>Calendars</value>
+    <comment>Calendar tab group (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConnectTitle" xml:space="preserve">
+    <value>Connect your calendars</value>
+    <comment>Empty state title (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConnectMessage" xml:space="preserve">
+    <value>Read meetings from Microsoft 365, Outlook.com or Google. Choose which calendars appear in Diduny.</value>
+    <comment>Empty state message (Win text, spec 12 section 3.2) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConnectMicrosoft" xml:space="preserve">
+    <value>Connect Microsoft 365…</value>
+    <comment>Button (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConnectGoogle" xml:space="preserve">
+    <value>Connect Google Calendar…</value>
+    <comment>Button (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_MicrosoftNotSetUp" xml:space="preserve">
+    <value>Microsoft 365 is not set up in this build.</value>
+    <comment>Row when the build has no Microsoft client ID (spec 12 section 1.3) (P7 A)</comment>
+  </data>
+  <data name="Calendar_GoogleNotSetUp" xml:space="preserve">
+    <value>Google Calendar is not set up in this build.</value>
+    <comment>Row when the build has no Google client ID (spec 12 section 1.3) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentTitle" xml:space="preserve">
+    <value>Connect calendars</value>
+    <comment>Consent dialog title (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentParagraph1" xml:space="preserve">
+    <value>Diduny reads your meetings so it can remind you, open the meeting link and name your recordings.</value>
+    <comment>Consent paragraph (Q59) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentParagraph2" xml:space="preserve">
+    <value>It reads titles, times, links, places, agendas and people of the calendars you choose. It never changes your calendar.</value>
+    <comment>Consent paragraph (Q59) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentParagraph3" xml:space="preserve">
+    <value>The data stays on this PC. A meeting's title and names go to Diduny Cloud only when that meeting is recorded with the cloud engine.</value>
+    <comment>Consent paragraph (Q59, Q63) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ConsentCheckbox" xml:space="preserve">
+    <value>I am allowed to access these calendars and approve ongoing local reading.</value>
+    <comment>Consent checkbox (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Connect" xml:space="preserve">
+    <value>Connect</value>
+    <comment>Consent primary button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_AccountMicrosoft" xml:space="preserve">
+    <value>Microsoft 365 · {0}</value>
+    <comment>Account row: email (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_AccountGoogle" xml:space="preserve">
+    <value>Google · {0}</value>
+    <comment>Account row: email (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_SelectedCount" xml:space="preserve">
+    <value>{0} selected</value>
+    <comment>Account row caption (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ManageCalendars" xml:space="preserve">
+    <value>Manage calendars…</value>
+    <comment>Button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Refreshing" xml:space="preserve">
+    <value>Refreshing calendars…</value>
+    <comment>Refresh row caption (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_LastRead" xml:space="preserve">
+    <value>Last read: {0}</value>
+    <comment>Refresh row caption: time (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_AddAccount" xml:space="preserve">
+    <value>Add another account</value>
+    <comment>Link (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ShowAgendas" xml:space="preserve">
+    <value>Show agendas and people</value>
+    <comment>Toggle (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PickerTitle" xml:space="preserve">
+    <value>Choose calendars</value>
+    <comment>Picker title (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PickerSubtitle" xml:space="preserve">
+    <value>Only selected calendars appear in meetings and reminders.</value>
+    <comment>Picker subtitle (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PickerFooter" xml:space="preserve">
+    <value>Diduny only reads calendar events.</value>
+    <comment>Picker footer (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_RemoveAccount" xml:space="preserve">
+    <value>Remove account</value>
+    <comment>Picker group button (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Disconnect" xml:space="preserve">
+    <value>Disconnect calendars</value>
+    <comment>Picker destructive button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_Done" xml:space="preserve">
+    <value>Done</value>
+    <comment>Picker button (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorRestore" xml:space="preserve">
+    <value>The saved calendar connection could not be restored. Connect again.</value>
+    <comment>Error (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorRefresh" xml:space="preserve">
+    <value>Calendar access could not be refreshed. Open Calendar settings and try again.</value>
+    <comment>Error (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorMeetingChanged" xml:space="preserve">
+    <value>This meeting changed or is no longer available. Reopen the Diduny menu and select it again.</value>
+    <comment>Error (Mac string) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorAdminConsent" xml:space="preserve">
+    <value>Your organization must approve Diduny before it can read this calendar. Ask your IT admin.</value>
+    <comment>Error (spec 12 section 2.7) (P7 A)</comment>
+  </data>
+  <data name="Calendar_ErrorSignInAgain" xml:space="preserve">
+    <value>Sign in to {0} again to keep reading this calendar.</value>
+    <comment>Error: account label (spec 12 section 2.7) (P7 A)</comment>
+  </data>
+  <data name="Calendar_SignInAgain" xml:space="preserve">
+    <value>Sign in again</value>
+    <comment>Button (spec 12 section 2.7) (P7 A)</comment>
+  </data>
+  <data name="Calendar_LoopbackSuccess" xml:space="preserve">
+    <value>You can close this tab and go back to Diduny.</value>
+    <comment>Browser page after the Google sign-in (spec 12 section 2.2) (P7 A)</comment>
+  </data>
+  <data name="Calendar_WaitingForBrowser" xml:space="preserve">
+    <value>Waiting for the browser…</value>
+    <comment>Connect in progress (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_PasteLinkHint" xml:space="preserve">
+    <value>If the browser did not open, paste this link into it:</value>
+    <comment>Connect in progress (new for Windows) (P7 A)</comment>
+  </data>
+  <data name="Calendar_CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+    <comment>Button (new for Windows) (P7 A)</comment>
+  </data>
 </root>

@@ -71,6 +71,7 @@ public sealed class AppHost : IDisposable
     private ConvertComposition? convert;
     private TextTranslationFlow? textTranslation;
     private ClipboardHistoryComposition? clipboardHistory;
+    private CalendarComposition? calendar; // P7 A
     private NativeMicrophoneList? microphones;
     private OnboardingManager? onboarding;
     private KeyboardHook? hook;
@@ -174,6 +175,9 @@ public sealed class AppHost : IDisposable
         if (dictation is not null)
         {
             microphones = new NativeMicrophoneList();
+            // P7 A: calendar providers, the connection and the recording linker (spec 12 sections 1, 2, 6.2).
+            var window = mainWindow;
+            calendar = new CalendarComposition(dispatcher, paths, settings, strings, dictation.Library, () => WinRT.Interop.WindowNative.GetWindowHandle(window));
             var services = new MainWindowServices
             {
                 Strings = strings,
@@ -189,8 +193,10 @@ public sealed class AppHost : IDisposable
                 Paths = paths,
                 Engines = dictation.EnginePages, // P5 S1
                 AccountExtras = new AuthAccountExtrasSource(dictation.Auth), // P6 S5
+                Calendar = calendar, // P7 A
             };
             mainWindow.UsePages(services);
+            calendar.Start(); // P7 A
             mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
             onboarding = StartOnboarding(dictation, services);
             dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
@@ -863,6 +869,8 @@ public sealed class AppHost : IDisposable
         convert = null;
         clipboardHistory?.Dispose();
         clipboardHistory = null;
+        calendar?.Dispose(); // P7 A
+        calendar = null;
         panelDemo?.Dispose();
         panelDemo = null;
         panel?.Dispose();

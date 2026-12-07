@@ -1,0 +1,191 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link. Response to POST /$batch with request id 0 = calendar AAMkCal0001, 1 = AAMkCal0003.",
+  "responses": [
+    {
+      "id": "0",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "value": [
+          {
+            "id": "AAMkEvt0001",
+            "type": "occurrence",
+            "seriesMasterId": "AAMkSeries01",
+            "originalStart": "2026-12-08T09:00:00Z",
+            "subject": "Weekly sync",
+            "isAllDay": false,
+            "isCancelled": false,
+            "start": {
+              "dateTime": "2026-12-08T09:00:00.0000000",
+              "timeZone": "UTC"
+            },
+            "end": {
+              "dateTime": "2026-12-08T09:30:00.0000000",
+              "timeZone": "UTC"
+            },
+            "responseStatus": {
+              "response": "organizer",
+              "time": "0001-01-01T00:00:00Z"
+            },
+            "onlineMeeting": {
+              "joinUrl": "https://teams.microsoft.com/l/meetup-join/19%3ameeting_fake%40thread.v2/0?context=%7b%7d"
+            },
+            "onlineMeetingUrl": null,
+            "location": {
+              "displayName": "Microsoft Teams Meeting"
+            },
+            "body": {
+              "contentType": "text",
+              "content": "Agenda: pilot scope\n________________________________________________________________________________\nMicrosoft Teams meeting\nJoin on your computer, mobile app or room device"
+            },
+            "attendees": [
+              {
+                "type": "required",
+                "status": {
+                  "response": "accepted"
+                },
+                "emailAddress": {
+                  "name": "Olena Test",
+                  "address": "olena@example.com"
+                }
+              },
+              {
+                "type": "required",
+                "status": {
+                  "response": "none"
+                },
+                "emailAddress": {
+                  "name": "Team",
+                  "address": "team@example.com"
+                }
+              }
+            ],
+            "organizer": {
+              "emailAddress": {
+                "name": "Test Person",
+                "address": "person@example.com"
+              }
+            },
+            "webLink": "https://outlook.example.test/calendar/item/fake1",
+            "lastModifiedDateTime": "2026-12-01T08:00:00.1234567Z"
+          },
+          {
+            "id": "AAMkEvt0002",
+            "type": "exception",
+            "seriesMasterId": "AAMkSeries01",
+            "originalStart": "2026-12-15T09:00:00Z",
+            "subject": "Canceled: Weekly sync",
+            "isAllDay": false,
+            "isCancelled": true,
+            "start": {
+              "dateTime": "2026-12-15T09:00:00.0000000",
+              "timeZone": "UTC"
+            },
+            "end": {
+              "dateTime": "2026-12-15T09:30:00.0000000",
+              "timeZone": "UTC"
+            },
+            "responseStatus": {
+              "response": "organizer"
+            },
+            "location": {
+              "displayName": ""
+            },
+            "body": {
+              "contentType": "text",
+              "content": ""
+            },
+            "attendees": [],
+            "organizer": {
+              "emailAddress": {
+                "name": "Test Person",
+                "address": "person@example.com"
+              }
+            },
+            "lastModifiedDateTime": "2026-12-02T08:00:00Z"
+          },
+          {
+            "id": "AAMkEvt0003",
+            "type": "singleInstance",
+            "subject": "Day off",
+            "isAllDay": true,
+            "isCancelled": false,
+            "start": {
+              "dateTime": "2026-12-09T00:00:00.0000000",
+              "timeZone": "UTC"
+            },
+            "end": {
+              "dateTime": "2026-12-10T00:00:00.0000000",
+              "timeZone": "UTC"
+            },
+            "responseStatus": {
+              "response": "organizer"
+            },
+            "location": {
+              "displayName": ""
+            },
+            "body": {
+              "contentType": "text",
+              "content": ""
+            },
+            "attendees": [],
+            "organizer": {
+              "emailAddress": {
+                "name": "Test Person",
+                "address": "person@example.com"
+              }
+            },
+            "lastModifiedDateTime": "2026-11-20T10:00:00Z"
+          }
+        ],
+        "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/calendars/AAMkCal0001/calendarView?startDateTime=2026-12-07T00%3A00%3A00Z&endDateTime=2026-12-14T00%3A00%3A00Z&%24top=100&%24skip=3"
+      }
+    },
+    {
+      "id": "1",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "value": [
+          {
+            "id": "AAMkEvt0005",
+            "type": "singleInstance",
+            "subject": "Tokyo review",
+            "isAllDay": false,
+            "isCancelled": false,
+            "start": {
+              "dateTime": "2026-12-11T00:00:00.0000000",
+              "timeZone": "UTC"
+            },
+            "end": {
+              "dateTime": "2026-12-11T00:45:00.0000000",
+              "timeZone": "UTC"
+            },
+            "responseStatus": {
+              "response": "tentativelyAccepted"
+            },
+            "location": {
+              "displayName": ""
+            },
+            "body": {
+              "contentType": "text",
+              "content": ""
+            },
+            "attendees": [],
+            "organizer": {
+              "emailAddress": {
+                "name": "Tokyo office",
+                "address": "tokyo@example.com"
+              }
+            },
+            "lastModifiedDateTime": "2026-12-03T10:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

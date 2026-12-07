@@ -1,0 +1,90 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "nextPageToken": "fake-page-2",
+  "items": [
+    {
+      "id": "weekly0000_20261208T090000Z",
+      "status": "confirmed",
+      "summary": "Weekly sync",
+      "description": "<p>Agenda:<br>1. Pilot scope</p>\nJoin with Google Meet\nhttps://meet.google.com/abc-defg-hij",
+      "start": {
+        "dateTime": "2026-12-08T11:00:00+02:00",
+        "timeZone": "Europe/Kyiv"
+      },
+      "end": {
+        "dateTime": "2026-12-08T11:30:00+02:00",
+        "timeZone": "Europe/Kyiv"
+      },
+      "recurringEventId": "weekly0000",
+      "originalStartTime": {
+        "dateTime": "2026-12-08T11:00:00+02:00"
+      },
+      "hangoutLink": "https://meet.google.com/abc-defg-hij",
+      "conferenceData": {
+        "entryPoints": [
+          {
+            "entryPointType": "phone",
+            "uri": "tel:+1-555-0100"
+          },
+          {
+            "entryPointType": "video",
+            "uri": "https://meet.google.com/abc-defg-hij"
+          }
+        ]
+      },
+      "attendees": [
+        {
+          "email": "person@example.com",
+          "displayName": "Test Person",
+          "self": true,
+          "organizer": true,
+          "responseStatus": "accepted"
+        },
+        {
+          "email": "olena@example.com",
+          "displayName": "Olena Test",
+          "responseStatus": "tentative"
+        },
+        {
+          "email": "team@example.com",
+          "responseStatus": "needsAction"
+        }
+      ],
+      "organizer": {
+        "email": "person@example.com",
+        "self": true
+      },
+      "htmlLink": "https://calendar.example.test/event?eid=fake1",
+      "updated": "2026-12-01T08:00:00.000Z",
+      "eventType": "default"
+    },
+    {
+      "id": "weekly0000_20261215T090000Z",
+      "status": "cancelled",
+      "summary": "Weekly sync",
+      "start": {
+        "dateTime": "2026-12-15T11:00:00+02:00"
+      },
+      "end": {
+        "dateTime": "2026-12-15T11:30:00+02:00"
+      },
+      "recurringEventId": "weekly0000",
+      "originalStartTime": {
+        "dateTime": "2026-12-15T11:00:00+02:00"
+      },
+      "updated": "2026-12-02T08:00:00.000Z"
+    },
+    {
+      "id": "holiday0000",
+      "status": "confirmed",
+      "summary": "Day off",
+      "start": {
+        "date": "2026-12-09"
+      },
+      "end": {
+        "date": "2026-12-10"
+      },
+      "updated": "2026-11-20T10:00:00.000Z"
+    }
+  ]
+}

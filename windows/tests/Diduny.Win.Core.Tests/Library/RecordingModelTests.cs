@@ -51,13 +51,19 @@ public sealed class RecordingModelTests
         var json = File.ReadAllText(Fixture("recordings_metadata.example.json"));
         var decoded = Decode(json);
 
-        Assert.Equal(3, decoded.Count);
+        Assert.Equal(5, decoded.Count);
         Assert.Equal(ProcessingStatus.Transcribed, decoded[0].Status);
         Assert.Equal("usb", decoded[0].SourceDevice!.TransportType);
         Assert.Equal("Budget", decoded[1].Chapters![0].Label);
         Assert.Equal("Olena Test", decoded[1].SpeakerNames!["Speaker 1"]);
         Assert.Equal(ProcessingStatus.NeedsRecovery, decoded[2].Status);
         Assert.Equal(string.Empty, decoded[2].AudioFileName);
+        Assert.Equal("Weekly sync", decoded[3].CalendarMeeting!.Title);
+        Assert.Equal("Weekly sync", decoded[3].SpecificTitle);
+        Assert.Equal(Diduny.Win.Core.Calendar.CalendarResponse.Tentative, decoded[3].CalendarMeeting!.Attendees![1].Response);
+        Assert.Null(decoded[3].CalendarCandidates);
+        Assert.Equal(["Vendor call", "Design review"], decoded[4].CalendarCandidates!.Select(m => m.Title));
+        Assert.Null(decoded[4].CalendarMeeting);
 
         JsonAssert.Equivalent(json, Encoding.UTF8.GetString(LibraryJson.Serialize(decoded)));
     }

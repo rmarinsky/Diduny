@@ -1,0 +1,38 @@
+{
+  "_note": "Fake data only (spec 12 section 2.8). No real account, token, email or link.",
+  "kind": "calendar#calendarList",
+  "items": [
+    {
+      "id": "person@example.com",
+      "summary": "person@example.com",
+      "summaryOverride": "Work",
+      "backgroundColor": "#4285f4",
+      "accessRole": "owner",
+      "primary": true
+    },
+    {
+      "id": "team0000@group.calendar.google.com",
+      "summary": "Team",
+      "backgroundColor": "#34a853",
+      "accessRole": "writer"
+    },
+    {
+      "id": "addressbook#contacts@group.v.calendar.google.com",
+      "summary": "Birthdays",
+      "backgroundColor": "#9e69af",
+      "accessRole": "reader"
+    },
+    {
+      "id": "en.ukrainian#holiday@group.v.calendar.google.com",
+      "summary": "Holidays in Ukraine",
+      "backgroundColor": "#0b8043",
+      "accessRole": "reader"
+    },
+    {
+      "id": "shared0000@group.v.calendar.google.com",
+      "summary": "Shared schedule",
+      "backgroundColor": "#f6bf26",
+      "accessRole": "reader"
+    }
+  ]
+}

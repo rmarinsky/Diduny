@@ -1,0 +1,117 @@
+[
+  {
+    "id": "google:100000000000000000001:person@example.com/weekly0000/1796720400",
+    "calendarID": "google:100000000000000000001:person@example.com",
+    "title": "Weekly sync",
+    "start": "2026-12-08T09:00:00Z",
+    "end": "2026-12-08T09:30:00Z",
+    "meetingURL": "https://meet.google.com/abc-defg-hij",
+    "cancelled": false,
+    "declined": false,
+    "allDay": false,
+    "notes": "Agenda:\n1. Pilot scope",
+    "attendees": [
+      {
+        "name": "Test Person",
+        "email": "person@example.com",
+        "response": "accepted",
+        "isOrganizer": true,
+        "isCurrentUser": true
+      },
+      {
+        "name": "Olena Test",
+        "email": "olena@example.com",
+        "response": "tentative",
+        "isOrganizer": false,
+        "isCurrentUser": false
+      },
+      {
+        "email": "team@example.com",
+        "response": "pending",
+        "isOrganizer": false,
+        "isCurrentUser": false
+      }
+    ],
+    "calendarTitle": "Work",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "weekly0000_20261208T090000Z",
+    "lastModified": "2026-12-01T08:00:00Z",
+    "myResponse": "accepted"
+  },
+  {
+    "id": "google:100000000000000000001:person@example.com/weekly0000/1797325200",
+    "calendarID": "google:100000000000000000001:person@example.com",
+    "title": "Weekly sync",
+    "start": "2026-12-15T09:00:00Z",
+    "end": "2026-12-15T09:30:00Z",
+    "cancelled": true,
+    "declined": false,
+    "allDay": false,
+    "calendarTitle": "Work",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "weekly0000_20261215T090000Z",
+    "lastModified": "2026-12-02T08:00:00Z",
+    "myResponse": "accepted"
+  },
+  {
+    "id": "google:100000000000000000001:person@example.com/holiday0000/single",
+    "calendarID": "google:100000000000000000001:person@example.com",
+    "title": "Day off",
+    "start": "2026-12-09T00:00:00Z",
+    "end": "2026-12-10T00:00:00Z",
+    "cancelled": false,
+    "declined": false,
+    "allDay": true,
+    "calendarTitle": "Work",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "holiday0000",
+    "lastModified": "2026-11-20T10:00:00Z",
+    "myResponse": "accepted"
+  },
+  {
+    "id": "google:100000000000000000001:person@example.com/declined0000/single",
+    "calendarID": "google:100000000000000000001:person@example.com",
+    "title": "Vendor call",
+    "start": "2026-12-10T15:00:00Z",
+    "end": "2026-12-10T16:00:00Z",
+    "meetingURL": "https://acme.zoom.us/j/123456789?pwd=Fake1",
+    "cancelled": false,
+    "declined": true,
+    "allDay": false,
+    "location": "https://acme.zoom.us/j/123456789?pwd=Fake1",
+    "attendees": [
+      {
+        "email": "vendor@example.com",
+        "response": "accepted",
+        "isOrganizer": true,
+        "isCurrentUser": false
+      },
+      {
+        "email": "person@example.com",
+        "response": "declined",
+        "isOrganizer": false,
+        "isCurrentUser": true
+      }
+    ],
+    "calendarTitle": "Work",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "declined0000",
+    "lastModified": "2026-12-03T09:00:00Z",
+    "myResponse": "declined"
+  },
+  {
+    "id": "google:100000000000000000001:person@example.com/tokyo0000/single",
+    "calendarID": "google:100000000000000000001:person@example.com",
+    "title": "Untitled event",
+    "start": "2026-12-11T00:00:00Z",
+    "end": "2026-12-11T00:45:00Z",
+    "cancelled": false,
+    "declined": false,
+    "allDay": false,
+    "calendarTitle": "Work",
+    "calendarColorRGB": 4359668,
+    "eventIdentifier": "tokyo0000",
+    "lastModified": "2026-12-03T10:00:00Z",
+    "myResponse": "accepted"
+  }
+]
