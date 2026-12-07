@@ -205,3 +205,17 @@ EnumWindows
 GetWindowTextLength
 GetWindowText
 DwmGetWindowAttribute
+// P7 B: owner-drawn tray menu items (spec 12 section 5.1)
+MEASUREITEMSTRUCT
+DRAWITEMSTRUCT
+OpenThemeDataForDpi
+DrawThemeBackground
+CloseThemeData
+GetSysColor
+GetSysColorBrush
+FillRect
+CreateFontIndirect
+DrawText
+SetTextColor
+SetBkMode
+AlphaBlend

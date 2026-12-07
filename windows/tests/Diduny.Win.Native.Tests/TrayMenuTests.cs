@@ -52,4 +52,63 @@ public sealed class TrayMenuTests
 
         Assert.Equal(MfsDisabled, menu[4].State & MfsDisabled);
     }
+
+    private const uint MftOwnerDraw = 0x0100;
+    private const uint MfsDefault = 0x1000;
+
+    [Fact]
+    public void Three_levels_with_owner_drawn_bold_and_glyph_items_keep_ids_and_accessible_names()
+    {
+        var draw = new FakeDraw();
+        var menu = TrayIcon.Inspect(
+        [
+            new(5, "Today's meetings timeline") { OwnerDraw = draw },
+            new(6, "Next meeting") { OwnerDraw = draw },
+            TrayMenuItem.Header("Today (Mon, 7 Dec)"),
+            new(0, "10:00 – 10:30\tStandup")
+            {
+                Bold = true,
+                IconGlyph = "",
+                Children =
+                [
+                    new(60, "Join"),
+                    new(0, "More")
+                    {
+                        Children = [new(61, "Copy meeting link"), new(62, "Open in Calendar") { IconGlyph = "" }],
+                    },
+                ],
+            },
+            new(7, "Exit"),
+        ]);
+
+        Assert.Equal(5, menu.Count);
+        Assert.Equal(5u, menu[0].Id);
+        Assert.Equal(MftOwnerDraw, menu[0].Type & MftOwnerDraw);
+        Assert.Equal("Today's meetings timeline", menu[0].AccessibleName);
+        Assert.Equal(6u, menu[1].Id);
+        Assert.Equal("Next meeting", menu[1].AccessibleName);
+
+        var row = menu[3];
+        Assert.Equal(0u, row.Type & MftOwnerDraw);
+        Assert.Equal(MfsDefault, row.State & MfsDefault);
+        Assert.Equal("10:00 – 10:30\tStandup", row.AccessibleName);
+        Assert.NotNull(row.Children);
+        Assert.Equal(60u, row.Children[0].Id);
+        var more = row.Children[1];
+        Assert.NotNull(more.Children);
+        Assert.Equal([61u, 62u], more.Children.Select(c => c.Id));
+        Assert.Equal("Open in Calendar", more.Children[1].AccessibleName);
+        Assert.Null(more.Children[0].AccessibleName);
+        Assert.Null(menu[4].AccessibleName);
+        Assert.Equal(0u, menu[4].State & MfsDefault);
+    }
+
+    private sealed class FakeDraw : ITrayOwnerDraw
+    {
+        public TraySize Measure(uint dpi) => new((int)(320 * dpi / 96), (int)(44 * dpi / 96));
+
+        public void Draw(nint hdc, TrayRect rect, uint dpi, bool isDarkMenu)
+        {
+        }
+    }
 }
