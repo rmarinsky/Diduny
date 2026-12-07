@@ -381,6 +381,7 @@ public sealed class MeetingControllerTests : LibraryTestBase
         Assert.Empty(feedback.Countdowns);
         Talk(4, microphone: false, silent: true);
         await WaitForAsync(() => controller.State == MeetingState.Success);
+        await controller.SilenceStopCompletion; // the folder cleanup runs after Success; Dispose deletes the folder
 
         Assert.Equal([3, 2, 1, null], feedback.Countdowns.Distinct());
     }

@@ -130,6 +130,7 @@ public sealed partial class MeetingController
     private int? shownCountdown;
     private bool silenceStopEnabled;
     private double silenceStopSeconds;
+    private Task silenceStop = Task.CompletedTask;
 
     public MeetingController(MeetingControllerDependencies dependencies)
     {
@@ -173,6 +174,10 @@ public sealed partial class MeetingController
 
     /// <summary>Last Stop's plan (diagnostics and tests).</summary>
     public MeetingStopPlan? LastStopPlan { get; private set; }
+
+    /// <summary>The Stop the silence timer started, to its end (the folder cleanup included); completed when none ran.
+    /// The silence stop starts from the audio callback, so nothing else awaits it.</summary>
+    public Task SilenceStopCompletion => Volatile.Read(ref silenceStop);
 
     /// <summary>The current (or last) meeting shows live text; false = Record only.</summary>
     public bool IsLive => engine?.Machine.Running.IsLive ?? target.IsLive;
@@ -844,7 +849,18 @@ public sealed partial class MeetingController
             else
             {
                 Log.App.Info($"Meeting: silence auto-stop");
-                await StopAsync();
+                // Published before the Stop runs: whoever sees its Success state also sees this task.
+                var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                Volatile.Write(ref silenceStop, done.Task);
+                try
+                {
+                    await StopAsync();
+                }
+                finally
+                {
+                    done.SetResult();
+                }
+
                 return;
             }
         }

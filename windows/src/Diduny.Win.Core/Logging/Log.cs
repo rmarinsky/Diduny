@@ -157,6 +157,7 @@ public sealed class FileLogSink : ILogSink, IDisposable
     private readonly object gate = new();
     private StreamWriter? writer;
     private DateOnly openDay;
+    private bool disposed;
 
     public FileLogSink(string directory)
     {
@@ -169,6 +170,12 @@ public sealed class FileLogSink : ILogSink, IDisposable
     {
         lock (gate)
         {
+            if (disposed)
+            {
+                // A write that raced Dispose (sinks are never removed) must not reopen the file and leak its handle.
+                return;
+            }
+
             var day = DateOnly.FromDateTime(time.LocalDateTime);
             if (writer is null || day != openDay)
             {
@@ -186,6 +193,7 @@ public sealed class FileLogSink : ILogSink, IDisposable
     {
         lock (gate)
         {
+            disposed = true;
             writer?.Dispose();
             writer = null;
         }
