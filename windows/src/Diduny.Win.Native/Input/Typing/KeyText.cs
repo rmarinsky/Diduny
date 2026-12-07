@@ -79,7 +79,8 @@ public sealed class KeyText
         if (map is null)
         {
             pendingDead = null;
-            return (Sanitized(NumpadText(e.VirtualKey)), TypingKeyRole.Other);
+            var keypad = Sanitized(NumpadText(e.VirtualKey));
+            return (keypad, keypad.Length > 0 ? TypingKeyRole.Text : TypingKeyRole.Other);
         }
 
         var stroke = new KeyStroke(e.BaseScanCode, (mods & TypingModifiers.Shift) != 0, (mods & TypingModifiers.AltGr) != 0);

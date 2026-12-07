@@ -65,6 +65,9 @@ public sealed class TypingKeySource
 
     public TypingInputRing Ring => ring;
 
+    /// <summary>Tests: replaces SendInput for the re-sent keys.</summary>
+    internal Func<INPUT[], uint> SendInputs { get; set; } = TextWriter.Send;
+
     /// <summary>While false the source forwards nothing; the gates still work so no held key is lost.</summary>
     public bool Enabled
     {
@@ -241,7 +244,7 @@ public sealed class TypingKeySource
 
         if (inputs.Count > 0)
         {
-            TextWriter.Send([.. inputs]);
+            SendInputs([.. inputs]);
         }
     }
 
