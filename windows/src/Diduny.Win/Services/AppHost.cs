@@ -430,6 +430,7 @@ public sealed partial class AppHost : IDisposable
         var engine = hook.Engine;
         foreground = new ForegroundAppWatcher(on => engine.PassThrough = on);
         foreground.Start();
+        CreateTypingInput(hook); // P8 S3
 
         ApplyShortcutSettings();
         settings.Changed += _ => dispatcher.TryEnqueue(() =>
@@ -441,6 +442,16 @@ public sealed partial class AppHost : IDisposable
             }
         });
     }
+
+    // P8 S3: the Windows input side of the typing engine (spec 13 sections 2.1, 6). The hook source, worker, focused
+    // field, writer and layouts exist from the start; the controller (S2) starts them with typingInput.Start(sink) at
+    // integration. Until then nothing is enqueued (the source is off) and the hook only measures hook_ms.
+    private Native.Input.Typing.TypingInputHost? typingInput;
+
+    private void CreateTypingInput(KeyboardHook keyboardHook) =>
+        typingInput = new Native.Input.Typing.TypingInputHost(keyboardHook);
+
+    // P8 S3 end.
 
     /// <summary>A rebind works at once (00-plan P2): the stored settings go to the running hook, on its thread.</summary>
     private void ApplyShortcutSettings()
@@ -984,6 +995,8 @@ public sealed partial class AppHost : IDisposable
     public void Dispose()
     {
         foreground?.Dispose();
+        typingInput?.Dispose(); // P8 S3
+        typingInput = null;
         foreground = null;
         hook?.Dispose();
         hook = null;
