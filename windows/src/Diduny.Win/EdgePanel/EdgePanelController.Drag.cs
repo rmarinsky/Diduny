@@ -1,5 +1,6 @@
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Native.Overlay;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -19,6 +20,7 @@ namespace Diduny.Win.EdgePanel;
 public sealed partial class EdgePanelController
 {
     private readonly WindowDrag headerDrag = new();
+    private DispatcherQueueTimer? dragTimer;
     private double placedHeightEpx;
 
     private void WireHeaderDrag()
@@ -32,6 +34,10 @@ public sealed partial class EdgePanelController
         }
 
         ToolTipService.SetToolTip(view.LiveHeader, strings["Panel_DragToEdge"]);
+
+        // XAML sends PointerMoved in bursts while the window moves under the pointer; a frame timer keeps the panel on
+        // the pointer and ends the drag if the button-up never arrives.
+        dragTimer = Timer(16, OnDragTick);
     }
 
     private void OnHeaderPressed(object sender, PointerRoutedEventArgs e)
@@ -46,26 +52,56 @@ public sealed partial class EdgePanelController
         var frame = window.Frame;
         headerDrag.Press(x, y, frame.Left, frame.Top);
         header.CapturePointer(e.Pointer);
+        dragTimer?.Start();
     }
 
     private void OnHeaderMoved(object sender, PointerRoutedEventArgs e)
     {
-        if (!headerDrag.IsPressed)
+        if (FollowPointer())
         {
-            return;
-        }
-
-        // Screen pixels from GetCursorPos: the window moves under the pointer, so element coordinates would feed back.
-        var (x, y) = NoActivateWindow.CursorPosition();
-        if (headerDrag.Move(x, y, view.XamlRoot?.RasterizationScale ?? tab.Scale) is { } origin)
-        {
-            window.MoveTo(origin.Left, origin.Top);
             e.Handled = true;
         }
     }
 
+    private void OnDragTick()
+    {
+        if (!headerDrag.IsPressed)
+        {
+            dragTimer?.Stop();
+            return;
+        }
+
+        if (!NoActivateWindow.IsLeftButtonDown())
+        {
+            dragTimer?.Stop();
+            if (headerDrag.Release())
+            {
+                FinishHeaderDrag();
+            }
+
+            return;
+        }
+
+        FollowPointer();
+    }
+
+    /// <summary>Moves the window with the pointer once the drag passed the threshold. Screen pixels from GetCursorPos:
+    /// the window moves under the pointer, so element coordinates would feed back.</summary>
+    private bool FollowPointer()
+    {
+        var (x, y) = NoActivateWindow.CursorPosition();
+        if (headerDrag.Move(x, y, view.XamlRoot?.RasterizationScale ?? tab.Scale) is not { } origin)
+        {
+            return false;
+        }
+
+        window.MoveTo(origin.Left, origin.Top);
+        return true;
+    }
+
     private void OnHeaderReleased(object sender, PointerRoutedEventArgs e)
     {
+        dragTimer?.Stop();
         var dragged = headerDrag.Release();
         ((UIElement)sender).ReleasePointerCapture(e.Pointer);
         if (dragged)
@@ -77,6 +113,7 @@ public sealed partial class EdgePanelController
 
     private void OnHeaderCaptureLost(object sender, PointerRoutedEventArgs e)
     {
+        dragTimer?.Stop();
         if (headerDrag.Release())
         {
             FinishHeaderDrag();

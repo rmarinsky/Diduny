@@ -22,6 +22,20 @@ public static unsafe class NoActivateWindow
     public static void Apply(nint handle)
     {
         var hwnd = new HWND(handle);
+
+        // A WinUI OverlappedPresenter without border and title bar keeps WS_DLGFRAME | WS_SYSMENU (style 0x14480000,
+        // no WS_POPUP): Windows draws a 3 px light dialog frame inside the window, around the panel's own hairline,
+        // in light and dark. DWMWA_BORDER_COLOR does not reach it. Spec 04 section 9.1: a plain WS_POPUP.
+        var style = (WINDOW_STYLE)PInvoke.GetWindowLongPtr(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+        var popup = (style & ~FrameStyles) | WINDOW_STYLE.WS_POPUP;
+        if (popup != style)
+        {
+            PInvoke.SetWindowLongPtr(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE, (nint)popup);
+            PInvoke.SetWindowPos(hwnd, HWND.Null, 0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER
+                | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
+        }
+
         var ex = (WINDOW_EX_STYLE)PInvoke.GetWindowLongPtr(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
         ex |= WINDOW_EX_STYLE.WS_EX_NOACTIVATE | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_TOPMOST;
         ex &= ~WINDOW_EX_STYLE.WS_EX_APPWINDOW;
@@ -35,13 +49,17 @@ public static unsafe class NoActivateWindow
         var preference = round ? DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND : DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_DONOTROUND;
         PInvoke.DwmSetWindowAttribute(new HWND(handle), DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &preference, sizeof(DWM_WINDOW_CORNER_PREFERENCE));
 
-        // Windows 11 draws its own light 1 px frame around the window, on top of the panel's own LineBrush
-        // hairline; it reads as a focus ring. DWMWA_COLOR_NONE turns the system frame off (Windows 10 ignores it).
+        // Windows 11 may draw a 1 px DWM border (the accent colour when "Show accent colour on title bars and window
+        // borders" is on). DWMWA_COLOR_NONE turns it off (Windows 10 ignores it). The light 3 px frame was the
+        // WS_DLGFRAME style, removed in Apply.
         var none = DwmColorNone;
         PInvoke.DwmSetWindowAttribute(new HWND(handle), DWMWINDOWATTRIBUTE.DWMWA_BORDER_COLOR, &none, sizeof(uint));
     }
 
     private const uint DwmColorNone = 0xFFFFFFFE;
+
+    private const WINDOW_STYLE FrameStyles = WINDOW_STYLE.WS_CAPTION | WINDOW_STYLE.WS_THICKFRAME | WINDOW_STYLE.WS_SYSMENU
+        | WINDOW_STYLE.WS_MINIMIZEBOX | WINDOW_STYLE.WS_MAXIMIZEBOX;
 
     /// <summary>Shows and places the window (physical pixels) above other topmost windows, without activation.</summary>
     public static void ShowAt(nint handle, PixelRect frame)
@@ -72,6 +90,9 @@ public static unsafe class NoActivateWindow
         PInvoke.GetCursorPos(out var p);
         return (p.X, p.Y);
     }
+
+    /// <summary>The primary (logical left) mouse button is down now.</summary>
+    public static bool IsLeftButtonDown() => (PInvoke.GetAsyncKeyState(0x01) & 0x8000) != 0; // VK_LBUTTON
 
     public static void Hide(nint handle) => PInvoke.ShowWindow(new HWND(handle), SHOW_WINDOW_CMD.SW_HIDE);
 
