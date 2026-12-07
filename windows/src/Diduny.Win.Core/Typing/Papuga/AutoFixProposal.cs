@@ -9,7 +9,15 @@ public sealed record TextReplacementAnchor(
     FieldSignature? Field,
     string ExpectedSource,
     int BoundaryUtf16Length,
-    bool AllowsKeyboardFallback);
+    bool AllowsKeyboardFallback)
+{
+    /// <summary>Windows: the boundary as typed (" ", "\r", "\t"), so the readback can try its renderings. Null on an
+    /// anchor made without one; then the whitespace renderings of that UTF-16 length are tried.</summary>
+    public string? Boundary { get; init; }
+
+    /// <summary>Mac <c>survivesLaterTyping</c>: a blind keyboard anchor dies once the user types on.</summary>
+    public bool SurvivesLaterTyping => !AllowsKeyboardFallback;
+}
 
 // Port of: AutoFixProposal.Kind (Packages/PapugaKit/Sources/PapugaKit/Engine/AutoFixProposal+Engine.swift)
 public enum AutoFixProposalKind
