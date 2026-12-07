@@ -354,7 +354,10 @@
                     </Grid>
                 </Button>
             </Grid>
-            <!-- Batch files & URLs link: P9. Update row: comes with the Velopack status UI (spec 04 section 5.2 item 6). -->
+            <!-- P9: Batch files & URLs link (spec 14 section 2): opens the batch composer, accepts a file drop (Q99). -->
+            <Button x:Name="BatchLink" x:FieldModifier="internal" Style="{StaticResource HeaderLinkButton}" HorizontalAlignment="Center"
+                    AutomationProperties.AutomationId="commandPanel.batch" />
+            <!-- Update row: comes with the Velopack status UI (spec 04 section 5.2 item 6). -->
         </StackPanel>
 
         <!-- ===== Live panel, dictation (commandPanel.live / livePanel.dictation, spec 04 section 5.4) ===== -->

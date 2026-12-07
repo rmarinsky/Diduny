@@ -31,7 +31,7 @@ public sealed partial class RecordingsPage
     private bool loadErrorShown;
 
     /// <summary>P9: the batch service, storage, URL rules and engines; null hides the batch UI.</summary>
-    public BatchUiServices? Batches
+    internal BatchUiServices? Batches
     {
         get => batches;
         set

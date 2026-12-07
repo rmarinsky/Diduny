@@ -37,6 +37,7 @@ public sealed partial class AppHost : IDisposable
     private const uint CmdRecordings = 11;
     private const uint CmdNotes = 12; // P7 E
     private const uint CmdClipboardShowAll = 13; // P7 E
+    private const uint CmdBatch = 14; // P9 batches
     private const uint CmdClipboardBase = 50; // P7 E: up to 20 rows (50-69)
     private const uint CmdUpdates = 20;
     private const uint CmdSettings = 21;
@@ -77,6 +78,7 @@ public sealed partial class AppHost : IDisposable
     private ClipboardHistoryComposition? clipboardHistory;
     private CalendarComposition? calendar; // P7 A
     private NotesComposition? notes; // P7 E
+    private BatchComposition? batches; // P9 batches
     private NativeMicrophoneList? microphones;
     private OnboardingManager? onboarding;
     private KeyboardHook? hook;
@@ -212,6 +214,7 @@ public sealed partial class AppHost : IDisposable
             mainWindow.RecordingsPage!.Editor = new Main.Pages.Recordings.LibraryRecordingsEditor(dictation.Library); // P7 C
             UseNotesAndClipboardPages(dictation); // P7 E
             UseTypingPages(services, dictation.Library); // P8 S4
+            UseBatches(dictation); // P9 batches
             onboarding = StartOnboarding(dictation, services);
             dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
             {
@@ -566,6 +569,7 @@ public sealed partial class AppHost : IDisposable
                     break;
             }
         };
+        panel.BatchRequested += OpenBatchComposer; // P9 batches
         panel.OpenRecordingRequested += id =>
         {
             ShowSection(MainSection.Recordings);
@@ -619,6 +623,7 @@ public sealed partial class AppHost : IDisposable
             new(CmdOpen, strings["Tray_OpenDiduny"]),
             new(CmdRecordings, strings["Tray_Recordings"]),
             .. TrayNotesAndClipboardItems(), // P7 E
+            .. TrayBatchItems(), // P9 batches
             TrayMenuItem.Separator,
             new(CmdUpdates, strings["Tray_CheckForUpdates"]),
             new(CmdSettings, strings["Tray_Settings"]),
@@ -669,6 +674,9 @@ public sealed partial class AppHost : IDisposable
                 break;
             case CmdNotes: // P7 E
                 ShowSection(MainSection.Notes);
+                break;
+            case CmdBatch: // P9 batches
+                OpenBatchComposer();
                 break;
             case CmdClipboardShowAll: // P7 E
                 ShowClipboardPage();
@@ -846,6 +854,44 @@ public sealed partial class AppHost : IDisposable
     }
 
     private void ShowMainWindow() => mainWindow?.ShowAndActivate();
+
+    // P9 batches (spec 14 section 2): the tray item, the composer entry, the Ctrl+Shift+B accelerator of the main
+    // window. Runs on the S3 stand-ins until S1 and S2 merge (pending integration).
+    private void UseBatches(DictationComposition composition)
+    {
+        if (mainWindow?.RecordingsPage is not { } page)
+        {
+            return;
+        }
+
+        batches = new BatchComposition(dispatcher, strings, composition, page, () =>
+        {
+            mainWindow?.EnginesPage?.ShowProviders(false);
+            ShowSection(MainSection.Models);
+        });
+        if (mainWindow.Content is UIElement root)
+        {
+            BatchComposition.AddAccelerator(root, () => OpenBatchComposer());
+        }
+    }
+
+    // Port of: MenuBarContentView "Batch Files and URLs…" (access key B, no shortcut hint).
+    private IEnumerable<TrayMenuItem> TrayBatchItems() =>
+        batches is null ? [] : [new(CmdBatch, strings["Batch_TrayItem"])];
+
+    /// <summary>Port of: AppDelegate.batchFilesAndURLs(): the main window on Recordings with the composer; adds
+    /// <paramref name="files"/> (a drop, Q99).</summary>
+    private void OpenBatchComposer(IReadOnlyList<string>? files = null)
+    {
+        if (mainWindow?.RecordingsPage is not { } page || batches is null)
+        {
+            return;
+        }
+
+        Log.Ui.Info($"batch composer open files={files?.Count ?? 0}");
+        ShowSection(MainSection.Recordings);
+        page.OpenBatchComposer(files);
+    }
 
     private void ShowSection(MainSection section)
     {
