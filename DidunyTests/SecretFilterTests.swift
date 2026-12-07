@@ -34,7 +34,7 @@ struct SecretFilterTests {
     @Test("Ordinary vocabulary passes", arguments: [
         "Saqara", "SIRET", "yoy", "Opps", "Opportunity Loader", "Марінський", "пул-реквест",
         "iPhone 15", "Fly.io", "GPT-4o", "WayForPay", "macOS app", "Meeting: Weekly sync 2026",
-        "Next.js", "B2B", "COVID-19", "gpt_4o_mini",
+        "Next.js", "B2B", "COVID-19", "gpt_4o_mini", "customer_2026_portal",
     ])
     func passes(_ text: String) {
         #expect(!SecretFilter.looksSecret(text))

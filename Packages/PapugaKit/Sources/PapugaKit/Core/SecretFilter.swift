@@ -41,8 +41,8 @@ public enum SecretFilter {
         let hasLetter = word.rangeOfCharacter(from: .letters) != nil
         let hasDigit = word.rangeOfCharacter(from: .decimalDigits) != nil
         // A password: letters, digits and a symbol together.
-        if word.count >= 8, hasLetter, hasDigit, word.rangeOfCharacter(from: passwordSymbols) != nil,
-           identifier.firstMatch(in: word, range: NSRange(word.startIndex..., in: word)) == nil { return true }
+        if identifier.firstMatch(in: word, range: NSRange(word.startIndex..., in: word)) != nil { return false }
+        if word.count >= 8, hasLetter, hasDigit, word.rangeOfCharacter(from: passwordSymbols) != nil { return true }
         // A key or hash: long, letters with digits, and random.
         guard word.count >= 16, hasLetter, hasDigit else { return false }
         let isHex = word.allSatisfy(\.isHexDigit)

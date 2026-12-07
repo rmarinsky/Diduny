@@ -922,6 +922,9 @@ final class AutoFixTargetValidatorTests: XCTestCase {
         XCTAssertNil(AutoFixTargetValidator.blindRecoveryAnchor(
             after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: String(repeating: "x", count: 49)
         ), "an undo that would have to delete more than the cap is not offered")
+        XCTAssertNil(AutoFixTargetValidator.blindRecoveryAnchor(
+            after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: "\u{301}abc"
+        ), "a leading combining mark would make the blind delete count wrong")
         XCTAssertEqual(AutoFixTargetValidator.keyboardFallbackPlan(source: "робота", boundary: " ", replacement: "hj,jnf")?.deleteCount, 7)
     }
 

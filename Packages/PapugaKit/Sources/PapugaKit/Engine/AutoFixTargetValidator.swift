@@ -802,7 +802,10 @@ final class AutoFixTargetValidator {
     /// controller drops it then, because Delete at a moved caret would eat other text.
     /// Nil when the undo could not delete the replacement blind (too long, see `keyboardFallbackPlan`).
     nonisolated static func blindRecoveryAnchor(after anchor: TextReplacementAnchor, replacement: String) -> TextReplacementAnchor? {
-        guard keyboardFallbackPlan(source: replacement, boundary: " ", replacement: anchor.expectedSource) != nil else { return nil }
+        guard keyboardFallbackPlan(source: replacement, boundary: " ", replacement: anchor.expectedSource) != nil,
+              // A leading combining mark joins the space before it into one Delete, so the count would be off.
+              replacement.unicodeScalars.first?.properties.isGraphemeExtend != true
+        else { return nil }
         // An editor that shows its caret keeps it, moved by the change in length; one without stays nil.
         let caret = anchor.caretAfterBoundary.map { $0 - anchor.expectedSource.utf16.count + replacement.utf16.count }
         return TextReplacementAnchor(
