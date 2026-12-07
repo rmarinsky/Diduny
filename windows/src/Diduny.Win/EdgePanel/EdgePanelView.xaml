@@ -395,29 +395,47 @@
                         <FontIcon x:Name="PhaseGlyph" x:FieldModifier="internal" Style="{StaticResource IconGlyph}" Glyph="&#xE720;" FontSize="16" FontWeight="SemiBold"
                                   Foreground="{ThemeResource AccentBrush}" Visibility="Collapsed" />
                     </Grid>
-                    <!-- Output + Engine, 0.95 : 1.05, gap 6. Static in P1: no translation output (P2), one engine.
-                         OPEN-QUESTION: the Mac screenshot shows them as interactive pickers (tint, chevron). -->
+                    <!-- Output + Engine, 0.95 : 1.05, gap 6 (spec 04 section 5.4.1). Pickers (tint, accent value, chevron)
+                         while a dictation records (P5, spec 10 sections 10 and 11); static grey fields otherwise. -->
                     <Grid x:Name="DictationFields" x:FieldModifier="internal" Grid.Column="1" ColumnSpacing="6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="0.95*" />
                             <ColumnDefinition Width="1.05*" />
                         </Grid.ColumnDefinitions>
-                        <Border Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}"
-                                Padding="8,5,8,5" AutomationProperties.AutomationId="livePanel.output">
-                            <StackPanel>
-                                <TextBlock x:Name="OutputLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
-                                <TextBlock x:Name="OutputValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
-                                           LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Column="1" Height="{StaticResource FieldStackedHeight}" CornerRadius="{StaticResource FieldRadius}"
-                                Background="{ThemeResource BoxBrush}" Padding="8,5,8,5" AutomationProperties.AutomationId="livePanel.engine">
-                            <StackPanel>
-                                <TextBlock x:Name="LiveEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
-                                <TextBlock x:Name="LiveEngineValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
-                                           LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Border>
+                        <Button x:Name="OutputField" x:FieldModifier="internal" Style="{StaticResource TileButton}" Height="{StaticResource FieldStackedHeight}"
+                                CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}" Padding="8,5,8,5" IsHitTestVisible="False" IsTabStop="False"
+                                AutomationProperties.AutomationId="livePanel.output">
+                            <Grid ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="OutputLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                                    <TextBlock x:Name="OutputValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                               LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <FontIcon x:Name="OutputChevron" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource IconGlyph}" Glyph="&#xE70D;" FontSize="9"
+                                          VerticalAlignment="Bottom" Margin="0,0,0,3" Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" />
+                            </Grid>
+                        </Button>
+                        <Button x:Name="LiveEngineField" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource TileButton}" Height="{StaticResource FieldStackedHeight}"
+                                CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}" Padding="8,5,8,5" IsHitTestVisible="False" IsTabStop="False"
+                                AutomationProperties.AutomationId="livePanel.engine">
+                            <Grid ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="LiveEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                                    <TextBlock x:Name="LiveEngineValue" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                               LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <FontIcon x:Name="LiveEngineChevron" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource IconGlyph}" Glyph="&#xE70D;" FontSize="9"
+                                          VerticalAlignment="Bottom" Margin="0,0,0,3" Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" />
+                            </Grid>
+                        </Button>
                     </Grid>
                     <!-- Meeting (spec 04 section 5.4.2): two captioned segment groups, "Live text" (Local, Cloud) and
                          "After Stop" (Record only); track 34, segments 30. They show the mode of this meeting.
@@ -468,8 +486,16 @@
                                    LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
-                <TextBlock x:Name="LiveCaption" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                           AutomationProperties.AutomationId="livePanel.caption" />
+                <!-- Caption; after a spoken command "Set by voice ·" + Undo (spec 04 section 5.4.1 item 2). -->
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock x:Name="LiveCaption" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.AutomationId="livePanel.caption" />
+                    <HyperlinkButton x:Name="UndoVoiceLink" x:FieldModifier="internal" Padding="0" MinHeight="0" FontSize="{StaticResource MetaFontSize}"
+                                     Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" AutomationProperties.AutomationId="livePanel.voiceUndo" />
+                </StackPanel>
+                <!-- Engine switch line (item 3): connecting, the rest after Stop, or why a switch failed. -->
+                <TextBlock x:Name="SwitchLine" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="Wrap" Visibility="Collapsed"
+                           AutomationProperties.AutomationId="livePanel.switchLine" AutomationProperties.LiveSetting="Polite" />
                 <!-- Transcript box: 120 dictation (final text, then the provisional tail), 170 meeting (speaker turns). -->
                 <Border x:Name="TranscriptBox" x:FieldModifier="internal" Height="{StaticResource TranscriptDictationHeight}" CornerRadius="{StaticResource BoxRadius}"
                         Background="{ThemeResource BoxBrush}">

@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Dictation.Output;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Net;
@@ -47,6 +48,9 @@ public sealed class DictationControllerDependencies
 
     /// <summary>The target and the hints of a voice translation. Required for <see cref="DictationMode.Translation"/>.</summary>
     public IVoiceTranslationSettings? Translation { get; init; }
+
+    /// <summary>P5 S3: the live panel's engine switch, output picker and spoken translation commands. Default: none.</summary>
+    public IDictationLiveOptions LiveOptions { get; init; } = NoDictationLiveOptions.Instance;
 }
 
 // Port of: the voice dictation flow of AppDelegate+Recording (Diduny/App/AppDelegate+Recording.swift):
@@ -88,6 +92,7 @@ public sealed class DictationController
     // Read on the audio thread (AudioChunk); written on the controller's thread.
     private volatile DictationCapturePipeline? pipeline;
     private RealtimeLink? realtime;
+    private IDictationLiveSession? live;
     private CancellationTokenSource? pipelineCts;
     private CancellationTokenSource? autoResetCts;
     private RecordingDeviceInfo? currentDevice;
@@ -319,13 +324,34 @@ public sealed class DictationController
 
         // The pipe and the realtime session exist BEFORE the recorder starts; the socket connects in the background.
         RealtimeLink? link = null;
+        IDictationLiveSession? liveSession = null;
         var capture = new DictationCapturePipeline(
             deps.Recovery.MakeRecordingPath(),
-            chunk => link?.Session.SendAudio(chunk),
+            chunk =>
+            {
+                if (liveSession is { } session)
+                {
+                    session.Deliver(chunk);
+                }
+                else
+                {
+                    link?.Session.SendAudio(chunk);
+                }
+            },
             () => deps.Post(() => _ = HandleNoSpeechAsync()),
             deps.NoSpeechGateBytes);
         pipeline = capture;
         link = StartRealtimeSession();
+        live = liveSession = deps.LiveOptions.Begin(new DictationLiveStart(
+            deps.Mode,
+            IsTranslation ? TranslationTargetLanguage : null,
+            chunk => link?.Session.SendAudio(chunk),
+            () => StopRealtimeSessionAsync(finalize: true, microphoneTail: null),
+            () => StopRealtimeSessionAsync(finalize: false, microphoneTail: null),
+            RealtimeOptions(),
+            IsTranslation ? activeTranslationHints : deps.Settings.SpeechLanguageHints,
+            deps.Feedback.ShowLiveText,
+            deps.Feedback.ShowConnectionStatus));
 
         MicrophoneStartResult started;
         try
@@ -397,6 +423,7 @@ public sealed class DictationController
         }
 
         capture.Discard();
+        live = null;
         await StopRealtimeSessionAsync(finalize: false, microphoneTail: null);
         EndKeepAwake();
     }
@@ -425,7 +452,11 @@ public sealed class DictationController
         var duration = startTime is { } start ? Math.Max(0, (stopTime - start).TotalSeconds) : 0;
 
         var microphoneStop = StopMicrophoneAsync();
-        var realtimeStop = StopRealtimeSessionAsync(finalize: true, microphoneTail: microphoneStop);
+        var liveSession = live;
+        live = null;
+        var realtimeStop = liveSession is not null
+            ? liveSession.StopEnginesAsync(() => StopRealtimeSessionAsync(finalize: true, microphoneTail: microphoneStop))
+            : StopRealtimeSessionAsync(finalize: true, microphoneTail: microphoneStop);
         byte[]? audio = null;
         try
         {
@@ -435,11 +466,23 @@ public sealed class DictationController
             Log.App.Info($"Dictation stop: {samples.Length} samples captured");
 
             var realtimeResult = await realtimeStop;
+            var liveResult = liveSession is not null ? await liveSession.ResultAsync(realtimeResult, samples, ct) : null;
+            var ownEngine = liveResult?.OwnEngine ?? false;
+            realtimeResult = liveResult?.Realtime ?? realtimeResult;
             string cleaned;
-            if (realtimeResult.Text.Length > 0)
+            if (liveResult?.SwitchedText is { } switchedText)
+            {
+                // An output picked during the recording, or a spoken command: no server cleanup after an own engine.
+                cleaned = ownEngine
+                    ? deps.Cloud.LocalLexiconPostprocess(switchedText)
+                    : await deps.Cloud.CleanAsync(switchedText, deps.Settings.FillerWords, TranscriptCleanupService.DefaultTimeout, ct);
+            }
+            else if (realtimeResult.Text.Length > 0)
             {
                 Log.App.Info($"Dictation stop: realtime text ({realtimeResult.Text.Length} chars)");
-                cleaned = await CleanRealtimeResultTextAsync(realtimeResult.Text, realtimeResult, ct);
+                cleaned = ownEngine
+                    ? deps.Cloud.LocalLexiconPostprocess(realtimeResult.Text)
+                    : await CleanRealtimeResultTextAsync(realtimeResult.Text, realtimeResult, ct);
             }
             else
             {
@@ -468,7 +511,7 @@ public sealed class DictationController
             // Spoken commands run only on original-language dictation; a translation turns "; " into ", ".
             var output = IsTranslation
                 ? TranscriptCleanupService.ReplaceSemicolonsWithCommas(cleaned)
-                : SpokenCommandProcessor.Apply(cleaned);
+                : liveResult is null || (liveResult.ProducedOriginal && !ownEngine) ? SpokenCommandProcessor.Apply(cleaned) : cleaned;
             var text = MessageFormatting.RequireNonempty(
                 MessageFormatting.PreparedMessageText(output, isMessage: true, deps.Settings.MessageFormattingMode));
 
@@ -672,6 +715,13 @@ public sealed class DictationController
         var startTime = RecordingStartTime;
         var stopTime = deps.Clock.UtcNow;
 
+        var liveSession = live;
+        live = null;
+        if (liveSession is not null)
+        {
+            await liveSession.CancelAsync();
+        }
+
         await StopRealtimeSessionAsync(finalize: false, microphoneTail: null);
         DeactivateKeyboard(disarm: true);
 
@@ -772,10 +822,10 @@ public sealed class DictationController
         return link;
     }
 
-    private async Task ConnectRealtimeAsync(RealtimeLink link)
+    private RealtimeSessionOptions RealtimeOptions()
     {
         var hints = IsTranslation ? activeTranslationHints : deps.Settings.SpeechLanguageHints;
-        var options = IsTranslation
+        return IsTranslation
             ? new RealtimeSessionOptions
             {
                 // No cleanup field: the translation is cleaned after Stop.
@@ -792,9 +842,13 @@ public sealed class DictationController
                 // Ask the proxy to push cleaned text with `finished`: saves the cleanup round trip.
                 CleanupFillerWords = deps.Settings.FillerWords,
             };
+    }
+
+    private async Task ConnectRealtimeAsync(RealtimeLink link)
+    {
         try
         {
-            await link.Session.ConnectAsync(options);
+            await link.Session.ConnectAsync(RealtimeOptions());
             deps.Post(() =>
             {
                 if (realtime == link && link.Active)
@@ -845,6 +899,19 @@ public sealed class DictationController
             {
                 link.Display.Process(tokens.Items, translationOutputOnly: IsTranslation);
             }
+        }
+
+        if (live is { } session)
+        {
+            foreach (var item in events)
+            {
+                if (item is CoalescedTranscriptEvent.Tokens tokens)
+                {
+                    session.ProcessTokens(tokens.Items);
+                }
+            }
+
+            return;
         }
 
         deps.Feedback.ShowLiveText(link.Display.FinalText, link.Display.ProvisionalText);
@@ -916,6 +983,7 @@ public sealed class DictationController
             return new RealtimeSessionStopResult(text, preFinalizeTrimmed, optimisticCleaned, finalizeResult)
             {
                 ServerCleanedText = serverCleanedText,
+                OriginalText = link.OriginalText(),
             };
         }
         finally
@@ -1026,6 +1094,9 @@ public sealed class DictationController
         }
 
         public string BestText() => voice?.BestText() ?? translation!.BestText();
+
+        /// <summary>The spoken words (translation: the original tokens), for the output picker at Stop.</summary>
+        public string OriginalText() => voice?.BestText() ?? translation!.OriginalText();
 
         public LiveText Display { get; } = new();
 

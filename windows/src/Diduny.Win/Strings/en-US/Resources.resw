@@ -1569,6 +1569,37 @@
   <data name="Languages_PairName" xml:space="preserve">
     <value>{0} ↔ {1}</value>
   </data>
+  <data name="Languages_VoiceCommands" xml:space="preserve">
+    <value>Voice commands</value>
+    <comment>Spec 10 5.2 group heading</comment>
+  </data>
+  <data name="Languages_VoiceTranslate" xml:space="preserve">
+    <value>Translate by voice</value>
+  </data>
+  <data name="Languages_VoiceTranslateCaption" xml:space="preserve">
+    <value>Say "translate into Polish" while you dictate. Diduny Cloud only.</value>
+  </data>
+  <data name="Languages_VoiceListen" xml:space="preserve">
+    <value>Listen for the command</value>
+  </data>
+  <data name="Languages_VoiceStartAndEnd" xml:space="preserve">
+    <value>At the start and end</value>
+  </data>
+  <data name="Languages_VoiceEndOnly" xml:space="preserve">
+    <value>At the end</value>
+  </data>
+  <data name="Languages_VoiceAnywhere" xml:space="preserve">
+    <value>Anywhere</value>
+  </data>
+  <data name="Languages_VoiceTargets" xml:space="preserve">
+    <value>Languages you can ask for</value>
+  </data>
+  <data name="Languages_VoiceAnyLanguage" xml:space="preserve">
+    <value>Any supported language</value>
+  </data>
+  <data name="Languages_VoicePairsOnly" xml:space="preserve">
+    <value>Only my translation pairs</value>
+  </data>
   <data name="TranslateWindow_From" xml:space="preserve">
     <value>From:</value>
     <comment>Source language picker label</comment>
@@ -1704,6 +1735,94 @@
   <data name="Live_SavingRecording" xml:space="preserve">
     <value>Saving the recording...</value>
     <comment>Progress line after Stop, meetings</comment>
+  </data>
+  <data name="Live_EngineElevenLabs" xml:space="preserve">
+    <value>ElevenLabs</value>
+    <comment>Engine name, not localized (spec 10 10.2)</comment>
+  </data>
+  <data name="Live_EngineWhisper" xml:space="preserve">
+    <value>Whisper</value>
+    <comment>Engine name, not localized</comment>
+  </data>
+  <data name="Live_EngineParakeet" xml:space="preserve">
+    <value>Parakeet V3</value>
+    <comment>Engine name, not localized</comment>
+  </data>
+  <data name="Live_EngineAsInSettings" xml:space="preserve">
+    <value>As in Settings</value>
+  </data>
+  <data name="Live_EngineAsInSettingsSubline" xml:space="preserve">
+    <value>Each mode uses its own default</value>
+  </data>
+  <data name="Live_EngineGroupCloud" xml:space="preserve">
+    <value>Cloud</value>
+  </data>
+  <data name="Live_EngineGroupLocal" xml:space="preserve">
+    <value>On this PC</value>
+  </data>
+  <data name="Live_EngineNoQuota" xml:space="preserve">
+    <value>Diduny quota used up</value>
+  </data>
+  <data name="Live_EngineNotOnThisPc" xml:space="preserve">
+    <value>Not on this PC</value>
+  </data>
+  <data name="Live_EngineProviders" xml:space="preserve">
+    <value>Providers...</value>
+  </data>
+  <data name="Live_EngineProvidersSubline" xml:space="preserve">
+    <value>Compare engines, add a key</value>
+  </data>
+  <data name="Live_OriginalSubline" xml:space="preserve">
+    <value>Your words, no translation</value>
+  </data>
+  <data name="Live_OutputYourLanguages" xml:space="preserve">
+    <value>Translate into: your languages</value>
+  </data>
+  <data name="Live_TranslationAfterStop" xml:space="preserve">
+    <value>Translation after Stop</value>
+  </data>
+  <data name="Live_SetByVoice" xml:space="preserve">
+    <value>Set by voice ·</value>
+  </data>
+  <data name="Live_Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Live_UndoHelp" xml:space="preserve">
+    <value>Keep the original output; the command words stay in the text.</value>
+  </data>
+  <data name="Live_StatusNoLiveText" xml:space="preserve">
+    <value>Recording · no live text</value>
+  </data>
+  <data name="Live_SwitchConnecting" xml:space="preserve">
+    <value>Connecting to {0}...</value>
+  </data>
+  <data name="Live_SwitchRestAfterStop" xml:space="preserve">
+    <value>The rest of the text comes after Stop.</value>
+  </data>
+  <data name="Live_SwitchRestTranslated" xml:space="preserve">
+    <value>The rest is translated after Stop.</value>
+  </data>
+  <data name="Live_SwitchFailed" xml:space="preserve">
+    <value>Couldn't switch. Still on {0}.</value>
+  </data>
+  <data name="Live_SwitchNoInternet" xml:space="preserve">
+    <value>No internet. Still on {0}.</value>
+  </data>
+  <data name="Live_SwitchNoModel" xml:space="preserve">
+    <value>Whisper has no model yet. Still on {0}.</value>
+  </data>
+  <data name="Live_SwitchNoQuota" xml:space="preserve">
+    <value>Diduny quota used up. Still on {0}.</value>
+  </data>
+  <data name="Live_SwitchSignedOut" xml:space="preserve">
+    <value>Sign in to use Diduny Cloud. Still on {0}.</value>
+  </data>
+  <data name="Live_SwitchNeedsKey" xml:space="preserve">
+    <value>Check your ElevenLabs key. Still on {0}.</value>
+  </data>
+  <data name="Live_PartNotTranscribed" xml:space="preserve">
+    <value>[part not transcribed]</value>
+    <comment>Marker for a part of a switched dictation that failed</comment>
   </data>
   <data name="Meeting_ChapterAdded" xml:space="preserve">
     <value>Chapter {0} added</value>

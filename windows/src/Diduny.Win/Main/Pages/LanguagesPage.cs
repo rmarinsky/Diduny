@@ -1,3 +1,4 @@
+using Diduny.Win.Core.Dictation.Output;
 using Diduny.Win.Core.Languages;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Settings;
@@ -14,8 +15,8 @@ namespace Diduny.Win.Main.Pages;
 /// <summary>
 /// Port of: LanguagesSettingsView and LanguagesSettingsModel (Diduny/Features/Settings/LanguagesSettingsView.swift,
 /// Languages/LanguagesSettingsModel.swift), the v1 groups (spec 05 section 5): Your languages (ordered; add, remove,
-/// reorder), "Translate into, by default" and "Pair for both directions". The Voice commands group needs the spoken
-/// translation commands, which ship in P5, so it is not here. Every change is written at once.
+/// reorder), "Translate into, by default", "Pair for both directions" and "Voice commands" (P5, spec 10 section 5.2).
+/// Every change is written at once.
 /// Windows reorders with Move up / Move down buttons (keyboard and Narrator) instead of the Mac drag.
 /// </summary>
 public sealed partial class LanguagesPage : UserControl
@@ -87,6 +88,7 @@ public sealed partial class LanguagesPage : UserControl
 
             column.Children.Add(TargetRow());
             column.Children.Add(PairRow());
+            AddVoiceRows();
         }
         finally
         {
@@ -260,6 +262,54 @@ public sealed partial class LanguagesPage : UserControl
         };
         row.Controls.Add(box);
         return row;
+    }
+
+    // Port of: LanguagesSettingsView.voiceRows (Diduny/Features/Settings/LanguagesSettingsView.swift), spec 10 section 5.2:
+    // "Voice commands": the switch, where to listen (segmented) and which languages a command may name (pop-up).
+    private void AddVoiceRows()
+    {
+        column.Children.Add(GroupHeading(s["Languages_VoiceCommands"]));
+        var enabled = Settings.VoiceTranslationCommandsEnabled;
+        var row = new SettingsRow { Title = s["Languages_VoiceTranslate"], Caption = s["Languages_VoiceTranslateCaption"] };
+        var toggle = Switch(row.Title, on => Settings.VoiceTranslationCommandsEnabled = on, () => loading);
+        toggle.IsOn = enabled;
+        AutomationProperties.SetAutomationId(toggle, "languages.voice.enabled");
+        row.Controls.Add(toggle);
+        column.Children.Add(row);
+
+        VoiceTranslationCommandPosition[] positions = [VoiceTranslationCommandPosition.StartAndEnd, VoiceTranslationCommandPosition.EndOnly, VoiceTranslationCommandPosition.Anywhere];
+        var listen = new SettingsRow { Title = s["Languages_VoiceListen"] };
+        // SegmentedControl is a Grid (no IsEnabled): off means no input and the dimmed look.
+        var picker = new SegmentedControl { IsHitTestVisible = enabled, Opacity = enabled ? 1 : 0.5 };
+        picker.SetItems(listen.Title, [s["Languages_VoiceStartAndEnd"], s["Languages_VoiceEndOnly"], s["Languages_VoiceAnywhere"]]);
+        picker.SelectedIndex = Array.IndexOf(positions, Settings.VoiceTranslationCommandPosition);
+        AutomationProperties.SetAutomationId(picker, "languages.voice.position");
+        picker.SelectionChanged += index =>
+        {
+            if (!loading && index >= 0)
+            {
+                Settings.VoiceTranslationCommandPosition = positions[index];
+            }
+        };
+        listen.Controls.Add(picker);
+        column.Children.Add(listen);
+
+        var targets = new SettingsRow { Title = s["Languages_VoiceTargets"], ShowsHairline = false };
+        var box = new ComboBox { MinWidth = 180, IsEnabled = enabled };
+        box.Items.Add(s["Languages_VoiceAnyLanguage"]);
+        box.Items.Add(s["Languages_VoicePairsOnly"]);
+        box.SelectedIndex = Settings.VoiceTranslationCommandTargets == VoiceTranslationCommandTargets.TranslationPairsOnly ? 1 : 0;
+        AutomationProperties.SetName(box, targets.Title);
+        AutomationProperties.SetAutomationId(box, "languages.voice.targets");
+        box.SelectionChanged += (_, _) =>
+        {
+            if (!loading && box.SelectedIndex >= 0)
+            {
+                Settings.VoiceTranslationCommandTargets = box.SelectedIndex == 1 ? VoiceTranslationCommandTargets.TranslationPairsOnly : VoiceTranslationCommandTargets.AnySupported;
+            }
+        };
+        targets.Controls.Add(box);
+        column.Children.Add(targets);
     }
 
     // Port of: TranslationLanguagePair.fullName(locale:) ("Ukrainian ↔ English").

@@ -1,5 +1,9 @@
 using System.Numerics;
+using Diduny.Win.Core.Dictation.Output;
+using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.Engines.Switch;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Panel;
 using Diduny.Win.Core.Presentation;
@@ -26,6 +30,10 @@ public enum EdgePanelPage
 
     /// <summary>"Settings" link: Settings > Modes (spec 04 section 5.2).</summary>
     Settings,
+
+    /// <summary>"Providers..." in the live panel's Engine menu: Engines > Providers.
+    /// OPEN-QUESTION: the Providers page comes with S1; until then the host opens Settings.</summary>
+    Providers,
 }
 
 /// <summary>
@@ -104,6 +112,7 @@ public sealed class EdgePanelController : IDisposable
     private string translateInto = PanelTranslateTarget.Fallback;
     private IReadOnlyList<string> yourLanguages = [];
     private bool menuOpen;
+    private DictationLiveSession? liveSession;
     private MeetingLiveMode? meetingMode;
     private IReadOnlyList<MeetingLiveLine> meetingTurns = [];
     private string? statusDetail;
@@ -210,6 +219,233 @@ public sealed class EdgePanelController : IDisposable
 
         liveTranslationTarget = languageCode;
         RenderLiveMode();
+    }
+
+    // ---- Live pickers (P5, spec 10 sections 10, 11, 5.2; spec 04 section 5.4.1) ----
+
+    /// <summary>The live session of the dictation that starts now: its Engine and Output fields are menus while it
+    /// records, and its switch line, voice command and preview show here. Null: static fields (today's look).</summary>
+    public void AttachLiveSession(DictationLiveSession? session)
+    {
+        if (liveSession is not null)
+        {
+            liveSession.Changed -= OnLiveSessionChanged;
+        }
+
+        liveSession = session;
+        if (session is not null)
+        {
+            session.Changed += OnLiveSessionChanged;
+        }
+
+        RenderLiveMode();
+    }
+
+    private void OnLiveSessionChanged() => dispatcher.TryEnqueue(() =>
+    {
+        RenderLiveMode();
+        if (content == Content.Live && !minimized)
+        {
+            Place(LiveHeightNow());
+        }
+    });
+
+    /// <summary>Engine names are not localized (spec 10 section 10.2), but they are UI text, so they live in Strings.</summary>
+    private string EngineName(string engine) => strings[engine switch
+    {
+        MeetingEngineIds.ElevenLabs => "Live_EngineElevenLabs",
+        MeetingEngineIds.Whisper => "Live_EngineWhisper",
+        MeetingEngineIds.Parakeet => "Live_EngineParakeet",
+        _ => "Panel_EngineDidunyCloud",
+    }];
+
+    private string OutputName(DictationOutput output) => output.TargetLanguage is { } code ? LanguageName(code) : strings["Live_Original"];
+
+    /// <summary>The pickers, the caption with "Set by voice · Undo" and the switch line of a dictation live session.</summary>
+    private void RenderLivePickers(bool translation)
+    {
+        var session = meetingMode is null ? liveSession : null;
+        var canEngine = session?.CanSwitchEngine == true;
+        var canOutput = session?.CanPickOutput == true;
+        StylePicker(view.LiveEngineField, view.LiveEngineValue, view.LiveEngineChevron, canEngine);
+        StylePicker(view.OutputField, view.OutputValue, view.OutputChevron, canOutput);
+        view.UndoVoiceLink.Visibility = Visibility.Collapsed;
+        view.SwitchLine.Visibility = Visibility.Collapsed;
+        if (session is null)
+        {
+            return;
+        }
+
+        var store = session.Store;
+        var translating = store.IsTranslating;
+        view.LiveTitle.Text = strings[translating ? "Live_TitleTranslation" : "Live_TitleDictation"];
+        view.LiveIconGlyph.Glyph = translating ? GlobeGlyph : MicGlyph;
+        view.OutputValue.Text = OutputName(store.DisplayedOutput);
+        view.LiveEngineValue.Text = EngineName(session.SelectedEngine);
+        AutomationProperties.SetItemStatus(view.OutputField, view.OutputValue.Text);
+        AutomationProperties.SetItemStatus(view.LiveEngineField, view.LiveEngineValue.Text);
+        if (store.VoiceCommand is not null && canOutput)
+        {
+            view.LiveCaption.Text = strings["Live_SetByVoice"];
+            view.UndoVoiceLink.Visibility = Visibility.Visible;
+        }
+        else if (store.PreviewPastLimit)
+        {
+            view.LiveCaption.Text = strings["Live_TranslationAfterStop"];
+        }
+        else if (translating != translation)
+        {
+            view.LiveCaption.Text = strings[translating ? "Live_CaptionTranslation" : "Live_Caption"];
+        }
+
+        if (SwitchLineText(session) is { } line)
+        {
+            view.SwitchLine.Text = line;
+            view.SwitchLine.Visibility = Visibility.Visible;
+        }
+    }
+
+    // Port of: LiveDictationSwitchInputs.dictationSwitchLine and MeetingSwitchText (Diduny/App/LiveDictationSwitchInputs.swift).
+    private string? SwitchLineText(DictationLiveSession session)
+    {
+        if (phase != LivePhase.Recording)
+        {
+            return null;
+        }
+
+        if (session.ConnectingEngine is { } connecting)
+        {
+            return strings.Format("Live_SwitchConnecting", EngineName(connecting));
+        }
+
+        if (session.SwitchFailure is { } failure)
+        {
+            var key = failure switch
+            {
+                EngineFailure.NoInternet => "Live_SwitchNoInternet",
+                EngineFailure.NoModel => "Live_SwitchNoModel",
+                EngineFailure.NoQuota => "Live_SwitchNoQuota",
+                EngineFailure.SignedOut => "Live_SwitchSignedOut",
+                EngineFailure.NeedsKey => "Live_SwitchNeedsKey",
+                _ => "Live_SwitchFailed",
+            };
+            return strings.Format(key, EngineName(session.SelectedEngine));
+        }
+
+        return session.RestComesAfterStop ? strings["Live_SwitchRestAfterStop"]
+            : session.RestTranslatedAfterStop ? strings["Live_SwitchRestTranslated"]
+            : null;
+    }
+
+    /// <summary>Spec 04 picker field: tint, accent value and chevron when it opens a menu; else the static grey field.</summary>
+    private void StylePicker(Button field, TextBlock value, FontIcon chevron, bool interactive)
+    {
+        field.IsHitTestVisible = interactive;
+        field.IsTabStop = interactive;
+        field.Background = (Brush)ThemeResources.Get(view, interactive ? "TintBrush" : "BoxBrush");
+        value.Foreground = (Brush)ThemeResources.Get(view, interactive ? "AccentTextBrush" : "TextBrush");
+        chevron.Visibility = interactive ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>A menu that keeps the panel open while it shows (spec 10 section 13: an open menu is an open surface).</summary>
+    private MenuFlyout PanelMenu()
+    {
+        var menu = new MenuFlyout
+        {
+            Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft,
+            ShouldConstrainToRootBounds = false,
+        };
+        menu.Opened += (_, _) => menuOpen = true;
+        menu.Closed += (_, _) =>
+        {
+            menuOpen = false;
+            pointerOutsideSince = 0;
+        };
+        return menu;
+    }
+
+    private static MenuFlyoutItem Header(string text) => new() { Text = text, IsEnabled = false };
+
+    private static ToggleMenuFlyoutItem Row(string text, string? subline, bool chosen, bool enabled, Action pick)
+    {
+        var item = new ToggleMenuFlyoutItem { Text = text, IsChecked = chosen, IsEnabled = enabled };
+        if (subline is not null)
+        {
+            ToolTipService.SetToolTip(item, subline);
+            AutomationProperties.SetHelpText(item, subline);
+        }
+
+        item.Click += (_, _) => pick();
+        return item;
+    }
+
+    // Port of: CommandHome.engineMenu (Diduny/Features/EdgeCommandPanel/EdgeCommandHome.swift), spec 04 section 5.2.
+    // OPEN-QUESTION: a MenuFlyout has no sublines; "Each mode uses its own default" and the other sublines are tooltips.
+    private MenuFlyout EngineMenu(DictationLiveSession session)
+    {
+        var menu = PanelMenu();
+        menu.Items.Add(Row(strings["Live_EngineAsInSettings"], strings["Live_EngineAsInSettingsSubline"], chosen: false, enabled: true,
+            () => session.PickEngine(DictationEngineMenu.AsInSettingsRowId)));
+        foreach (var (header, engines) in new[] { ("Live_EngineGroupCloud", DictationEngineMenu.CloudEngines), ("Live_EngineGroupLocal", DictationEngineMenu.LocalEngines) })
+        {
+            var rows = DictationEngineMenu.Rows(engines, session.Readiness);
+            if (rows.Count == 0)
+            {
+                continue;
+            }
+
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Header(strings[header]));
+            foreach (var row in rows)
+            {
+                var reason = row.Enabled ? null : strings[row.Readiness.State == EngineReadinessState.NoQuota ? "Live_EngineNoQuota" : "Live_EngineNotOnThisPc"];
+                menu.Items.Add(Row(EngineName(row.EngineId), reason, row.EngineId == session.SelectedEngine, row.Enabled, () => session.PickEngine(row.EngineId)));
+            }
+        }
+
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Row(strings["Live_EngineProviders"], strings["Live_EngineProvidersSubline"], chosen: false, enabled: true, () =>
+        {
+            // The recording goes on: the panel stays.
+            Log.Ui.Info($"edge panel engine menu providers");
+            OpenMainWindowRequested?.Invoke(EdgePanelPage.Providers);
+        }));
+        return menu;
+    }
+
+    // Port of: DictationOutputMenu.model (Diduny/Features/DictationOverlay/LivePanelState.swift), spec 04 section 5.4.1.
+    // OPEN-QUESTION: the Mac menu has a search field; a MenuFlyout has none (as the Translate into menu).
+    private MenuFlyout OutputMenu(DictationLiveSession session)
+    {
+        var menu = PanelMenu();
+        var comparer = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo(strings.Language), ignoreCase: true);
+        var selected = session.Store.SelectedOutput;
+        foreach (var (group, rows) in DictationOutputMenu.Groups(yourLanguages, LanguageName, comparer))
+        {
+            if (rows.Count == 0)
+            {
+                continue;
+            }
+
+            if (menu.Items.Count > 0)
+            {
+                menu.Items.Add(new MenuFlyoutSeparator());
+                menu.Items.Add(Header(strings[group == "yourLanguages" ? "Live_OutputYourLanguages" : "Panel_AllLanguages"]));
+            }
+
+            foreach (var rowId in rows)
+            {
+                if (DictationOutputMenu.Output(rowId) is not { } output || !session.Store.OutputOptions.Contains(output))
+                {
+                    continue;
+                }
+
+                var subline = output.IsOriginal ? strings["Live_OriginalSubline"] : null;
+                menu.Items.Add(Row(OutputName(output), subline, output == selected, enabled: true, () => session.PickOutput(output)));
+            }
+        }
+
+        return menu;
     }
 
     // ---- Meeting (P3, spec 03 section 1, spec 04 sections 5.2, 5.4.2, 5.5) ----
@@ -841,11 +1077,7 @@ public sealed class EdgePanelController : IDisposable
 
     private void ApplyLiveText(string final, string provisional)
     {
-        if (final != finalText || provisional != provisionalText)
-        {
-            liveCopied = false;
-        }
-
+        // Spec 10 section 12: "Copied" stays until the next recording (ResetLiveState), as the Mac CopyButton.
         finalText = final;
         provisionalText = provisional;
         var empty = final.Length == 0 && provisional.Length == 0;
@@ -908,6 +1140,11 @@ public sealed class EdgePanelController : IDisposable
         else if (phase == LivePhase.Recording && meetingMode == MeetingLiveMode.RecordOnly)
         {
             text = strings["Live_StatusMeetingNoLiveText"];
+        }
+        else if (phase == LivePhase.Recording && meetingMode is null && liveSession is { RunningHasLiveText: false })
+        {
+            // After a switch to an engine without live text (spec 04 section 5.4 status table).
+            text = strings["Live_StatusNoLiveText"];
         }
         else
         {
@@ -1108,6 +1345,10 @@ public sealed class EdgePanelController : IDisposable
         view.LiveEngineLabel.Text = strings["Panel_Engine"];
         view.LiveEngineValue.Text = strings["Panel_EngineDidunyCloud"];
         view.LiveCaption.Text = strings["Live_Caption"];
+        view.UndoVoiceLink.Content = strings["Live_Undo"];
+        AutomationProperties.SetHelpText(view.UndoVoiceLink, strings["Live_UndoHelp"]);
+        Name(view.OutputField, "Live_Output");
+        Name(view.LiveEngineField, "Panel_Engine");
         Name(view.Waveform, "Live_AudioLevel");
         Name(view.LiveCopy, "Live_Copy");
         ToolTipService.SetToolTip(view.LiveCopy, strings["Live_CopyTooltip"]);
@@ -1219,6 +1460,7 @@ public sealed class EdgePanelController : IDisposable
             ? recordOnly ? "Live_MeetingCaptionRecordOnly" : "Live_MeetingCaptionCloud"
             : translation ? "Live_CaptionTranslation" : "Live_Caption"];
         AutomationProperties.SetAutomationId(view.Live, meeting ? "livePanel.meeting" : translation ? "livePanel.dictationTranslation" : "livePanel.dictation");
+        RenderLivePickers(translation);
 
         view.DictationFields.Visibility = meeting ? Visibility.Collapsed : Visibility.Visible;
         view.MeetingSegments.Visibility = meeting ? Visibility.Visible : Visibility.Collapsed;
@@ -1295,6 +1537,21 @@ public sealed class EdgePanelController : IDisposable
             }
         };
         view.TranslateIntoField.Click += (_, _) => TranslateIntoMenu().ShowAt(view.TranslateIntoField);
+        view.LiveEngineField.Click += (_, _) =>
+        {
+            if (liveSession is { CanSwitchEngine: true } session)
+            {
+                EngineMenu(session).ShowAt(view.LiveEngineField);
+            }
+        };
+        view.OutputField.Click += (_, _) =>
+        {
+            if (liveSession is { CanPickOutput: true } session)
+            {
+                OutputMenu(session).ShowAt(view.OutputField);
+            }
+        };
+        view.UndoVoiceLink.Click += (_, _) => liveSession?.UndoVoiceCommand();
         view.MinimizeButton.Click += (_, _) => Minimize();
         view.RecordMeetingTile.Click += (_, _) =>
         {

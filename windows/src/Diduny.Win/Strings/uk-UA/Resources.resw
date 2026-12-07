@@ -1569,6 +1569,37 @@
   <data name="Languages_PairName" xml:space="preserve">
     <value>{0} ↔ {1}</value>
   </data>
+  <data name="Languages_VoiceCommands" xml:space="preserve">
+    <value>Голосові команди</value>
+    <comment>Spec 10 5.2 group heading</comment>
+  </data>
+  <data name="Languages_VoiceTranslate" xml:space="preserve">
+    <value>Перекладати голосом</value>
+  </data>
+  <data name="Languages_VoiceTranslateCaption" xml:space="preserve">
+    <value>Скажіть «переклади на польську» під час диктування. Лише Diduny Cloud.</value>
+  </data>
+  <data name="Languages_VoiceListen" xml:space="preserve">
+    <value>Слухати команду</value>
+  </data>
+  <data name="Languages_VoiceStartAndEnd" xml:space="preserve">
+    <value>На початку й у кінці</value>
+  </data>
+  <data name="Languages_VoiceEndOnly" xml:space="preserve">
+    <value>У кінці</value>
+  </data>
+  <data name="Languages_VoiceAnywhere" xml:space="preserve">
+    <value>Будь-де</value>
+  </data>
+  <data name="Languages_VoiceTargets" xml:space="preserve">
+    <value>Мови, які можна назвати</value>
+  </data>
+  <data name="Languages_VoiceAnyLanguage" xml:space="preserve">
+    <value>Будь-яка підтримувана мова</value>
+  </data>
+  <data name="Languages_VoicePairsOnly" xml:space="preserve">
+    <value>Лише мої мовні пари</value>
+  </data>
   <data name="TranslateWindow_From" xml:space="preserve">
     <value>З:</value>
     <comment>Source language picker label</comment>
@@ -1704,6 +1735,94 @@
   <data name="Live_SavingRecording" xml:space="preserve">
     <value>Зберігаємо запис...</value>
     <comment>Progress line after Stop, meetings</comment>
+  </data>
+  <data name="Live_EngineElevenLabs" xml:space="preserve">
+    <value>ElevenLabs</value>
+    <comment>Engine name, not localized (spec 10 10.2)</comment>
+  </data>
+  <data name="Live_EngineWhisper" xml:space="preserve">
+    <value>Whisper</value>
+    <comment>Engine name, not localized</comment>
+  </data>
+  <data name="Live_EngineParakeet" xml:space="preserve">
+    <value>Parakeet V3</value>
+    <comment>Engine name, not localized</comment>
+  </data>
+  <data name="Live_EngineAsInSettings" xml:space="preserve">
+    <value>Як у Налаштуваннях</value>
+  </data>
+  <data name="Live_EngineAsInSettingsSubline" xml:space="preserve">
+    <value>Кожен режим має свій типовий</value>
+  </data>
+  <data name="Live_EngineGroupCloud" xml:space="preserve">
+    <value>Хмара</value>
+  </data>
+  <data name="Live_EngineGroupLocal" xml:space="preserve">
+    <value>На цьому ПК</value>
+  </data>
+  <data name="Live_EngineNoQuota" xml:space="preserve">
+    <value>Квоту Diduny вичерпано</value>
+  </data>
+  <data name="Live_EngineNotOnThisPc" xml:space="preserve">
+    <value>Недоступно на цьому ПК</value>
+  </data>
+  <data name="Live_EngineProviders" xml:space="preserve">
+    <value>Провайдери...</value>
+  </data>
+  <data name="Live_EngineProvidersSubline" xml:space="preserve">
+    <value>Порівняти рушії, додати ключ</value>
+  </data>
+  <data name="Live_OriginalSubline" xml:space="preserve">
+    <value>Ваші слова, без перекладу</value>
+  </data>
+  <data name="Live_OutputYourLanguages" xml:space="preserve">
+    <value>Перекласти: ваші мови</value>
+  </data>
+  <data name="Live_TranslationAfterStop" xml:space="preserve">
+    <value>Переклад після Stop</value>
+  </data>
+  <data name="Live_SetByVoice" xml:space="preserve">
+    <value>Задано голосом ·</value>
+  </data>
+  <data name="Live_Undo" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Live_UndoHelp" xml:space="preserve">
+    <value>Залишити попередній результат; слова команди лишаться в тексті.</value>
+  </data>
+  <data name="Live_StatusNoLiveText" xml:space="preserve">
+    <value>Запис · без живого тексту</value>
+  </data>
+  <data name="Live_SwitchConnecting" xml:space="preserve">
+    <value>Підключення до {0}...</value>
+  </data>
+  <data name="Live_SwitchRestAfterStop" xml:space="preserve">
+    <value>Решта тексту з'явиться після «Стоп».</value>
+  </data>
+  <data name="Live_SwitchRestTranslated" xml:space="preserve">
+    <value>Решту буде перекладено після «Стоп».</value>
+  </data>
+  <data name="Live_SwitchFailed" xml:space="preserve">
+    <value>Не вдалося перемкнути. Режим лишається: {0}.</value>
+  </data>
+  <data name="Live_SwitchNoInternet" xml:space="preserve">
+    <value>Немає інтернету, режим лишається: {0}.</value>
+  </data>
+  <data name="Live_SwitchNoModel" xml:space="preserve">
+    <value>Whisper ще не має моделі, режим лишається: {0}.</value>
+  </data>
+  <data name="Live_SwitchNoQuota" xml:space="preserve">
+    <value>Квоту Diduny вичерпано, режим лишається: {0}.</value>
+  </data>
+  <data name="Live_SwitchSignedOut" xml:space="preserve">
+    <value>Увійди, щоб користуватися Diduny Cloud. Режим лишається: {0}.</value>
+  </data>
+  <data name="Live_SwitchNeedsKey" xml:space="preserve">
+    <value>Перевір ключ ElevenLabs. Режим лишається: {0}.</value>
+  </data>
+  <data name="Live_PartNotTranscribed" xml:space="preserve">
+    <value>[частину не розпізнано]</value>
+    <comment>Marker for a part of a switched dictation that failed</comment>
   </data>
   <data name="Meeting_ChapterAdded" xml:space="preserve">
     <value>Розділ {0} додано</value>

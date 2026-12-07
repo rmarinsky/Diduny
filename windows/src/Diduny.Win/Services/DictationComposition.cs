@@ -66,6 +66,8 @@ public sealed class DictationComposition : IDisposable
         var panelAdapter = new EdgeDictationPanel(panel, strings, showToast);
         var feedback = new DictationPanelPresenter(panelAdapter, () => delivery.LastOutcome);
         var microphone = new WasapiMicrophoneSource();
+        // P5 S3: the live panel's engine switch, output picker and spoken translation commands.
+        var liveOptions = new LiveDictationOptions(dispatcher, settings, strings, panel, cloud, new TranslationClient(Auth, transport), new CloudOnlyEngines());
 
         Controller = new DictationController(new DictationControllerDependencies
         {
@@ -80,6 +82,7 @@ public sealed class DictationComposition : IDisposable
             Recovery = recovery,
             Post = action => dispatcher.TryEnqueue(() => action()),
             Scheduler = new DispatcherDelayScheduler(dispatcher),
+            LiveOptions = liveOptions,
         });
         // Voice translation (spec 02 section 1.A): its own state machine on the same microphone, library and panel.
         Translation = new DictationController(new DictationControllerDependencies
@@ -99,6 +102,7 @@ public sealed class DictationComposition : IDisposable
             Recovery = recovery,
             Post = action => dispatcher.TryEnqueue(() => action()),
             Scheduler = new DispatcherDelayScheduler(dispatcher),
+            LiveOptions = liveOptions,
         });
         Recovery = new DictationRecovery(Library, recovery, cloud, dictationSettings, delivery, feedback);
         router = new DictationGestureRouter(Controller, () => strings["Live_EscKey"]);
