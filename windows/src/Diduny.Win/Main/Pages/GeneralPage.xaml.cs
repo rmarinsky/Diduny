@@ -99,6 +99,20 @@ public sealed partial class GeneralPage : UserControl
             }
         };
 
+        // P10 CLI: Agents.
+        if (services.Agents is not null)
+        {
+            AgentsGroup.Visibility = Visibility.Visible;
+            AgentsHeading.Text = s["Agents_Heading"];
+            AgentsToolRow.Title = s["Agents_Tool"];
+            AgentsSkillRow.Title = s["Agents_Skill"];
+            AgentsFileRow.Title = s["Agents_SettingsFile"];
+            AgentsFileRow.Caption = s["Agents_SettingsFileCaption"];
+            AgentsFileButton.Content = s["Agents_ShowFile"];
+            AutomationProperties.SetName(AgentsSkillSwitch, AgentsSkillRow.Title);
+            LoadAgents();
+        }
+
         services.Microphones.Changed += (_, _) => dispatcher.TryEnqueue(LoadMicrophones);
         services.Settings.Changed += key => dispatcher.TryEnqueue(Load);
         Load();
@@ -319,6 +333,48 @@ public sealed partial class GeneralPage : UserControl
         ClipboardClearConfirmButton.Visibility = asking ? Visibility.Visible : Visibility.Collapsed;
         ClipboardKeepButton.Visibility = asking ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    // P10 CLI: Mac AgentsGroup (AboutSettingsView.swift). Install adds bin\ to the user PATH; Remove takes it out.
+    private void LoadAgents()
+    {
+        if (services.Agents is not { } agents)
+        {
+            return;
+        }
+
+        var s = services.Strings;
+        var onPath = agents.ToolShipped && agents.ToolOnPath;
+        AgentsToolRow.Caption = !agents.ToolShipped
+            ? s["Agents_ToolDevCaption"]
+            : onPath ? s.Format("Agents_ToolInstalledCaption", agents.ToolFolder) : s["Agents_ToolCaption"];
+        AgentsToolButton.Content = onPath ? s["Agents_Remove"] : s["Agents_Install"];
+        AgentsToolButton.IsEnabled = agents.ToolShipped;
+        var names = agents.SkillAgents;
+        AgentsSkillRow.Caption = s.Format("Agents_SkillCaption", names.Count == 0 ? s["Agents_NoneFound"] : string.Join(", ", names));
+        var wasLoading = loading;
+        loading = true;
+        AgentsSkillSwitch.IsOn = agents.SkillEnabled;
+        loading = wasLoading;
+    }
+
+    private void OnAgentsToolClick(object sender, RoutedEventArgs e)
+    {
+        if (services.Agents is { } agents)
+        {
+            agents.SetToolOnPath(!agents.ToolOnPath);
+            LoadAgents();
+        }
+    }
+
+    private void OnAgentsSkillToggled(object sender, RoutedEventArgs e)
+    {
+        if (!loading && services.Agents is { } agents && agents.SkillEnabled != AgentsSkillSwitch.IsOn)
+        {
+            agents.SkillEnabled = AgentsSkillSwitch.IsOn;
+        }
+    }
+
+    private void OnAgentsShowFile(object sender, RoutedEventArgs e) => services.Agents?.ShowSettingsFile();
 
     private void OnOpenMicSettings(object sender, RoutedEventArgs e) => services.MicrophonePermission.OpenSettings();
 

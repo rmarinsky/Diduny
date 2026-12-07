@@ -7139,4 +7139,56 @@
     <value>ліцензії сторонніх компонентів</value>
     <comment>About: link to yt-dlp THIRD_PARTY_LICENSES</comment>
   </data>
+  <data name="Agents_Heading" xml:space="preserve">
+    <value>Агенти</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_Tool" xml:space="preserve">
+    <value>Інструмент командного рядка</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_ToolCaption" xml:space="preserve">
+    <value>Дає Claude Code, Codex та іншим агентам на цьому ПК читати ваші зустрічі. На ваше прохання вони можуть доповнювати нотатки, ставити теги й транскрибувати ще раз; нічого не видаляють.</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_ToolInstalledCaption" xml:space="preserve">
+    <value>Встановлено як diduny у PATH ({0}). Агенти, як-от Claude Code і Codex, читають через нього ваші зустрічі, а на ваше прохання доповнюють нотатки й ставлять теги.</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_ToolDevCaption" xml:space="preserve">
+    <value>У цій збірці немає bin\diduny.exe. Запустіть інструмент так: dotnet run --project src/Diduny.Win.Cli</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_Install" xml:space="preserve">
+    <value>Встановити інструмент командного рядка</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_Remove" xml:space="preserve">
+    <value>Видалити</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_Skill" xml:space="preserve">
+    <value>Навчити агентів працювати з Diduny</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_SkillCaption" xml:space="preserve">
+    <value>Додає короткий скіл туди, де агент на цьому ПК уже зберігає скіли, і каже спершу запустити diduny guide. Агенти тут: {0}</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_NoneFound" xml:space="preserve">
+    <value>на цьому ПК не знайдено</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_SettingsFile" xml:space="preserve">
+    <value>Налаштування, які можуть змінювати агенти</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_SettingsFileCaption" xml:space="preserve">
+    <value>Слова для транскрипції, мови, зупинка за тишею і звуки. Адреси, гарячі клавіші, пристрої та історія лишаються тут.</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_ShowFile" xml:space="preserve">
+    <value>Показати файл</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
 </root>

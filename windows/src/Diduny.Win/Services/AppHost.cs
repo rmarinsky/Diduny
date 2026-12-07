@@ -92,6 +92,7 @@ public sealed partial class AppHost : IDisposable
     private Calendar.CalendarReminderComposition? calendarReminders; // P7 B
     private Calendar.CalendarSettingsSource? calendarSettings; // P7 B
     private Core.Vocabulary.VocabularyStore? vocabularyLearning; // P8 S5
+    private AgentsComposition? agents; // P10 CLI
 
     public AppHost(SingleInstance instance, string[] args)
     {
@@ -189,6 +190,13 @@ public sealed partial class AppHost : IDisposable
         if (dictation is not null)
         {
             microphones = new NativeMicrophoneList();
+            // P10 CLI: the app side of the diduny command line tool (AgentCommands inbox, agent_status.json, settings file, skill).
+            if (meeting is not null)
+            {
+                agents = new AgentsComposition(dispatcher, paths, settings, dictation, meeting, () => notes, () => vocabularyLearning);
+            }
+
+            // P10 CLI end
             var services = new MainWindowServices
             {
                 Strings = strings,
@@ -208,6 +216,7 @@ public sealed partial class AppHost : IDisposable
                 RecordingTools = RecordingToolsFor(dictation), // P7 D
                 CalendarReminders = calendarSettings, // P7 B
                 VocabularyLearning = vocabularyLearning, // P8 S5
+                Agents = agents, // P10 CLI
             };
             mainWindow.UsePages(services);
             calendar?.Start(); // P7 A
@@ -216,6 +225,7 @@ public sealed partial class AppHost : IDisposable
             UseNotesAndClipboardPages(dictation); // P7 E
             UseTypingPages(services, dictation.Library); // P8 S4
             UseBatches(dictation); // P9 batches
+            agents?.Start(); // P10 CLI
             onboarding = StartOnboarding(dictation, services);
             dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
             {
@@ -1067,6 +1077,8 @@ public sealed partial class AppHost : IDisposable
 
     public void Dispose()
     {
+        agents?.Dispose(); // P10 CLI
+        agents = null;
         foreground?.Dispose();
         Diduny.Win.Native.Input.InputInjector.ShortcutPosted -= OnShortcutPosted; // P9 integration
         typingEngine?.Dispose(); // P8 S3
