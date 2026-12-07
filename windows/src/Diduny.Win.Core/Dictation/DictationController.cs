@@ -51,6 +51,9 @@ public sealed class DictationControllerDependencies
 
     /// <summary>P5 S2: "Stop after silence" (spec 10 section 2). Default: no monitor.</summary>
     public ISilenceMonitorFactory SilenceMonitors { get; init; } = NoSilenceMonitors.Instance;
+    /// <summary>P5 S4, Mac <c>ClipboardHistoryService.recordDelivery</c>: one clipboard history entry for the delivered
+    /// text; the flag says it was pasted. Default: nothing.</summary>
+    public Action<string, bool> RecordDelivery { get; init; } = (_, _) => { };
 }
 
 // Port of: the voice dictation flow of AppDelegate+Recording (Diduny/App/AppDelegate+Recording.swift):
@@ -72,7 +75,7 @@ public sealed class DictationControllerDependencies
 // (Diduny/App/AppDelegate+SilenceAutoStop.swift), each mode with its own setting.
 // Not ported (P5, see spec 01 section 7): local Whisper and the "cloud limit → local model" fall-back, own engines
 // (Parakeet, ElevenLabs, Apple), the engine switch, output switching and spoken translation commands, the silence
-// auto-stop monitor, onboarding's forced first save (requireSavedSetupRecording), clipboard history entries,
+// auto-stop monitor, onboarding's forced first save (requireSavedSetupRecording),
 // analytics and diagnostics events.
 /// <summary>
 /// The dictation state machine of spec 01 section 2. Threading: call every public member on one thread with a
@@ -631,6 +634,7 @@ public sealed class DictationController
 
         var outcome = await deps.Delivery.CopyAndPasteAsync(text, autoPaste, targetProcessId, cancellationToken);
         Log.Clipboard.Info($"Dictation delivery: {Log.Public(outcome)}");
+        deps.RecordDelivery(text, outcome == DeliveryOutcome.Pasted);
         switch (outcome)
         {
             case DeliveryOutcome.Pasted:

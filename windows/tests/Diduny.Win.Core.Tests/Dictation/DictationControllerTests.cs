@@ -28,6 +28,7 @@ public sealed class DictationControllerTests : LibraryTestBase
     private readonly RecordingsLibrary library;
     private readonly RecoveryStateManager recovery;
     private readonly DictationController controller;
+    private readonly List<(string Text, bool Pasted)> historyDeliveries = [];
 
     public DictationControllerTests()
     {
@@ -47,6 +48,7 @@ public sealed class DictationControllerTests : LibraryTestBase
             Scheduler = scheduler,
             Delay = delays.Delay,
             Clock = Clock,
+            RecordDelivery = (text, pasted) => historyDeliveries.Add((text, pasted)),
         });
     }
 
@@ -456,6 +458,8 @@ public sealed class DictationControllerTests : LibraryTestBase
         await controller.ForceSubmitAsync();
 
         Assert.Equal([("cleaned text", false, (int?)4242)], delivery.Deliveries);
+        // Copied only: the clipboard history names no app (Mac recordDelivery pasted: false).
+        Assert.Equal([("cleaned text", false)], historyDeliveries);
         Assert.Empty(delivery.Submits);
         Assert.False(controller.IsForceSubmitArmed);
     }
@@ -749,6 +753,7 @@ public sealed class DictationControllerTests : LibraryTestBase
 
         Assert.False(delivered);
         Assert.Empty(delivery.Deliveries);
+        Assert.Empty(historyDeliveries);
     }
 
     [Fact]
@@ -764,6 +769,7 @@ public sealed class DictationControllerTests : LibraryTestBase
 
         Assert.True(delivered);
         Assert.Equal([("hello", true, (int?)1)], delivery.Deliveries);
+        Assert.Equal([("hello", true)], historyDeliveries);
         upload.SetResult("x");
         await stop;
     }

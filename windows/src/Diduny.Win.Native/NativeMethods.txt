@@ -178,3 +178,6 @@ PBT_APMSUSPEND
 PBT_APMRESUMEAUTOMATIC
 PBT_APMRESUMESUSPEND
 AUDCLNT_E_DEVICE_INVALIDATED
+// Clipboard history (P5 S4)
+AddClipboardFormatListener
+RemoveClipboardFormatListener

@@ -2573,4 +2573,126 @@
   <data name="Vocab_GlossaryHint" xml:space="preserve">
     <value>Used when translating.</value>
   </data>
+  <data name="Clipboard_Heading" xml:space="preserve">
+    <value>Clipboard</value>
+  </data>
+  <data name="Clipboard_KeepFor" xml:space="preserve">
+    <value>Keep the clipboard for</value>
+  </data>
+  <data name="Clipboard_Retention_never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Clipboard_Retention_oneHour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Clipboard_Retention_oneDay" xml:space="preserve">
+    <value>1 day</value>
+  </data>
+  <data name="Clipboard_Retention_twoDays" xml:space="preserve">
+    <value>2 days</value>
+  </data>
+  <data name="Clipboard_Retention_oneWeek" xml:space="preserve">
+    <value>1 week</value>
+  </data>
+  <data name="Clipboard_Retention_oneMonth" xml:space="preserve">
+    <value>1 month</value>
+  </data>
+  <data name="Clipboard_Retention_forever" xml:space="preserve">
+    <value>Forever</value>
+  </data>
+  <data name="Clipboard_KeepScreenshots" xml:space="preserve">
+    <value>Keep screenshots</value>
+  </data>
+  <data name="Clipboard_KeepScreenshotsCaption" xml:space="preserve">
+    <value>Screenshots take more space than text.</value>
+  </data>
+  <data name="Clipboard_KeepPastes" xml:space="preserve">
+    <value>Keep what Diduny pastes</value>
+  </data>
+  <data name="Clipboard_KeepPastesCaption" xml:space="preserve">
+    <value>Dictated and translated text.</value>
+  </data>
+  <data name="Clipboard_SkipPasswordManagers" xml:space="preserve">
+    <value>Skip password managers</value>
+  </data>
+  <data name="Clipboard_SkipPasswordManagersCaption" xml:space="preserve">
+    <value>Nothing copied in 1Password, KeePass and similar apps is kept.</value>
+    <comment>Windows text; Mac: 1Password, Keychain</comment>
+  </data>
+  <data name="Clipboard_ClearHistory" xml:space="preserve">
+    <value>Clear the clipboard history</value>
+  </data>
+  <data name="Clipboard_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Clipboard_ClearEverything" xml:space="preserve">
+    <value>Clear everything</value>
+  </data>
+  <data name="Clipboard_Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="Clipboard_DictatedInto" xml:space="preserve">
+    <value>Dictated into {0}</value>
+    <comment>{0} = app name</comment>
+  </data>
+  <data name="Clipboard_Dictated" xml:space="preserve">
+    <value>Dictated</value>
+  </data>
+  <data name="Clipboard_TranslatedInto" xml:space="preserve">
+    <value>Translated into {0}</value>
+    <comment>{0} = app name</comment>
+  </data>
+  <data name="Clipboard_Translated" xml:space="preserve">
+    <value>Translated</value>
+  </data>
+  <data name="Clipboard_CopiedIn" xml:space="preserve">
+    <value>Copied in {0}</value>
+    <comment>{0} = app name</comment>
+  </data>
+  <data name="Clipboard_Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Clipboard_Screenshot" xml:space="preserve">
+    <value>Screenshot</value>
+  </data>
+  <data name="Clipboard_ScreenshotSize" xml:space="preserve">
+    <value>Screenshot, {0} × {1}</value>
+    <comment>{0} = width, {1} = height in pixels</comment>
+  </data>
+  <data name="Clipboard_ImageSize" xml:space="preserve">
+    <value>Image, {0} × {1}</value>
+    <comment>{0} = width, {1} = height in pixels</comment>
+  </data>
+  <data name="Clipboard_FilesSummary" xml:space="preserve">
+    <value>{0} files: {1}</value>
+    <comment>{0} = count, {1} = file names</comment>
+  </data>
+  <data name="Clipboard_MovedOrDeleted" xml:space="preserve">
+    <value>Moved or deleted</value>
+  </data>
+  <data name="Palette_Title" xml:space="preserve">
+    <value>Clipboard history</value>
+  </data>
+  <data name="Palette_Search" xml:space="preserve">
+    <value>Search the clipboard</value>
+  </data>
+  <data name="Palette_Placeholder" xml:space="preserve">
+    <value>Search text and apps</value>
+  </data>
+  <data name="Palette_Off" xml:space="preserve">
+    <value>Clipboard history is off</value>
+  </data>
+  <data name="Palette_TurnOn" xml:space="preserve">
+    <value>Turn on in Settings</value>
+  </data>
+  <data name="Palette_Empty" xml:space="preserve">
+    <value>Nothing copied yet</value>
+  </data>
+  <data name="Palette_NoResults" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="Palette_Count" xml:space="preserve">
+    <value>{0} item(s)</value>
+    <comment>{0} = number of rows</comment>
+  </data>
 </root>

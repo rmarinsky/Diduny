@@ -100,6 +100,7 @@ public sealed unsafe class ClipboardSnapshot
     /// </summary>
     public bool Restore()
     {
+        using var pause = ClipboardCapturePause.Begin();
         if (!ClipboardWriter.Open())
         {
             Log.Clipboard.Warning($"restore: OpenClipboard failed");

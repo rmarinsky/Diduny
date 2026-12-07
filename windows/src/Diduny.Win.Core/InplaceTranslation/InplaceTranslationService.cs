@@ -100,8 +100,8 @@ public interface IInplaceTranslationFeedback
 
 // Port of: InplaceTranslationService (Diduny/Features/InplaceTranslation/InplaceTranslationService.swift). Spec 02
 // sections 1.B steps 1-13, 2.2, 3.2 and 3.7.
-// Not ported: the Accessibility permission check (Windows has none), ClipboardHistoryService suspend/recordDelivery
-// (Diduny clipboard history is P5; the Windows writes are transient, so Windows clipboard history skips them).
+// Not ported: the Accessibility permission check (Windows has none). ClipboardHistoryService.suspend is the capture pause
+// of SelectionClipboard (Native); recordDelivery is the delivered callback (P5 S4).
 /// <summary>
 /// Double tap Left Ctrl + Left Alt: copy the selection, translate it within the pair, paste over it, keep the user's
 /// clipboard. One run at a time. Never logs the selected text or the translation.
@@ -110,7 +110,8 @@ public sealed class InplaceTranslationService(
     IInplaceTranslationPlatform platform,
     IInplaceTranslator translator,
     IInplaceTranslationFeedback feedback,
-    Func<TranslationLanguagePair> pair)
+    Func<TranslationLanguagePair> pair,
+    Action<string>? delivered = null)
 {
     /// <summary>InplaceTranslationService.translationTimeoutSeconds.</summary>
     public static readonly TimeSpan TranslationTimeout = TranslationClient.InPlaceTimeout;
@@ -216,6 +217,7 @@ public sealed class InplaceTranslationService(
             switch (outcome)
             {
                 case InplacePasteOutcome.Pasted:
+                    delivered?.Invoke(translated);
                     feedback.ShowSuccess(anchor, SuccessHold);
                     Log.App.Info($"[InplaceTranslation] replaced selection chars {source.Length} {Log.Public(sourceLanguage)}->{Log.Public(target)}");
                     break;

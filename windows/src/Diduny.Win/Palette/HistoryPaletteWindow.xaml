@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Port of: HistoryPaletteView (Diduny/Features/HistoryPalette/HistoryPaletteView.swift). Spec 10 section 16.
+     A translucent HUD panel like the Translate window (screenshots palette.history): 420 epx wide, search row, the list
+     (visible rows x 40 epx), a footer with the count. "View All" is hidden in P5 (Q23). Texts are set in code-behind. -->
+<Window
+    x:Class="Diduny.Win.Palette.HistoryPaletteWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Diduny.Win.Palette"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+>
+    <Window.SystemBackdrop>
+        <DesktopAcrylicBackdrop />
+    </Window.SystemBackdrop>
+    <!-- As the Translate window: the Mac HUD is dark in light mode too. -->
+    <UserControl x:Name="RootView" RequestedTheme="Dark" FontFamily="{StaticResource AppFontFamily}" PreviewKeyDown="OnPreviewKeyDown">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="28" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid x:Name="TitleBar" Background="Transparent">
+                <TextBlock x:Name="TitleText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{StaticResource MetaFontSize}"
+                           Foreground="{ThemeResource SecondaryTextBrush}" />
+            </Grid>
+
+            <!-- Search field -->
+            <Grid Grid.Row="1" Padding="16,10" ColumnSpacing="8" BorderBrush="{ThemeResource LineBrush}" BorderThickness="0,0,0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE721;" FontSize="16" FontFamily="{StaticResource IconFontFamily}" Foreground="{ThemeResource SecondaryTextBrush}"
+                          automation:AutomationProperties.AccessibilityView="Raw" />
+                <TextBox x:Name="SearchBox" Grid.Column="1" BorderThickness="0" Background="Transparent" Padding="0,4"
+                         FontSize="{StaticResource BodyFontSize}" TextChanged="OnQueryChanged"
+                         automation:AutomationProperties.AutomationId="palette.search">
+                    <TextBox.Resources>
+                        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                        <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                    </TextBox.Resources>
+                </TextBox>
+                <Button x:Name="ClearButton" Grid.Column="2" Style="{StaticResource CircleIconButtonStyle}" Visibility="Collapsed" Click="OnClearQuery">
+                    <FontIcon Glyph="&#xE894;" FontSize="10" FontFamily="{StaticResource IconFontFamily}" />
+                </Button>
+            </Grid>
+
+            <!-- History off -->
+            <Grid x:Name="OffRow" Grid.Row="2" Padding="16,6" ColumnSpacing="8" Visibility="Collapsed" BorderBrush="{ThemeResource LineBrush}" BorderThickness="0,0,0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="OffText" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource SecondaryTextBrush}" />
+                <HyperlinkButton x:Name="TurnOnButton" Grid.Column="1" Padding="0" FontSize="{StaticResource CaptionFontSize}"
+                                 Foreground="{ThemeResource AccentTextBrush}" Click="OnTurnOn" />
+            </Grid>
+
+            <!-- Results -->
+            <Grid x:Name="ListArea" Grid.Row="3">
+                <ListView x:Name="List" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnItemClick" Padding="5,0"
+                          IsTabStop="False" automation:AutomationProperties.AutomationId="palette.list">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="MinHeight" Value="40" />
+                            <Setter Property="Height" Value="40" />
+                            <Setter Property="Padding" Value="8,0" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:PaletteRow">
+                            <Grid ColumnSpacing="8" Opacity="{x:Bind Opacity}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="36" Height="24" CornerRadius="4" Visibility="{x:Bind HasThumbnail}" Background="{ThemeResource BoxBrush}"
+                                        BorderBrush="{ThemeResource LineBrush}" BorderThickness="1">
+                                    <Image Source="{x:Bind Thumbnail}" Stretch="UniformToFill" />
+                                </Border>
+                                <FontIcon Glyph="&#xE8A5;" FontSize="20" FontFamily="{StaticResource IconFontFamily}" Visibility="{x:Bind IsFiles}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                    <TextBlock Text="{x:Bind Title}" FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextBrush}"
+                                               TextTrimming="CharacterEllipsis" MaxLines="1" TextWrapping="NoWrap" />
+                                    <TextBlock Text="{x:Bind Subtitle}" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource SecondaryTextBrush}"
+                                               TextTrimming="CharacterEllipsis" MaxLines="1" TextWrapping="NoWrap" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                           Foreground="{ThemeResource SecondaryTextBrush}" Visibility="Collapsed" />
+            </Grid>
+
+            <!-- Footer -->
+            <Grid Grid.Row="4" Padding="16,6" BorderBrush="{ThemeResource LineBrush}" BorderThickness="0,1,0,0">
+                <TextBlock x:Name="CountText" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource SecondaryTextBrush}" />
+            </Grid>
+        </Grid>
+    </UserControl>
+</Window>

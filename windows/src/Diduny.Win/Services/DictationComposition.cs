@@ -1,4 +1,5 @@
 using Diduny.Win.Core.Billing;
+using Diduny.Win.Core.Clipboard;
 using Diduny.Win.Core.Dictation;
 using Diduny.Win.Core.Dictation.Silence;
 using Diduny.Win.Core.Library;
@@ -85,6 +86,7 @@ public sealed class DictationComposition : IDisposable
             Post = action => dispatcher.TryEnqueue(() => action()),
             Scheduler = new DispatcherDelayScheduler(dispatcher),
             SilenceMonitors = silenceMonitors,
+            RecordDelivery = (text, pasted) => RecordClipboardDelivery(text, ClipboardEntryOrigin.Dictated, pasted), // P5 S4
         });
         // Voice translation (spec 02 section 1.A): its own state machine on the same microphone, library and panel.
         Translation = new DictationController(new DictationControllerDependencies
@@ -105,6 +107,7 @@ public sealed class DictationComposition : IDisposable
             Post = action => dispatcher.TryEnqueue(() => action()),
             Scheduler = new DispatcherDelayScheduler(dispatcher),
             SilenceMonitors = silenceMonitors,
+            RecordDelivery = (text, pasted) => RecordClipboardDelivery(text, ClipboardEntryOrigin.Translated, pasted), // P5 S4
         });
         Recovery = new DictationRecovery(Library, recovery, cloud, dictationSettings, delivery, feedback);
         router = new DictationGestureRouter(Controller, () => strings["Live_EscKey"]);
@@ -158,6 +161,8 @@ public sealed class DictationComposition : IDisposable
 
     /// <summary>P5 S2: the vocabulary sent as <c>user_context</c> (dictation, translation, meetings).</summary>
     public Func<SpeechUserContext?> UserContext { get; }
+    /// <summary>P5 S4: the clipboard history's Diduny entry for a delivered dictation or voice translation.</summary>
+    public Action<string, ClipboardEntryOrigin, bool> RecordClipboardDelivery { get; set; } = (_, _, _) => { };
 
     public CloudTranscriptionService Transcription { get; }
 
