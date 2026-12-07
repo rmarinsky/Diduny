@@ -17,10 +17,12 @@ namespace Diduny.Win.Tools.PapugaCorpus;
 ///   field          password, signature and readback of the harness edits (check 10, Win32 ES_PASSWORD part)
 ///   edit [ids]     the continuation cases (or the given ids) typed into the harness edit, stub controller
 ///   notepad [ids]  the same into a Notepad window the harness opens with a scratch file, then closes
-///   corpus         all 280 cases: needs the S2 controller (pending integration)
+///   corpus [ids]   all 280 cases (or the given ids) typed into the harness edit, the real S2 controller
+///   notepad-real [ids]  the given cases into a Notepad window the harness opens, the real S2 controller
 ///   hookonly ...   diagnostics: is the keyboard hook called (with the in-process WinForms window it is not)
 /// Safety: keys are sent one by one, each only while the harness's own target window is in front; otherwise the run
-/// stops. The stub controller acts only on that window. Nothing typed is logged; the report holds case ids and results.
+/// stops. The stub and the real controller see only the keys of that window. Nothing typed is logged; the report holds
+/// case ids and results.
 /// </summary>
 internal static class Program
 {
@@ -41,7 +43,8 @@ internal static class Program
                 "field" => Field(),
                 "edit" => Cases(Target.Edit, rest),
                 "notepad" => Cases(Target.Notepad, rest),
-                "corpus" => Pending(),
+                "corpus" => Cases(Target.Edit, rest, real: true),
+                "notepad-real" => Cases(Target.Notepad, rest, real: true),
                 "window" => ServeWindow(),
                 "hookonly" => HookOnly(rest),
                 _ => Usage(),
@@ -70,7 +73,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.WriteLine("usage: PapugaCorpus latency [n] | field | edit [ids] | notepad [ids] | corpus | hookonly [ui] [host] [front]");
+        Console.WriteLine("usage: PapugaCorpus latency [n] | field | edit [ids] | notepad [ids] | corpus [ids] | notepad-real [ids] | hookonly [ui] [host] [front]");
         return 2;
     }
 
@@ -104,14 +107,6 @@ internal static class Program
         Injector.SendVirtualKeys(0x88, 10);
         Thread.Sleep(500);
         Console.WriteLine($"hook only: {hook.HookLatency.Snapshot().Describe()}");
-        return 0;
-    }
-
-    private static int Pending()
-    {
-        var cases = LoadCases();
-        Console.WriteLine($"corpus: {cases.Count} cases ({cases.Count(c => c.Layer == "evaluator")} evaluator, {cases.Count(c => c.Layer == "continuation")} continuation)");
-        Console.WriteLine("PENDING INTEGRATION: the full run needs the S2 TypingController behind ITypingInputSink.");
         return 0;
     }
 
@@ -195,12 +190,12 @@ internal static class Program
         Notepad,
     }
 
-    private static int Cases(Target target, string[] ids)
+    private static int Cases(Target target, string[] ids, bool real = false)
     {
         var all = LoadCases();
         var cases = ids.Length > 0
             ? [.. all.Where(c => ids.Contains(c.Id, StringComparer.Ordinal))]
-            : all.Where(c => c.Layer == "continuation").ToList();
+            : real ? all : all.Where(c => c.Layer == "continuation").ToList();
         var layouts = KeyboardLayouts.Ordered();
         var source = layouts.FirstOrDefault(id => id.EndsWith("0409", StringComparison.Ordinal))
             ?? throw new AbortException("en-US layout is not installed");
@@ -211,7 +206,7 @@ internal static class Program
         // keyboard hook from being called (seen on this machine; the app has no WinForms).
         using ITargetWindow targetWindow = target == Target.Edit ? ChildEditWindow.Open() : NotepadWindow.Open();
         var window = targetWindow.Handle;
-        using var pipeline = new Pipeline(() => window, StubMode.Convert, source, uk);
+        using var pipeline = real ? Pipeline.WithController(() => window) : new Pipeline(() => window, StubMode.Convert, source, uk);
         targetWindow.BringToFront();
 
         var passed = 0;
@@ -253,9 +248,10 @@ internal static class Program
             targetWindow.Close();
         }
 
-        Console.WriteLine($"{passed} of {cases.Count} cases passed ({target}, stub controller, key gap {Injector.KeyDelay.TotalMilliseconds} ms)");
+        var controller = real ? "real controller" : "stub controller";
+        Console.WriteLine($"{passed} of {cases.Count} cases passed ({target}, {controller}, key gap {Injector.KeyDelay.TotalMilliseconds} ms)");
         File.WriteAllText(
-            Path.Combine(AppContext.BaseDirectory, $"papuga-harness-{target.ToString().ToLowerInvariant()}.json"),
+            Path.Combine(AppContext.BaseDirectory, $"papuga-harness-{target.ToString().ToLowerInvariant()}{(real ? "-real" : string.Empty)}.json"),
             JsonSerializer.Serialize(new { target = target.ToString(), passed, total = cases.Count, cases = report }, Indented));
         return passed == cases.Count ? 0 : 1;
     }
@@ -337,23 +333,83 @@ internal enum StubMode
     Convert,
 }
 
-/// <summary>The real hook, source, worker, field, writer and layouts with the stub controller.</summary>
+/// <summary>What the case runner reads from a controller: counts only.</summary>
+internal interface IHarnessSink : ITypingInputSink
+{
+    int KeysSeen { get; }
+
+    string Outcomes { get; }
+
+    string Diagnostics { get; }
+
+    void Reset();
+}
+
+/// <summary>The real hook, source, worker, field, writer and layouts with the stub or the real controller.</summary>
 internal sealed class Pipeline : IDisposable
 {
+    private readonly string? storage;
+    private TypingEngine? engine;
+
     public Pipeline(Func<nint> target, StubMode mode, string? source = null, string? targetLayout = null)
     {
-        Hook = new KeyboardHook(_ => { }, output => new KeyboardGestureEngine((Diduny.Win.Core.Time.IDelayScheduler)output, new ShortcutCaptureSession(), output));
-        Hook.Start();
+        Hook = NewHook();
         Host = new TypingInputHost(Hook);
         Sink = new StubSink(Host, target, mode, source, targetLayout);
         Host.Start(Sink);
+    }
+
+    private Pipeline(Func<nint> target)
+    {
+        // The data loads before the first key, as in the app (spec 13 section 2.1).
+        Diduny.Win.Core.Typing.Papuga.NGramScorer.Prepare();
+        Diduny.Win.Core.Typing.Papuga.Spelling.HunspellSpellChecker.Shared.Prepare();
+        var checker = Diduny.Win.Core.Typing.Papuga.Spelling.HybridSpellChecker.Production();
+        checker.IndexLoad.GetAwaiter().GetResult();
+
+        Hook = NewHook();
+        Host = new TypingInputHost(Hook);
+        storage = Path.Combine(Path.GetTempPath(), "papuga-harness-" + Guid.NewGuid().ToString("N"));
+        var adapter = new TypingControllerSink(() => engine?.Controller, Host.Worker);
+        var real = new RealSink(adapter, target);
+        Sink = real;
+        Host.Start(real);
+        Host.Worker.Send(() =>
+        {
+            engine = new TypingEngine(
+                storage,
+                () => new TypingSettings(),
+                Host.Field,
+                Host.Writer,
+                Host.Layouts,
+                null,
+                adapter.ForegroundAppId,
+                adapter.BuiltInPolicy,
+                Host.Worker.Post,
+                checker,
+                new Diduny.Win.Core.Typing.Papuga.NGramScorer(),
+                new NoHostCalls(),
+                Host.Clock);
+            engine.Start();
+        });
+        real.Engine = engine;
     }
 
     public KeyboardHook Hook { get; }
 
     public TypingInputHost Host { get; }
 
-    public StubSink Sink { get; }
+    public IHarnessSink Sink { get; }
+
+    /// <summary>The real controller (S2) behind the adapter the app uses (TypingControllerSink).</summary>
+    public static Pipeline WithController(Func<nint> target) => new(target);
+
+    private static KeyboardHook NewHook()
+    {
+        var hook = new KeyboardHook(_ => { }, output => new KeyboardGestureEngine((Diduny.Win.Core.Time.IDelayScheduler)output, new ShortcutCaptureSession(), output));
+        hook.Start();
+        return hook;
+    }
 
     public T OnWorker<T>(Func<T> work)
     {
@@ -364,13 +420,93 @@ internal sealed class Pipeline : IDisposable
 
     public void Dispose()
     {
+        if (engine is not null)
+        {
+            Host.Worker.Send(engine.Stop);
+        }
+
         Host.Dispose();
         Hook.Dispose();
+        if (storage is not null && Directory.Exists(storage))
+        {
+            Directory.Delete(storage, recursive: true);
+        }
     }
 }
 
+/// <summary>The host calls of the harness engine: nothing is stored.</summary>
+internal sealed class NoHostCalls : ITypingHostCalls
+{
+    public void SetTypingCadenceAverageGap(double gap)
+    {
+    }
+
+    public void SetCustomAutoReplaceRules(IReadOnlyList<CustomAutoReplaceRule> rules)
+    {
+    }
+
+    public void AddNeverFixWord(string rawWord)
+    {
+    }
+
+    public void RemoveNeverFixWord(string rawWord)
+    {
+    }
+
+    public void RecordReplacement(string text)
+    {
+    }
+
+    public void ReverseReplacement(string text)
+    {
+    }
+
+    public void Observe(TypingWordObservation observation)
+    {
+    }
+}
+
+/// <summary>
+/// The real controller, fed only with the keys of the harness's own window: a key in any other window is a foreground
+/// change for the controller, so it never acts on the user's windows.
+/// </summary>
+internal sealed class RealSink(TypingControllerSink inner, Func<nint> target) : IHarnessSink
+{
+    private int keysSeen;
+    private int inTarget;
+
+    public TypingEngine? Engine { get; set; }
+
+    public int KeysSeen => Volatile.Read(ref keysSeen);
+
+    public string Outcomes => "-";
+
+    public string Diagnostics => $"{Volatile.Read(ref inTarget)}";
+
+    public void Reset() => Engine?.NoteExternalEdit();
+
+    public void OnKeyDown(TypedKey key)
+    {
+        Interlocked.Increment(ref keysSeen);
+        if (key.Window != target())
+        {
+            inner.OnContextChanged(TypingContextChange.ForegroundChanged);
+            return;
+        }
+
+        Interlocked.Increment(ref inTarget);
+        inner.OnKeyDown(key);
+    }
+
+    public void OnMouseDown(int x, int y) => inner.OnMouseDown(x, y);
+
+    public void OnProposalKey(TypingProposalKey key) => inner.OnProposalKey(key);
+
+    public void OnContextChanged(TypingContextChange change) => inner.OnContextChanged(change);
+}
+
 /// <summary>The stub controller (spec 13 section 18.4). Acts only on the harness's own target window.</summary>
-internal sealed class StubSink(TypingInputHost host, Func<nint> target, StubMode mode, string? source, string? targetLayout) : ITypingInputSink
+internal sealed class StubSink(TypingInputHost host, Func<nint> target, StubMode mode, string? source, string? targetLayout) : IHarnessSink
 {
     private readonly StringBuilder buffer = new();
     private readonly List<string> outcomes = [];

@@ -1,6 +1,6 @@
-using Diduny.Win.Core.Typing.Papuga.Spelling;
 using Diduny.Win.Core.Typing;
 using Diduny.Win.Core.Typing.Papuga;
+using Diduny.Win.Core.Typing.Papuga.Spelling;
 
 namespace Diduny.Win.Core.Tests.Typing.Papuga;
 
