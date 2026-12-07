@@ -118,6 +118,14 @@ public sealed class DetailOrganize
         };
 
         // "Project and people" follows the result, outside the block the detail redraws.
+        // P9 S3 fix: since P7 D the result sits in a panel with the trim editor; adding it to a second panel threw
+        // (an element has one parent) and the detail crashed on open. Put the section after it in that panel.
+        if (scroller.Content is Panel host && host.Children.IndexOf(content) is var at and >= 0)
+        {
+            host.Children.Insert(at + 1, section);
+            return;
+        }
+
         scroller.Content = null;
         var stack = new StackPanel();
         stack.Children.Add(content);

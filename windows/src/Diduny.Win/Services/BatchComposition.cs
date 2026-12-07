@@ -22,7 +22,7 @@ public sealed class BatchComposition
     public BatchComposition(DispatcherQueue dispatcher, Localizer strings, DictationComposition dictation, RecordingsPage page, Action openLocalModels)
     {
         var culture = CultureInfo.GetCultureInfo(strings.Language);
-        Library = new InMemoryBatchLibrary(ids => GroupName(page, culture, dictation, ids), ids => DeleteAsync(dictation, ids));
+        Library = new InMemoryBatchLibrary(ids => GroupName(page, culture, dictation.Recordings.Items, ids), ids => DeleteAsync(dictation, ids));
         Service = new ScriptedFileTranscriptionBatches(Library, dispatcher);
         RemoteMedia = new FakeBatchRemoteMedia(strings["Batch_SessionNoBrowser"]);
         Services = new BatchUiServices
@@ -67,9 +67,9 @@ public sealed class BatchComposition
 
     // Port of: RecordingsGroupName.defaultName: "<type name>, <d MMM>, <HH:mm>" of the first part. The Mac calendar
     // title comes first; Windows rows carry no calendar title yet (S1 brings the real port: pending integration).
-    private static string GroupName(RecordingsPage page, CultureInfo culture, DictationComposition dictation, IReadOnlyList<Guid> ids)
+    internal static string GroupName(RecordingsPage page, CultureInfo culture, IEnumerable<RecordingRowItem> items, IReadOnlyList<Guid> ids)
     {
-        var first = dictation.Recordings.Items.Where(r => ids.Contains(r.Id)).OrderBy(r => r.CreatedAt).FirstOrDefault();
+        var first = items.Where(r => ids.Contains(r.Id)).OrderBy(r => r.CreatedAt).FirstOrDefault();
         if (first is null)
         {
             return string.Empty;

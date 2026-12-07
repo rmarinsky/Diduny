@@ -22,7 +22,8 @@ internal static class BatchesDemo
             return;
         }
 
-        var library = new InMemoryBatchLibrary();
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(strings.Language);
+        var library = new InMemoryBatchLibrary(ids => BatchComposition.GroupName(page, culture, recordings.Items, ids));
         var service = new ScriptedFileTranscriptionBatches(library, page.DispatcherQueue);
         page.Batches = new BatchUiServices
         {
@@ -31,6 +32,7 @@ internal static class BatchesDemo
             RemoteMedia = new FakeBatchRemoteMedia(strings["Batch_SessionNoBrowser"], "38 MB"),
             Engines = new DemoEngines(withModel: !args.Contains("--no-model")),
             Transcribe = _ => Task.CompletedTask,
+            OpenLocalModels = () => window.ShowSection(MainSection.Models),
         };
 
         var youtube = YouTubeRow(DateTimeOffset.Now.AddMinutes(-20));
@@ -64,7 +66,8 @@ internal static class BatchesDemo
                 Later(page, () => page.OpenBatchComposer());
                 break;
             case "youtube":
-                Later(page, () => page.OpenDetail(youtube.Id));
+                // After the page's first load and the reload of the added row.
+                Later(page, () => Later(page, () => page.OpenDetail(youtube.Id)));
                 break;
             default:
                 break;
