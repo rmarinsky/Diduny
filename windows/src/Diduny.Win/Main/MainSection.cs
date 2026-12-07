@@ -44,8 +44,8 @@ public static class MainSections
         // disabled, until the page exists. The Mac permissions card lives in General > Permissions on Windows (spec 05 section 5).
         new(MainSection.Overview, "Section_Overview", "", false, "P5", SectionAvailability.Later),
         new(MainSection.Recordings, "Section_Recordings", "", false, "P1", SectionAvailability.Ready),
-        new(MainSection.Notes, "Section_Notes", "", false, "P6", SectionAvailability.Hidden),
-        new(MainSection.Clipboard, "Section_Clipboard", "", false, "P5", SectionAvailability.Hidden),
+        new(MainSection.Notes, "Section_Notes", "", false, "P7", SectionAvailability.Ready), // P7 E
+        new(MainSection.Clipboard, "Section_Clipboard", "", false, "P7", SectionAvailability.Ready), // P7 E
         new(MainSection.Vocabulary, "Section_Vocabulary", "", false, "P5", SectionAvailability.Ready),
         new(MainSection.General, "Section_General", "", true, "P1", SectionAvailability.Ready),
         new(MainSection.Modes, "Section_Modes", "", true, "P2", SectionAvailability.Ready),

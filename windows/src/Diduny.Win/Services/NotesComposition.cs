@@ -83,7 +83,7 @@ public sealed partial class NotesComposition : IDisposable
     public CultureInfo Culture => culture;
 
     /// <summary>"Open recording", a time link without a pane, "Open the notes".</summary>
-    public event Action<Guid>? OpenRecordingRequested;
+    public event Action<Guid, double?>? OpenRecordingRequested;
 
     /// <summary>Notes page "Settings", "Choose who writes notes", "Open Notes settings".</summary>
     public event Action? OpenSettingsRequested;
@@ -93,7 +93,7 @@ public sealed partial class NotesComposition : IDisposable
 
     public IReadOnlyList<Recording> Recordings => library.Items;
 
-    public void OpenRecording(Guid id) => OpenRecordingRequested?.Invoke(id);
+    public void OpenRecording(Guid id, double? seconds = null) => OpenRecordingRequested?.Invoke(id, seconds);
 
     public void OpenSettings() => OpenSettingsRequested?.Invoke();
 
@@ -134,16 +134,13 @@ public sealed partial class NotesComposition : IDisposable
 
     public string TemplateLabel(NotesTemplate template) => Strings[NotesKinds.Key(template)];
 
+    /// <summary>The failure as the Mac shows it: a server's or a tool's own message, else the localized text.</summary>
     public string ErrorText(NotesFailure failure)
     {
         var key = "Notes_Error_" + NotesKinds.Raw(failure.Kind);
-        return failure.Kind switch
-        {
-            NotesErrorKind.Server or NotesErrorKind.Tool when !string.IsNullOrEmpty(failure.Detail) => failure.Detail!,
-            NotesErrorKind.Tool => Strings["Notes_Error_toolStopped"],
-            NotesErrorKind.Server => Strings["Notes_Error_serverStatus"].Replace("{0}", string.Empty, StringComparison.Ordinal),
-            _ => Format(key, failure.Detail ?? string.Empty),
-        };
+        return failure.Kind is NotesErrorKind.Server or NotesErrorKind.Tool && !string.IsNullOrEmpty(failure.Detail)
+            ? failure.Detail
+            : Format(key, failure.Detail ?? string.Empty);
     }
 
     public string WaitText(Guid recordingId, NotesWaitReason? reason)

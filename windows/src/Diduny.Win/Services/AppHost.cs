@@ -27,7 +27,7 @@ namespace Diduny.Win.Services;
 /// the sidebar button; the voice translation (P2) runs Right Shift ×2, the Translate tile and its tray item; Ctrl+Alt+H
 /// opens the clipboard history (P5). The other gestures only log until their phase ships.
 /// </summary>
-public sealed class AppHost : IDisposable
+public sealed partial class AppHost : IDisposable
 {
     private const uint CmdDictation = 1;
     private const uint CmdTranslation = 2;
@@ -35,6 +35,9 @@ public sealed class AppHost : IDisposable
     private const uint CmdMeetingTranslation = 4; // P6 S2
     private const uint CmdOpen = 10;
     private const uint CmdRecordings = 11;
+    private const uint CmdNotes = 12; // P7 E
+    private const uint CmdClipboardShowAll = 13; // P7 E
+    private const uint CmdClipboardBase = 50; // P7 E: up to 20 rows (50-69)
     private const uint CmdUpdates = 20;
     private const uint CmdSettings = 21;
     private const uint CmdExit = 22;
@@ -60,6 +63,7 @@ public sealed class AppHost : IDisposable
     private readonly UpdateService updates;
     private readonly List<Guid> trayWorkIds = []; // P6 S4
     private readonly List<string> trayMicIds = []; // P6 S4
+    private readonly List<Core.Clipboard.ClipboardEntry> trayClipboardRows = []; // P7 E
     private MainWindow? mainWindow;
     private TrayIcon? tray;
     private EdgeTabWindow? edgeTab;
@@ -71,6 +75,7 @@ public sealed class AppHost : IDisposable
     private ConvertComposition? convert;
     private TextTranslationFlow? textTranslation;
     private ClipboardHistoryComposition? clipboardHistory;
+    private NotesComposition? notes; // P7 E
     private NativeMicrophoneList? microphones;
     private OnboardingManager? onboarding;
     private KeyboardHook? hook;
@@ -192,6 +197,7 @@ public sealed class AppHost : IDisposable
             };
             mainWindow.UsePages(services);
             mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
+            UseNotesAndClipboardPages(dictation); // P7 E
             onboarding = StartOnboarding(dictation, services);
             dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
             {
@@ -465,6 +471,7 @@ public sealed class AppHost : IDisposable
             .. TrayWorkAndInputItems(), // P6 S4: Working on, Input (spec 11 section 9.2)
             new(CmdOpen, strings["Tray_OpenDiduny"]),
             new(CmdRecordings, strings["Tray_Recordings"]),
+            .. TrayNotesAndClipboardItems(), // P7 E
             TrayMenuItem.Separator,
             new(CmdUpdates, strings["Tray_CheckForUpdates"]),
             new(CmdSettings, strings["Tray_Settings"]),
@@ -512,6 +519,15 @@ public sealed class AppHost : IDisposable
                 break;
             case CmdSettings:
                 ShowSection(MainSection.General);
+                break;
+            case CmdNotes: // P7 E
+                ShowSection(MainSection.Notes);
+                break;
+            case CmdClipboardShowAll: // P7 E
+                ShowClipboardPage();
+                break;
+            case >= CmdClipboardBase and < CmdWorkBase when command - CmdClipboardBase < trayClipboardRows.Count: // P7 E
+                CopyTrayClipboardRow(trayClipboardRows[(int)(command - CmdClipboardBase)]);
                 break;
             case CmdUpdates:
                 _ = CheckForUpdatesAsync();
@@ -861,6 +877,8 @@ public sealed class AppHost : IDisposable
         dictation = null;
         convert?.Dispose();
         convert = null;
+        notes?.Dispose(); // P7 E
+        notes = null;
         clipboardHistory?.Dispose();
         clipboardHistory = null;
         panelDemo?.Dispose();

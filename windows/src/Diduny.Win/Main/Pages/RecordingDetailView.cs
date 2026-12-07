@@ -220,6 +220,11 @@ public sealed partial class RecordingDetailView : Grid
                 break;
         }
 
+        if (Detail.NotesSection.For(item.Id) is { } notesBlock)
+        {
+            content.Children.Add(notesBlock); // P7 E: the notes block after the result (spec 12 section 9.5)
+        }
+
         AddChapters();
     }
 
