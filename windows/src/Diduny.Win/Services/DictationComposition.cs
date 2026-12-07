@@ -75,7 +75,10 @@ public sealed class DictationComposition : IDisposable
         var cloud = new CloudDictationServices(Auth, Transcription, Cleanup, RealtimeClients, UserContext);
         var silenceMonitors = new SettingsSilenceMonitorFactory(settings, SileroVadAdapter.Create);
 
-        Library = new RecordingsLibrary(paths, new RecordingsLibraryStorageOptions { RetentionPolicy = settings.HistoryRetentionPolicyFor });
+        // P9: batches and groups lose the ids of deleted rows through the library delete (spec 14 section 13).
+        BatchText = BatchComposition.Text(strings);
+        BatchStorage = new Core.Batches.TranscriptionBatchStorage(paths, BatchText, System.Globalization.CultureInfo.GetCultureInfo(strings.Language));
+        Library = new RecordingsLibrary(paths, new RecordingsLibraryStorageOptions { RetentionPolicy = settings.HistoryRetentionPolicyFor, BatchStorage = BatchStorage });
         var recovery = RecoveryState = new RecoveryStateManager(paths);
         var dictationSettings = DictationSettings = new SettingsStoreDictationSettings(settings);
         var delivery = new TrackingDelivery(new DictationDelivery(() => settings.ForceSubmitCtrlEnterApps));
@@ -246,6 +249,12 @@ public sealed class DictationComposition : IDisposable
     public RecoveryStateManager RecoveryState { get; }
 
     public RecordingsLibrary Library { get; }
+
+    /// <summary>P9: <c>transcription_batches.json</c> (batches and groups).</summary>
+    public Core.Batches.TranscriptionBatchStorage BatchStorage { get; }
+
+    /// <summary>P9: the batch texts in the UI language.</summary>
+    public Core.Batches.BatchText BatchText { get; }
 
     public DictationController Controller { get; }
 

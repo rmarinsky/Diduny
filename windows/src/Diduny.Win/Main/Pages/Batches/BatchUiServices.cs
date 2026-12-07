@@ -5,8 +5,8 @@ using Diduny.Win.Core.Presentation.Batches;
 namespace Diduny.Win.Main.Pages.Batches;
 
 // P9 S3: what the batch and group UI needs (spec 14 sections 3, 7.8, 8, 10). S1 gives the real batch service, storage
-// and group operations; S2 the URL rules and browser sessions. Until they merge, BatchComposition uses the fakes in
-// this folder.
+// and group operations; S2 the URL rules and browser sessions (BatchComposition). The fakes in this folder serve only
+// the --main-demo harness.
 
 /// <summary>Batches and groups in <c>transcription_batches.json</c> (spec 14 sections 1.4, 10.2). Calls on the UI thread.</summary>
 public interface IBatchLibrary

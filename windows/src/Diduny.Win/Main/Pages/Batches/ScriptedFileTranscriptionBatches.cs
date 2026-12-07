@@ -11,7 +11,7 @@ namespace Diduny.Win.Main.Pages.Batches;
 /// P9 S3 fake of <see cref="IFileTranscriptionBatches"/> (spec 14 section 19.4): items walk through the statuses on a
 /// timer, nothing is decoded or transcribed and no library row is made. A file whose name contains "broken" fails; a
 /// YouTube id that starts with "zz" pauses for authorization. <see cref="ShowEveryStatus"/> fills one batch with an
-/// item in each status (the demo). S1's <c>FileTranscriptionBatchService</c> replaces it (pending integration).
+/// item in each status (the demo). Demo only; the app runs S1's <c>FileTranscriptionBatchService</c>.
 /// </summary>
 public sealed class ScriptedFileTranscriptionBatches : IFileTranscriptionBatches
 {

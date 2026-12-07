@@ -5,8 +5,8 @@ namespace Diduny.Win.Main.Pages.Batches;
 
 /// <summary>
 /// P9 S3 stand-in for S2's URL rules and browser sessions (spec 14 sections 7.1, 7.4): the URL rules in short, one
-/// "No browser" session (OPEN-QUESTION Q96), settings in memory. Error texts are the Mac English ones; S2 brings the
-/// localized texts (pending integration).
+/// "No browser" session (OPEN-QUESTION Q96), settings in memory. Error texts are the Mac English ones. Demo only
+/// (<c>--main-demo</c>); the app uses <see cref="LiveBatchRemoteMedia"/>.
 /// </summary>
 public sealed partial class FakeBatchRemoteMedia(string noBrowserName, string? runtimeSize = null) : IBatchRemoteMedia
 {

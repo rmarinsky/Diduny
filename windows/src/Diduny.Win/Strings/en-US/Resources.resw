@@ -6635,10 +6635,6 @@
     <value>Browser session for YouTube</value>
     <comment>Session picker, accessible name</comment>
   </data>
-  <data name="Batch_SessionNoBrowser" xml:space="preserve">
-    <value>No browser (public videos only)</value>
-    <comment>Session picker option (Q96)</comment>
-  </data>
   <data name="Batch_SessionNote" xml:space="preserve">
     <value>Diduny uses this browser's YouTube session and does not store your credentials.</value>
     <comment>Note under the session picker</comment>
@@ -6658,10 +6654,6 @@
   <data name="Batch_YouTubeUrlsName" xml:space="preserve">
     <value>YouTube URLs</value>
     <comment>URL box, accessible name</comment>
-  </data>
-  <data name="Batch_RuntimeFirstUse" xml:space="preserve">
-    <value>The first YouTube batch downloads the video tools ({0}).</value>
-    <comment>{0} download size</comment>
   </data>
   <data name="Batch_SelectedSources" xml:space="preserve">
     <value>SELECTED SOURCES</value>

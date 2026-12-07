@@ -857,7 +857,7 @@ public sealed partial class AppHost : IDisposable
     private void ShowMainWindow() => mainWindow?.ShowAndActivate();
 
     // P9 batches (spec 14 section 2): the tray item, the composer entry, the Ctrl+Shift+B accelerator of the main
-    // window. Runs on the S3 stand-ins until S1 and S2 merge (pending integration).
+    // window, on the real batch service, storage and YouTube runtime (P9 integration).
     private void UseBatches(DictationComposition composition)
     {
         if (mainWindow?.RecordingsPage is not { } page)
@@ -865,7 +865,7 @@ public sealed partial class AppHost : IDisposable
             return;
         }
 
-        batches = new BatchComposition(dispatcher, strings, composition, page, () =>
+        batches = new BatchComposition(dispatcher, settings, strings, composition, page, () =>
         {
             mainWindow?.EnginesPage?.ShowProviders(false);
             ShowSection(MainSection.Models);
@@ -1072,6 +1072,7 @@ public sealed partial class AppHost : IDisposable
         textTranslation?.Dispose();
         textTranslation = null;
         calendarReminders?.Dispose(); // P7 B
+        batches?.Dispose(); // P9 batches
         meeting?.Dispose();
         meeting = null;
         dictation?.Dispose();

@@ -29,7 +29,7 @@ internal static class BatchesDemo
         {
             Service = service,
             Library = library,
-            RemoteMedia = new FakeBatchRemoteMedia(strings["Batch_SessionNoBrowser"], "38 MB"),
+            RemoteMedia = new FakeBatchRemoteMedia(strings["Remote_NoBrowser"], "38 MB"),
             Engines = new DemoEngines(withModel: !args.Contains("--no-model")),
             Transcribe = _ => Task.CompletedTask,
             OpenLocalModels = () => window.ShowSection(MainSection.Models),

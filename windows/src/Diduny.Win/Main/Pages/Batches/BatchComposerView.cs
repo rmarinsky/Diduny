@@ -113,7 +113,7 @@ public sealed partial class BatchComposerView : Grid
         urlBlock.Children.Add(urls);
         if (services.RemoteMedia.RuntimeDownloadSize is { } size)
         {
-            urlBlock.Children.Add(BatchUi.Text(BatchUi.Format(s["Batch_RuntimeFirstUse"], size), 11, BatchUi.Brush(this, "SecondaryTextBrush")));
+            urlBlock.Children.Add(BatchUi.Text(BatchUi.Format(s["Remote_RuntimeFirstUse"], size), 11, BatchUi.Brush(this, "SecondaryTextBrush")));
         }
 
         root.Children.Add(urlBlock);

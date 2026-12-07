@@ -6635,10 +6635,6 @@
     <value>Сеанс браузера для YouTube</value>
     <comment>Session picker, accessible name</comment>
   </data>
-  <data name="Batch_SessionNoBrowser" xml:space="preserve">
-    <value>Без браузера (лише публічні відео)</value>
-    <comment>Session picker option (Q96)</comment>
-  </data>
   <data name="Batch_SessionNote" xml:space="preserve">
     <value>Diduny використовує сеанс YouTube цього браузера й не зберігає ваші дані для входу.</value>
     <comment>Note under the session picker</comment>
@@ -6658,10 +6654,6 @@
   <data name="Batch_YouTubeUrlsName" xml:space="preserve">
     <value>Посилання YouTube</value>
     <comment>URL box, accessible name</comment>
-  </data>
-  <data name="Batch_RuntimeFirstUse" xml:space="preserve">
-    <value>Перший пакет із YouTube завантажить інструменти для відео ({0}).</value>
-    <comment>{0} download size</comment>
   </data>
   <data name="Batch_SelectedSources" xml:space="preserve">
     <value>ВИБРАНІ ДЖЕРЕЛА</value>

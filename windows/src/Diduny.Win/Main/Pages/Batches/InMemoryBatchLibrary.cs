@@ -5,7 +5,7 @@ namespace Diduny.Win.Main.Pages.Batches;
 
 /// <summary>
 /// P9 S3 stand-in for S1's <c>TranscriptionBatchStorage</c> and group operations: the same rules, in memory, not saved.
-/// The demo uses it; the app uses it until S1 merges (pending integration).
+/// Demo only (<c>--main-demo</c>); the app uses <see cref="StorageBatchLibrary"/>.
 /// </summary>
 public sealed class InMemoryBatchLibrary(Func<IReadOnlyList<Guid>, string>? groupName = null, Func<IReadOnlyList<Guid>, Task<bool>>? deleteRecordings = null)
     : IBatchLibrary
