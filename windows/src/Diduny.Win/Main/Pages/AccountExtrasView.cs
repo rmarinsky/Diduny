@@ -189,6 +189,7 @@ public sealed partial class AccountExtrasView : StackPanel
         googleLinkedRow.Visibility = google is null ? Visibility.Collapsed : Visibility.Visible;
         googleLinkedRow.Caption = google is null ? null : string.Format(culture, s["Account_GoogleLinkedCaption"], google.Email);
         googleWaitingRow.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
+        SignInView.SetWaitingSpinner(googleWaitingRow, waiting);
         googleLinkRow.Visibility = google is null && !waiting && services.Account.GoogleAvailable ? Visibility.Visible : Visibility.Collapsed;
         var googleShown = google is not null || waiting || services.Account.GoogleAvailable;
         emailCodeRow.ShowsHairline = googleShown;

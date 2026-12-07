@@ -124,7 +124,7 @@ public sealed partial class SignInView : StackPanel
         sendCodeButton = new Button { Content = s["Account_SendCode"], Style = Style("BrandAccentButtonStyle"), IsEnabled = false };
         AutomationProperties.SetAutomationId(sendCodeButton, "account.sendCode");
         sendCodeButton.Click += (_, _) => _ = SendCodeAsync();
-        emailRow = new SettingsRow { Title = s["Account_EmailTitle"] };
+        emailRow = new SettingsRow { Title = s["Account_EmailTitle"], ShowsHairline = false };
         emailRow.Controls.Add(emailBox);
         emailRow.Controls.Add(sendCodeButton);
 
@@ -234,22 +234,40 @@ public sealed partial class SignInView : StackPanel
     {
         var s = services.Strings;
         var row = new SettingsRow { Title = s["Account_GoogleWaitingTitle"], Caption = s["Account_GoogleWaitingCaption"], Visibility = Visibility.Collapsed };
-        var spinner = new ProgressRing { Width = 16, Height = 16, IsActive = true, VerticalAlignment = VerticalAlignment.Center };
+        var spinner = new ProgressRing { Width = 16, Height = 16, IsActive = false, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(spinner, s["Account_GoogleWaitingName"]);
         spinner.Loaded += (_, _) => spinner.Foreground = ThemeBrushes.Get(spinner, "AccentBrush");
         row.Controls.Add(spinner);
-        row.Controls.Add(Chip(s["Account_GoogleReopen"], "account.googleReopen", services.Account.ReopenGoogle));
-        row.Controls.Add(Chip(s["Account_GoogleCopyLink"], "account.googleCopyLink", () =>
+        // One split button keeps the row narrow (the Mac has one browser menu): open again, or copy the link from its menu.
+        var copy = new MenuFlyoutItem { Text = s["Account_GoogleCopyLink"] };
+        AutomationProperties.SetAutomationId(copy, "account.googleCopyLink");
+        copy.Click += (_, _) =>
         {
             if (services.Account.GoogleAuthorizationUrl is { } url)
             {
                 services.Clipboard.SetText(url.AbsoluteUri);
                 Log.Ui.Info($"google link copied");
             }
-        }));
+        };
+        var menu = new MenuFlyout();
+        menu.Items.Add(copy);
+        var reopen = new SplitButton { Content = s["Account_GoogleReopen"], Flyout = menu, CornerRadius = Res<CornerRadius>("SmallButtonRadius"), MinHeight = 26, FontSize = Res<double>("ContentFontSize") };
+        AutomationProperties.SetName(reopen, s["Account_GoogleReopen"]);
+        AutomationProperties.SetAutomationId(reopen, "account.googleReopen");
+        reopen.Click += (_, _) => services.Account.ReopenGoogle();
+        row.Controls.Add(reopen);
         row.Controls.Add(Chip(s["Account_Cancel"], "account.googleCancel", services.Account.CancelGoogle));
         AutomationProperties.SetAutomationId(row, "account.googleWaiting");
         return row;
+    }
+
+    /// <summary>Runs the spinner of a waiting row only while the row shows.</summary>
+    internal static void SetWaitingSpinner(SettingsRow row, bool waiting)
+    {
+        if (row.Controls.Count > 0 && row.Controls[0] is ProgressRing ring)
+        {
+            ring.IsActive = waiting;
+        }
     }
 
     /// <summary>The EN/UK text of a sign-in failure (the Mac <c>localizedDescription</c> of each error).</summary>
@@ -373,6 +391,7 @@ public sealed partial class SignInView : StackPanel
         telegramCodeRow.Visibility = telegramLogin is null ? Visibility.Collapsed : Visibility.Visible;
         var waiting = account.IsWaitingForGoogle;
         googleWaitingRow.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
+        SetWaitingSpinner(googleWaitingRow, waiting);
         googleRow.Visibility = !waiting && account.GoogleAvailable ? Visibility.Visible : Visibility.Collapsed;
 
         if (pendingEmail is not null)
