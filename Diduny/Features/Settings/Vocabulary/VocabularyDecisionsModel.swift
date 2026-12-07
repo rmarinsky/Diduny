@@ -90,7 +90,7 @@ final class VocabularyDecisionsModel {
     /// A rule shows for a layout or spelling fix that has none yet; a decision made by a rule already is one.
     func canMakeRule(_ decision: TypingDecision) -> Bool {
         _ = revision
-        guard decision.kind != .undone, decision.kind != .declined, decision.origin != .rule else { return false }
+        guard decision.kind != .undone, decision.kind != .declined, !decision.isTruncated, decision.origin != .rule else { return false }
         return !settings.typingCustomReplaceRules.contains { $0.source.caseInsensitiveCompare(decision.original) == .orderedSame }
     }
 

@@ -19,7 +19,8 @@ public enum SecretFilter {
         #"\b(?:\d[ -]?){12,18}\d\b"#, // card number
     ].map { try! NSRegularExpression(pattern: $0) }
 
-    private static let passwordSymbols = CharacterSet(charactersIn: "!@#$%^&*_+=?~|<>;")
+    /// No `_`: identifiers such as gpt_4o_mini are vocabulary, not passwords.
+    private static let passwordSymbols = CharacterSet(charactersIn: "!@#$%^&*+=?~|<>;")
 
     public static func looksSecret(_ text: String) -> Bool {
         let range = NSRange(text.startIndex..., in: text)

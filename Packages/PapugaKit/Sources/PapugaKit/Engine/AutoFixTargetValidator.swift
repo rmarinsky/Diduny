@@ -800,14 +800,18 @@ final class AutoFixTargetValidator {
 
     /// Lets a blind fix be undone the same blind way. It holds only until the next key: the
     /// controller drops it then, because Delete at a moved caret would eat other text.
-    nonisolated static func blindRecoveryAnchor(after anchor: TextReplacementAnchor, replacement: String) -> TextReplacementAnchor {
-        TextReplacementAnchor(
+    /// Nil when the undo could not delete the replacement blind (too long, see `keyboardFallbackPlan`).
+    nonisolated static func blindRecoveryAnchor(after anchor: TextReplacementAnchor, replacement: String) -> TextReplacementAnchor? {
+        guard keyboardFallbackPlan(source: replacement, boundary: " ", replacement: anchor.expectedSource) != nil else { return nil }
+        // An editor that shows its caret keeps it, moved by the change in length; one without stays nil.
+        let caret = anchor.caretAfterBoundary.map { $0 - anchor.expectedSource.utf16.count + replacement.utf16.count }
+        return TextReplacementAnchor(
             targetPID: anchor.targetPID,
             bundleID: anchor.bundleID,
             focusedElementIdentity: anchor.focusedElementIdentity,
             sourceRange: nil,
             boundaryUTF16Length: 1,
-            caretAfterBoundary: nil,
+            caretAfterBoundary: caret,
             expectedSource: replacement,
             allowsKeyboardFallback: true
         )

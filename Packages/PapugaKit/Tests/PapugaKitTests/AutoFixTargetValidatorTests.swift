@@ -911,14 +911,17 @@ final class AutoFixTargetValidatorTests: XCTestCase {
         XCTAssertFalse(AutoFixTargetValidator.isWordStart(at: start!, in: value))
     }
 
-    func test_blindFixKeepsABlindUndoOfTheReplacement() {
-        let undo = AutoFixTargetValidator.blindRecoveryAnchor(
+    func test_blindFixKeepsABlindUndoOfTheReplacement() throws {
+        let undo = try XCTUnwrap(AutoFixTargetValidator.blindRecoveryAnchor(
             after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: "робота"
-        )
+        ))
         XCTAssertEqual(undo.expectedSource, "робота")
         XCTAssertTrue(undo.allowsKeyboardFallback)
-        XCTAssertNil(undo.caretAfterBoundary)
+        XCTAssertEqual(undo.caretAfterBoundary, 10, "the caret after 'hjvfy ' (9) moves by one for the longer word")
         XCTAssertFalse(undo.survivesLaterTyping)
+        XCTAssertNil(AutoFixTargetValidator.blindRecoveryAnchor(
+            after: anchor(sourceRange: nil, allowsKeyboardFallback: true), replacement: String(repeating: "x", count: 49)
+        ), "an undo that would have to delete more than the cap is not offered")
         XCTAssertEqual(AutoFixTargetValidator.keyboardFallbackPlan(source: "робота", boundary: " ", replacement: "hj,jnf")?.deleteCount, 7)
     }
 

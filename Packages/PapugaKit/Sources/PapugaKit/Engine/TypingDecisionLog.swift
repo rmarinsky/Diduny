@@ -16,6 +16,8 @@ public struct TypingDecision: Identifiable, Equatable, Sendable {
     public let bundleID: String?
     /// 0...1; nil when the engine did not score it.
     public let confidence: Double?
+    /// The history cut a long text; such a row cannot become a rule.
+    public var isTruncated = false
 }
 
 public struct TypingDecisionCounts: Equatable, Sendable {
@@ -71,7 +73,8 @@ public enum TypingDecisionLog {
             return TypingDecision(
                 id: entry.id, timestamp: entry.timestamp, kind: kind,
                 origin: kind == .manualSwitch ? .layout : nil,
-                original: entry.original, converted: entry.converted, bundleID: entry.bundleID, confidence: nil
+                original: entry.original, converted: entry.converted, bundleID: entry.bundleID, confidence: nil,
+                isTruncated: entry.originalTruncated || entry.convertedTruncated
             )
         }
         return (decisions + fromHistory).sorted { $0.timestamp > $1.timestamp }

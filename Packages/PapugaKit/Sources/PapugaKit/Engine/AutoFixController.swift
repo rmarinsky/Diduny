@@ -2211,6 +2211,8 @@ final class AutoFixController {
     /// unknowable.
     /// Keeps a declined suggestion in the Decisions log, so a wrong suggestion can be reviewed later.
     private func recordDeclined(_ proposal: AutoFixProposal) {
+        // The entry cuts long text, and a cut secret may no longer look like one.
+        guard !SecretFilter.looksSecret(proposal.original), !SecretFilter.looksSecret(proposal.candidate) else { return }
         replacementHistory.record(
             ReplacementHistoryEntry(
                 kind: .proposalDeclined,
