@@ -3790,4 +3790,284 @@
     <value>Translate meeting</value>
     <comment>Shortcut name (P6 S2)</comment>
   </data>
+  <data name="Trim_Button" xml:space="preserve">
+    <value>Trim…</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Title" xml:space="preserve">
+    <value>Trim recording</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Subtitle" xml:space="preserve">
+    <value>Select the part to keep</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Preview" xml:space="preserve">
+    <value>Preview</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Pause" xml:space="preserve">
+    <value>Pause</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Undo" xml:space="preserve">
+    <value>Undo</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Redo" xml:space="preserve">
+    <value>Redo</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_UndoHelp" xml:space="preserve">
+    <value>Undo trim change (Ctrl+Z)</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_RedoHelp" xml:space="preserve">
+    <value>Redo trim change (Ctrl+Y)</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Original" xml:space="preserve">
+    <value>Original {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_End" xml:space="preserve">
+    <value>End</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_StartHandle" xml:space="preserve">
+    <value>Start trim handle</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_EndHandle" xml:space="preserve">
+    <value>End trim handle</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_InvalidTime" xml:space="preserve">
+    <value>Enter a valid time within the original recording, with Start before End.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_SelectedDuration" xml:space="preserve">
+    <value>Selected duration</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Note" xml:space="preserve">
+    <value>The original is kept. Earlier transcripts remain in history.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Restore" xml:space="preserve">
+    <value>Restore original</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_SaveChangesTitle" xml:space="preserve">
+    <value>Save changes?</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_SaveChangesBody" xml:space="preserve">
+    <value>You changed the recording range.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Discard" xml:space="preserve">
+    <value>Discard</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_KeepEditing" xml:space="preserve">
+    <value>Keep editing</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_SaveFailed" xml:space="preserve">
+    <value>The audio range could not be saved. The recording was left unchanged.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_StaleVersion" xml:space="preserve">
+    <value>This transcript was created for a different audio range. Its timestamps refer to that version.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Cloud" xml:space="preserve">
+    <value>Cloud transcript</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Local" xml:space="preserve">
+    <value>On this PC</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_LocalModel" xml:space="preserve">
+    <value>On this PC, {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Previous" xml:space="preserve">
+    <value>Previous versions ({0})</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_HidePrevious" xml:space="preserve">
+    <value>Hide previous versions</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_CurrentSuffix" xml:space="preserve">
+    <value> (current)</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_EarlierBanner" xml:space="preserve">
+    <value>You are reading an earlier version. Copy takes this version.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_BackToCurrent" xml:space="preserve">
+    <value>Back to current</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Original" xml:space="preserve">
+    <value>Original</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_TranscriptLanguage" xml:space="preserve">
+    <value>Transcript language</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Translate" xml:space="preserve">
+    <value>Translate</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_TextGoesToDiduny" xml:space="preserve">
+    <value>Text goes to Diduny.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_AllLanguages" xml:space="preserve">
+    <value>All languages</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_DoneRedo" xml:space="preserve">
+    <value> (done, redo)</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_TranslateFailed" xml:space="preserve">
+    <value>The transcript could not be translated. Very long transcripts can not be translated yet. The transcript was not changed.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_TranslatedFrom" xml:space="preserve">
+    <value>Translated from: {0}. {1}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_Save" xml:space="preserve">
+    <value>Save…</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_SaveFailed" xml:space="preserve">
+    <value>Could not save the text file: {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_OnThisPc" xml:space="preserve">
+    <value>On this PC</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_PcCaption" xml:space="preserve">
+    <value>Audio stays on your PC. Time not measured yet.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_InTheCloud" xml:space="preserve">
+    <value>In the cloud</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_DidunyCaption" xml:space="preserve">
+    <value>Audio is uploaded to Diduny. Uses {0} min of your plan.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_ElevenLabsCaption" xml:space="preserve">
+    <value>Audio is uploaded to ElevenLabs with your key and billed there. Time not measured yet.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_DidunyPlan" xml:space="preserve">
+    <value>Your Diduny plan. Speaker labels.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_ElevenLabsKey" xml:space="preserve">
+    <value>Your own key, billed by ElevenLabs. Speaker labels, up to 32 people.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_Downloaded" xml:space="preserve">
+    <value>Downloaded</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NotDownloaded" xml:space="preserve">
+    <value>Not downloaded, {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsAbility" xml:space="preserve">
+    <value>Speaker labels.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NoLabelsAbility" xml:space="preserve">
+    <value>No speaker labels.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_SpeakerLabels" xml:space="preserve">
+    <value>Speaker labels</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsDiduny" xml:space="preserve">
+    <value>Who said what: Speaker 1, Speaker 2. Diduny Cloud does this.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsElevenLabs" xml:space="preserve">
+    <value>Who said what, up to 32 people. ElevenLabs does this.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsMeOthers" xml:space="preserve">
+    <value>Me and Others only.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsCannot" xml:space="preserve">
+    <value>{0} can not tell voices apart. Turning this on switches to Whisper Large v3 Turbo.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NoteModelChanged" xml:space="preserve">
+    <value>Model changed to Whisper Large v3 Turbo, which can tell voices apart.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NoteLabelsOff" xml:space="preserve">
+    <value>Speaker labels turned off: this model can not tell voices apart.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_ParakeetNotHere" xml:space="preserve">
+    <value>Parakeet V3 is not on this PC yet. Choose Whisper, or transcribe in the cloud.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NeedsDownload" xml:space="preserve">
+    <value>{0} needs a download, {1}.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_Download" xml:space="preserve">
+    <value>Download {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_RunOnPc" xml:space="preserve">
+    <value>Transcribe on this PC</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_RunWith" xml:space="preserve">
+    <value>Transcribe with {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_AddsVersion" xml:space="preserve">
+    <value>Adds a new version. Earlier transcripts stay.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_AgainMenu" xml:space="preserve">
+    <value>Transcribe Again…</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_CopyText" xml:space="preserve">
+    <value>Copy Text</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_DeleteMenu" xml:space="preserve">
+    <value>Delete…</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
 </root>

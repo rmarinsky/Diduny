@@ -53,6 +53,16 @@ public sealed partial class RecordingDetailView : Grid
     private bool settingSlider;
     private bool recovering;
 
+    // P7 D: trim editor, versions, transcribe chooser (spec 12 section 9).
+    private static Guid? pendingChooser;
+    private readonly Button trim = new() { FontSize = 12, Padding = new Thickness(10, 3, 10, 4), MinHeight = 0, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Border trimHost = new() { Padding = new Thickness(16, 0, 16, 0) };
+    private readonly Core.Library.Trim.RecordingTrimNavigation navigation = new();
+    private Detail.ResultView? result;
+    private Detail.TranscribeChooserView? chooser;
+    private Detail.TrimEditorView? trimEditor;
+    private bool chooserOpen;
+
     public RecordingDetailView(RecordingsPage page)
     {
         this.page = page;
@@ -80,7 +90,7 @@ public sealed partial class RecordingDetailView : Grid
         titleLine.Children.Add(more);
         close.Style = (Style)Application.Current.Resources["CircleIconButtonStyle"];
         close.Content = new FontIcon { Glyph = GlyphClose, FontSize = 10, FontFamily = IconFont };
-        close.Click += (_, _) => page.CloseDetail();
+        close.Click += (_, _) => _ = CloseGuardedAsync(); // P7 D
         AutomationProperties.SetAutomationId(close, "Close recording detail");
         SetColumn(close, 3);
         titleLine.Children.Add(close);
@@ -105,13 +115,19 @@ public sealed partial class RecordingDetailView : Grid
         player.Children.Add(slider);
         SetColumn(time, 2);
         player.Children.Add(time);
+        AddTrimButton(player); // P7 D
         SetRow(player, 1);
         Children.Add(player);
 
         SetRow(divider, 2);
         Children.Add(divider);
 
-        var scroller = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        // P7 D: the trim editor sits above the result in its own host, so a redraw of the result keeps its focus.
+        var scrolled = new StackPanel();
+        trimHost.Margin = new Thickness(0, 16, 0, 0);
+        scrolled.Children.Add(trimHost);
+        scrolled.Children.Add(content);
+        var scroller = new ScrollViewer { Content = scrolled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         SetRow(scroller, 3);
         Children.Add(scroller);
 
@@ -126,7 +142,7 @@ public sealed partial class RecordingDetailView : Grid
             if (e.Key == VirtualKey.Escape)
             {
                 e.Handled = true;
-                page.CloseDetail();
+                _ = CloseGuardedAsync(); // P7 D
             }
         };
     }
@@ -139,12 +155,31 @@ public sealed partial class RecordingDetailView : Grid
 
     public void Show(RecordingRowItem row)
     {
+        // P7 D: another recording while the trim editor is open asks first ("Save changes?").
+        if (item is { } shown && shown.Id != row.Id && navigation.IsEditing)
+        {
+            _ = SwitchGuardedAsync(shown.Id, row);
+            return;
+        }
+
         if (item?.Id != row.Id || item.Status != row.Status)
         {
             recovering = false;
         }
 
+        if (item?.Id != row.Id) // P7 D
+        {
+            result?.Reset();
+            chooserOpen = false;
+        }
+
         item = row;
+        if (pendingChooser == row.Id) // P7 D: row menu "Transcribe Again…"
+        {
+            pendingChooser = null;
+            chooserOpen = true;
+        }
+
         Render();
     }
 
@@ -172,7 +207,7 @@ public sealed partial class RecordingDetailView : Grid
         AutomationProperties.SetName(more, S["Detail_More"]);
         var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
         var save = new MenuFlyoutItem { Text = S["Detail_SaveTxt"], IsEnabled = !string.IsNullOrEmpty(item.TranscriptText) };
-        save.Click += async (_, _) => await page.SaveTranscriptAsync(item);
+        save.Click += async (_, _) => await SaveShownAsync(); // P7 D: the version on screen
         var delete = new MenuFlyoutItem { Text = S["Detail_Delete"], IsEnabled = RecordingRowRules.CanDelete(item), Foreground = Brush("NoBrush") };
         AutomationProperties.SetAutomationId(delete, "recordings.detail.delete");
         delete.Click += async (_, _) => await page.ConfirmDeleteAsync([item]);
@@ -192,8 +227,15 @@ public sealed partial class RecordingDetailView : Grid
         AutomationProperties.SetName(slider, S["Detail_PlaybackPosition"]);
         time.Foreground = secondary;
         UpdatePosition();
+        RenderTrim(canPlay); // P7 D
 
         content.Children.Clear();
+        if (RenderVersionsAndChooser()) // P7 D
+        {
+            AddChapters();
+            return;
+        }
+
         switch (RecordingDetailRules.Body(item))
         {
             case RecordingDetailBody.InProgress:

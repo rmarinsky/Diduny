@@ -189,6 +189,7 @@ public sealed class AppHost : IDisposable
                 Paths = paths,
                 Engines = dictation.EnginePages, // P5 S1
                 AccountExtras = new AuthAccountExtrasSource(dictation.Auth), // P6 S5
+                RecordingTools = RecordingToolsFor(dictation), // P7 D
             };
             mainWindow.UsePages(services);
             mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
@@ -250,6 +251,16 @@ public sealed class AppHost : IDisposable
     /// The setup guide (spec 05 section 4): the first saved non-empty dictation completes it, wherever it starts; until
     /// then it opens at each launch instead of the main window. "Set up later" hides it for this launch.
     /// </summary>
+    // P7 D: trim, versions, transcribe again (spec 12 section 9). The player of the Recordings page plays a trimmed
+    // recording's selection only.
+    private Main.IRecordingTools RecordingToolsFor(DictationComposition composition)
+    {
+        var tools = new Main.LibraryRecordingTools(
+            composition.Library, () => composition.Recordings.MeetingQueue, composition.Engines, composition.Keys, composition.TranslationClient, settings);
+        Main.RecordingPlayer.RangeLookup = id => tools.Find(id) is { } recording ? Core.Library.Trim.RecordingTrimRules.ValidTrimRange(recording) : null;
+        return tools;
+    }
+
     private OnboardingManager StartOnboarding(DictationComposition composition, MainWindowServices services)
     {
         var manager = new OnboardingManager(settings);

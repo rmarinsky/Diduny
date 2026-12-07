@@ -48,4 +48,7 @@ public sealed class MainWindowServices
 
     /// <summary>P5 S1: the Engines page (Local models, Providers); null hides it.</summary>
     public Pages.Engines.EnginePageServices? Engines { get; init; }
+
+    /// <summary>P7 D: trim, versions, transcribe again, Translate (spec 12 section 9); null hides them.</summary>
+    public IRecordingTools? RecordingTools { get; init; }
 }

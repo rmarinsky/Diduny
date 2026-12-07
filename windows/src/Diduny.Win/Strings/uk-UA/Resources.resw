@@ -3790,4 +3790,284 @@
     <value>Перекладати зустріч</value>
     <comment>Shortcut name (P6 S2)</comment>
   </data>
+  <data name="Trim_Button" xml:space="preserve">
+    <value>Обрізати…</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Title" xml:space="preserve">
+    <value>Обрізати запис</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Subtitle" xml:space="preserve">
+    <value>Виберіть частину, яку потрібно залишити</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Preview" xml:space="preserve">
+    <value>Попередній перегляд</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Pause" xml:space="preserve">
+    <value>Пауза</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Undo" xml:space="preserve">
+    <value>Скасувати</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Redo" xml:space="preserve">
+    <value>Повторити</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_UndoHelp" xml:space="preserve">
+    <value>Скасувати зміну обрізання (Ctrl+Z)</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_RedoHelp" xml:space="preserve">
+    <value>Повторити зміну обрізання (Ctrl+Y)</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Original" xml:space="preserve">
+    <value>Оригінал {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Start" xml:space="preserve">
+    <value>Початок</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_End" xml:space="preserve">
+    <value>Кінець</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_StartHandle" xml:space="preserve">
+    <value>Початкова межа обрізання</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_EndHandle" xml:space="preserve">
+    <value>Кінцева межа обрізання</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_InvalidTime" xml:space="preserve">
+    <value>Введіть час у межах початкового запису. Початок має передувати кінцю.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_SelectedDuration" xml:space="preserve">
+    <value>Вибрана тривалість</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Note" xml:space="preserve">
+    <value>Оригінал зберігається. Попередні транскрипції залишаються в історії.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Save" xml:space="preserve">
+    <value>Зберегти</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Restore" xml:space="preserve">
+    <value>Відновити оригінал</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_SaveChangesTitle" xml:space="preserve">
+    <value>Зберегти зміни?</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_SaveChangesBody" xml:space="preserve">
+    <value>Ви змінили межі запису.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_Discard" xml:space="preserve">
+    <value>Відхилити</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_KeepEditing" xml:space="preserve">
+    <value>Продовжити редагування</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти межі аудіо. Запис залишено без змін.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Trim_StaleVersion" xml:space="preserve">
+    <value>Цю транскрипцію створено для іншого фрагмента аудіо. Часові позначки стосуються тієї версії.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Cloud" xml:space="preserve">
+    <value>Транскрипт у хмарі</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Local" xml:space="preserve">
+    <value>На цьому ПК</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_LocalModel" xml:space="preserve">
+    <value>На цьому ПК, {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Previous" xml:space="preserve">
+    <value>Попередні версії ({0})</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_HidePrevious" xml:space="preserve">
+    <value>Сховати попередні версії</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_CurrentSuffix" xml:space="preserve">
+    <value> (поточна)</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_EarlierBanner" xml:space="preserve">
+    <value>Це попередня версія. Копіювання візьме саме її.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_BackToCurrent" xml:space="preserve">
+    <value>До поточної</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Original" xml:space="preserve">
+    <value>Оригінал</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_TranscriptLanguage" xml:space="preserve">
+    <value>Мова транскрипту</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_Translate" xml:space="preserve">
+    <value>Перекласти</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_TextGoesToDiduny" xml:space="preserve">
+    <value>Текст іде в Diduny.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_AllLanguages" xml:space="preserve">
+    <value>Усі мови</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_DoneRedo" xml:space="preserve">
+    <value> (є, зробити знову)</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_TranslateFailed" xml:space="preserve">
+    <value>Не вдалося перекласти транскрипт. Дуже довгі транскрипти поки не перекладаються. Транскрипт не змінено.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Versions_TranslatedFrom" xml:space="preserve">
+    <value>Перекладено з: {0}. {1}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_Save" xml:space="preserve">
+    <value>Зберегти…</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти текстовий файл: {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_OnThisPc" xml:space="preserve">
+    <value>На цьому ПК</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_PcCaption" xml:space="preserve">
+    <value>Аудіо лишається на твоєму ПК. Час ще не виміряний.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_InTheCloud" xml:space="preserve">
+    <value>У хмарі</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_DidunyCaption" xml:space="preserve">
+    <value>Аудіо завантажується в Diduny. Витрачає {0} хв твого плану.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_ElevenLabsCaption" xml:space="preserve">
+    <value>Аудіо завантажується в ElevenLabs з твоїм ключем і оплачується там. Час ще не виміряний.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_DidunyPlan" xml:space="preserve">
+    <value>Твій план Diduny. Мітки спікерів.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_ElevenLabsKey" xml:space="preserve">
+    <value>Твій ключ, оплата в ElevenLabs. Мітки спікерів, до 32 людей.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_Downloaded" xml:space="preserve">
+    <value>Завантажено</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NotDownloaded" xml:space="preserve">
+    <value>Не завантажено, {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsAbility" xml:space="preserve">
+    <value>Мітки спікерів.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NoLabelsAbility" xml:space="preserve">
+    <value>Без міток спікерів.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_SpeakerLabels" xml:space="preserve">
+    <value>Мітки спікерів</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsDiduny" xml:space="preserve">
+    <value>Хто що сказав: Спікер 1, Спікер 2. Це робить Diduny Cloud.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsElevenLabs" xml:space="preserve">
+    <value>Хто що сказав, до 32 людей. Це робить ElevenLabs.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsMeOthers" xml:space="preserve">
+    <value>Лише Я та Інші.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_LabelsCannot" xml:space="preserve">
+    <value>{0} не розрізняє голоси. Якщо увімкнути, модель зміниться на Whisper Large v3 Turbo.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NoteModelChanged" xml:space="preserve">
+    <value>Модель змінено на Whisper Large v3 Turbo, вона розрізняє голоси.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NoteLabelsOff" xml:space="preserve">
+    <value>Мітки спікерів вимкнено: ця модель не розрізняє голоси.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_ParakeetNotHere" xml:space="preserve">
+    <value>Parakeet V3 ще немає на цьому ПК. Обери Whisper або транскрибуй у хмарі.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_NeedsDownload" xml:space="preserve">
+    <value>{0} треба завантажити, {1}.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_Download" xml:space="preserve">
+    <value>Завантажити {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_RunOnPc" xml:space="preserve">
+    <value>Транскрибувати на цьому ПК</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_RunWith" xml:space="preserve">
+    <value>Транскрибувати через {0}</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_AddsVersion" xml:space="preserve">
+    <value>Додає нову версію. Попередні транскрипти лишаються.</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_AgainMenu" xml:space="preserve">
+    <value>Транскрибувати повторно…</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_CopyText" xml:space="preserve">
+    <value>Копіювати текст</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
+  <data name="Transcribe_DeleteMenu" xml:space="preserve">
+    <value>Видалити…</value>
+    <comment>Recordings detail (P7 D)</comment>
+  </data>
 </root>

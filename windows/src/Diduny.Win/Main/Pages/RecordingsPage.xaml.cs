@@ -117,6 +117,9 @@ public sealed partial class RecordingsPage : UserControl
 
     public Localizer Strings => services.Strings;
 
+    /// <summary>P7 D: the detail's trim, versions and chooser read <see cref="MainWindowServices.RecordingTools"/>.</summary>
+    internal MainWindowServices Services => services;
+
     /// <summary>The one player of the list (one recording plays at a time).</summary>
     public RecordingPlayer Player { get; }
 
