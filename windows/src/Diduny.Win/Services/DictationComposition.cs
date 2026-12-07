@@ -336,7 +336,7 @@ public sealed class DictationComposition : IDisposable
     /// next to the exe, loaded through the S1 whisper.cpp binding. Null when the model is missing or fails to load:
     /// dictation then never stops on silence (the Mac behaviour for a missing model).
     /// </summary>
-    private static ISileroVad? CreateSileroVad()
+    private static SileroVadAdapter? CreateSileroVad()
     {
         var vad = SileroVad.TryLoad(Path.Combine(AppContext.BaseDirectory, SileroVad.ModelFileName));
         return vad is null ? null : new SileroVadAdapter(vad);
