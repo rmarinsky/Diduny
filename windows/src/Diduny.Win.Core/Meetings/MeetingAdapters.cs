@@ -1,5 +1,9 @@
+using Diduny.Win.Core.Dictation;
+using Diduny.Win.Core.Engines;
+using Diduny.Win.Core.Engines.Switch;
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Logging;
+using Diduny.Win.Core.Meetings.Engine;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Realtime;
 using Diduny.Win.Core.Session;
@@ -74,57 +78,495 @@ public sealed class CloudMeetingServices(
     }
 }
 
-/// <summary>
-/// The after-Stop transcription of a meeting row. OPEN-QUESTION: Windows has no <c>RecordingQueueService</c> or
-/// <c>/api/v1/jobs</c> client yet; a job runs at once as one <c>POST /api/v1/transcriptions</c> with speaker labels
-/// (fixture <c>transcriptions.request.config.meeting.json</c>) and is not journaled, so a job that a closed app
-/// interrupts leaves the row <c>processing</c> until the user transcribes it again.
-/// </summary>
-public sealed class CloudMeetingTranscriptionQueue(
-    RecordingsLibrary library,
-    CloudTranscriptionService transcription,
-    Func<IReadOnlyList<string>> languageHints,
-    Action<Action> post,
-    Func<SpeechUserContext?>? userContext = null) : IMeetingTranscriptionQueue
+/// <summary>What <see cref="MeetingTranscriptionQueue"/> needs.</summary>
+public sealed class MeetingQueueDependencies
 {
-    public bool Enqueue(Guid recordingId, QueueJournalEntry.QueueAction action, string? textIfItFails = null)
+    public required RecordingsLibrary Library { get; init; }
+
+    public required MeetingQueueEngineRunner Runner { get; init; }
+
+    /// <summary>A Diduny session (signed in).</summary>
+    public required Func<bool> HasSession { get; init; }
+
+    /// <summary>The Whisper model (null: the selected one) is downloaded.</summary>
+    public Func<string?, bool> LocalModelIsAvailable { get; init; } = _ => false;
+
+    public Func<bool> HasElevenLabsKey { get; init; } = () => false;
+
+    public Func<IReadOnlyList<string>> LanguageHints { get; init; } = () => [];
+
+    /// <summary><c>processing_queue.json</c>; null: no journal (tests).</summary>
+    public QueueJournal? Journal { get; init; }
+
+    public IProcessingBoard Board { get; init; } = NoProcessingBoard.Instance;
+
+    public IMeetingSpeakerLabeler Labeler { get; init; } = PassThroughSpeakerLabeler.Instance;
+
+    /// <summary>The localized "[part not transcribed]" (spec 10 §10.1); it is saved text, so the app words it.</summary>
+    public Func<string> PartNotTranscribed { get; init; } = () => "[part not transcribed]";
+
+    /// <summary>Where the slices and WAV copies go. Default: the temp folder.</summary>
+    public string? WorkDirectory { get; init; }
+}
+
+// Port of: RecordingQueueService (Diduny/Core/Services/RecordingQueueService.swift), the meeting part: the actions,
+// the lanes, the journal, the preflight, the usage-limit fall-back, processParts and the board.
+/// <summary>
+/// The after-Stop queue of meetings (spec 11 section 3.4). Engines on this PC take one recording at a time, the cloud
+/// up to <see cref="CloudLaneLimit"/>. Only <c>transcribe</c>, <c>transcribeDiarize</c> and <c>translate</c> are journalled:
+/// they can be redone from the recording alone. A parts job that a closed app interrupts leaves the row
+/// <c>processing</c>, and the library makes it <c>unprocessed</c> at the next launch, so "Transcribe again" works.
+/// Thread-safe; jobs run on the thread pool.
+/// </summary>
+public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
+{
+    public const int CloudLaneLimit = 3;
+
+    private readonly MeetingQueueDependencies deps;
+    private readonly Lock gate = new();
+    private readonly List<Item> pending = [];
+    private readonly List<Item> running = [];
+    private readonly List<QueueJournalEntry> journal = [];
+
+    public MeetingTranscriptionQueue(MeetingQueueDependencies dependencies)
     {
-        var recording = library.Items.FirstOrDefault(r => r.Id == recordingId);
-        if (recording is null || !recording.HasAttachedAudio || action != QueueJournalEntry.QueueAction.TranscribeDiarize)
+        deps = dependencies;
+        journal.AddRange(deps.Journal?.Load() ?? []);
+    }
+
+    /// <summary>Completes when nothing is queued or running (tests and app exit).</summary>
+    public bool IsIdle
+    {
+        get
         {
-            Log.App.Warning($"Meeting queue refused {recordingId} action={Log.Public(action)}");
+            lock (gate)
+            {
+                return pending.Count == 0 && running.Count == 0;
+            }
+        }
+    }
+
+    public static WorkLane LaneFor(MeetingQueueRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.Action is MeetingQueueAction.TranscribeParts or MeetingQueueAction.TranslateParts
+            || MeetingEngineIds.IsLocal(request.EngineOverride ?? MeetingEngineIds.DidunyCloud)
+            ? WorkLane.OnThisPc
+            : WorkLane.Cloud;
+    }
+
+    public static bool LaneHasRoom(WorkLane lane, IEnumerable<WorkLane> busy)
+    {
+        var count = busy.Count(l => l == lane);
+        return lane == WorkLane.OnThisPc ? count == 0 : count < CloudLaneLimit;
+    }
+
+    public bool Enqueue(Guid recordingId, QueueJournalEntry.QueueAction action, string? textIfItFails = null) =>
+        Enqueue(recordingId, new MeetingQueueRequest(action switch
+        {
+            QueueJournalEntry.QueueAction.Transcribe => MeetingQueueAction.Transcribe,
+            QueueJournalEntry.QueueAction.Translate => MeetingQueueAction.Translate,
+            _ => MeetingQueueAction.TranscribeDiarize,
+        })
+        { TextIfItFails = textIfItFails });
+
+    public bool Enqueue(Guid recordingId, MeetingQueueRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var recording = deps.Library.Items.FirstOrDefault(r => r.Id == recordingId);
+        if (recording is null || !recording.HasAttachedAudio)
+        {
+            Log.App.Warning($"Meeting queue refused {recordingId} action={Log.Public(request.Action)}: no audio");
             return false;
         }
 
-        var path = library.AudioPath(recording);
-        var hints = languageHints();
-        post(() => _ = RunAsync(recordingId, path, hints, textIfItFails));
+        if (PreflightError(request) is { } error)
+        {
+            Log.App.Warning($"Meeting queue refused {recordingId} action={Log.Public(request.Action)}: {Log.Public(error)}");
+            _ = deps.Library.UpdateStatusAsync(recordingId, ProcessingStatus.Failed, text: request.TextIfItFails, error: error);
+            return false;
+        }
+
+        lock (gate)
+        {
+            if (pending.Any(i => i.Id == recordingId) || running.Any(i => i.Id == recordingId))
+            {
+                return true;
+            }
+
+            pending.Add(new Item(recordingId, request));
+            WriteJournal(recordingId, request);
+        }
+
+        _ = deps.Library.UpdateStatusAsync(recordingId, ProcessingStatus.Processing);
+        Schedule();
         return true;
     }
 
-    private async Task RunAsync(Guid id, string path, IReadOnlyList<string> hints, string? textIfItFails)
+    /// <summary>Launch: the journalled items run again (Swift <c>resumeInterrupted</c>).</summary>
+    public int ResumeInterrupted()
     {
-        await library.UpdateStatusAsync(id, ProcessingStatus.Processing);
-        try
+        List<QueueJournalEntry> entries;
+        lock (gate)
         {
-            var audio = await File.ReadAllBytesAsync(path);
-            var text = await transcription.TranscribeMeetingAsync(audio, CloudTranscriptionService.ResolveLanguageConfig(hints), userContext?.Invoke());
-            await library.CompleteTranscriptionAsync(
-                id,
-                ProcessingStatus.Transcribed,
-                text,
-                segments: null,
-                TranscriptVersion.VersionKind.Cloud,
-                provenance: new GeneratedTranscriptProvenance { Provider = MeetingEngineIds.DidunyCloud },
-                provider: "cloud");
-            Log.App.Info($"Meeting queue: transcribed {id}");
+            entries = [.. journal];
         }
-        catch (Exception ex)
+
+        var resumed = 0;
+        foreach (var entry in entries)
         {
-            Log.App.Error($"Meeting queue: transcription failed {id} {Log.Error(ex)}");
-            await library.UpdateStatusAsync(id, ProcessingStatus.Failed, text: textIfItFails, error: Dictation.DictationMessages.ForError(ex).Key);
+            var request = new MeetingQueueRequest(entry.Action switch
+            {
+                QueueJournalEntry.QueueAction.Transcribe => MeetingQueueAction.Transcribe,
+                QueueJournalEntry.QueueAction.Translate => MeetingQueueAction.Translate,
+                _ => MeetingQueueAction.TranscribeDiarize,
+            })
+            {
+                EngineOverride = entry.EngineOverride,
+                WhisperModelOverride = entry.WhisperModelOverride,
+                TargetLanguage = entry.TargetLanguage,
+                SpeakerLabels = entry.SpeakerLabels,
+            };
+            lock (gate)
+            {
+                RemoveFromJournal(entry.RecordingId);
+            }
+
+            if (Enqueue(entry.RecordingId, request))
+            {
+                resumed++;
+            }
+        }
+
+        Log.App.Info($"Meeting queue resumed {resumed} of {entries.Count}");
+        return resumed;
+    }
+
+    /// <summary>The journal entries now (tests).</summary>
+    public IReadOnlyList<QueueJournalEntry> JournalEntries()
+    {
+        lock (gate)
+        {
+            return [.. journal];
         }
     }
+
+    // MARK: - Preflight
+
+    /// <summary>Why an item cannot run now, as a message key; null when it can. Parts report per part.</summary>
+    public string? PreflightError(MeetingQueueRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Action is MeetingQueueAction.TranscribeParts or MeetingQueueAction.TranslateParts)
+        {
+            return null;
+        }
+
+        var engine = request.EngineOverride ?? MeetingEngineIds.DidunyCloud;
+        if (engine == MeetingEngineIds.ElevenLabs)
+        {
+            // The user's key transcribes; only the Diduny text step needs sign-in.
+            if (!deps.HasElevenLabsKey())
+            {
+                return EngineMessageKeys.EngineUnavailable;
+            }
+
+            return request.Action == MeetingQueueAction.Translate && !deps.HasSession() ? DictationMessageKeys.SignInRequired : null;
+        }
+
+        var local = MeetingEngineIds.IsLocal(engine);
+
+        // C22: an engine named for this run that works on this PC needs no Diduny session.
+        if (!deps.HasSession() && !(request.EngineOverride is not null && local))
+        {
+            return DictationMessageKeys.SignInRequired;
+        }
+
+        return local && !deps.LocalModelIsAvailable(request.WhisperModelOverride) ? EngineMessageKeys.LocalEngineNotReady : null;
+    }
+
+    // MARK: - Lanes
+
+    private void Schedule()
+    {
+        var start = new List<Item>();
+        lock (gate)
+        {
+            foreach (var item in pending.ToList())
+            {
+                var lane = LaneFor(item.Request);
+                if (LaneHasRoom(lane, running.Select(r => LaneFor(r.Request))))
+                {
+                    pending.Remove(item);
+                    running.Add(item);
+                    start.Add(item);
+                }
+            }
+        }
+
+        foreach (var item in start)
+        {
+            _ = Task.Run(() => RunAsync(item));
+        }
+    }
+
+    private async Task RunAsync(Item item)
+    {
+        var kind = item.Request.Action is MeetingQueueAction.Translate or MeetingQueueAction.TranslateParts ? WorkKind.Translation : WorkKind.Transcription;
+        deps.Board.Start(item.Id, kind, LaneFor(item.Request));
+        Item? retry = null;
+        try
+        {
+            retry = await ProcessAsync(item);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Log.App.Error($"Meeting queue: {item.Id} failed {Log.Error(ex)}");
+            await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Failed, text: item.Request.TextIfItFails, error: DictationMessages.ForError(ex).Key);
+        }
+        finally
+        {
+            deps.Board.Finish(item.Id, kind);
+            lock (gate)
+            {
+                running.Remove(item);
+                if (retry is not null)
+                {
+                    pending.Insert(0, retry);
+                    WriteJournal(retry.Id, retry.Request);
+                }
+                else
+                {
+                    RemoveFromJournal(item.Id);
+                }
+            }
+
+            Schedule();
+        }
+    }
+
+    // MARK: - Work
+
+    /// <summary>Runs one item; a new item when it must run again on this PC (the usage-limit fall-back).</summary>
+    private async Task<Item?> ProcessAsync(Item item)
+    {
+        var request = item.Request;
+        var recording = deps.Library.Items.FirstOrDefault(r => r.Id == item.Id);
+        if (recording is null)
+        {
+            return null;
+        }
+
+        var audioPath = deps.Library.AudioPath(recording);
+        if (!File.Exists(audioPath))
+        {
+            await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Failed, error: "AudioFileNotFound");
+            return null;
+        }
+
+        if (request.Action is MeetingQueueAction.TranscribeParts or MeetingQueueAction.TranslateParts)
+        {
+            await ProcessPartsAsync(item, audioPath);
+            return null;
+        }
+
+        var engine = request.EngineOverride ?? MeetingEngineIds.DidunyCloud;
+        string? wavCopy = null;
+        try
+        {
+            var path = audioPath;
+            if (engine != MeetingEngineIds.DidunyCloud)
+            {
+                wavCopy = WriteWork(MeetingFlacReader.ReadAsWav(audioPath));
+                path = wavCopy;
+            }
+
+            MeetingRunTranscript transcript;
+            ProcessingStatus status;
+            if (request.Action == MeetingQueueAction.Translate)
+            {
+                transcript = await deps.Runner.TranslateAsync(engine, request.WhisperModelOverride, path, request.TargetLanguage ?? "en", CancellationToken.None);
+                status = ProcessingStatus.Translated;
+            }
+            else
+            {
+                var diarize = request.Action == MeetingQueueAction.TranscribeDiarize;
+                transcript = await deps.Runner.TranscribeAsync(engine, request.WhisperModelOverride, path, diarize, deps.LanguageHints(), CancellationToken.None);
+                status = ProcessingStatus.Transcribed;
+            }
+
+            var local = MeetingEngineIds.IsLocal(engine);
+            if (local && status == ProcessingStatus.Transcribed && request.SpeakerLabels != false)
+            {
+                var labelled = await deps.Labeler.LabelAsync(recording, transcript.Text, transcript.Segments, CancellationToken.None);
+                transcript = new MeetingRunTranscript(labelled.Text, labelled.Segments);
+            }
+
+            var text = TimedTranscriptRenderer.Render(transcript.Segments, transcript.Text);
+            await deps.Library.CompleteTranscriptionAsync(
+                item.Id,
+                status,
+                text,
+                status == ProcessingStatus.Transcribed && transcript.Segments.Count > 0 ? transcript.Segments : null,
+                status == ProcessingStatus.Translated ? TranscriptVersion.VersionKind.Translation
+                    : local ? TranscriptVersion.VersionKind.Local : TranscriptVersion.VersionKind.Cloud,
+                translationTargetLanguageCode: status == ProcessingStatus.Translated ? request.TargetLanguage : null,
+                provenance: new GeneratedTranscriptProvenance { Provider = engine },
+                provider: engine == MeetingEngineIds.DidunyCloud ? "cloud" : engine);
+            Log.App.Info($"Meeting queue: {item.Id} done by {Log.Public(engine)}");
+            return null;
+        }
+        catch (UsageLimitExceededException) when (engine == MeetingEngineIds.DidunyCloud && request.LocalFallbackOnUsageLimit && deps.LocalModelIsAvailable(null))
+        {
+            // C16: the cloud ran out at Stop time; the meeting is transcribed on this PC instead.
+            Log.App.Info($"Meeting queue: cloud usage limit for {item.Id}, retrying on this PC");
+            return new Item(item.Id, request with
+            {
+                Action = request.Action == MeetingQueueAction.TranscribeDiarize ? MeetingQueueAction.Transcribe : request.Action,
+                EngineOverride = MeetingEngineIds.Whisper,
+                LocalFallbackOnUsageLimit = false,
+            });
+        }
+        finally
+        {
+            DeleteWork(wavCopy);
+        }
+    }
+
+    // Port of: processParts. Each range is cut from the 16 kHz WAV and run on its engine; cloud ranges keep their turns.
+    private async Task ProcessPartsAsync(Item item, string audioPath)
+    {
+        var request = item.Request;
+        var target = request.Action == MeetingQueueAction.TranslateParts ? request.TargetLanguage ?? "en" : null;
+        var wav = MeetingFlacReader.ReadAsWav(audioPath);
+        var parts = request.Parts ?? [];
+        var (text, error) = await MeetingQueueEngineRunner.ComposePartsAsync(
+            parts,
+            async (range, engine) =>
+            {
+                var model = engine == MeetingEngineIds.Whisper ? request.WhisperModelOverride : null;
+                var start = (int)Math.Round((range?.StartSeconds ?? 0) * MeetingWav.SampleRate);
+                int? end = range is { } r ? (int)Math.Round(r.EndSeconds * MeetingWav.SampleRate) : null;
+                var slice = WavSlice.Slice(wav, start, end) ?? throw new InvalidDataException("Empty part.");
+                var path = WriteWork(slice);
+                try
+                {
+                    if (target is not null)
+                    {
+                        return (await deps.Runner.TranslateAsync(engine, model, path, target, CancellationToken.None)).Text;
+                    }
+
+                    var transcript = await deps.Runner.TranscribeAsync(engine, model, path, diarize: true, deps.LanguageHints(), CancellationToken.None);
+                    var offset = (int)Math.Round((range?.StartSeconds ?? 0) * 1000);
+                    var segments = transcript.Segments.Select(s => s with
+                    {
+                        StartMilliseconds = s.StartMilliseconds + offset,
+                        EndMilliseconds = s.EndMilliseconds + offset,
+                    }).ToList();
+                    return TimedTranscriptRenderer.Render(segments, transcript.Text);
+                }
+                finally
+                {
+                    DeleteWork(path);
+                }
+            },
+            deps.PartNotTranscribed());
+        var cloud = parts.Any(p => p is MeetingTranscriptPart.AfterStop { Engine: MeetingEngineIds.DidunyCloud or MeetingEngineIds.ElevenLabs });
+        var partsEngine = parts.OfType<MeetingTranscriptPart.AfterStop>().Select(p => p.Engine).FirstOrDefault() ?? MeetingEngineIds.DidunyCloud;
+        if (error is OperationCanceledException)
+        {
+            await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Unprocessed);
+        }
+        else if (error is not null)
+        {
+            Log.App.Error($"Meeting queue: a part of {item.Id} failed {Log.Error(error)}");
+            await deps.Library.UpdateStatusAsync(item.Id, ProcessingStatus.Failed, text: text.Length == 0 ? request.TextIfItFails : text, error: DictationMessages.ForError(error).Key);
+        }
+        else if (target is not null)
+        {
+            await deps.Library.CompleteTranscriptionAsync(item.Id, ProcessingStatus.Translated, text, null, TranscriptVersion.VersionKind.Translation, target, provider: partsEngine);
+        }
+        else
+        {
+            await deps.Library.CompleteTranscriptionAsync(
+                item.Id,
+                ProcessingStatus.Transcribed,
+                text,
+                null,
+                cloud ? TranscriptVersion.VersionKind.Cloud : TranscriptVersion.VersionKind.Local,
+                provenance: new GeneratedTranscriptProvenance { Provider = partsEngine },
+                provider: cloud ? "cloud" : partsEngine);
+            Log.App.Info($"Meeting queue: {item.Id} parts done ({parts.Count})");
+        }
+    }
+
+    // MARK: - Journal
+
+    private void WriteJournal(Guid id, MeetingQueueRequest request)
+    {
+        // Only actions that can be redone from the recording alone (Swift QueueJournal.Entry.Action).
+        // OPEN-QUESTION Q45: translate is journalled with its engineOverride, so a recovered translation can run again.
+        QueueJournalEntry.QueueAction? action = request.Action switch
+        {
+            MeetingQueueAction.Transcribe => QueueJournalEntry.QueueAction.Transcribe,
+            MeetingQueueAction.TranscribeDiarize => QueueJournalEntry.QueueAction.TranscribeDiarize,
+            MeetingQueueAction.Translate => QueueJournalEntry.QueueAction.Translate,
+            _ => null,
+        };
+        if (action is not { } journalled || deps.Journal is null)
+        {
+            return;
+        }
+
+        journal.RemoveAll(e => e.RecordingId == id);
+        journal.Add(new QueueJournalEntry
+        {
+            RecordingId = id,
+            Action = journalled,
+            EngineOverride = request.EngineOverride,
+            WhisperModelOverride = request.WhisperModelOverride,
+            TargetLanguage = request.TargetLanguage,
+            SpeakerLabels = request.SpeakerLabels,
+        });
+        deps.Journal.Save(journal);
+    }
+
+    // Callers hold the gate.
+    private void RemoveFromJournal(Guid id)
+    {
+        if (deps.Journal is not null && journal.RemoveAll(e => e.RecordingId == id) > 0)
+        {
+            deps.Journal.Save(journal);
+        }
+    }
+
+    private string WriteWork(byte[] wav)
+    {
+        var directory = deps.WorkDirectory ?? Path.GetTempPath();
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "meeting-part-" + Guid.NewGuid().ToString("N") + ".wav");
+        File.WriteAllBytes(path, wav);
+        return path;
+    }
+
+    private static void DeleteWork(string? path)
+    {
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.App.Warning($"Meeting queue: a work file stays {Log.Error(ex)}");
+        }
+    }
+
+    private sealed record Item(Guid Id, MeetingQueueRequest Request);
 }
 
 /// <summary><see cref="IMeetingSettings"/> over settings.json.</summary>

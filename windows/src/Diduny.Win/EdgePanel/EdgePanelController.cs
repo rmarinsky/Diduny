@@ -4,6 +4,7 @@ using Diduny.Win.Core.Engines;
 using Diduny.Win.Core.Engines.Switch;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Meetings;
+using Diduny.Win.Core.Meetings.Engine;
 using Diduny.Win.Core.Net;
 using Diduny.Win.Core.Panel;
 using Diduny.Win.Core.Presentation;
@@ -116,6 +117,15 @@ public sealed class EdgePanelController : IDisposable
     private IReadOnlyList<MeetingLiveLine> meetingTurns = [];
     private string? statusDetail;
     private Guid? outcomeRecordingId;
+
+    // P6 S1: the meeting engine switch (spec 11 sections 2 and 3). Null segment: the P3 look (Cloud or Record only).
+    private MeetingSegment? meetingSegment;
+    private string? meetingEngine;
+    private IReadOnlySet<MeetingSegment> meetingAvailable = new HashSet<MeetingSegment> { MeetingSegment.Cloud, MeetingSegment.RecordOnly };
+    private string? meetingLine;
+    private (string Text, MeetingLineAction Action)? meetingLineLink;
+    private IReadOnlyList<MeetingPanelNote> meetingMarkers = [];
+    private string? meetingStopLine;
 
     public EdgePanelController(EdgeTabWindow tab, Localizer strings, bool reduceMotion = false)
     {
@@ -466,6 +476,11 @@ public sealed class EdgePanelController : IDisposable
         }
 
         meetingMode = mode;
+        if (mode is null)
+        {
+            ResetMeetingSwitch();
+        }
+
         RenderLiveMode();
     }
 
@@ -490,6 +505,111 @@ public sealed class EdgePanelController : IDisposable
     {
         statusDetail = string.IsNullOrEmpty(detail) ? null : detail;
         RenderStatus();
+    }
+
+    // ---- Meeting engine switch (P6 S1, spec 11 sections 2.2-2.4 and 3.3) ----
+
+    /// <summary>A click on a segment that can be reached now.</summary>
+    public event Action<MeetingSegment>? MeetingSegmentRequested;
+
+    /// <summary>The link after the meeting line ("Try again", "Use Local", "Use Cloud").</summary>
+    public event Action<MeetingLineAction>? MeetingLineActionRequested;
+
+    /// <summary>The running segment and its engine; the caption, the engine field and the calm box follow it.</summary>
+    public void SetMeetingSegment(MeetingSegment segment, string engineId)
+    {
+        meetingSegment = segment;
+        meetingEngine = engineId;
+        meetingMode = segment == MeetingSegment.RecordOnly ? MeetingLiveMode.RecordOnly : MeetingLiveMode.Cloud;
+        RenderLiveMode();
+    }
+
+    /// <summary>The segments a click can switch to now.</summary>
+    public void SetMeetingAvailableSegments(IReadOnlySet<MeetingSegment> segments)
+    {
+        meetingAvailable = segments;
+        RenderSegments();
+    }
+
+    /// <summary>The warning, connecting or switch-failure line with its optional link; null text hides it.</summary>
+    public void SetMeetingLine(string? text, string? linkText, MeetingLineAction action)
+    {
+        meetingLine = string.IsNullOrEmpty(text) ? null : text;
+        meetingLineLink = meetingLine is not null && linkText is not null && action != MeetingLineAction.None ? (linkText, action) : null;
+        RenderMeetingLineAndPlace();
+    }
+
+    /// <summary>The switch markers and gap notes (panel only; Copy never includes them).</summary>
+    public void SetMeetingMarkers(IReadOnlyList<MeetingPanelNote> markers)
+    {
+        meetingMarkers = markers ?? [];
+        RenderMeetingTranscript();
+    }
+
+    /// <summary>The hand-off line after Stop ("The live text stays. Whisper transcribes only the parts…"); null hides it.</summary>
+    public void SetMeetingStopLine(string? text)
+    {
+        meetingStopLine = string.IsNullOrEmpty(text) ? null : text;
+        RenderMeetingLineAndPlace();
+    }
+
+    private void ResetMeetingSwitch()
+    {
+        meetingSegment = null;
+        meetingEngine = null;
+        meetingAvailable = new HashSet<MeetingSegment> { MeetingSegment.Cloud, MeetingSegment.RecordOnly };
+        meetingLine = null;
+        meetingLineLink = null;
+        meetingMarkers = [];
+        meetingStopLine = null;
+    }
+
+    // Port of: MeetingPanelState.caption (EngineCaptions.meetingPanelCaption), Windows engines only.
+    private string MeetingCaption()
+    {
+        var engine = meetingEngine ?? MeetingEngineIds.DidunyCloud;
+        var onThisPc = engine is MeetingEngineIds.Whisper or MeetingEngineIds.Parakeet;
+        return meetingMode == MeetingLiveMode.RecordOnly
+            ? strings[onThisPc ? "MeetingEngine_CaptionRecordOnlyPc" : "Live_MeetingCaptionRecordOnly"]
+            : strings[onThisPc ? "MeetingEngine_CaptionPreviewNoLabels" : engine == MeetingEngineIds.ElevenLabs ? "MeetingEngine_CaptionLiveNoLabels" : "Live_MeetingCaptionCloud"];
+    }
+
+    /// <summary>The meeting line while recording, the stop line while processing (the Mac shows it under the progress row;
+    /// the Windows progress row has a fixed height, so it takes the switch line's place).</summary>
+    private void RenderMeetingLine()
+    {
+        if (meetingMode is null)
+        {
+            view.MeetingLineLink.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var text = phase == LivePhase.Processing ? meetingStopLine : phase == LivePhase.Recording ? meetingLine : null;
+        view.SwitchLine.Text = text ?? string.Empty;
+        view.SwitchLine.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+        var link = phase == LivePhase.Recording ? meetingLineLink : null;
+        view.MeetingLineLink.Content = link?.Text;
+        view.MeetingLineLink.Visibility = link is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void RenderMeetingLineAndPlace()
+    {
+        RenderMeetingLine();
+        if (content == Content.Live && !minimized)
+        {
+            Place(LiveHeightNow());
+        }
+    }
+
+    private void OnSegmentTapped(MeetingSegment segment)
+    {
+        if (meetingSegment is null || phase != LivePhase.Recording || segment == meetingSegment || !meetingAvailable.Contains(segment))
+        {
+            return;
+        }
+
+        Log.Ui.Info($"edge panel meeting segment {Log.Public(segment.ToString())}");
+        MeetingSegmentRequested?.Invoke(segment);
     }
 
     /// <summary>"Chapter N added" for 1.0 s (spec 03 section 1.4).</summary>
@@ -1065,7 +1185,7 @@ public sealed class EdgePanelController : IDisposable
         var blocks = view.MeetingTranscript.Blocks;
         blocks.Clear();
         var meeting = meetingMode is not null;
-        var calm = meetingMode == MeetingLiveMode.RecordOnly && meetingTurns.Count == 0;
+        var calm = meetingMode == MeetingLiveMode.RecordOnly && meetingTurns.Count == 0 && meetingMarkers.Count == 0;
         view.CalmBox.Visibility = calm ? Visibility.Visible : Visibility.Collapsed;
         view.TranscriptScroll.Visibility = calm ? Visibility.Collapsed : Visibility.Visible;
         if (!meeting || calm)
@@ -1073,7 +1193,7 @@ public sealed class EdgePanelController : IDisposable
             return;
         }
 
-        if (meetingTurns.Count == 0)
+        if (meetingTurns.Count == 0 && meetingMarkers.Count == 0)
         {
             var listening = new Paragraph();
             listening.Inlines.Add(new Run { Text = strings["Live_Listening"], Foreground = (Brush)ThemeResources.Get(view, "SecondaryTextBrush") });
@@ -1081,8 +1201,30 @@ public sealed class EdgePanelController : IDisposable
             return;
         }
 
+        // P6 S1 (spec 11 section 2.3): a marker and its gap note sit after the turns before the switch, in caption secondary.
+        void AddMarkers(Func<MeetingPanelNote, bool> where)
+        {
+            foreach (var marker in meetingMarkers.Where(where))
+            {
+                var note = new Paragraph { Margin = new Thickness(0, 2, 0, 4) };
+                var brush = (Brush)ThemeResources.Get(view, "SecondaryTextBrush");
+                var size = (double)Application.Current.Resources["CaptionFontSize"];
+                note.Inlines.Add(new Run { Text = marker.Marker, FontSize = size, Foreground = brush });
+                if (marker.Gap is { } gap)
+                {
+                    note.Inlines.Add(new LineBreak());
+                    note.Inlines.Add(new Run { Text = gap, FontSize = size, Foreground = brush });
+                }
+
+                blocks.Add(note);
+            }
+        }
+
+        var index = 0;
         foreach (var turn in meetingTurns)
         {
+            var before = index++;
+            AddMarkers(m => Math.Max(m.AfterTurnCount, 0) == before);
             var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 2) };
             if (SpeakerLabel(turn.Speaker) is { } label)
             {
@@ -1100,6 +1242,9 @@ public sealed class EdgePanelController : IDisposable
             blocks.Add(paragraph);
         }
 
+        var count = meetingTurns.Count;
+        // The panel joins one speaker's turns, so a count past the shown turns lands at the end.
+        AddMarkers(m => m.AfterTurnCount >= count);
         view.TranscriptScroll.UpdateLayout();
         view.TranscriptScroll.ChangeView(null, view.TranscriptScroll.ScrollableHeight, null, disableAnimation: true);
     }
@@ -1148,6 +1293,7 @@ public sealed class EdgePanelController : IDisposable
         }
 
         RenderStatus();
+        RenderMeetingLine();
         UpdateTimerText();
         RenderCopy();
     }
@@ -1494,11 +1640,11 @@ public sealed class EdgePanelController : IDisposable
         view.LiveTitle.Text = strings[meeting ? "Live_TitleMeeting" : translation ? "Live_TitleTranslation" : "Live_TitleDictation"];
         view.LiveIconGlyph.Glyph = ModeGlyph();
         view.OutputValue.Text = translation ? LanguageName(liveTranslationTarget!) : strings["Live_Original"];
-        view.LiveCaption.Text = strings[meeting
-            ? recordOnly ? "Live_MeetingCaptionRecordOnly" : "Live_MeetingCaptionCloud"
-            : translation ? "Live_CaptionTranslation" : "Live_Caption"];
+        view.LiveCaption.Text = meeting ? MeetingCaption() : strings[translation ? "Live_CaptionTranslation" : "Live_Caption"];
         AutomationProperties.SetAutomationId(view.Live, meeting ? "livePanel.meeting" : translation ? "livePanel.dictationTranslation" : "livePanel.dictation");
         RenderLivePickers(translation);
+        RenderMeetingLine();
+        view.MeetingEngineValue.Text = EngineName(meetingEngine ?? MeetingEngineIds.DidunyCloud);
 
         view.DictationFields.Visibility = meeting ? Visibility.Collapsed : Visibility.Visible;
         view.MeetingSegments.Visibility = meeting ? Visibility.Visible : Visibility.Collapsed;
@@ -1531,10 +1677,17 @@ public sealed class EdgePanelController : IDisposable
             text.Opacity = available ? 1 : 0.6;
         }
 
-        Paint(view.LocalSegment, view.LocalSegmentText, selected: false, available: false);
-        Paint(view.CloudSegment, view.CloudSegmentText, meetingMode == MeetingLiveMode.Cloud, available: true);
-        Paint(view.RecordOnlySegment, view.RecordOnlySegmentText, meetingMode == MeetingLiveMode.RecordOnly, available: true);
-        AutomationProperties.SetItemStatus(view.MeetingSegments, strings[meetingMode == MeetingLiveMode.RecordOnly ? "Live_SegmentRecordOnly" : "Live_SegmentCloud"]);
+        // P6 S1: the running segment is selected; a segment the switch cannot reach now is dimmed.
+        var selected = meetingSegment ?? (meetingMode == MeetingLiveMode.RecordOnly ? MeetingSegment.RecordOnly : MeetingSegment.Cloud);
+        Paint(view.LocalSegment, view.LocalSegmentText, selected == MeetingSegment.ThisPc, meetingAvailable.Contains(MeetingSegment.ThisPc));
+        Paint(view.CloudSegment, view.CloudSegmentText, selected == MeetingSegment.Cloud, meetingAvailable.Contains(MeetingSegment.Cloud));
+        Paint(view.RecordOnlySegment, view.RecordOnlySegmentText, selected == MeetingSegment.RecordOnly, meetingAvailable.Contains(MeetingSegment.RecordOnly));
+        AutomationProperties.SetItemStatus(view.MeetingSegments, strings[selected switch
+        {
+            MeetingSegment.ThisPc => "Live_SegmentLocal",
+            MeetingSegment.RecordOnly => "Live_SegmentRecordOnly",
+            _ => "Live_SegmentCloud",
+        }]);
     }
 
     private void WireButtons()
@@ -1590,6 +1743,17 @@ public sealed class EdgePanelController : IDisposable
             }
         };
         view.UndoVoiceLink.Click += (_, _) => liveSession?.UndoVoiceCommand();
+        view.LocalSegment.Tapped += (_, _) => OnSegmentTapped(MeetingSegment.ThisPc); // P6 S1
+        view.CloudSegment.Tapped += (_, _) => OnSegmentTapped(MeetingSegment.Cloud); // P6 S1
+        view.RecordOnlySegment.Tapped += (_, _) => OnSegmentTapped(MeetingSegment.RecordOnly); // P6 S1
+        view.MeetingLineLink.Click += (_, _) =>
+        {
+            if (meetingLineLink is { } link)
+            {
+                Log.Ui.Info($"edge panel meeting line action {Log.Public(link.Action.ToString())}");
+                MeetingLineActionRequested?.Invoke(link.Action);
+            }
+        };
         view.MinimizeButton.Click += (_, _) => Minimize();
         view.RecordMeetingTile.Click += (_, _) =>
         {

@@ -3222,4 +3222,148 @@
     <value>{0} of {1} credits</value>
     <comment>Usage (P5 S1)</comment>
   </data>
+  <data name="MeetingEngine_LineNoInternetRecording" xml:space="preserve">
+    <value>No internet. Still recording without live text.</value>
+    <comment>Spec 11 section 2.2, switch failure on Record only</comment>
+  </data>
+  <data name="MeetingEngine_LineQuotaMoved" xml:space="preserve">
+    <value>Diduny quota used up. Recording continues without live text.</value>
+    <comment>Spec 11 section 2.2</comment>
+  </data>
+  <data name="MeetingEngine_LineOffline" xml:space="preserve">
+    <value>No internet. Recording continues.</value>
+    <comment>Spec 11 section 2.2</comment>
+  </data>
+  <data name="MeetingEngine_LineBattery" xml:space="preserve">
+    <value>On battery, live text on this PC drains it fast.</value>
+    <comment>Spec 11 section 2.2, Windows wording (this PC)</comment>
+  </data>
+  <data name="MeetingEngine_LinkTryAgain" xml:space="preserve">
+    <value>Try again</value>
+    <comment>Spec 11 section 2.2, link</comment>
+  </data>
+  <data name="MeetingEngine_LinkUseLocal" xml:space="preserve">
+    <value>Use Local</value>
+    <comment>Spec 11 section 2.2, link</comment>
+  </data>
+  <data name="MeetingEngine_LinkUseCloud" xml:space="preserve">
+    <value>Use Cloud</value>
+    <comment>Spec 11 section 2.2, link</comment>
+  </data>
+  <data name="MeetingEngine_MarkerSwitched" xml:space="preserve">
+    <value>{0} · switched to {1}</value>
+    <comment>Spec 11 section 2.3; {0} = time, {1} = segment or engine</comment>
+  </data>
+  <data name="MeetingEngine_MarkerNow" xml:space="preserve">
+    <value>{0} · now {1}</value>
+    <comment>Spec 11 section 2.3; {0} = time, {1} = language pair</comment>
+  </data>
+  <data name="MeetingEngine_GapOpen" xml:space="preserve">
+    <value>No text here until you switch back. All of it goes into the transcript after Stop.</value>
+    <comment>Spec 11 section 2.3</comment>
+  </data>
+  <data name="MeetingEngine_GapClosed" xml:space="preserve">
+    <value>No live text for {0}. It goes into the transcript after Stop.</value>
+    <comment>Spec 11 section 2.3; {0} = length</comment>
+  </data>
+  <data name="MeetingEngine_SegmentLocal" xml:space="preserve">
+    <value>Local</value>
+    <comment>Spec 11 section 1.1, segment name in lines and markers</comment>
+  </data>
+  <data name="MeetingEngine_SegmentCloud" xml:space="preserve">
+    <value>Cloud</value>
+    <comment>Spec 11 section 1.1, segment name in lines and markers</comment>
+  </data>
+  <data name="MeetingEngine_SegmentRecordOnly" xml:space="preserve">
+    <value>Record only</value>
+    <comment>Spec 11 section 1.1, segment name in lines and markers</comment>
+  </data>
+  <data name="MeetingEngine_NoSpeakerLabels" xml:space="preserve">
+    <value>No speaker labels</value>
+    <comment>Spec 11 section 2.1, 3 s at Start with ElevenLabs</comment>
+  </data>
+  <data name="MeetingEngine_PreviewUnavailable" xml:space="preserve">
+    <value>Live preview unavailable</value>
+    <comment>Spec 11 section 2.1; UK proposed</comment>
+  </data>
+  <data name="MeetingEngine_StopPartsPc" xml:space="preserve">
+    <value>The live text stays. {0} transcribes only the parts without it, on this PC.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopPartsCloud" xml:space="preserve">
+    <value>The live text stays. {0} transcribes only the parts without it, in the cloud.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopEndedPc" xml:space="preserve">
+    <value>You ended on {0}, so {1} makes one transcript from the whole recording, on this PC. It replaces the live text.</value>
+    <comment>Spec 11 section 3.3; {0} = segment, {1} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopEndedCloud" xml:space="preserve">
+    <value>You ended on {0}, so {1} makes one transcript from the whole recording, in the cloud. It replaces the live text.</value>
+    <comment>Spec 11 section 3.3; {0} = segment, {1} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopChangedPc" xml:space="preserve">
+    <value>The engine changed during this meeting, so {0} makes one transcript from the whole recording, on this PC. It replaces the live text.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopChangedCloud" xml:space="preserve">
+    <value>The engine changed during this meeting, so {0} makes one transcript from the whole recording, in the cloud. It replaces the live text.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopPreviewPc" xml:space="preserve">
+    <value>The live text was a preview from {0}. {1} is making the transcript of the whole meeting, on this PC. It replaces the live text.</value>
+    <comment>Spec 11 section 3.3; {0} = preview engine, {1} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopPreviewCloud" xml:space="preserve">
+    <value>The live text was a preview from {0}. {1} is making the transcript of the whole meeting, in the cloud. It replaces the live text.</value>
+    <comment>Spec 11 section 3.3; {0} = preview engine, {1} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopRecordOnlyPc" xml:space="preserve">
+    <value>{0} is making the transcript of the whole meeting, on this PC.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopRecordOnlyCloud" xml:space="preserve">
+    <value>{0} is making the transcript of the whole meeting, in the cloud.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_PartNotTranscribed" xml:space="preserve">
+    <value>[part not transcribed]</value>
+    <comment>Spec 11 section 3.4, saved in the transcript</comment>
+  </data>
+  <data name="MeetingEngine_CaptionLiveNoLabels" xml:space="preserve">
+    <value>Live text · no speaker labels</value>
+    <comment>Meeting panel caption, own-key engine</comment>
+  </data>
+  <data name="MeetingEngine_CaptionPreviewNoLabels" xml:space="preserve">
+    <value>Live text (preview) · no speaker labels</value>
+    <comment>Meeting panel caption, Local (Whisper preview)</comment>
+  </data>
+  <data name="MeetingEngine_CaptionRecordOnlyPc" xml:space="preserve">
+    <value>No live text · after Stop, on this PC</value>
+    <comment>Meeting panel caption, Record only with an engine on this PC</comment>
+  </data>
+  <data name="MeetingEngine_ModesLocal" xml:space="preserve">
+    <value>Local engine</value>
+    <comment>Spec 11 section 1.2, Modes › Meeting</comment>
+  </data>
+  <data name="MeetingEngine_ModesLocalCaption" xml:space="preserve">
+    <value>Live text made on this PC.</value>
+    <comment>Spec 11 section 1.2, Windows wording (this PC)</comment>
+  </data>
+  <data name="MeetingEngine_ModesRecordOnly" xml:space="preserve">
+    <value>Transcript for Record only</value>
+    <comment>Spec 11 section 1.2, Modes › Meeting</comment>
+  </data>
+  <data name="MeetingEngine_ModesRecordOnlyCaption" xml:space="preserve">
+    <value>Made after Stop. Engines on this PC are recommended; speaker labels come with Diduny Cloud.</value>
+    <comment>Spec 11 section 1.2, Windows wording (this PC)</comment>
+  </data>
+  <data name="MeetingEngine_ModesGroupPc" xml:space="preserve">
+    <value>On this PC, recommended</value>
+    <comment>Spec 11 section 1.1, Record only menu group</comment>
+  </data>
+  <data name="MeetingEngine_ModesGroupCloud" xml:space="preserve">
+    <value>Cloud</value>
+    <comment>Spec 11 section 1.1, Record only menu group</comment>
+  </data>
 </root>

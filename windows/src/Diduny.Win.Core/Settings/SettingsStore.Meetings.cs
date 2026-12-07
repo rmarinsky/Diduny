@@ -31,10 +31,10 @@ public sealed partial class SettingsStore
         set => Set(Keys.MeetingSystemGain, SanitizedGain(value, 0.3));
     }
 
-    // OPEN-QUESTION Q2: the Mac default is on; v1 has no call or calendar hold, so unset reads off until P6.
+    // OPEN-QUESTION Q36: unset reads true again (Mac default; spec 11 section 8); an active call holds the stop.
     public bool MeetingSilenceAutoStopEnabled
     {
-        get => GetBool(Keys.MeetingSilenceAutoStopEnabled) ?? false;
+        get => GetBool(Keys.MeetingSilenceAutoStopEnabled) ?? true;
         set => Set(Keys.MeetingSilenceAutoStopEnabled, value);
     }
 

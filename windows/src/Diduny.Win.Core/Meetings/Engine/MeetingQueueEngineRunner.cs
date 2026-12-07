@@ -1,0 +1,93 @@
+using Diduny.Win.Core.Library;
+
+namespace Diduny.Win.Core.Meetings.Engine;
+
+/// <summary>A transcript from one engine run: the text and, when the engine gives them, timed turns.</summary>
+public sealed record MeetingRunTranscript(string Text, IReadOnlyList<TimedTranscriptSegment> Segments)
+{
+    public static MeetingRunTranscript Of(string text) => new(text, []);
+}
+
+// Port of: QueueEngineRunner (Diduny/Core/Services/QueueEngineRunner.swift)
+/// <summary>
+/// Sends each engine to itself for one queue item. Diduny Cloud takes the stored file (FLAC or WAV); every other
+/// engine gets a 16 kHz mono WAV. The app builds it over <c>CloudTranscriptionService</c> and the P5 batch engines;
+/// tests pass their own delegates.
+/// </summary>
+public sealed class MeetingQueueEngineRunner(
+    Func<string, bool, IReadOnlyList<string>, CancellationToken, Task<MeetingRunTranscript>> cloud,
+    Func<string, string?, string, CancellationToken, Task<MeetingRunTranscript>> batch,
+    Func<string, string, CancellationToken, Task<string>>? translateText = null)
+{
+    /// <summary>Diduny Cloud: <c>(audio path, diarize, hints)</c>.</summary>
+    public Func<string, bool, IReadOnlyList<string>, CancellationToken, Task<MeetingRunTranscript>> Cloud { get; } = cloud;
+
+    /// <summary>Any other engine: <c>(engine, model, wav path)</c>.</summary>
+    public Func<string, string?, string, CancellationToken, Task<MeetingRunTranscript>> Batch { get; } = batch;
+
+    public Task<MeetingRunTranscript> TranscribeAsync(string engine, string? model, string audioPath, bool diarize, IReadOnlyList<string> hints, CancellationToken cancellationToken) =>
+        engine == MeetingEngineIds.DidunyCloud
+            ? Cloud(audioPath, diarize, hints, cancellationToken)
+            : Batch(engine, model, audioPath, cancellationToken);
+
+    /// <summary>The engine's transcript, then Diduny's text translation into <paramref name="target"/>.
+    /// OPEN-QUESTION: the Mac lets Whisper translate into English itself; this runner always uses the text step.</summary>
+    public async Task<MeetingRunTranscript> TranslateAsync(string engine, string? model, string audioPath, string target, CancellationToken cancellationToken)
+    {
+        var transcript = await TranscribeAsync(engine, model, audioPath, diarize: false, [], cancellationToken);
+        if (translateText is null)
+        {
+            throw new InvalidOperationException("No translator.");
+        }
+
+        return MeetingRunTranscript.Of(await translateText(transcript.Text, target, cancellationToken));
+    }
+
+    /// <summary>
+    /// The parts in time order: kept live text as it is, every other range through <paramref name="run"/>. A failed range
+    /// keeps what is ready and the first error; <paramref name="failedPart"/> (spec 10 §10.1 "[part not transcribed]")
+    /// stands in for it, or nothing when null (the Mac). A cancel stops at once.
+    /// </summary>
+    public static async Task<(string Text, Exception? Error)> ComposePartsAsync(
+        IReadOnlyList<MeetingTranscriptPart> parts,
+        Func<AudioTrimRange?, string, Task<string>> run,
+        string? failedPart = null)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        ArgumentNullException.ThrowIfNull(run);
+        var texts = new List<string>();
+        Exception? firstError = null;
+        foreach (var part in parts)
+        {
+            switch (part)
+            {
+                case MeetingTranscriptPart.LiveText live:
+                    texts.Add(live.Text);
+                    break;
+                case MeetingTranscriptPart.AfterStop afterStop:
+                    try
+                    {
+                        texts.Add(await run(afterStop.Range, afterStop.Engine));
+                    }
+                    catch (OperationCanceledException ex)
+                    {
+                        return (string.Join("\n\n", texts), ex);
+                    }
+                    catch (Exception ex) when (ex is not OutOfMemoryException)
+                    {
+                        firstError ??= ex;
+                        if (failedPart is not null)
+                        {
+                            texts.Add(failedPart);
+                        }
+                    }
+
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return (string.Join("\n\n", texts), firstError);
+    }
+}

@@ -3222,4 +3222,148 @@
     <value>{0} з {1} кредитів</value>
     <comment>Usage (P5 S1)</comment>
   </data>
+  <data name="MeetingEngine_LineNoInternetRecording" xml:space="preserve">
+    <value>Немає інтернету. Запис триває без тексту наживо.</value>
+    <comment>Spec 11 section 2.2, switch failure on Record only</comment>
+  </data>
+  <data name="MeetingEngine_LineQuotaMoved" xml:space="preserve">
+    <value>Квоту Diduny вичерпано. Запис триває без тексту наживо.</value>
+    <comment>Spec 11 section 2.2</comment>
+  </data>
+  <data name="MeetingEngine_LineOffline" xml:space="preserve">
+    <value>Немає інтернету. Запис триває.</value>
+    <comment>Spec 11 section 2.2</comment>
+  </data>
+  <data name="MeetingEngine_LineBattery" xml:space="preserve">
+    <value>Від батареї живий текст на цьому ПК швидко її розряджає.</value>
+    <comment>Spec 11 section 2.2, Windows wording (this PC)</comment>
+  </data>
+  <data name="MeetingEngine_LinkTryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+    <comment>Spec 11 section 2.2, link</comment>
+  </data>
+  <data name="MeetingEngine_LinkUseLocal" xml:space="preserve">
+    <value>Перейти на Локально</value>
+    <comment>Spec 11 section 2.2, link</comment>
+  </data>
+  <data name="MeetingEngine_LinkUseCloud" xml:space="preserve">
+    <value>Перейти на Хмару</value>
+    <comment>Spec 11 section 2.2, link</comment>
+  </data>
+  <data name="MeetingEngine_MarkerSwitched" xml:space="preserve">
+    <value>{0} · перемкнено: {1}</value>
+    <comment>Spec 11 section 2.3; {0} = time, {1} = segment or engine</comment>
+  </data>
+  <data name="MeetingEngine_MarkerNow" xml:space="preserve">
+    <value>{0} · тепер {1}</value>
+    <comment>Spec 11 section 2.3; {0} = time, {1} = language pair</comment>
+  </data>
+  <data name="MeetingEngine_GapOpen" xml:space="preserve">
+    <value>Тут не буде тексту, поки не перемкнеш назад. Усе це увійде в транскрипт після зупинки.</value>
+    <comment>Spec 11 section 2.3</comment>
+  </data>
+  <data name="MeetingEngine_GapClosed" xml:space="preserve">
+    <value>Без тексту наживо: {0}. Це увійде в транскрипт після зупинки.</value>
+    <comment>Spec 11 section 2.3; {0} = length</comment>
+  </data>
+  <data name="MeetingEngine_SegmentLocal" xml:space="preserve">
+    <value>Локально</value>
+    <comment>Spec 11 section 1.1, segment name in lines and markers</comment>
+  </data>
+  <data name="MeetingEngine_SegmentCloud" xml:space="preserve">
+    <value>Хмара</value>
+    <comment>Spec 11 section 1.1, segment name in lines and markers</comment>
+  </data>
+  <data name="MeetingEngine_SegmentRecordOnly" xml:space="preserve">
+    <value>Лише запис</value>
+    <comment>Spec 11 section 1.1, segment name in lines and markers</comment>
+  </data>
+  <data name="MeetingEngine_NoSpeakerLabels" xml:space="preserve">
+    <value>Без міток спікерів</value>
+    <comment>Spec 11 section 2.1, 3 s at Start with ElevenLabs</comment>
+  </data>
+  <data name="MeetingEngine_PreviewUnavailable" xml:space="preserve">
+    <value>Попередній текст недоступний</value>
+    <comment>Spec 11 section 2.1; UK proposed</comment>
+  </data>
+  <data name="MeetingEngine_StopPartsPc" xml:space="preserve">
+    <value>Текст наживо лишається. {0} розпізнає лише частини без нього, на цьому ПК.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopPartsCloud" xml:space="preserve">
+    <value>Текст наживо лишається. {0} розпізнає лише частини без нього, у хмарі.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopEndedPc" xml:space="preserve">
+    <value>Останній режим: {0}, тому {1} робить один транскрипт з усього запису, на цьому ПК. Він замінить текст наживо.</value>
+    <comment>Spec 11 section 3.3; {0} = segment, {1} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopEndedCloud" xml:space="preserve">
+    <value>Останній режим: {0}, тому {1} робить один транскрипт з усього запису, у хмарі. Він замінить текст наживо.</value>
+    <comment>Spec 11 section 3.3; {0} = segment, {1} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopChangedPc" xml:space="preserve">
+    <value>Під час зустрічі рушій змінювався, тому {0} робить один транскрипт з усього запису, на цьому ПК. Він замінить текст наживо.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopChangedCloud" xml:space="preserve">
+    <value>Під час зустрічі рушій змінювався, тому {0} робить один транскрипт з усього запису, у хмарі. Він замінить текст наживо.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopPreviewPc" xml:space="preserve">
+    <value>Текст наживо був чернеткою від {0}. {1} робить транскрипт усієї зустрічі, на цьому ПК. Він замінить текст наживо.</value>
+    <comment>Spec 11 section 3.3; {0} = preview engine, {1} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopPreviewCloud" xml:space="preserve">
+    <value>Текст наживо був чернеткою від {0}. {1} робить транскрипт усієї зустрічі, у хмарі. Він замінить текст наживо.</value>
+    <comment>Spec 11 section 3.3; {0} = preview engine, {1} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopRecordOnlyPc" xml:space="preserve">
+    <value>{0} робить транскрипт усієї зустрічі, на цьому ПК.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_StopRecordOnlyCloud" xml:space="preserve">
+    <value>{0} робить транскрипт усієї зустрічі, у хмарі.</value>
+    <comment>Spec 11 section 3.3; {0} = engine</comment>
+  </data>
+  <data name="MeetingEngine_PartNotTranscribed" xml:space="preserve">
+    <value>[частину не розпізнано]</value>
+    <comment>Spec 11 section 3.4, saved in the transcript</comment>
+  </data>
+  <data name="MeetingEngine_CaptionLiveNoLabels" xml:space="preserve">
+    <value>Текст наживо · без міток спікерів</value>
+    <comment>Meeting panel caption, own-key engine</comment>
+  </data>
+  <data name="MeetingEngine_CaptionPreviewNoLabels" xml:space="preserve">
+    <value>Текст наживо (чернетка) · без міток спікерів</value>
+    <comment>Meeting panel caption, Local (Whisper preview)</comment>
+  </data>
+  <data name="MeetingEngine_CaptionRecordOnlyPc" xml:space="preserve">
+    <value>Без тексту наживо · після Stop, на цьому ПК</value>
+    <comment>Meeting panel caption, Record only with an engine on this PC</comment>
+  </data>
+  <data name="MeetingEngine_ModesLocal" xml:space="preserve">
+    <value>Локальний рушій</value>
+    <comment>Spec 11 section 1.2, Modes › Meeting</comment>
+  </data>
+  <data name="MeetingEngine_ModesLocalCaption" xml:space="preserve">
+    <value>Живий текст створюється на цьому ПК.</value>
+    <comment>Spec 11 section 1.2, Windows wording (this PC)</comment>
+  </data>
+  <data name="MeetingEngine_ModesRecordOnly" xml:space="preserve">
+    <value>Транскрипт для «Лише запис»</value>
+    <comment>Spec 11 section 1.2, Modes › Meeting</comment>
+  </data>
+  <data name="MeetingEngine_ModesRecordOnlyCaption" xml:space="preserve">
+    <value>Створюється після зупинки. Радимо рушії на цьому ПК; мітки мовців дає Diduny Cloud.</value>
+    <comment>Spec 11 section 1.2, Windows wording (this PC)</comment>
+  </data>
+  <data name="MeetingEngine_ModesGroupPc" xml:space="preserve">
+    <value>На цьому ПК, рекомендовано</value>
+    <comment>Spec 11 section 1.1, Record only menu group</comment>
+  </data>
+  <data name="MeetingEngine_ModesGroupCloud" xml:space="preserve">
+    <value>Хмара</value>
+    <comment>Spec 11 section 1.1, Record only menu group</comment>
+  </data>
 </root>

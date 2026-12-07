@@ -226,7 +226,7 @@ public sealed partial class MeetingsPage : UserControl
     /// <summary>
     /// Port of: ModeExpanders.silenceRow (Diduny/Features/Settings/Modes/ModeExpanders.swift) for the meeting: a switch
     /// and the seconds (30, 60, 120 and a stored value), the seconds disabled while off. Shared with Modes > Meeting.
-    /// OPEN-QUESTION Q2: off by default in v1 (no call or calendar hold until P6).
+    /// On by default (P6 S1, spec 11 section 8): an active call holds the stop.
     /// </summary>
     internal static SettingsRow SilenceRow(MainWindowServices services, Func<bool> loading, bool last)
     {
