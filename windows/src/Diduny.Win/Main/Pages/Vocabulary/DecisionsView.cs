@@ -7,6 +7,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using static Diduny.Win.Main.Pages.SettingsLayout;
+using TypingDecisionKind = Diduny.Win.Core.Typing.Papuga.TypingDecisionKind;
+using TypingDecisionOrigin = Diduny.Win.Core.Typing.Papuga.TypingDecisionOrigin;
+using TypingHistoryRetention = Diduny.Win.Core.Typing.Papuga.ReplacementHistoryRetention;
 
 namespace Diduny.Win.Main.Pages.Vocabulary;
 

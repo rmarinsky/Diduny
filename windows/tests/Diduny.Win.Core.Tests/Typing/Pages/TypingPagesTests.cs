@@ -1,6 +1,10 @@
 using Diduny.Win.Core.Library;
 using Diduny.Win.Core.Settings;
 using Diduny.Win.Core.Typing.Pages;
+using TypingDecisionKind = Diduny.Win.Core.Typing.Papuga.TypingDecisionKind;
+using TypingDecisionOrigin = Diduny.Win.Core.Typing.Papuga.TypingDecisionOrigin;
+using TypingHistoryRetention = Diduny.Win.Core.Typing.Papuga.ReplacementHistoryRetention;
+using TypingSensitivity = Diduny.Win.Core.Typing.Papuga.AutoFixSensitivityPreset;
 
 namespace Diduny.Win.Core.Tests.Typing.Pages;
 
@@ -18,6 +22,30 @@ public sealed class TypingPageSettingsTests : IDisposable
     }
 
     private SettingsStore Store() => SettingsStore.Load(Path.Combine(root, "settings.json"));
+
+    /// <summary>P8 integration: the keys the page records are the shortcut the engine matches (Mac typingUndoShortcut).</summary>
+    [Fact]
+    public void Recorded_undo_keys_become_the_engine_shortcut()
+    {
+        var store = Store();
+        Assert.Null(store.TypingUndoShortcut);
+
+        var page = new TypingPageSettings(store) { UndoShortcutKeys = "ctrl+alt+sc2C/5A" };
+        Assert.Equal(new Core.Typing.Papuga.AutoFixUndoShortcut(0x2C, Core.Typing.Papuga.TypingModifiers.Ctrl | Core.Typing.Papuga.TypingModifiers.Alt), store.TypingUndoShortcut);
+
+        page.UndoHotkeyEnabled = false;
+        Assert.Null(store.TypingUndoShortcut);
+    }
+
+    /// <summary>P8 integration: a rule the page adds is the engine's rule (S2's stored format).</summary>
+    [Fact]
+    public void Page_rules_are_the_engine_rules()
+    {
+        var store = Store();
+        new TypingPageSettings(store).AddReplacement("ghbdsn", "привіт");
+        var rule = Assert.Single(store.TypingSettings.CustomAutoReplaceRules);
+        Assert.Equal(("ghbdsn", "привіт"), (rule.Source, rule.Target));
+    }
 
     [Fact]
     public void Defaults_match_the_spec()

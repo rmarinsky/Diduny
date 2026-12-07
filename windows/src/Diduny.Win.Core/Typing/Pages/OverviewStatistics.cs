@@ -13,12 +13,21 @@ public sealed record TypingDayStat(
     [property: JsonPropertyName("fixCount")] int FixCount,
     [property: JsonPropertyName("wordCount")] int WordCount)
 {
-    /// <summary>Papuga's aggregate formula: 2 s to notice and fix, plus typing the fixed words again.</summary>
+    /// <summary>Papuga's aggregate formula, from S2's stats (<see cref="Papuga.TypingDayStat.SecondsSaved"/>).</summary>
     public static double SecondsSaved(IEnumerable<TypingDayStat> rows, double wordsPerMinute)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        var list = rows.ToList();
-        return (list.Sum(r => r.FixCount) * 2.0) + (list.Sum(r => r.WordCount) * 60 / Math.Max(wordsPerMinute, 1));
+        return Papuga.TypingDayStat.SecondsSaved(rows.Select(r => r.ToEngineRow()), wordsPerMinute);
+    }
+
+    /// <summary>S2's row of the same day (the engine's <see cref="Papuga.TypingDailyStatsStore"/> type).</summary>
+    public Papuga.TypingDayStat ToEngineRow() => new(Day, FixCount, WordCount);
+
+    /// <summary>The page row of an engine row.</summary>
+    public static TypingDayStat From(Papuga.TypingDayStat row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return new(row.Day, row.FixCount, row.WordCount);
     }
 
     public static string DayKey(DateTime localDay) => localDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

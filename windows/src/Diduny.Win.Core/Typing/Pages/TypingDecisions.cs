@@ -1,23 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Diduny.Win.Core.Typing.Papuga;
 
 namespace Diduny.Win.Core.Typing.Pages;
-
-// Port of: TypingDecision.Kind (Packages/PapugaKit/Sources/PapugaKit/Engine/TypingDecisionLog.swift)
-public enum TypingDecisionKind
-{
-    Hint,
-    Replaced,
-    Undone,
-}
-
-// Port of: TypingDecision.Origin (Packages/PapugaKit/Sources/PapugaKit/Engine/TypingDecisionLog.swift)
-public enum TypingDecisionOrigin
-{
-    Layout,
-    Spelling,
-    Rule,
-}
 
 // Port of: TypingDecision (Packages/PapugaKit/Sources/PapugaKit/Engine/TypingDecisionLog.swift), the row the
 // Decisions tab shows. S2 ports the log itself (TypingDecisionLog); this is the page's view of one row.
@@ -59,39 +44,28 @@ public interface ITypingDecisionSource
 // Port of: TypingDecisionLog.clear (Packages/PapugaKit/Sources/PapugaKit/Engine/TypingDecisionLog.swift)
 /// <summary>
 /// The engine's <c>Typing\</c> folder (spec 13 section 15). <see cref="Clear"/> deletes the three history files.
-/// INTEGRATION (P8): the host passes S2's <c>TypingDecisionLog.Load</c> mapped to <see cref="TypingDecisionItem"/>.
+/// The app passes <see cref="LoadEngineLog"/>; the DEV demo and the tests pass <see cref="TypingDecisionFixture.LoadFolder"/>.
 /// </summary>
 public sealed class TypingDecisionFolder(string directory, Func<string, IReadOnlyList<TypingDecisionItem>> load) : ITypingDecisionSource
 {
     public static readonly IReadOnlyList<string> FileNames =
-        ["auto-fix-decisions.jsonl", "auto-fix-decision-aggregates.json", "replacement-history.jsonl"];
+        [AutoFixDecisionHistoryStore.DecisionsFileName, AutoFixDecisionHistoryStore.AggregatesFileName, ReplacementHistoryStore.FileName];
 
     public string Directory => directory;
 
     public IReadOnlyList<TypingDecisionItem> Load() => load(directory);
 
-    public void Clear()
-    {
-        foreach (var name in FileNames)
-        {
-            try
-            {
-                File.Delete(Path.Combine(directory, name));
-            }
-            catch (IOException)
-            {
-                // Mac: try? removeItem. A file in use stays.
-            }
-            catch (UnauthorizedAccessException)
-            {
-            }
-        }
-    }
+    public void Clear() => TypingDecisionLog.Clear(directory);
+
+    /// <summary>S2's <see cref="TypingDecisionLog.Load"/> (the engine's history files), as the page's rows.</summary>
+    public static IReadOnlyList<TypingDecisionItem> LoadEngineLog(string directory) =>
+        [.. TypingDecisionLog.Load(directory).Select(d => new TypingDecisionItem(
+            d.Id, d.Timestamp, d.Kind, d.Origin, d.Original, d.Converted, d.AppId, d.Confidence))];
 }
 
 /// <summary>
 /// A JSON array of <see cref="TypingDecisionItem"/> (camelCase, kinds and origins as lowercase names), for the demo
-/// harness and the tests until S2's log reader is merged.
+/// harness and the tests (the app reads S2's log, <see cref="TypingDecisionFolder.LoadEngineLog"/>).
 /// </summary>
 public static class TypingDecisionFixture
 {

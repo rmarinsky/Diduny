@@ -113,6 +113,42 @@ public sealed partial class SettingsStore
         TypingNeverFixWords = [.. TypingNeverFixWords.Where(w => !string.Equals(w, word, StringComparison.OrdinalIgnoreCase))];
     }
 
+    /// <summary>"Undo the last layout fix" switch: on when unset (Mac <c>undoLayoutFixHotkeyEnabled</c>).</summary>
+    public bool UndoLayoutFixHotkeyEnabled
+    {
+        get => GetBool(Keys.UndoLayoutFixHotkeyEnabled) ?? true;
+        set => Set(Keys.UndoLayoutFixHotkeyEnabled, value);
+    }
+
+    /// <summary>The recorded undo keys as <see cref="Shortcuts.ShortcutKeys"/> text; null when none (the default, spec 13
+    /// section 8).</summary>
+    public string? UndoLayoutFixShortcutKeys
+    {
+        get => GetString(Keys.UndoLayoutFixShortcutKeys);
+        set => Set(Keys.UndoLayoutFixShortcutKeys, value);
+    }
+
+    // Port of: SettingsStorage.typingUndoShortcut (Diduny/Core/Storage/SettingsStorage+Typing.swift)
+    /// <summary>The undo shortcut the engine matches on every key: null while the switch is off or no key chord is
+    /// recorded. Windows: by scan code (0xE000 added for an extended key), the modifier families as the engine's.</summary>
+    public AutoFixUndoShortcut? TypingUndoShortcut
+    {
+        get
+        {
+            if (!UndoLayoutFixHotkeyEnabled || Shortcuts.ShortcutKeys.Parse(UndoLayoutFixShortcutKeys) is not Shortcuts.ShortcutKeys.Chord chord)
+            {
+                return null;
+            }
+
+            var modifiers = TypingModifiers.None;
+            modifiers |= chord.Modifiers.HasFlag(Gestures.ModifierFamilies.Ctrl) ? TypingModifiers.Ctrl : TypingModifiers.None;
+            modifiers |= chord.Modifiers.HasFlag(Gestures.ModifierFamilies.Alt) ? TypingModifiers.Alt : TypingModifiers.None;
+            modifiers |= chord.Modifiers.HasFlag(Gestures.ModifierFamilies.Shift) ? TypingModifiers.Shift : TypingModifiers.None;
+            modifiers |= chord.Modifiers.HasFlag(Gestures.ModifierFamilies.Win) ? TypingModifiers.Win : TypingModifiers.None;
+            return new AutoFixUndoShortcut((ushort)(chord.ScanCode | (chord.Extended ? 0xE000u : 0u)), modifiers);
+        }
+    }
+
     /// <summary>What the engine reads (Mac <c>typingSettings</c>): the preset, the switch policy, the toast, the app
     /// list, the cadence, the allowlist (never-fix words + speech Vocabulary terms, de-duplicated ignoring case), the
     /// rules and the retention. Built fresh on each read.</summary>
@@ -157,6 +193,8 @@ public sealed partial class SettingsStore
         public const string TypingCustomReplaceRules = "typing.customReplaceRules";
         public const string TypingLearnVocabulary = "typing.learnVocabulary";
         public const string TypingHistoryRetention = "typing.historyRetention";
+        public const string UndoLayoutFixHotkeyEnabled = "undoLayoutFixHotkeyEnabled";
+        public const string UndoLayoutFixShortcutKeys = "undoLayoutFixShortcutKeys";
     }
 }
 

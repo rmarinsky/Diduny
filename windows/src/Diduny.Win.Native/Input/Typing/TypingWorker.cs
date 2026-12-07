@@ -64,6 +64,10 @@ public sealed class TypingWorker : IClock, IDisposable
 
     public bool IsOnWorker => Environment.CurrentManagedThreadId == thread.ManagedThreadId;
 
+    /// <summary>The built-in rule of the window the last key went to (P8 integration: the Mistyping page's elevated
+    /// line). Read on the worker only.</summary>
+    public WindowsAppRule CurrentRule => context.Rule;
+
     /// <summary>Starts the thread and the source. <paramref name="sink"/> is called on the worker only.</summary>
     public void Start(ITypingInputSink inputSink)
     {

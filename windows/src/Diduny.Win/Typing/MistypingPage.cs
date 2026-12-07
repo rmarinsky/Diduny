@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using static Diduny.Win.Main.Pages.SettingsLayout;
+using TypingSensitivity = Diduny.Win.Core.Typing.Papuga.AutoFixSensitivityPreset;
 
 namespace Diduny.Win.Typing;
 

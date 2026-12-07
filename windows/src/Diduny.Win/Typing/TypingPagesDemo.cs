@@ -4,6 +4,8 @@ using Diduny.Win.Main;
 using Diduny.Win.Main.Pages;
 using Diduny.Win.Main.Pages.Overview;
 using Diduny.Win.Main.Pages.Recordings;
+using TypingDecisionKind = Diduny.Win.Core.Typing.Papuga.TypingDecisionKind;
+using TypingDecisionOrigin = Diduny.Win.Core.Typing.Papuga.TypingDecisionOrigin;
 
 namespace Diduny.Win.Typing;
 
