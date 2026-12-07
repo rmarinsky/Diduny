@@ -84,6 +84,7 @@ public sealed class CloudRealtimeClient : IAsyncDisposable
     private bool awaitingFinalizeResponse;
     private bool didReceiveFinishedSignal;
     private TaskCompletionSource? finishedTcs;
+    private bool finalizeEndedEarly;
     private double? lastRealtimeTokenAt;
     private int finalizeTokenCount;
     private int finalizeCharacterCount;
@@ -488,6 +489,7 @@ public sealed class CloudRealtimeClient : IAsyncDisposable
         {
             awaitingFinalizeResponse = true;
             didReceiveFinishedSignal = false;
+            finalizeEndedEarly = false;
             lastRealtimeTokenAt = null;
             finalizeTokenCount = 0;
             finalizeCharacterCount = 0;
@@ -523,8 +525,21 @@ public sealed class CloudRealtimeClient : IAsyncDisposable
             }
 
             var snapshot = ReadFinalizeState();
+            bool endedEarly;
+            lock (finalizeGate)
+            {
+                endedEarly = finalizeEndedEarly;
+            }
+
             if (snapshot.Finished)
             {
+                result = MakeFinalizeResult(profile, startedAt, snapshot, timedOut: false, quietWindowReached: true);
+            }
+            else if (endedEarly)
+            {
+                // [Win] The server sent an error or closed the socket: no finished signal can come, so the wait
+                // ends at once instead of running out the profile timeout.
+                Log.Transcription.Info($"Cloud RT: finalize ended early, the session closed without a finished signal");
                 result = MakeFinalizeResult(profile, startedAt, snapshot, timedOut: false, quietWindowReached: true);
             }
             else
@@ -723,6 +738,7 @@ public sealed class CloudRealtimeClient : IAsyncDisposable
                 var code = response.ErrorCode ?? "unknown";
                 var error = RealtimeTranscriptionException.ConnectionFailed($"{code}: {message}");
                 Log.Transcription.Error($"Cloud RT: server error {Log.Public(code)}");
+                EndFinalizeWaitEarly();
                 ErrorOccurred?.Invoke(error);
                 StatusChanged?.Invoke(RealtimeConnectionStatus.Failed(RealtimeFailureReason.EngineError));
                 return;
@@ -810,6 +826,7 @@ public sealed class CloudRealtimeClient : IAsyncDisposable
         // A stopped or completed session must not restart, whatever the callback order.
         if (endingSession)
         {
+            EndFinalizeWaitEarly();
             EndBufferingSession();
             StatusChanged?.Invoke(RealtimeConnectionStatus.Disconnected);
             return;
@@ -1016,6 +1033,19 @@ public sealed class CloudRealtimeClient : IAsyncDisposable
                 lastRealtimeTokenAt = clock.Now;
                 finalizeTokenCount += tokens.Count;
                 finalizeCharacterCount += tokens.Sum(t => new StringInfo(t.Text).LengthInTextElements);
+            }
+        }
+    }
+
+    /// <summary>A finalize in progress stops waiting: the session ended without a finished signal.</summary>
+    private void EndFinalizeWaitEarly()
+    {
+        lock (finalizeGate)
+        {
+            if (awaitingFinalizeResponse && !didReceiveFinishedSignal)
+            {
+                finalizeEndedEarly = true;
+                finishedTcs?.TrySetResult();
             }
         }
     }

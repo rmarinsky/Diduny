@@ -37,11 +37,9 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
     private uint threadId;
     private UnhookWindowsHookExSafeHandle? hook;
     private HWND watchdogWindow;
+    private readonly HookWatchdogRule watchdogRule = new(ReinstallCooldown);
     private long hookEvents;
     private long rawEvents;
-    private long hookEventsAtCheck;
-    private long rawEventsAtCheck;
-    private double lastReinstall = double.NegativeInfinity;
     private volatile bool stopping;
     private volatile Action<bool>? typingObserver;
     private volatile TypingKeySource? typingKeys;
@@ -342,22 +340,17 @@ public sealed unsafe class KeyboardHook : IDisposable, IGestureOutput, IDelaySch
         return PInvoke.DefWindowProc(hwnd, msg, wParam, lParam);
     }
 
-    /// <summary>Raw input saw keys but the hook saw none since the last check: Windows removed the hook.</summary>
+    /// <summary>Raw input saw keys but the hook saw none for two checks in a row: Windows removed the hook
+    /// (<see cref="HookWatchdogRule"/>).</summary>
     private void Watchdog()
     {
-        var now = SystemClock.Instance.Now;
-        var rawMoved = rawEvents != rawEventsAtCheck;
-        var hookMoved = hookEvents != hookEventsAtCheck;
-        if (rawMoved && !hookMoved && now - lastReinstall >= ReinstallCooldown)
+        if (watchdogRule.Check(hookEvents, rawEvents, SystemClock.Instance.Now))
         {
-            lastReinstall = now;
             ReinstallCount++;
-            Log.Input.Warning($"keyboard hook looks removed - reinstalling (count {ReinstallCount})");
+            Log.Input.Warning($"keyboard hook looks removed - reinstalling (count {ReinstallCount}, slowest callback {HookLatency.Snapshot().MaxMs:F0} ms)");
             InstallHook();
         }
 
-        rawEventsAtCheck = rawEvents;
-        hookEventsAtCheck = hookEvents;
         if (!stopping)
         {
             Schedule(WatchdogInterval, Watchdog);

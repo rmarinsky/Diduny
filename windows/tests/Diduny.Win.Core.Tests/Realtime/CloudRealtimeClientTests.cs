@@ -350,14 +350,29 @@ public sealed class CloudRealtimeClientTests
 
         socket.PushDrop();
         await Wait.Until(() => harness.Statuses[^1] == RealtimeConnectionStatus.Disconnected);
-        await harness.Delays.Fire(TimeSpan.FromSeconds(1.2));
+        // [Win] The drop ends the finalize wait at once; the 1.2 s timeout never fires.
         var result = await finalize;
 
-        Assert.True(result.TimedOut);
+        Assert.False(result.TimedOut);
         Assert.False(result.DidReceiveFinishedSignal);
         Assert.True(result.QuietWindowReached);
         Assert.Equal("dictation_fast", result.ProfileName);
         Assert.DoesNotContain(harness.Statuses, s => s is RealtimeConnectionStatus.ReconnectingStatus);
+    }
+
+    [Fact]
+    public async Task Error_frame_during_finalize_ends_the_wait_at_once()
+    {
+        var harness = new RealtimeHarness();
+        var socket = await harness.ConnectReady();
+        var finalize = harness.Client.FinalizeAsync(RealtimeFinalizeProfile.DictationFast);
+        await Wait.Until(() => socket.Sent.Count == 3);
+
+        socket.PushText("""{"errorCode":"400","message":"no audio"}""");
+        var result = await finalize;
+
+        Assert.False(result.TimedOut);
+        Assert.False(result.DidReceiveFinishedSignal);
     }
 
     [Fact]
