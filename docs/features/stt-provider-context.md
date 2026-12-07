@@ -18,6 +18,10 @@ Rules for every provider:
 
 - **Personal data.** Terms, text and attendee names never go to a log. Log only counts and sizes
   (`SpeechUserContext.logSummary(of:)` on the client, `sonioxContextLogFields` on the backend).
+- **No secrets leave the Mac.** `SecretFilter` drops every term or glossary pair that looks like an email, API key or
+  token, private key, card number, password or random string, and removes such words from `domain` and `text`.
+  It runs in `SpeechUserContext.current` and `vocabularyTerms`, so every engine gets the filtered list; vocabulary
+  learning skips such words too. A new provider must take its context from these two functions only.
 - **Order is priority.** When a provider limit cuts the list, keep the person's words and cut from the end.
 - **Session start only.** A word added during a live session is used from the next session.
 - **A bias, not a guarantee.** Every provider uses a term only when it fits what it hears. A word that sounds like

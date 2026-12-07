@@ -66,7 +66,7 @@ struct SpeechUserContext: Equatable {
         var seen = Set<String>()
         return (settings.speechVocabularyTerms + settings.typingCustomReplaceRules.map(\.target))
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+            .filter { !$0.isEmpty && !SecretFilter.looksSecret($0) && seen.insert($0.lowercased()).inserted }
     }
 
     /// From Settings: the person's words, then Diduny's built-in names, then the meeting's attendees.
@@ -74,13 +74,16 @@ struct SpeechUserContext: Equatable {
         let meeting = settings.speechUsesCalendarContext ? calendarMeeting : nil
         // Attendees with only an email give no spoken name.
         let attendees = meeting?.attendees?.compactMap { $0.name?.nilIfBlank }.filter { !$0.contains("@") } ?? []
+        // Nothing secret-looking leaves the Mac (SecretFilter): terms and glossary pairs are dropped,
+        // free text loses the secret words.
         return SpeechUserContext(
-            domain: settings.speechDomain,
-            text: meeting?.title.nilIfBlank.map { "Meeting: \($0)" } ?? "",
-            terms: vocabularyTerms(settings: settings)
+            domain: SecretFilter.redacted(settings.speechDomain),
+            text: meeting?.title.nilIfBlank.map { SecretFilter.redacted("Meeting: \($0)") } ?? "",
+            terms: (vocabularyTerms(settings: settings)
                 + ProtectedLexiconService.shared.vocabularyHints(language: nil, limit: termsLimit)
-                + attendees,
+                + attendees).filter { !SecretFilter.looksSecret($0) },
             translationTerms: settings.speechTranslationTerms
+                .filter { !SecretFilter.looksSecret($0.source) && !SecretFilter.looksSecret($0.target) }
         )
     }
 

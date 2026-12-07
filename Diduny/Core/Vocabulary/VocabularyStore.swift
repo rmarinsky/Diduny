@@ -99,7 +99,7 @@ final class VocabularyStore {
     }
 
     private func learnWord(_ raw: String, signal: VocabularySignal, language: String?) {
-        guard TypingEngine.isVocabularyCandidate(raw) else { return }
+        guard TypingEngine.isVocabularyCandidate(raw), !SecretFilter.looksSecret(raw) else { return }
         let word = raw.trimmingCharacters(in: .punctuationCharacters.union(.whitespacesAndNewlines))
         let key = "\(signal.rawValue):\(word.lowercased())"
         var counter = counters[key] ?? VocabularyCounter(spelling: word, lastSeen: now())
