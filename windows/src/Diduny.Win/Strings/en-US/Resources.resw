@@ -4042,4 +4042,228 @@
     <value>Copy link</value>
     <comment>Button (new for Windows) (P7 A)</comment>
   </data>
+  <data name="Recordings_SearchPlaceholder" xml:space="preserve">
+    <value>Search meetings, people and transcripts</value>
+    <comment>Recordings search field (P7 C)</comment>
+  </data>
+  <data name="Recordings_SearchClear" xml:space="preserve">
+    <value>Clear search</value>
+    <comment>Recordings search clear button, accessible name (P7 C, Win a11y)</comment>
+  </data>
+  <data name="Recordings_PresentationName" xml:space="preserve">
+    <value>Calendar or list</value>
+    <comment>Recordings presentation switch, accessible name (P7 C)</comment>
+  </data>
+  <data name="Recordings_Calendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Recordings presentation segment (P7 C)</comment>
+  </data>
+  <data name="Recordings_List" xml:space="preserve">
+    <value>List</value>
+    <comment>Recordings presentation segment (P7 C)</comment>
+  </data>
+  <data name="Recordings_Show" xml:space="preserve">
+    <value>Show</value>
+    <comment>Recordings segments, accessible name (P7 C)</comment>
+  </data>
+  <data name="Recordings_SegmentAll" xml:space="preserve">
+    <value>All</value>
+    <comment>Recordings segment (P7 C)</comment>
+  </data>
+  <data name="Recordings_SegmentMeetings" xml:space="preserve">
+    <value>Meetings</value>
+    <comment>Recordings segment (P7 C)</comment>
+  </data>
+  <data name="Recordings_SegmentDictations" xml:space="preserve">
+    <value>Dictations</value>
+    <comment>Recordings segment (P7 C)</comment>
+  </data>
+  <data name="Recordings_MoreFilters" xml:space="preserve">
+    <value>More filters</value>
+    <comment>Recordings filter menu button (P7 C)</comment>
+  </data>
+  <data name="Recordings_HasTranslation" xml:space="preserve">
+    <value>Has translation</value>
+    <comment>Recordings filter menu item (P7 C)</comment>
+  </data>
+  <data name="Recordings_AllCalendars" xml:space="preserve">
+    <value>All calendars</value>
+    <comment>Recordings filter menu item (P7 C)</comment>
+  </data>
+  <data name="Recordings_CalendarFallback" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Recordings filter menu: a calendar without a name (P7 C)</comment>
+  </data>
+  <data name="Recordings_NoResults" xml:space="preserve">
+    <value>No Results</value>
+    <comment>Recordings empty search (P7 C)</comment>
+  </data>
+  <data name="Day_PreviousWeek" xml:space="preserve">
+    <value>Previous week</value>
+    <comment>Recordings day view week strip (P7 C)</comment>
+  </data>
+  <data name="Day_NextWeek" xml:space="preserve">
+    <value>Next week</value>
+    <comment>Recordings day view week strip (P7 C)</comment>
+  </data>
+  <data name="Day_Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>Recordings day view button and now line (P7 C)</comment>
+  </data>
+  <data name="Day_NowTooltip" xml:space="preserve">
+    <value>Go to today, at the current time (Ctrl+T)</value>
+    <comment>Win text: Mac ⌘T (P7 C, Q69)</comment>
+  </data>
+  <data name="Day_ZoomOut" xml:space="preserve">
+    <value>Zoom out: group notes by half hour</value>
+    <comment>Recordings day view zoom (P7 C)</comment>
+  </data>
+  <data name="Day_ZoomIn" xml:space="preserve">
+    <value>Zoom in: smaller groups, down to single notes</value>
+    <comment>Recordings day view zoom (P7 C)</comment>
+  </data>
+  <data name="Day_NotRecorded" xml:space="preserve">
+    <value>not recorded</value>
+    <comment>Recordings day view event without a recording (P7 C)</comment>
+  </data>
+  <data name="Day_Attach" xml:space="preserve">
+    <value>Attach</value>
+    <comment>Recordings day view button (P7 C)</comment>
+  </data>
+  <data name="Day_AttachTo" xml:space="preserve">
+    <value>Attach to {0}</value>
+    <comment>{0} = event title (P7 C)</comment>
+  </data>
+  <data name="Day_DetachFromEvent" xml:space="preserve">
+    <value>Detach from event</value>
+    <comment>Recordings day view block context menu (P7 C, Win a11y)</comment>
+  </data>
+  <data name="Day_DetachHint" xml:space="preserve">
+    <value>Release to detach from the event</value>
+    <comment>Recordings day view drag hint (P7 C)</comment>
+  </data>
+  <data name="Day_Dictations" xml:space="preserve">
+    <value>{0} dictations</value>
+    <comment>{0} = count (P7 C)</comment>
+  </data>
+  <data name="Day_MoreInInspector" xml:space="preserve">
+    <value>{0} more, all of them are in the inspector</value>
+    <comment>{0} = count (P7 C)</comment>
+  </data>
+  <data name="Day_MoreAtThisTime" xml:space="preserve">
+    <value>{0} more at this time</value>
+    <comment>{0} = count (P7 C)</comment>
+  </data>
+  <data name="Day_StatusNeedsRecovery" xml:space="preserve">
+    <value>Needs recovery</value>
+    <comment>Recordings day view status (P7 C)</comment>
+  </data>
+  <data name="Day_StatusTranscribing" xml:space="preserve">
+    <value>Transcribing</value>
+    <comment>Recordings day view status (P7 C)</comment>
+  </data>
+  <data name="Day_StatusFailed" xml:space="preserve">
+    <value>Failed</value>
+    <comment>Recordings day view status (P7 C)</comment>
+  </data>
+  <data name="Day_StatusRecording" xml:space="preserve">
+    <value>Recording</value>
+    <comment>Recordings day view status (P7 C)</comment>
+  </data>
+  <data name="Day_StatusReady" xml:space="preserve">
+    <value>Transcript ready</value>
+    <comment>Recordings day view status (P7 C)</comment>
+  </data>
+  <data name="Day_StatusNotTranscribed" xml:space="preserve">
+    <value>Not transcribed yet</value>
+    <comment>Recordings day view status (P7 C)</comment>
+  </data>
+  <data name="Day_Empty" xml:space="preserve">
+    <value>No recordings or events on this day.</value>
+    <comment>Recordings day view (P7 C)</comment>
+  </data>
+  <data name="Day_EventName" xml:space="preserve">
+    <value>Calendar event: {0}</value>
+    <comment>{0} = event title, accessible name (P7 C)</comment>
+  </data>
+  <data name="Day_FilesHeader" xml:space="preserve">
+    <value>Files and links added this day</value>
+    <comment>Recordings day view (P7 C)</comment>
+  </data>
+  <data name="Organize_Title" xml:space="preserve">
+    <value>Project and people</value>
+    <comment>Recording detail section (P7 C)</comment>
+  </data>
+  <data name="Organize_Project" xml:space="preserve">
+    <value>Project</value>
+    <comment>Recording detail organize row (P7 C)</comment>
+  </data>
+  <data name="Organize_Tags" xml:space="preserve">
+    <value>Tags</value>
+    <comment>Recording detail organize row (P7 C)</comment>
+  </data>
+  <data name="Organize_People" xml:space="preserve">
+    <value>People</value>
+    <comment>Recording detail organize row (P7 C)</comment>
+  </data>
+  <data name="Organize_None" xml:space="preserve">
+    <value>None</value>
+    <comment>Organize Project placeholder (P7 C)</comment>
+  </data>
+  <data name="Organize_CommaSeparated" xml:space="preserve">
+    <value>Comma-separated</value>
+    <comment>Organize Tags and People placeholder (P7 C)</comment>
+  </data>
+  <data name="Organize_Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>Organize speaker name placeholder (P7 C)</comment>
+  </data>
+  <data name="Organize_SaveFailed" xml:space="preserve">
+    <value>Diduny could not save the change.</value>
+    <comment>Organize error (P7 C)</comment>
+  </data>
+  <data name="Organize_RecordingTitle" xml:space="preserve">
+    <value>Recording title</value>
+    <comment>Detail title field placeholder and name (P7 C)</comment>
+  </data>
+  <data name="Organize_ClickToRename" xml:space="preserve">
+    <value>Click to rename</value>
+    <comment>Detail title field tooltip (P7 C)</comment>
+  </data>
+  <data name="Organize_DetailsUnchanged" xml:space="preserve">
+    <value>The title and description were left unchanged.</value>
+    <comment>Detail title or description save failed (P7 C)</comment>
+  </data>
+  <data name="Organize_EventTitle" xml:space="preserve">
+    <value>Event title:</value>
+    <comment>Detail suggestion line (P7 C)</comment>
+  </data>
+  <data name="Organize_SuggestedFromTranscript" xml:space="preserve">
+    <value>Suggested from the transcript:</value>
+    <comment>Detail suggestion line (P7 C)</comment>
+  </data>
+  <data name="Organize_NotesPlaceholder" xml:space="preserve">
+    <value>Who was it with? Notes</value>
+    <comment>Detail description field without an event (P7 C)</comment>
+  </data>
+  <data name="Organize_Description" xml:space="preserve">
+    <value>Description</value>
+    <comment>Detail description field with an event (P7 C)</comment>
+  </data>
+  <data name="Organize_AddDescription" xml:space="preserve">
+    <value>Add description</value>
+    <comment>Detail More menu (P7 C)</comment>
+  </data>
+  <data name="Organize_EditDescription" xml:space="preserve">
+    <value>Edit description</value>
+    <comment>Detail More menu (P7 C)</comment>
+  </data>
+  <data name="Organize_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Detail description editor (P7 C)</comment>
+  </data>
+  <data name="Organize_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Detail description editor (P7 C)</comment>
+  </data>
 </root>

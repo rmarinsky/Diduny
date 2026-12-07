@@ -198,6 +198,7 @@ public sealed class AppHost : IDisposable
             mainWindow.UsePages(services);
             calendar.Start(); // P7 A
             mainWindow.GeneralPage!.ClipboardClearRequested += () => clipboardHistory?.Store.Clear(); // P5 S4
+            mainWindow.RecordingsPage!.Editor = new Main.Pages.Recordings.LibraryRecordingsEditor(dictation.Library); // P7 C
             onboarding = StartOnboarding(dictation, services);
             dictation.Billing.Changed += (_, _) => dispatcher.TryEnqueue(() =>
             {

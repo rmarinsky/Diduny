@@ -76,6 +76,15 @@ public sealed class RecordingsLibrary : IDisposable
     /// <summary>Stores calendar links and candidates for meeting rows (<see cref="RecordingsLibraryStorage.ApplyCalendarMatches"/>).</summary>
     public Task<bool> ApplyCalendarMatchesAsync(IReadOnlyDictionary<Guid, Calendar.CalendarRecordingMatch> matches) =>
         RunAsync(s => s.ApplyCalendarMatches(matches));
+    // P7 C
+
+    /// <summary>Title and description (detail header); blank values store null.</summary>
+    public Task<bool> UpdateDetailsAsync(Guid id, string title, string description) => RunAsync(s => s.UpdateDetails(id, title, description));
+
+    /// <summary>Project, tags, people and speaker names with the storage cleanup rules (spec 12 section 8.2).</summary>
+    public Task<bool> UpdateOrganizationAsync(Guid id, Func<Recording, Recording> change) => RunAsync(s => s.UpdateOrganization(id, change));
+
+    // End P7 C
 
     public Task<bool> UpdateStatusAsync(Guid id, ProcessingStatus status, string? text = null, string? error = null, string? translationTargetLanguageCode = null) =>
         RunAsync(s =>

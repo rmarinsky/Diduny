@@ -1,7 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Diduny.Win.Core.Calendar;
+using Diduny.Win.Core.Library;
+using Diduny.Win.Core.Library.Search;
 using Diduny.Win.Core.Logging;
 using Diduny.Win.Core.Presentation;
+using Diduny.Win.Core.Settings;
+using Diduny.Win.Main.Pages.Recordings;
 using Diduny.Win.Services;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -13,7 +18,8 @@ using VirtualKey = Windows.System.VirtualKey;
 namespace Diduny.Win.Main.Pages;
 
 /// <summary>
-/// Recordings, v1 simple list (spec 05 section 3): newest first in one card, row play / copy / transcribe / delete,
+/// Recordings (spec 05 section 3; spec 12 sections 7-8, P7 C): search, segments, More filters, the Calendar / List
+/// switch and the day view. The list: newest first in one card, row play / copy / transcribe / delete,
 /// recovery rows with Process recovery / Save audio only / Discard, delete through a confirm dialog to the Recycle Bin
 /// (OPEN-QUESTIONS Q12), empty state. Keyboard (spec 05 section 3.4): Up/Down move, Space plays or pauses, Ctrl+C
 /// copies the transcript, Delete opens the delete dialog.
@@ -30,6 +36,25 @@ public sealed partial class RecordingsPage : UserControl
     private Guid? copiedId;
     private string dictationKey;
     private string meetingKey;
+
+    // P7 C: search, filters and presentation (Mac RecordingsLibraryView state).
+    private IReadOnlyList<RecordingRowItem> all = [];
+    private string searchText = string.Empty;
+    private RecordingsSegment segment = RecordingsSegment.All;
+    private RecordingsMenuFilter? menuFilter;
+    private readonly HashSet<string> selectedCalendarIds = new(StringComparer.Ordinal);
+    private RecordingsPresentation presentation;
+    private DayView? dayView;
+    private bool compact;
+    private bool settingSegment;
+    private ICalendarConnection? calendar;
+
+    // OPEN-QUESTION Q62: "Files and links" (segment), "YouTube" and "Batches" (menu) stay hidden until P9.
+    private static readonly RecordingsSegment[] VisibleSegments = [RecordingsSegment.All, RecordingsSegment.Meetings, RecordingsSegment.Notes];
+    private static readonly RecordingsMenuFilter[] VisibleMenuFilters = [RecordingsMenuFilter.HasTranslation];
+
+    /// <summary>Below this content width the segments become one picker (spec 12 section 8.1).</summary>
+    private const double CompactWidth = 640;
 
     public RecordingsPage(MainWindowServices services)
     {
@@ -57,9 +82,346 @@ public sealed partial class RecordingsPage : UserControl
         UpdateEmptyMessage();
 
         List.ItemsSource = items;
+        SetUpToolbar();
         services.Recordings.Changed += OnSourceChanged;
-        SizeChanged += (_, _) => UpdateDetailWidth();
+        SizeChanged += (_, _) =>
+        {
+            UpdateDetailWidth();
+            UpdateCompact();
+        };
         Reload();
+    }
+
+    /// <summary>P7 C: title, description, organize and attach writes; null leaves those fields read-only.</summary>
+    public IRecordingsLibraryEditor? Editor { get; set; }
+
+    /// <summary>P7 C: events of the day view (spec 12 section 7.1); null shows recordings only.</summary>
+    public ICalendarConnection? CalendarConnection
+    {
+        get => calendar;
+        set
+        {
+            if (calendar is not null)
+            {
+                calendar.Changed -= OnCalendarChanged;
+            }
+
+            calendar = value;
+            if (calendar is not null)
+            {
+                calendar.Changed += OnCalendarChanged;
+            }
+
+            dayView?.ReloadEvents();
+        }
+    }
+
+    private void OnCalendarChanged() => dispatcher.TryEnqueue(() => dayView?.ReloadEvents());
+
+    /// <summary>The app language's culture (dates, first day of the week, OPEN-QUESTION Q69).</summary>
+    internal CultureInfo Culture => culture;
+
+    /// <summary>The recording open in the detail pane, if any.</summary>
+    internal Guid? OpenId => DetailHost.Visibility == Visibility.Visible ? detail?.ItemId : null;
+
+    /// <summary>Every library row, unfiltered (the week strip dims days without one).</summary>
+    internal IReadOnlyList<RecordingRowItem> AllRows => all;
+
+    /// <summary>The row of <paramref name="id"/> in the whole library (also rows the filters hide).</summary>
+    internal RecordingRowItem? Row(Guid id) => all.FirstOrDefault(i => i.Id == id);
+
+    /// <summary>
+    /// Row context menu items of a list row or a day-view block. Stream D adds its items here (spec 12 section 14.1);
+    /// the day view adds Attach / Detach before them. An empty menu is not shown.
+    /// </summary>
+    internal void AddRowMenuItems(IList<MenuFlyoutItemBase> menu, RecordingRowItem item)
+    {
+        // P7 D: row context menu items ("Copy Text", …) go here.
+        _ = menu;
+        _ = item;
+    }
+
+    internal string TypeName(RecordingType type) => TypeName(RecordingRowMapper.Kind(type));
+
+    // MARK: - P7 C toolbar
+
+    private void SetUpToolbar()
+    {
+        SearchField.PlaceholderText = Strings["Recordings_SearchPlaceholder"];
+        AutomationProperties.SetName(SearchField, Strings["Recordings_SearchPlaceholder"]);
+        AutomationProperties.SetName(SearchClear, Strings["Recordings_SearchClear"]);
+        ToolTipService.SetToolTip(SearchClear, Strings["Recordings_SearchClear"]);
+        SearchField.GotFocus += (_, _) => UpdateSearchClear();
+        SearchField.LostFocus += (_, _) => UpdateSearchClear();
+        NoResults.Text = Strings["Recordings_NoResults"];
+
+        presentation = services.Settings.RecordingsPresentation;
+        PresentationSwitch.SelectedIndex = presentation == RecordingsPresentation.Calendar ? 0 : 1;
+        PresentationSwitch.SetItems(Strings["Recordings_PresentationName"], [Strings["Recordings_Calendar"], Strings["Recordings_List"]]);
+        PresentationSwitch.SelectionChanged += index =>
+        {
+            presentation = index == 0 ? RecordingsPresentation.Calendar : RecordingsPresentation.List;
+            services.Settings.RecordingsPresentation = presentation;
+            ApplyFilters();
+        };
+
+        var labels = VisibleSegments.Select(SegmentTitle).ToList();
+        Segments.SelectedIndex = 0;
+        Segments.SetItems(Strings["Recordings_Show"], labels);
+        Segments.SelectionChanged += index => SetSegment(VisibleSegments[index]);
+        AutomationProperties.SetName(SegmentPicker, Strings["Recordings_Show"]);
+        settingSegment = true;
+        foreach (var label in labels)
+        {
+            SegmentPicker.Items.Add(label);
+        }
+
+        SegmentPicker.SelectedIndex = 0;
+        settingSegment = false;
+
+        AutomationProperties.SetName(MoreFilters, Strings["Recordings_MoreFilters"]);
+        ToolTipService.SetToolTip(MoreFilters, Strings["Recordings_MoreFilters"]);
+
+        // Ctrl+F focuses the search field; Ctrl+T is "Now" in the day view [Win input, OPEN-QUESTION Q69].
+        var find = new KeyboardAccelerator { Key = VirtualKey.F, Modifiers = Windows.System.VirtualKeyModifiers.Control };
+        find.Invoked += (_, e) =>
+        {
+            e.Handled = true;
+            SearchField.Focus(FocusState.Keyboard);
+            SearchField.SelectAll();
+        };
+        KeyboardAccelerators.Add(find);
+        var now = new KeyboardAccelerator { Key = VirtualKey.T, Modifiers = Windows.System.VirtualKeyModifiers.Control };
+        now.Invoked += (_, e) =>
+        {
+            if (DayHost.Visibility == Visibility.Visible && dayView is not null)
+            {
+                e.Handled = true;
+                dayView.GoToNow();
+            }
+        };
+        KeyboardAccelerators.Add(now);
+        KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
+    }
+
+    private string SegmentTitle(RecordingsSegment value) => Strings[value switch
+    {
+        RecordingsSegment.Meetings => "Recordings_SegmentMeetings",
+        RecordingsSegment.Notes => "Recordings_SegmentDictations",
+        _ => "Recordings_SegmentAll",
+    }];
+
+    private void SetSegment(RecordingsSegment value)
+    {
+        if (segment == value)
+        {
+            return;
+        }
+
+        segment = value;
+        var index = Array.IndexOf(VisibleSegments, value);
+        Segments.SelectedIndex = index;
+        settingSegment = true;
+        SegmentPicker.SelectedIndex = index;
+        settingSegment = false;
+        ApplyFilters();
+    }
+
+    private void OnSegmentPicked(object sender, SelectionChangedEventArgs e)
+    {
+        if (!settingSegment && SegmentPicker.SelectedIndex >= 0)
+        {
+            SetSegment(VisibleSegments[SegmentPicker.SelectedIndex]);
+        }
+    }
+
+    private void UpdateCompact()
+    {
+        compact = ContentColumn.ActualWidth - ContentColumn.Padding.Left - ContentColumn.Padding.Right < CompactWidth;
+        Segments.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        SegmentPicker.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>"More filters": Has translation, then the calendars of linked recordings (Mac filterMenu).</summary>
+    private void UpdateMoreFilters()
+    {
+        var on = menuFilter is not null || selectedCalendarIds.Count > 0;
+        // Filter, and FilterSolid when a filter is on (Mac line.3.horizontal.decrease.circle(.fill)).
+        MoreFiltersGlyph.Glyph = on ? "" : "";
+        MoreFiltersGlyph.Foreground = Controls.ThemeBrushes.Get(this, on ? "AccentBrush" : "SecondaryTextBrush");
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
+        foreach (var filter in VisibleMenuFilters)
+        {
+            var toggle = new ToggleMenuFlyoutItem { Text = Strings["Recordings_HasTranslation"], IsChecked = menuFilter == filter };
+            toggle.Click += (_, _) =>
+            {
+                menuFilter = menuFilter == filter ? null : filter;
+                ApplyFilters();
+            };
+            menu.Items.Add(toggle);
+        }
+
+        var options = RecordingsSearch.CalendarFilterOptions(all.Select(RecordingRowSource.Of), Strings["Recordings_CalendarFallback"], culture);
+        if (options.Count > 0 || selectedCalendarIds.Count > 0)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            var allCalendars = new ToggleMenuFlyoutItem { Text = Strings["Recordings_AllCalendars"], IsChecked = selectedCalendarIds.Count == 0 };
+            allCalendars.Click += (_, _) =>
+            {
+                selectedCalendarIds.Clear();
+                ApplyFilters();
+            };
+            menu.Items.Add(allCalendars);
+            foreach (var option in options)
+            {
+                var toggle = new ToggleMenuFlyoutItem { Text = option.Title, IsChecked = selectedCalendarIds.Contains(option.Id) };
+                toggle.Click += (_, _) =>
+                {
+                    if (!selectedCalendarIds.Remove(option.Id))
+                    {
+                        selectedCalendarIds.Add(option.Id);
+                    }
+
+                    ApplyFilters();
+                };
+                menu.Items.Add(toggle);
+            }
+        }
+
+        MoreFilters.Flyout = menu;
+    }
+
+    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    {
+        searchText = SearchField.Text;
+        UpdateSearchClear();
+        ApplyFilters();
+    }
+
+    /// <summary>The clear button shows with text while the field has no focus; a focused field shows its own.</summary>
+    private void UpdateSearchClear() =>
+        SearchClear.Visibility = searchText.Length > 0 && SearchField.FocusState == FocusState.Unfocused ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnSearchClear(object sender, RoutedEventArgs e)
+    {
+        SearchField.Text = string.Empty;
+        SearchField.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>Esc in the field clears it; a second Esc leaves it (spec 12 section 8.1).</summary>
+    private void OnSearchKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Escape)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (SearchField.Text.Length > 0)
+        {
+            SearchField.Text = string.Empty;
+        }
+        else if (ListCard.Visibility == Visibility.Visible && items.Count > 0)
+        {
+            List.Focus(FocusState.Keyboard);
+        }
+        else
+        {
+            PresentationSwitch.Focus(FocusState.Keyboard);
+        }
+    }
+
+    /// <summary>Search, the menu filter and the List switch show every matching recording, across days.</summary>
+    private bool ShowsList => presentation == RecordingsPresentation.List || searchText.Length > 0 || menuFilter is not null;
+
+    /// <summary>Rows that pass the segment, the menu filter, the calendars and the search (Mac matchingRecordings).</summary>
+    private List<RecordingRowItem> Matching() => [.. all.Where(item =>
+    {
+        var recording = RecordingRowSource.Of(item);
+        return segment.Matches(recording)
+            && (menuFilter?.Matches(recording) ?? true)
+            && RecordingsSearch.MatchesCalendars(recording, selectedCalendarIds)
+            && RecordingsSearch.MatchesSearch(recording, searchText, TypeName(recording.Type));
+    })];
+
+    /// <summary>Data or a filter changed: rebuild the list or the day.</summary>
+    private void ApplyFilters()
+    {
+        UpdateMoreFilters();
+        var matching = Matching();
+        var list = ShowsList;
+        var libraryEmpty = all.Count == 0;
+        var noResults = !libraryEmpty && list && matching.Count == 0;
+        Toolbar.Visibility = libraryEmpty ? Visibility.Collapsed : Visibility.Visible;
+        EmptyState.Visibility = libraryEmpty ? Visibility.Visible : Visibility.Collapsed;
+        NoResults.Visibility = noResults ? Visibility.Visible : Visibility.Collapsed;
+        ListCard.Visibility = !libraryEmpty && list && !noResults ? Visibility.Visible : Visibility.Collapsed;
+        DayHost.Visibility = !libraryEmpty && !list ? Visibility.Visible : Visibility.Collapsed;
+
+        SyncList(list ? matching : []);
+        if (!list && !libraryEmpty)
+        {
+            dayView ??= new DayView(this);
+            DayHost.Child = dayView;
+            dayView.Show(matching, includeEvents: segment is RecordingsSegment.All or RecordingsSegment.Meetings);
+        }
+
+        RenderRows();
+    }
+
+    private void SyncList(List<RecordingRowItem> next)
+    {
+        if (items.Count == next.Count && items.Select(i => i.Id).SequenceEqual(next.Select(i => i.Id)))
+        {
+            for (var i = 0; i < next.Count; i++)
+            {
+                if (!Equals(items[i], next[i]))
+                {
+                    items[i] = next[i];
+                }
+            }
+
+            return;
+        }
+
+        var selected = (List.SelectedItem as RecordingRowItem)?.Id;
+        items.Clear();
+        foreach (var item in next)
+        {
+            items.Add(item);
+        }
+
+        if (selected is Guid id && items.FirstOrDefault(i => i.Id == id) is { } again)
+        {
+            List.SelectedItem = again;
+        }
+    }
+
+    // MARK: - P7 C writes
+
+    internal async Task<bool> UpdateDetailsAsync(Guid id, string title, string description) =>
+        Editor is { } editor && await Guarded(() => editor.UpdateDetailsAsync(id, title, description), "details");
+
+    internal async Task<bool> UpdateOrganizationAsync(Guid id, Func<Recording, Recording> change) =>
+        Editor is { } editor && await Guarded(() => editor.UpdateOrganizationAsync(id, change), "organize");
+
+    internal async Task<bool> AttachAsync(Guid id, CalendarMeeting meeting) =>
+        Editor is { } editor && await Guarded(() => editor.AttachAsync(id, meeting), "attach");
+
+    internal async Task<bool> DetachAsync(Guid id) =>
+        Editor is { } editor && await Guarded(() => editor.DetachAsync(id), "detach");
+
+    private static async Task<bool> Guarded(Func<Task<bool>> action, string what)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (Exception ex)
+        {
+            Log.Ui.Warning($"recording edit failed action={Log.Public(what)} {Log.Error(ex)}");
+            return false;
+        }
     }
 
     /// <summary>The detail pane (spec 05 section 3.8), created on first open.</summary>
@@ -68,18 +430,23 @@ public sealed partial class RecordingsPage : UserControl
     /// <summary>Opens the detail pane for <paramref name="id"/> and selects its row (edge panel "Open recording").</summary>
     public void OpenDetail(Guid id)
     {
-        if (items.FirstOrDefault(i => i.Id == id) is not { } item)
+        if (Row(id) is not { } item)
         {
             return;
         }
 
-        List.SelectedItem = item;
-        List.ScrollIntoView(item);
+        if (items.FirstOrDefault(i => i.Id == id) is { } row)
+        {
+            List.SelectedItem = row;
+            List.ScrollIntoView(row);
+        }
+
         detail ??= new RecordingDetailView(this);
         DetailHost.Child = detail;
         DetailHost.Visibility = Visibility.Visible;
         UpdateDetailWidth();
         detail.Show(item);
+        dayView?.Render();
     }
 
     /// <summary>Closes the pane (Close button, Esc, the recording was deleted); focus goes back to the list.</summary>
@@ -93,6 +460,7 @@ public sealed partial class RecordingsPage : UserControl
         DetailHost.Visibility = Visibility.Collapsed;
         DetailHost.Child = null;
         DetailColumn.Width = new GridLength(0);
+        dayView?.Render();
         if (List.SelectedItem is not null && List.ContainerFromItem(List.SelectedItem) is ListViewItem container)
         {
             container.Focus(FocusState.Programmatic);
@@ -141,34 +509,10 @@ public sealed partial class RecordingsPage : UserControl
 
     private void Reload()
     {
-        var next = services.Recordings.Items;
-        if (items.Count == next.Count && items.Select(i => i.Id).SequenceEqual(next.Select(i => i.Id)))
-        {
-            for (var i = 0; i < next.Count; i++)
-            {
-                if (!Equals(items[i], next[i]))
-                {
-                    items[i] = next[i];
-                }
-            }
-        }
-        else
-        {
-            var selected = (List.SelectedItem as RecordingRowItem)?.Id;
-            items.Clear();
-            foreach (var item in next)
-            {
-                items.Add(item);
-            }
-
-            if (selected is Guid id && items.FirstOrDefault(i => i.Id == id) is { } again)
-            {
-                List.SelectedItem = again;
-            }
-        }
+        all = services.Recordings.Items;
 
         // A deleted recording that plays stops (spec 05 section 3.6).
-        if (Player.CurrentId is Guid playing && items.All(i => i.Id != playing))
+        if (Player.CurrentId is Guid playing && all.All(i => i.Id != playing))
         {
             Player.Stop();
         }
@@ -176,7 +520,7 @@ public sealed partial class RecordingsPage : UserControl
         // A deleted recording that is open in the detail pane closes it (spec 05 section 3.6).
         if (detail?.ItemId is Guid open && DetailHost.Visibility == Visibility.Visible)
         {
-            if (items.FirstOrDefault(i => i.Id == open) is { } current)
+            if (Row(open) is { } current)
             {
                 detail.Show(current);
             }
@@ -186,10 +530,7 @@ public sealed partial class RecordingsPage : UserControl
             }
         }
 
-        var empty = items.Count == 0;
-        EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        ListCard.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
-        RenderRows();
+        ApplyFilters();
     }
 
     private void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
@@ -197,6 +538,38 @@ public sealed partial class RecordingsPage : UserControl
         if (args.ItemContainer.ContentTemplateRoot is RecordingRowView row && args.Item is RecordingRowItem item)
         {
             row.Bind(this, item, args.ItemIndex == items.Count - 1);
+        }
+
+        // P7 C: the row context menu (AddRowMenuItems), registered once per container.
+        if (args.ItemContainer.Tag is not string)
+        {
+            args.ItemContainer.Tag = "menu";
+            args.ItemContainer.ContextRequested += OnRowContextRequested;
+        }
+    }
+
+    private void OnRowContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        if (sender is not ListViewItem { Content: RecordingRowItem item } container)
+        {
+            return;
+        }
+
+        var menu = new MenuFlyout();
+        AddRowMenuItems(menu.Items, item);
+        if (menu.Items.Count == 0)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (e.TryGetPosition(container, out var point))
+        {
+            menu.ShowAt(container, point);
+        }
+        else
+        {
+            menu.ShowAt(container);
         }
     }
 

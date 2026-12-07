@@ -74,6 +74,11 @@ public static class MainWindowDemo
             _ => ElementTheme.Default,
         };
         window.UsePages(services);
+        if (window.RecordingsPage is { } demoRecordings) // P7 C: demo events for the calendar presentation
+        {
+            demoRecordings.CalendarConnection = new Pages.Recordings.DemoCalendarConnection(DateTimeOffset.Now);
+        }
+
         window.ShowsProBadge = true;
         window.ShowSection(Value("--section") switch
         {
