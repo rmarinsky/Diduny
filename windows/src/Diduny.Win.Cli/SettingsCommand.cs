@@ -59,32 +59,32 @@ public static class SettingsCommand
 
                 return AgentSettings.Display(current?[args[1]]) + "\n";
             case "set":
-            {
-                if (args.Count < 3)
                 {
-                    throw new CliException("Usage: diduny settings set <key> <value>");
-                }
+                    if (args.Count < 3)
+                    {
+                        throw new CliException("Usage: diduny settings set <key> <value>");
+                    }
 
-                var name = args[1];
-                var raw = string.Join(" ", args.Skip(2));
-                var (value, error) = AgentSettings.Validate(name, AgentSettings.ParseArgument(raw, name));
-                if (error is not null)
-                {
-                    throw new CliException(error);
-                }
+                    var name = args[1];
+                    var raw = string.Join(" ", args.Skip(2));
+                    var (value, error) = AgentSettings.Validate(name, AgentSettings.ParseArgument(raw, name));
+                    if (error is not null)
+                    {
+                        throw new CliException(error);
+                    }
 
-                if (current is null)
-                {
-                    throw new CliException($"No settings file at {path} yet. Open Diduny once; it writes the file.");
-                }
+                    if (current is null)
+                    {
+                        throw new CliException($"No settings file at {path} yet. Open Diduny once; it writes the file.");
+                    }
 
-                current[name] = value;
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                var temp = path + ".tmp";
-                File.WriteAllBytes(temp, AgentSettings.FileData(current, []));
-                File.Move(temp, path, overwrite: true);
-                return $"{name} = {AgentSettings.Display(value)}. Diduny applies it within a second, or at its next launch.\n";
-            }
+                    current[name] = value;
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    var temp = path + ".tmp";
+                    File.WriteAllBytes(temp, AgentSettings.FileData(current, []));
+                    File.Move(temp, path, overwrite: true);
+                    return $"{name} = {AgentSettings.Display(value)}. Diduny applies it within a second, or at its next launch.\n";
+                }
 
             default:
                 throw new CliException($"Unknown: settings {sub}. Use list, get or set.");

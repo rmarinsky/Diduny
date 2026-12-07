@@ -134,26 +134,26 @@ public sealed class AgentCommandCenter(AgentCommandDependencies deps)
         switch (command.Action)
         {
             case AgentAction.AddVocabularyWord:
-            {
-                if (values.Count == 0)
                 {
-                    return Refused("Give a word.");
-                }
+                    if (values.Count == 0)
+                    {
+                        return Refused("Give a word.");
+                    }
 
-                var (ok, message) = WordMessage(deps.AcceptWord(values[0]), values[0]);
-                return ok ? Done(message) : Refused(message);
-            }
+                    var (ok, message) = WordMessage(deps.AcceptWord(values[0]), values[0]);
+                    return ok ? Done(message) : Refused(message);
+                }
 
             case AgentAction.AddReplacement:
-            {
-                if (values.Count < 2)
                 {
-                    return Refused("Give the typed text and what it should become.");
-                }
+                    if (values.Count < 2)
+                    {
+                        return Refused("Give the typed text and what it should become.");
+                    }
 
-                var (ok, message) = ReplacementMessage(deps.AcceptReplacement(values[0], values[1]), values[0], values[1]);
-                return ok ? Done(message) : Refused(message);
-            }
+                    var (ok, message) = ReplacementMessage(deps.AcceptReplacement(values[0], values[1]), values[0], values[1]);
+                    return ok ? Done(message) : Refused(message);
+                }
 
             default:
                 break;
@@ -215,10 +215,10 @@ public sealed class AgentCommandCenter(AgentCommandDependencies deps)
                     ? Refused("Give at least one tag.")
                     : await Organize(r => r with { Tags = [.. r.Tags ?? [], .. values] }, "Tags added.");
             case AgentAction.RemoveTags:
-            {
-                var remove = values.Select(v => v.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
-                return await Organize(r => r with { Tags = r.Tags?.Where(t => !remove.Contains(t.ToLowerInvariant())).ToList() }, "Tags removed.");
-            }
+                {
+                    var remove = values.Select(v => v.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+                    return await Organize(r => r with { Tags = r.Tags?.Where(t => !remove.Contains(t.ToLowerInvariant())).ToList() }, "Tags removed.");
+                }
 
             case AgentAction.SetProject:
                 return await Organize(r => r with { Project = values.FirstOrDefault() }, values.Count == 0 ? "Project cleared." : $"Project set to \"{values[0]}\".");
@@ -227,10 +227,10 @@ public sealed class AgentCommandCenter(AgentCommandDependencies deps)
                     ? Refused("Give at least one name.")
                     : await Organize(r => r with { People = [.. r.People ?? [], .. values] }, "People linked.");
             case AgentAction.RemovePeople:
-            {
-                var remove = values.Select(v => v.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
-                return await Organize(r => r with { People = r.People?.Where(p => !remove.Contains(p.ToLowerInvariant())).ToList() }, "People unlinked.");
-            }
+                {
+                    var remove = values.Select(v => v.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+                    return await Organize(r => r with { People = r.People?.Where(p => !remove.Contains(p.ToLowerInvariant())).ToList() }, "People unlinked.");
+                }
 
             case AgentAction.Retranscribe:
                 if (!deps.HasPlayableAudio(recording))

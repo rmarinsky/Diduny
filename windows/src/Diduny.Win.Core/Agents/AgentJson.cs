@@ -46,7 +46,7 @@ public static class AgentJson
 
     /// <summary>A JSON number as a double, else null.</summary>
     public static double? Number(JsonNode? node) =>
-        node is JsonValue value && value.GetValueKind() == JsonValueKind.Number ? value.GetValue<double>() : null;
+        node is JsonValue value && value.GetValueKind() == JsonValueKind.Number ? double.Parse(value.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture) : null;
 
     /// <summary>A number as JSON writes it: whole values without a fraction (Mac <c>NSNumber</c>).</summary>
     public static string NumberText(double value) => value.ToString("R", CultureInfo.InvariantCulture);

@@ -310,97 +310,97 @@ public static class TypingCommand
         switch (sub)
         {
             case "list":
-            {
-                var kind = options.Option("--kind");
-                var allowed = kind switch
                 {
-                    null => null,
-                    "undos" => "undone",
-                    "replacements" => "replaced",
-                    "hints" => "hint",
-                    _ => kind,
-                };
-                if (allowed is not null && allowed is not ("hint" or "replaced" or "kept" or "undone"))
-                {
-                    throw new CliException("--kind takes hints, replacements, undos or kept.");
-                }
+                    var kind = options.Option("--kind");
+                    var allowed = kind switch
+                    {
+                        null => null,
+                        "undos" => "undone",
+                        "replacements" => "replaced",
+                        "hints" => "hint",
+                        _ => kind,
+                    };
+                    if (allowed is not null && allowed is not ("hint" or "replaced" or "kept" or "undone"))
+                    {
+                        throw new CliException("--kind takes hints, replacements, undos or kept.");
+                    }
 
-                var rows = events.Where(e => allowed is null || e.Kind == allowed).OrderByDescending(e => e.At).Take(Math.Max(0, options.Limit(200))).ToList();
-                if (options.Json)
-                {
-                    return Render.Json(new JsonArray([.. rows.Select(e => (JsonNode)EventJson(e, render))]));
-                }
+                    var rows = events.Where(e => allowed is null || e.Kind == allowed).OrderByDescending(e => e.At).Take(Math.Max(0, options.Limit(200))).ToList();
+                    if (options.Json)
+                    {
+                        return Render.Json(new JsonArray([.. rows.Select(e => (JsonNode)EventJson(e, render))]));
+                    }
 
-                var lines = rows.Select(e => $"{render.Date(e.At)}  {e.Kind}  {e.From} → {e.To}  {e.Origin}" + (e.App is { } app ? $"  {app}" : string.Empty)).ToList();
-                return render.Untrusted("typing", lines.Count == 0 ? "No typing rows in this range." : string.Join("\n", lines)) + "\n";
-            }
+                    var lines = rows.Select(e => $"{render.Date(e.At)}  {e.Kind}  {e.From} → {e.To}  {e.Origin}" + (e.App is { } app ? $"  {app}" : string.Empty)).ToList();
+                    return render.Untrusted("typing", lines.Count == 0 ? "No typing rows in this range." : string.Join("\n", lines)) + "\n";
+                }
 
             case "summary":
             case "review":
-            {
-                var saved = AgentReadOnlyFiles.Vocabulary(context.Library.SettingsPath);
-                var extras = AgentReadOnlyFiles.Extras(context.Library.Directory);
-                var library = RecordingsContext(context.Library);
-                var blobs = library.Blobs.Concat(saved.Terms).ToList();
-                var pairs = TypingReview.Pairs(events, blobs, saved.Terms, [.. saved.Rules.Select(r => r.From)], context.Environment.Zone);
-                var shown = sub == "review" ? pairs.Where(p => p.Suggestion is "rule" or "vocabulary").ToList() : [.. pairs];
-                if (options.Json)
                 {
-                    var packet = new JsonObject { ["pairs"] = new JsonArray([.. shown.Select(p => (JsonNode)PairJson(p, render))]) };
+                    var saved = AgentReadOnlyFiles.Vocabulary(context.Library.SettingsPath);
+                    var extras = AgentReadOnlyFiles.Extras(context.Library.Directory);
+                    var library = RecordingsContext(context.Library);
+                    var blobs = library.Blobs.Concat(saved.Terms).ToList();
+                    var pairs = TypingReview.Pairs(events, blobs, saved.Terms, [.. saved.Rules.Select(r => r.From)], context.Environment.Zone);
+                    var shown = sub == "review" ? pairs.Where(p => p.Suggestion is "rule" or "vocabulary").ToList() : [.. pairs];
+                    if (options.Json)
+                    {
+                        var packet = new JsonObject { ["pairs"] = new JsonArray([.. shown.Select(p => (JsonNode)PairJson(p, render))]) };
+                        if (sub == "review")
+                        {
+                            packet["vocabulary"] = AgentJson.Strings(saved.Terms);
+                            packet["rules"] = new JsonArray([.. saved.Rules.Select(r => (JsonNode)new JsonObject { ["from"] = r.From, ["to"] = r.To })]);
+                            packet["projects"] = AgentJson.Strings(library.Projects);
+                            packet["people"] = AgentJson.Strings(library.People);
+                            packet["tags"] = AgentJson.Strings(library.Tags);
+                            packet["pending"] = new JsonArray([.. extras.Pending.Select(p => (JsonNode)PendingJson(p))]);
+                            packet["ignored"] = AgentJson.Strings(extras.Ignored);
+                            packet["removedAuto"] = AgentJson.Strings(extras.RemovedAuto);
+                            packet["omitted"] = pairs.Count - shown.Count;
+                        }
+
+                        return Render.Json(packet);
+                    }
+
+                    var lines = shown.Select(pair =>
+                    {
+                        var line = $"{pair.From} → {pair.To}  {pair.Origin}  {pair.Replacements} replacements, {pair.Hints} hints, {pair.Kept} kept, {pair.Undos} undos, {pair.Days} days, last {render.Date(pair.Last)}";
+                        if (pair.Apps.Count > 0)
+                        {
+                            line += "  " + string.Join(", ", pair.Apps);
+                        }
+
+                        line += $"  {pair.Suggestion}";
+                        if (pair.Term.Length > 0)
+                        {
+                            line += $" \"{pair.Term}\"";
+                        }
+
+                        return line;
+                    }).ToList();
                     if (sub == "review")
                     {
-                        packet["vocabulary"] = AgentJson.Strings(saved.Terms);
-                        packet["rules"] = new JsonArray([.. saved.Rules.Select(r => (JsonNode)new JsonObject { ["from"] = r.From, ["to"] = r.To })]);
-                        packet["projects"] = AgentJson.Strings(library.Projects);
-                        packet["people"] = AgentJson.Strings(library.People);
-                        packet["tags"] = AgentJson.Strings(library.Tags);
-                        packet["pending"] = new JsonArray([.. extras.Pending.Select(p => (JsonNode)PendingJson(p))]);
-                        packet["ignored"] = AgentJson.Strings(extras.Ignored);
-                        packet["removedAuto"] = AgentJson.Strings(extras.RemovedAuto);
-                        packet["omitted"] = pairs.Count - shown.Count;
+                        static string List(IEnumerable<string> items)
+                        {
+                            var joined = string.Join(", ", items);
+                            return joined.Length == 0 ? "(none)" : joined;
+                        }
+
+                        lines.Add(string.Empty);
+                        lines.Add("Vocabulary: " + List(saved.Terms));
+                        lines.Add("Rules: " + List(saved.Rules.Select(r => $"{r.From} → {r.To}")));
+                        lines.Add("Projects: " + List(library.Projects));
+                        lines.Add("People: " + List(library.People));
+                        lines.Add("Tags: " + List(library.Tags));
+                        var pending = string.Join("; ", extras.Pending.Select(PendingText));
+                        lines.Add("Pending: " + (pending.Length == 0 ? "(none)" : pending));
+                        lines.Add($"{pairs.Count - shown.Count} other pairs are one-offs, often undone, cut off, or already saved.");
                     }
 
-                    return Render.Json(packet);
+                    var body = lines.Count == 0 ? "No typing rows in this range." : string.Join("\n", lines);
+                    return render.Untrusted("typing", body) + "\n";
                 }
-
-                var lines = shown.Select(pair =>
-                {
-                    var line = $"{pair.From} → {pair.To}  {pair.Origin}  {pair.Replacements} replacements, {pair.Hints} hints, {pair.Kept} kept, {pair.Undos} undos, {pair.Days} days, last {render.Date(pair.Last)}";
-                    if (pair.Apps.Count > 0)
-                    {
-                        line += "  " + string.Join(", ", pair.Apps);
-                    }
-
-                    line += $"  {pair.Suggestion}";
-                    if (pair.Term.Length > 0)
-                    {
-                        line += $" \"{pair.Term}\"";
-                    }
-
-                    return line;
-                }).ToList();
-                if (sub == "review")
-                {
-                    static string List(IEnumerable<string> items)
-                    {
-                        var joined = string.Join(", ", items);
-                        return joined.Length == 0 ? "(none)" : joined;
-                    }
-
-                    lines.Add(string.Empty);
-                    lines.Add("Vocabulary: " + List(saved.Terms));
-                    lines.Add("Rules: " + List(saved.Rules.Select(r => $"{r.From} → {r.To}")));
-                    lines.Add("Projects: " + List(library.Projects));
-                    lines.Add("People: " + List(library.People));
-                    lines.Add("Tags: " + List(library.Tags));
-                    var pending = string.Join("; ", extras.Pending.Select(PendingText));
-                    lines.Add("Pending: " + (pending.Length == 0 ? "(none)" : pending));
-                    lines.Add($"{pairs.Count - shown.Count} other pairs are one-offs, often undone, cut off, or already saved.");
-                }
-
-                var body = lines.Count == 0 ? "No typing rows in this range." : string.Join("\n", lines);
-                return render.Untrusted("typing", body) + "\n";
-            }
 
             default:
                 throw new CliException($"Unknown: typing {sub}. Use list, summary or review.");

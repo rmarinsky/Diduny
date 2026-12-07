@@ -26,5 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Diduny.Win.Core\Diduny.Win.Core.csproj" />
+    <!-- P10 CLI: the diduny command line tool, tested against a temp library. -->
+    <ProjectReference Include="..\..\src\Diduny.Win.Cli\Diduny.Win.Cli.csproj" />
   </ItemGroup>
 </Project>

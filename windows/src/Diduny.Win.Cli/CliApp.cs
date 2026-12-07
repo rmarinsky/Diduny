@@ -132,57 +132,57 @@ public static class CliApp
                 return Version(library, environment);
             case "meetings":
             case "recordings":
-            {
-                var sub = rest.Count > 0 ? rest[0] : "list";
-                var all = library.Load();
-                var recordings = context.Filtered(all);
-                switch (sub)
                 {
-                    case "list":
-                        var rows = recordings.Take(Math.Max(0, args.Limit(50))).ToList();
-                        return args.Json ? Render.Json(new JsonArray([.. rows.Select(r => (JsonNode)Render.Summary(r))])) : context.Render.ListMarkdown(rows);
-                    case "show":
-                        if (rest.Count < 2)
-                        {
-                            throw new CliException($"Usage: {commandName} meetings show <id|latest>");
-                        }
+                    var sub = rest.Count > 0 ? rest[0] : "list";
+                    var all = library.Load();
+                    var recordings = context.Filtered(all);
+                    switch (sub)
+                    {
+                        case "list":
+                            var rows = recordings.Take(Math.Max(0, args.Limit(50))).ToList();
+                            return args.Json ? Render.Json(new JsonArray([.. rows.Select(r => (JsonNode)Render.Summary(r))])) : context.Render.ListMarkdown(rows);
+                        case "show":
+                            if (rest.Count < 2)
+                            {
+                                throw new CliException($"Usage: {commandName} meetings show <id|latest>");
+                            }
 
-                        // An id is looked up across every type, so ids printed by `--type all` work too.
-                        var recording = CliLibrary.Find(rest[1], rest[1] == "latest" ? recordings : all);
-                        var path = library.AudioPath(recording);
-                        var full = !args.Flags.Contains("--no-transcript");
-                        return args.Json ? Render.Json(Render.ShowJson(recording, path, full)) : context.Render.ShowMarkdown(recording, path, full);
-                    default:
-                        throw new CliException($"Unknown: meetings {sub}. Use list or show.");
+                            // An id is looked up across every type, so ids printed by `--type all` work too.
+                            var recording = CliLibrary.Find(rest[1], rest[1] == "latest" ? recordings : all);
+                            var path = library.AudioPath(recording);
+                            var full = !args.Flags.Contains("--no-transcript");
+                            return args.Json ? Render.Json(Render.ShowJson(recording, path, full)) : context.Render.ShowMarkdown(recording, path, full);
+                        default:
+                            throw new CliException($"Unknown: meetings {sub}. Use list or show.");
+                    }
                 }
-            }
 
             case "search":
-            {
-                if (rest.Count == 0 || rest[0].Length == 0)
                 {
-                    throw new CliException($"Usage: {commandName} search \"<text>\"");
-                }
+                    if (rest.Count == 0 || rest[0].Length == 0)
+                    {
+                        throw new CliException($"Usage: {commandName} search \"<text>\"");
+                    }
 
-                var hits = Render.Search(rest[0], context.Filtered(library.Load()), args.Limit(100));
-                return args.Json ? Render.Json(new JsonArray([.. hits.Select(h => (JsonNode)Render.SearchJson(h))])) : context.Render.SearchMarkdown(hits, rest[0]);
-            }
+                    var hits = Render.Search(rest[0], context.Filtered(library.Load()), args.Limit(100));
+                    return args.Json ? Render.Json(new JsonArray([.. hits.Select(h => (JsonNode)Render.SearchJson(h))])) : context.Render.SearchMarkdown(hits, rest[0]);
+                }
 
             case "audio":
-            {
-                if (rest.Count == 0)
                 {
-                    throw new CliException($"Usage: {commandName} audio <id|latest>");
-                }
+                    if (rest.Count == 0)
+                    {
+                        throw new CliException($"Usage: {commandName} audio <id|latest>");
+                    }
 
-                var all = library.Load();
-                var recording = CliLibrary.Find(rest[0], rest[0] == "latest" ? context.Filtered(all) : all);
-                var path = library.AudioPath(recording);
-                // Prints the path only; the tool never opens or plays the file.
-                return File.Exists(path) && recording.HasAttachedAudio
-                    ? path + "\n"
-                    : throw new CliException($"The audio file of this recording is not on this PC ({path}).");
-            }
+                    var all = library.Load();
+                    var recording = CliLibrary.Find(rest[0], rest[0] == "latest" ? context.Filtered(all) : all);
+                    var path = library.AudioPath(recording);
+                    // Prints the path only; the tool never opens or plays the file.
+                    return File.Exists(path) && recording.HasAttachedAudio
+                        ? path + "\n"
+                        : throw new CliException($"The audio file of this recording is not on this PC ({path}).");
+                }
 
             case "typing":
                 return TypingCommand.Run(rest, context);
