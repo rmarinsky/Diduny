@@ -234,8 +234,10 @@ public sealed partial class RecordingDetailView : Grid
         RenderTrim(canPlay); // P7 D
 
         content.Children.Clear();
+        AddYouTubeSource(); // P9: the YouTube source box near the top (spec 14 section 9)
         if (RenderVersionsAndChooser()) // P7 D
         {
+            AddSourceCaptions(); // P9
             AddChapters();
             return;
         }
@@ -266,6 +268,7 @@ public sealed partial class RecordingDetailView : Grid
                 break;
         }
 
+        AddSourceCaptions(); // P9: caption boxes after the transcript (spec 14 section 9)
         if (Detail.NotesSection.For(item.Id) is { } notesBlock)
         {
             content.Children.Add(notesBlock); // P7 E: the notes block after the result (spec 12 section 9.5)
@@ -508,7 +511,7 @@ public sealed partial class RecordingDetailView : Grid
         return date + ". " + RecordingDetailRules.DurationText(item) + (item.Recovered ? S["Detail_Recovered"] : string.Empty);
     }
 
-    private static string TypeGlyph(RecordingRowKind kind) => kind switch
+    internal static string TypeGlyph(RecordingRowKind kind) => kind switch
     {
         RecordingRowKind.Translation => "",
         RecordingRowKind.Meeting => "",

@@ -42,6 +42,7 @@ public sealed partial class RecordingRowView : Grid
 
     private RecordingsPage? page;
     private RecordingRowItem? item;
+    private string? partTitle; // P9 groups: "Part N" of an open group row
 
     public RecordingRowView()
     {
@@ -107,10 +108,12 @@ public sealed partial class RecordingRowView : Grid
         return base.MeasureOverride(availableSize);
     }
 
-    public void Bind(RecordingsPage owner, RecordingRowItem row, bool isLast)
+    public void Bind(RecordingsPage owner, RecordingRowItem row, bool isLast, string? part = null)
     {
         page = owner;
         item = row;
+        partTitle = part; // P9 groups: parts are indented 28 epx under their group row
+        Padding = new Thickness(part is null ? 16 : 44, 11, 16, 11);
         divider.Visibility = isLast ? Visibility.Collapsed : Visibility.Visible;
         Render();
     }
@@ -138,7 +141,7 @@ public sealed partial class RecordingRowView : Grid
         SetButtonName(play, playName);
 
         // Title and badges.
-        title.Text = page.TitleFor(item);
+        title.Text = partTitle ?? page.TitleFor(item);
         title.Foreground = text;
         while (titleLine.Children.Count > 1)
         {
