@@ -10,9 +10,21 @@ public sealed class NarrowTypoCorrectorTests
 {
     private static readonly Dictionary<string, ushort> Keys = new()
     {
-        ["q"] = 0x10, ["w"] = 0x11, ["e"] = 0x12, ["r"] = 0x13, ["t"] = 0x14,
-        ["a"] = 0x1E, ["s"] = 0x1F, ["d"] = 0x20, ["o"] = 0x18, ["p"] = 0x19,
-        ["h"] = 0x23, ["l"] = 0x26, ["m"] = 0x32, ["n"] = 0x31, ["i"] = 0x17,
+        ["q"] = 0x10,
+        ["w"] = 0x11,
+        ["e"] = 0x12,
+        ["r"] = 0x13,
+        ["t"] = 0x14,
+        ["a"] = 0x1E,
+        ["s"] = 0x1F,
+        ["d"] = 0x20,
+        ["o"] = 0x18,
+        ["p"] = 0x19,
+        ["h"] = 0x23,
+        ["l"] = 0x26,
+        ["m"] = 0x32,
+        ["n"] = 0x31,
+        ["i"] = 0x17,
     };
 
     private static string? Correct(string word, FakeSpellChecker checker) =>
