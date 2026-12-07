@@ -65,6 +65,6 @@
   <!-- P10 CLI (spec 15 section 5): `dotnet publish` also puts the `diduny` tool in bin\diduny.exe, one self-contained
        file, so Velopack packs and signs it with the app. Not next to Diduny.exe: file names ignore case on Windows. -->
   <Target Name="PublishDidunyCli" AfterTargets="Publish">
-    <MSBuild Projects="..\Diduny.Win.Cli\Diduny.Win.Cli.csproj" Targets="Publish" Properties="Configuration=$(Configuration);Platform=AnyCPU;RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishDir=$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))bin\;Version=$(Version)" />
+    <MSBuild Projects="..\Diduny.Win.Cli\Diduny.Win.Cli.csproj" Targets="Publish" Properties="Configuration=$(Configuration);Platform=AnyCPU;RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishDir=$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))bin\;Version=$(Version)" />
   </Target>
 </Project>
