@@ -227,7 +227,8 @@ extension AppDelegate {
         let hints = SettingsStorage.shared.speechLanguageHints
         let result = try await ElevenLabsBatchService().transcribe(
             audioURL: url,
-            languageCode: hints.count == 1 ? hints[0] : nil
+            languageCode: hints.count == 1 ? hints[0] : nil,
+            keyterms: ElevenLabsProvider.keyterms(from: SpeechUserContext.current())
         )
         if let id = result.transcriptionID {
             Task {

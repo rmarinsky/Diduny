@@ -52,6 +52,23 @@ struct SpeechUserContext: Equatable {
         }
     }
 
+    /// Term count and size of the config's `user_context` for the log: the words are personal data.
+    static func logSummary(of config: [String: Any]) -> String {
+        guard let payload = config["user_context"] as? [String: Any] else { return "none" }
+        let terms = (payload["terms"] as? [String])?.count ?? 0
+        let bytes = (try? JSONSerialization.data(withJSONObject: payload).count) ?? 0
+        return "terms=\(terms) bytes=\(bytes)"
+    }
+
+    /// The person's vocabulary for every engine: their words, then what their replacements write
+    /// ("Сакара" → "Saqara" adds "Saqara"). Case-insensitive duplicates keep the first.
+    static func vocabularyTerms(settings: SettingsStorage = .shared) -> [String] {
+        var seen = Set<String>()
+        return (settings.speechVocabularyTerms + settings.typingCustomReplaceRules.map(\.target))
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
     /// From Settings: the person's words, then Diduny's built-in names, then the meeting's attendees.
     static func current(calendarMeeting: CalendarMeeting? = nil, settings: SettingsStorage = .shared) -> SpeechUserContext {
         let meeting = settings.speechUsesCalendarContext ? calendarMeeting : nil
@@ -60,7 +77,7 @@ struct SpeechUserContext: Equatable {
         return SpeechUserContext(
             domain: settings.speechDomain,
             text: meeting?.title.nilIfBlank.map { "Meeting: \($0)" } ?? "",
-            terms: settings.speechVocabularyTerms
+            terms: vocabularyTerms(settings: settings)
                 + ProtectedLexiconService.shared.vocabularyHints(language: nil, limit: termsLimit)
                 + attendees,
             translationTerms: settings.speechTranslationTerms

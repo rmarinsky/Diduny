@@ -97,6 +97,15 @@ final class ElevenLabsRealtimeServiceTests: XCTestCase {
         XCTAssertEqual(request.value(forHTTPHeaderField: "xi-api-key"), sentinel)
     }
 
+    func testRequestCarriesKeyterms() {
+        let request = ElevenLabsRealtimeService.makeRequest(
+            apiKey: sentinel, languageHints: ["uk"], sampleRate: 16000, commitStrategy: .manual,
+            keyterms: ["Saqara", "Opportunity Loader"]
+        )
+        let items = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        XCTAssertEqual(items.filter { $0.name == "keyterms" }.map(\.value), ["Saqara", "Opportunity Loader"])
+    }
+
     func testAutoLanguageOmitsLanguageCode() {
         let request = ElevenLabsRealtimeService.makeRequest(
             apiKey: sentinel, languageHints: ["auto"], sampleRate: 16000, commitStrategy: .manual

@@ -153,7 +153,7 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
         let (filename, contentType) = detectAudioFormat(optimizedData)
         Log.transcription
             .info(
-                "proxyTranscribe: audio format=\(contentType), original=\(audioData.count) bytes, optimized=\(optimizedData.count) bytes, config=\(loggedConfigString)"
+                "proxyTranscribe: audio format=\(contentType), original=\(audioData.count) bytes, optimized=\(optimizedData.count) bytes, config=\(loggedConfigString), user_context: \(SpeechUserContext.logSummary(of: config), privacy: .public)"
             )
 
         // Build multipart body: audio + config

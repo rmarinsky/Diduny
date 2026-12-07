@@ -9,6 +9,31 @@ struct ElevenLabsProvider: STTProviderModule {
     static let batchModelID = "scribe_v2"
     static let realtimeModelID = "scribe_v2_realtime"
     static let baseURL = URL(string: "https://api.elevenlabs.io")!
+    /// Batch accepts 1000, but over 100 bills at least 20 s per request; realtime accepts 100.
+    static let keytermsLimit = 100
+    static let realtimeKeytermsCharacters = 1000
+
+    /// The person's terms as `keyterms`, in order. Terms ElevenLabs refuses (over 50 characters or 5 words,
+    /// or with < > { } [ ] \) are skipped; the list stops at `maxCount` terms or `maxTotalCharacters`.
+    static func keyterms(
+        from context: SpeechUserContext,
+        maxCount: Int = keytermsLimit,
+        maxTotalCharacters: Int = .max
+    ) -> [String] {
+        let refused = CharacterSet(charactersIn: "<>{}[]\\")
+        var seen = Set<String>()
+        var result: [String] = []
+        var characters = 0
+        for raw in context.terms {
+            let term = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !term.isEmpty, term.count <= 50, term.split(whereSeparator: \.isWhitespace).count <= 5,
+                  term.rangeOfCharacter(from: refused) == nil, seen.insert(term.lowercased()).inserted else { continue }
+            guard result.count < maxCount, characters + term.count <= maxTotalCharacters else { break }
+            characters += term.count
+            result.append(term)
+        }
+        return result
+    }
 
     let id = STTProviderID.elevenLabs
     let displayName = "ElevenLabs"

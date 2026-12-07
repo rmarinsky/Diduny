@@ -57,6 +57,26 @@ final class ElevenLabsBatchServiceTests: XCTestCase {
         XCTAssertFalse(body.contains("enable_logging"))
     }
 
+    func testFieldsRepeatKeyterms() {
+        let fields = ElevenLabsBatchService.makeFields(
+            languageCode: "uk", diarize: false, isPCM16kMono: false, keyterms: ["Saqara", "SIRET"]
+        )
+        XCTAssertEqual(fields.filter { $0.0 == "keyterms" }.map(\.1), ["Saqara", "SIRET"])
+        XCTAssertTrue(fields.contains { $0 == ("model_id", "scribe_v2") })
+        XCTAssertTrue(fields.contains { $0 == ("language_code", "uk") })
+    }
+
+    func testKeytermsKeepOrderAndProviderLimits() {
+        let context = SpeechUserContext(terms: [
+            "Saqara", "saqara", String(repeating: "x", count: 51), "one two three four five six",
+            "a[b]", "  SIRET ", "Opportunity Loader",
+        ])
+        XCTAssertEqual(ElevenLabsProvider.keyterms(from: context), ["Saqara", "SIRET", "Opportunity Loader"])
+        XCTAssertEqual(ElevenLabsProvider.keyterms(from: context, maxCount: 2), ["Saqara", "SIRET"])
+        XCTAssertEqual(ElevenLabsProvider.keyterms(from: context, maxTotalCharacters: 11), ["Saqara", "SIRET"])
+        XCTAssertEqual(ElevenLabsProvider.keyterms(from: SpeechUserContext()), [])
+    }
+
     func testResponseMapping() throws {
         let result = try ElevenLabsBatchService.parse(Data(helloWorld.utf8), diarize: false)
         XCTAssertEqual(result.transcript.text, "Hello world!")

@@ -215,4 +215,24 @@ struct RecordingFeedbackControllerTests {
         sut.processTokens([RealtimeToken(text: "hidden", isFinal: true)])
         #expect(!sut.store.displayText.contains("hidden"))
     }
+
+    @Test("Two Esc hints in a row give Stop back once they fade")
+    func secondHintRestoresRecordingNotFirstHint() async throws {
+        let previousSurface = SettingsStorage.shared.recordingFeedbackSurface
+        defer {
+            SettingsStorage.shared.recordingFeedbackSurface = previousSurface
+            DictationOverlayController.shared.dismiss()
+        }
+        let sut = DictationOverlayController.shared
+        SettingsStorage.shared.recordingFeedbackSurface = .compactPanel
+        sut.begin(mode: .meeting)
+        sut.store.phase = .recording
+
+        sut.showInfoDuringRecording(message: "Press Esc 2 more times to cancel", mode: .meeting, duration: 0.05)
+        sut.showInfoDuringRecording(message: "Press Esc 1 more time to cancel", mode: .meeting, duration: 0.05)
+        #expect(!sut.store.canStop)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(sut.store.canStop)
+    }
 }
