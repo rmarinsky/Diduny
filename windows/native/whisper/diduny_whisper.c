@@ -165,6 +165,11 @@ DW_API struct whisper_vad_context *dw_vad_init(const wchar_t *path) {
     params.use_gpu = false;
     struct whisper_vad_context *vad = whisper_vad_init_with_params(&loader, params);
     dw_close(&f);
+    // whisper_vad_init_context allocates the LSTM h/c state and never clears it, and
+    // whisper_vad_detect_speech_no_reset starts from it. A fresh process gets zeroed pages; a
+    // context made after another one was freed reuses that heap block and its stale values,
+    // which saturate the LSTM: one constant probability (~0.35) for every frame, never speech.
+    if (vad) whisper_vad_reset_state(vad);
     return vad;
 }
 

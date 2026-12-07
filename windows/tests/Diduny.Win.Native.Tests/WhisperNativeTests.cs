@@ -64,6 +64,72 @@ public sealed class WhisperNativeTests(ITestOutputHelper output)
     [Fact]
     public void A_missing_vad_model_gives_null() => Assert.Null(SileroVad.TryLoad(Asset("missing-vad.bin")));
 
+    // Regression: whisper.cpp never cleared the LSTM state of a new VAD context, so a VAD made after another
+    // whisper/VAD context was freed started from stale heap memory and gave one constant probability (~0.35).
+    // One test, so the order does not depend on xUnit.
+    [Fact]
+    public async Task Vad_hears_speech_after_cancelled_runs_and_freed_contexts()
+    {
+        var model = Path.Combine(WhisperModelCatalog.DefaultModelsDirectory, "ggml-tiny.bin");
+        Assert.SkipWhen(!File.Exists(model), "ggml-tiny is not downloaded");
+        var hello = WhisperAudio.ReadWav(Asset("hello-en.wav"));
+
+        AssertVadHearsSpeech("first", hello);
+
+        using (var context = WhisperContext.Load(model))
+        {
+            using (var cancelled = new CancellationTokenSource())
+            {
+                await cancelled.CancelAsync();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                    context.TranscribeAsync(hello, null, null, false, null, cancelled.Token));
+            }
+
+            AssertVadHearsSpeech("after a pre-cancelled run", hello);
+
+            // A real cancel inside whisper_full: a long input, cancelled at its first progress report.
+            var longInput = Enumerable.Repeat(hello, 20).SelectMany(s => s).ToArray();
+            using (var midRun = new CancellationTokenSource())
+            {
+                var progress = new CancelOnProgress(midRun);
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                    context.TranscribeAsync(longInput, "en", null, false, progress, midRun.Token));
+            }
+
+            AssertVadHearsSpeech("after a mid-run cancel", hello);
+
+            // The context still transcribes after the abort.
+            var result = await context.TranscribeAsync(hello, "en", null, translate: false, null, TestContext.Current.CancellationToken);
+            Assert.Contains("hello", result.Text, StringComparison.OrdinalIgnoreCase);
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            AssertVadHearsSpeech($"new context {i} after a freed one", hello);
+        }
+    }
+
+    private void AssertVadHearsSpeech(string step, float[] samples)
+    {
+        using var vad = SileroVad.TryLoad(Asset(SileroVad.ModelFileName));
+        Assert.NotNull(vad);
+        var probs = new List<float>();
+        for (var i = 0; i + SileroVad.FrameSize <= samples.Length; i += SileroVad.FrameSize)
+        {
+            probs.AddRange(vad.Detect(samples.AsSpan(i, SileroVad.FrameSize)));
+        }
+
+        output.WriteLine($"{step}: min={probs.DefaultIfEmpty().Min():0.000} max={probs.DefaultIfEmpty().Max():0.000}");
+        Assert.NotEmpty(probs);
+        Assert.True(probs.Exists(p => p > 0.5f), $"VAD heard no speech {step}");
+        Assert.True(probs.Exists(p => p < 0.2f), $"VAD heard no silence {step}");
+    }
+
+    private sealed class CancelOnProgress(CancellationTokenSource source) : IProgress<int>
+    {
+        public void Report(int value) => source.Cancel();
+    }
+
     private sealed class SyncProgress(List<int> values) : IProgress<int>
     {
         public void Report(int value)
