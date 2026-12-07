@@ -18,6 +18,7 @@ namespace Diduny.Win.Tools.PapugaCorpus;
 ///   edit [ids]     the continuation cases (or the given ids) typed into the harness edit, stub controller
 ///   notepad [ids]  the same into a Notepad window the harness opens with a scratch file, then closes
 ///   corpus         all 280 cases: needs the S2 controller (pending integration)
+///   hookonly ...   diagnostics: is the keyboard hook called (with the in-process WinForms window it is not)
 /// Safety: keys are sent one by one, each only while the harness's own target window is in front; otherwise the run
 /// stops. The stub controller acts only on that window. Nothing typed is logged; the report holds case ids and results.
 /// </summary>
@@ -69,7 +70,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.WriteLine("usage: PapugaCorpus latency [n] | field | edit [ids] | notepad [ids] | corpus");
+        Console.WriteLine("usage: PapugaCorpus latency [n] | field | edit [ids] | notepad [ids] | corpus | hookonly [ui] [host] [front]");
         return 2;
     }
 
@@ -118,13 +119,13 @@ internal static class Program
 
     private static int Latency(int count)
     {
-        using var ui = HarnessUi.Start();
-        using var pipeline = new Pipeline(() => ui.FormHandle, StubMode.Echo);
-        ui.BringToFront();
+        using var window = ChildEditWindow.Open();
+        using var pipeline = new Pipeline(() => window.Handle, StubMode.Echo);
+        window.BringToFront();
         var sent = 0;
         while (sent < count)
         {
-            Injector.RequireForeground(ui.FormHandle);
+            Injector.RequireForeground(window.Handle);
             var batch = Math.Min(50, count - sent);
             Injector.SendVirtualKeys(0x88, batch);
             sent += batch;
@@ -238,7 +239,7 @@ internal static class Program
                 var layoutOk = layout.EndsWith(c.WinExpectedLayout[^4..], StringComparison.OrdinalIgnoreCase);
                 var ok = textOk && layoutOk;
                 passed += ok ? 1 : 0;
-                Console.WriteLine($"{c.Id}: {(ok ? "PASS" : "FAIL")} text={(textOk ? "ok" : "differs")} layout={(layoutOk ? "ok" : "differs")} writes={pipeline.Sink.Outcomes} len={text.Length}{(Environment.GetEnvironmentVariable("PAPUGA_SHOW_TEXT") == "1" ? " got=[" + text + "]" : string.Empty)} held={pipeline.Host.Source.HeldTotal} keys={pipeline.Sink.KeysSeen} diag={pipeline.Sink.Diagnostics}");
+                Console.WriteLine($"{c.Id}: {(ok ? "PASS" : "FAIL")} text={(textOk ? "ok" : "differs")} layout={(layoutOk ? "ok" : "differs")} writes={pipeline.Sink.Outcomes} len={text.Length} held={pipeline.Host.Source.HeldTotal} keys={pipeline.Sink.KeysSeen} diag={pipeline.Sink.Diagnostics}");
                 report.Add(new { id = c.Id, pass = ok, textOk, layoutOk, writes = pipeline.Sink.Outcomes });
             }
         }
@@ -665,9 +666,10 @@ internal sealed class NotepadWindow : ITargetWindow
         while (Environment.TickCount64 < deadline)
         {
             Thread.Sleep(200);
+            // Only the window that shows the harness's own scratch file (another tool may open Notepad meanwhile).
             foreach (var p in Process.GetProcessesByName("notepad"))
             {
-                if (p.MainWindowHandle != 0)
+                if (p.MainWindowHandle != 0 && IsOurs(p, file))
                 {
                     return new NotepadWindow(p.MainWindowHandle, file);
                 }
@@ -709,9 +711,10 @@ internal sealed class NotepadWindow : ITargetWindow
             Thread.Sleep(800);
         }
 
+        // Kill only a Notepad whose window is still the harness's own scratch file and nothing else.
         foreach (var p in Process.GetProcessesByName("notepad"))
         {
-            if (p.MainWindowHandle == Handle || p.MainWindowHandle == 0)
+            if (p.MainWindowHandle == Handle && IsOurs(p, file))
             {
                 p.Kill();
             }
@@ -727,6 +730,10 @@ internal sealed class NotepadWindow : ITargetWindow
     }
 
     public void Close() => SaveAndClose();
+
+    /// <summary>The window title names the scratch file (compared, never printed).</summary>
+    private static bool IsOurs(Process process, string file) =>
+        process.MainWindowTitle.Contains(Path.GetFileNameWithoutExtension(file), StringComparison.OrdinalIgnoreCase);
 
     public void Dispose() => SaveAndClose();
 }

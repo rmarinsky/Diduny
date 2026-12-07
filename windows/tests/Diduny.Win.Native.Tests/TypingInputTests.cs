@@ -14,8 +14,20 @@ public sealed class TypingInputTests
     // US scan codes of the letters the tests type.
     private static readonly Dictionary<char, ushort> Scan = new()
     {
-        ['g'] = 0x22, ['h'] = 0x23, ['b'] = 0x30, ['d'] = 0x20, ['s'] = 0x1F, ['n'] = 0x31, ['`'] = 0x29, ['z'] = 0x2C,
-        ['m'] = 0x32, ['c'] = 0x2E, ['t'] = 0x14, ['e'] = 0x12, ['a'] = 0x1E, [' '] = 0x39,
+        ['g'] = 0x22,
+        ['h'] = 0x23,
+        ['b'] = 0x30,
+        ['d'] = 0x20,
+        ['s'] = 0x1F,
+        ['n'] = 0x31,
+        ['`'] = 0x29,
+        ['z'] = 0x2C,
+        ['m'] = 0x32,
+        ['c'] = 0x2E,
+        ['t'] = 0x14,
+        ['e'] = 0x12,
+        ['a'] = 0x1E,
+        [' '] = 0x39,
     };
 
     private static RawKeyEvent Raw(uint vk, uint scan, bool down, bool injected = false, nuint extra = 0, bool extended = false) =>
