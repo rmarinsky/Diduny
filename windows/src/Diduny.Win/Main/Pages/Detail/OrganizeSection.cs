@@ -44,16 +44,17 @@ public sealed class DetailOrganize
     private RecordingRowItem? item;
     private bool editingDescription;
 
-    /// <param name="title">The header title of <see cref="RecordingDetailView"/>; the field takes its place.</param>
+    /// <param name="header">The header of <see cref="RecordingDetailView"/>: title line, then meta.</param>
+    /// <param name="titleLine">The header line that holds <paramref name="title"/>.</param>
+    /// <param name="title">The header title; the field takes its place.</param>
+    /// <param name="scroller">The scroller of the detail body.</param>
     /// <param name="content">The scroll content of the detail; "Project and people" follows it.</param>
-    public DetailOrganize(RecordingsPage page, TextBlock title, StackPanel content)
+    public DetailOrganize(RecordingsPage page, StackPanel header, Grid titleLine, TextBlock title, ScrollViewer scroller, StackPanel content)
     {
         this.page = page;
         section = new OrganizeSection(page);
 
         // The title field sits where the read-only title was.
-        var titleLine = (Grid)title.Parent;
-        var header = (StackPanel)titleLine.Parent;
         title.Visibility = Visibility.Collapsed;
         Grid.SetColumn(titleField, Grid.GetColumn(title));
         titleLine.Children.Add(titleField);
@@ -117,7 +118,6 @@ public sealed class DetailOrganize
         };
 
         // "Project and people" follows the result, outside the block the detail redraws.
-        var scroller = (ScrollViewer)content.Parent;
         scroller.Content = null;
         var stack = new StackPanel();
         stack.Children.Add(content);
@@ -467,7 +467,8 @@ public sealed partial class OrganizeSection : StackPanel
                     [key["speaker:".Length..]] = text,
                 };
                 return r with { SpeakerNames = names };
-            },
+            }
+            ,
         };
         var saved = await page.UpdateOrganizationAsync(current.Id, change);
         failed.Visibility = saved ? Visibility.Collapsed : Visibility.Visible;

@@ -121,7 +121,7 @@ public sealed partial class RecordingDetailView : Grid
         ticker.Tick += (_, _) => UpdatePosition();
         Loaded += (_, _) => ticker.Start();
         Unloaded += (_, _) => ticker.Stop();
-        organize = new Detail.DetailOrganize(page, title, content); // P7 C: editable title, description, project and people
+        organize = new Detail.DetailOrganize(page, header, titleLine, title, scroller, content); // P7 C: editable title, description, project and people
         ActualThemeChanged += (_, _) => Render();
         KeyDown += (_, e) =>
         {
