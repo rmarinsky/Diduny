@@ -42,7 +42,7 @@ public enum EdgePanelPage
 /// <para>Wiring (AppHost): create it after the edge tab, <c>new EdgePanelController(edgeTab, strings)</c>; subscribe to
 /// the events; call the Show/Set methods from the dictation state changes; <c>Dispose</c> before the tab.</para>
 /// </summary>
-public sealed class EdgePanelController : IDisposable
+public sealed partial class EdgePanelController : IDisposable
 {
     /// <summary>Spec 01 section 1.3: after success the text shows, then idle after 1.5 s.
     /// OPEN-QUESTION: spec 04 section 5.5 says the outcome card closes 800 ms after a paste.</summary>
@@ -168,6 +168,7 @@ public sealed class EdgePanelController : IDisposable
         Home,
         Live,
         Outcome,
+        Prompt, // P6 S3
     }
 
     private enum LivePhase
@@ -1009,7 +1010,7 @@ public sealed class EdgePanelController : IDisposable
 
     private void Switch(UIElement visible)
     {
-        foreach (var part in new UIElement[] { view.Home, view.Live, view.Outcome })
+        foreach (var part in new UIElement[] { view.Home, view.Live, view.Outcome, view.Prompt })
         {
             part.Visibility = part == visible ? Visibility.Visible : Visibility.Collapsed;
             PanelMotion.Reset(part);

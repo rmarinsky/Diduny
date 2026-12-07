@@ -21,6 +21,7 @@ namespace Diduny.Win.Services;
 public sealed class MeetingComposition : IDisposable
 {
     private readonly PowerEvents power;
+    private readonly Meetings.CallDetectionComposition callDetection; // P6 S3
 
     public MeetingComposition(
         DispatcherQueue dispatcher,
@@ -62,6 +63,9 @@ public sealed class MeetingComposition : IDisposable
         dictation.Recordings.MeetingRecovery = Recovery;
         dictation.Recordings.MeetingQueue = Queue;
         panel.MeetingToggleRequested += Toggle;
+
+        // P6 S3: call detection, the meeting prompt and the call-ended offer (spec 11 section 7).
+        callDetection = new Meetings.CallDetectionComposition(dispatcher, settings, strings, panel, dictation, Controller, () => IsActive);
     }
 
     /// <summary>P6 S4: what the queues work on, for the tray "Working on" block.</summary>
@@ -124,6 +128,7 @@ public sealed class MeetingComposition : IDisposable
         }
 
         power.Dispose();
+        callDetection.Dispose(); // P6 S3
     }
 
     private static async void Run(Func<Task> action, string source)

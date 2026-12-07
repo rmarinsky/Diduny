@@ -628,6 +628,93 @@
             </Grid>
         </StackPanel>
 
+        <!-- ===== P6 S3: meeting prompt (commandPanel.prompt, spec 04 section 5.3, spec 11 section 7.4), 364 x 229 =====
+             Header (People tile, title, status, close), segments Local / Cloud / Record only, the engine field, the
+             "Keep suggesting" switch row (23 high), Not now / Start recording in the screenshot order (spec 11 7.4).
+             A click on its background activates the panel for Enter / Esc (spec 04 section 7). -->
+        <Grid x:Name="Prompt" x:FieldModifier="internal" Visibility="Collapsed" Background="Transparent" AutomationProperties.AutomationId="commandPanel.prompt">
+            <StackPanel Padding="{StaticResource PanelPadding}" Spacing="{StaticResource PanelBlockGap}">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="{StaticResource IconTileSize}" Height="{StaticResource IconTileSize}" CornerRadius="{StaticResource IconTileRadius}"
+                            Background="{ThemeResource AccentFillBrush}">
+                        <FontIcon Style="{StaticResource IconGlyph}" Glyph="&#xE716;" FontSize="16" Foreground="{ThemeResource OnAccentBrush}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="PromptTitle" x:FieldModifier="internal" Style="{StaticResource HeadlineText}" AutomationProperties.AutomationId="prompt.title" />
+                        <TextBlock x:Name="PromptStatus" x:FieldModifier="internal" Style="{StaticResource CaptionText}" AutomationProperties.AutomationId="prompt.subtitle" />
+                    </StackPanel>
+                    <Button x:Name="PromptClose" x:FieldModifier="internal" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE711;" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="prompt.close" />
+                </Grid>
+                <Grid Height="{StaticResource SegmentTrackHeight}" CornerRadius="{StaticResource SegmentTrackRadius}" Background="{ThemeResource ChipBrush}" Padding="2"
+                      ColumnSpacing="2" AutomationProperties.AutomationId="prompt.segments">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="1.35*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="PromptLocal" x:FieldModifier="internal" Style="{StaticResource PlainButton}" Height="{StaticResource SegmentHeight}"
+                            CornerRadius="{StaticResource SegmentRadius}" AutomationProperties.AutomationId="prompt.segment.localLive">
+                        <TextBlock x:Name="PromptLocalText" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                    <Button x:Name="PromptCloud" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource PlainButton}" Height="{StaticResource SegmentHeight}"
+                            CornerRadius="{StaticResource SegmentRadius}" AutomationProperties.AutomationId="prompt.segment.cloudLive">
+                        <TextBlock x:Name="PromptCloudText" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                    <Button x:Name="PromptRecordOnly" x:FieldModifier="internal" Grid.Column="2" Style="{StaticResource PlainButton}" Height="{StaticResource SegmentHeight}"
+                            CornerRadius="{StaticResource SegmentRadius}" AutomationProperties.AutomationId="prompt.segment.recordOnly">
+                        <TextBlock x:Name="PromptRecordOnlyText" x:FieldModifier="internal" FontSize="{StaticResource CalloutFontSize}" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                </Grid>
+                <Button x:Name="PromptEngineField" x:FieldModifier="internal" Style="{StaticResource TileButton}" Height="{StaticResource FieldStackedHeight}"
+                        CornerRadius="{StaticResource FieldRadius}" Background="{ThemeResource BoxBrush}" Padding="9,5,9,5" AutomationProperties.AutomationId="prompt.engine">
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="PromptEngineLabel" x:FieldModifier="internal" Style="{StaticResource FieldLabelText}" Height="15" />
+                            <TextBlock x:Name="PromptEngineValue" x:FieldModifier="internal" FontSize="{StaticResource ContentFontSize}" FontWeight="SemiBold" LineHeight="17"
+                                       LineStackingStrategy="BlockLineHeight" Height="17" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <FontIcon x:Name="PromptEngineChevron" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource IconGlyph}" Glyph="&#xE70D;" FontSize="10"
+                                  VerticalAlignment="Bottom" Margin="0,0,0,3" Foreground="{ThemeResource AccentTextBrush}" Visibility="Collapsed" />
+                    </Grid>
+                </Button>
+                <Grid Height="23" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="PromptKeepText" x:FieldModifier="internal" Style="{StaticResource MetaText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="PromptKeepSwitch" x:FieldModifier="internal" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Margin="0,-8,-12,-8"
+                                  VerticalAlignment="Center" AutomationProperties.AutomationId="prompt.keepSuggesting" />
+                </Grid>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="1.2*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="PromptNotNow" x:FieldModifier="internal" Style="{StaticResource SecondaryPanelButton}" AutomationProperties.AutomationId="prompt.notNow">
+                        <TextBlock x:Name="PromptNotNowLabel" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                    <Button x:Name="PromptStart" x:FieldModifier="internal" Grid.Column="1" Style="{StaticResource PrimaryPanelButton}" AutomationProperties.AutomationId="prompt.start">
+                        <TextBlock x:Name="PromptStartLabel" x:FieldModifier="internal" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
         <!-- Logo entrance overlay (spec 04 section 6.1): the app logo on a disc over the header icon tile. -->
         <Grid x:Name="EntranceLogo" x:FieldModifier="internal" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,12,0,0"
               Visibility="Collapsed" IsHitTestVisible="False">

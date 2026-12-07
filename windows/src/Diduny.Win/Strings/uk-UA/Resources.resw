@@ -3454,4 +3454,52 @@
     <value>Увійдіть для хмарної обробки</value>
     <comment>Overlay for 3 s when Cloud is picked signed out</comment>
   </data>
+  <data name="Prompt_Name" xml:space="preserve">
+    <value>Пропозиція запису зустрічі</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_Title" xml:space="preserve">
+    <value>Схоже, почалася зустріч</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_Status" xml:space="preserve">
+    <value>Записати її?</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_KeepSuggesting" xml:space="preserve">
+    <value>Пропонувати запис, коли починається зустріч</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_Start" xml:space="preserve">
+    <value>Почати запис</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_SuggestRecording" xml:space="preserve">
+    <value>Пропонувати запис на початку зустрічі</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_BackInCall" xml:space="preserve">
+    <value>Знову в дзвінку — запис триває</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_CallEndedTitle" xml:space="preserve">
+    <value>Схоже, дзвінок завершився</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_CallEndedMessage" xml:space="preserve">
+    <value>{0} зупинився. Diduny досі записує. Якщо ви повернетеся, запис просто продовжиться.</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_KeepRecording" xml:space="preserve">
+    <value>Продовжити запис</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
+  <data name="Prompt_StopRecording" xml:space="preserve">
+    <value>Зупинити запис</value>
+    <comment>P6 S3 call detection (spec 11 section 7)</comment>
+  </data>
 </root>
