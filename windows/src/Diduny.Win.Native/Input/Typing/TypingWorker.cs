@@ -183,6 +183,12 @@ public sealed class TypingWorker : IClock, IDisposable
                     break;
                 default:
                     KeyDown(s, e);
+                    if (TypingKeySource.IsBoundary(e.ScanCode) && source.IsHolding)
+                    {
+                        // The hook held the keys after this boundary (TypingKeySource.HoldAfterBoundary); the
+                        // controller has judged the word (and written, switched and released, if it fixed it).
+                        source.ReleaseHeldKeys();
+                    }
                     break;
             }
         }

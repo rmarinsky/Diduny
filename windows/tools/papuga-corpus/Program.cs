@@ -29,6 +29,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        Diduny.Win.Core.Logging.Log.AddSink(new ConsoleSink());
         var mode = args.Length > 0 ? args[0] : "edit";
         var rest = args.Skip(1).ToArray();
         try
@@ -40,6 +41,8 @@ internal static class Program
                 "edit" => Cases(Target.Edit, rest),
                 "notepad" => Cases(Target.Notepad, rest),
                 "corpus" => Pending(),
+                "window" => ServeWindow(),
+                "hookonly" => HookOnly(rest),
                 _ => Usage(),
             };
         }
@@ -68,6 +71,39 @@ internal static class Program
     {
         Console.WriteLine("usage: PapugaCorpus latency [n] | field | edit [ids] | notepad [ids] | corpus");
         return 2;
+    }
+
+    /// <summary>Child process of <see cref="ChildEditWindow"/>: shows the edit, prints its handle, lives until stdin closes.</summary>
+    private static int ServeWindow()
+    {
+        using var ui = HarnessUi.Start();
+        Console.WriteLine(ui.FormHandle.ToString(CultureInfo.InvariantCulture));
+        Console.Out.Flush();
+        Console.In.ReadToEnd();
+        return 0;
+    }
+
+    private static int HookOnly(string[] parts)
+    {
+        using var ui = parts.Contains("ui") ? HarnessUi.Start() : null;
+        using var hook = new KeyboardHook(_ => { }, output => new KeyboardGestureEngine((Diduny.Win.Core.Time.IDelayScheduler)output, new ShortcutCaptureSession(), output));
+        hook.Start();
+        using var host = parts.Contains("host") ? new TypingInputHost(hook) : null;
+        if (host is not null)
+        {
+            host.Start(new StubSink(host, () => 0, StubMode.Echo, null, null));
+        }
+
+        if (parts.Contains("front"))
+        {
+            ui?.BringToFront();
+        }
+
+        Thread.Sleep(300);
+        Injector.SendVirtualKeys(0x88, 10);
+        Thread.Sleep(500);
+        Console.WriteLine($"hook only: {hook.HookLatency.Snapshot().Describe()}");
+        return 0;
     }
 
     private static int Pending()
@@ -170,18 +206,12 @@ internal static class Program
         var uk = layouts.FirstOrDefault(id => id.EndsWith("0422", StringComparison.Ordinal))
             ?? throw new AbortException("a Ukrainian layout is not installed");
 
-        using var ui = target == Target.Edit ? HarnessUi.Start() : null;
-        using var notepad = target == Target.Notepad ? NotepadWindow.Open() : null;
-        var window = ui?.FormHandle ?? notepad!.Handle;
+        // The edit lives in a child process: a WinForms message loop in the hook's own process stops the low-level
+        // keyboard hook from being called (seen on this machine; the app has no WinForms).
+        using ITargetWindow targetWindow = target == Target.Edit ? ChildEditWindow.Open() : NotepadWindow.Open();
+        var window = targetWindow.Handle;
         using var pipeline = new Pipeline(() => window, StubMode.Convert, source, uk);
-        if (ui is not null)
-        {
-            ui.BringToFront();
-        }
-        else
-        {
-            notepad!.BringToFront();
-        }
+        targetWindow.BringToFront();
 
         var passed = 0;
         var report = new List<object>();
@@ -190,7 +220,7 @@ internal static class Program
             foreach (var c in cases)
             {
                 Injector.RequireForeground(window);
-                Clear(ui, notepad, window);
+                Clear(window);
                 SetLayout(window, source);
                 pipeline.Sink.Reset();
 
@@ -202,23 +232,24 @@ internal static class Program
                 }
 
                 Thread.Sleep(c.ObservationDelayMS + 400);
-                var text = ReadText(ui, pipeline);
+                var text = ReadText(pipeline);
                 var layout = KeyboardLayouts.Current();
                 var textOk = string.Equals(text, c.WinExpectedText, StringComparison.Ordinal);
                 var layoutOk = layout.EndsWith(c.WinExpectedLayout[^4..], StringComparison.OrdinalIgnoreCase);
                 var ok = textOk && layoutOk;
                 passed += ok ? 1 : 0;
-                Console.WriteLine($"{c.Id}: {(ok ? "PASS" : "FAIL")} text={(textOk ? "ok" : "differs")} layout={(layoutOk ? "ok" : "differs")} writes={pipeline.Sink.Outcomes}");
+                Console.WriteLine($"{c.Id}: {(ok ? "PASS" : "FAIL")} text={(textOk ? "ok" : "differs")} layout={(layoutOk ? "ok" : "differs")} writes={pipeline.Sink.Outcomes} len={text.Length}{(Environment.GetEnvironmentVariable("PAPUGA_SHOW_TEXT") == "1" ? " got=[" + text + "]" : string.Empty)} held={pipeline.Host.Source.HeldTotal} keys={pipeline.Sink.KeysSeen} diag={pipeline.Sink.Diagnostics}");
                 report.Add(new { id = c.Id, pass = ok, textOk, layoutOk, writes = pipeline.Sink.Outcomes });
             }
         }
         finally
         {
-            if (notepad is not null)
+            if (Injector.Foreground() == window)
             {
-                Clear(null, notepad, window);
-                notepad.SaveAndClose();
+                Clear(window);
             }
+
+            targetWindow.Close();
         }
 
         Console.WriteLine($"{passed} of {cases.Count} cases passed ({target}, stub controller, key gap {Injector.KeyDelay.TotalMilliseconds} ms)");
@@ -228,20 +259,8 @@ internal static class Program
         return passed == cases.Count ? 0 : 1;
     }
 
-    private static void Clear(HarnessUi? ui, NotepadWindow? notepad, nint window)
+    private static void Clear(nint window)
     {
-        if (ui is not null)
-        {
-            ui.Run(() =>
-            {
-                ui.Edit.Clear();
-                ui.Edit.Focus();
-            });
-            Thread.Sleep(50);
-            return;
-        }
-
-        _ = notepad;
         Injector.RequireForeground(window);
         Injector.SendCtrl(0x1E); // Ctrl+A
         Thread.Sleep(50);
@@ -250,13 +269,8 @@ internal static class Program
         Thread.Sleep(100);
     }
 
-    private static string ReadText(HarnessUi? ui, Pipeline pipeline)
+    private static string ReadText(Pipeline pipeline)
     {
-        if (ui is not null)
-        {
-            return ui.Run(() => ui.Edit.Text);
-        }
-
         return pipeline.OnWorker(() => pipeline.Host.Field.TextBeforeCaret(200)) ?? "<no readback>";
     }
 
@@ -293,6 +307,18 @@ internal static class Program
             c.GetProperty("winExpectedText").GetString()!,
             c.GetProperty("winExpectedLayout").GetString()!,
             c.GetProperty("observationDelayMS").GetInt32()))];
+    }
+}
+
+/// <summary>Diduny's log (already privacy-filtered) on the console: input category and warnings.</summary>
+internal sealed class ConsoleSink : Diduny.Win.Core.Logging.ILogSink
+{
+    public void Write(DateTimeOffset time, string category, Diduny.Win.Core.Logging.LogLevel level, string message)
+    {
+        if (level >= Diduny.Win.Core.Logging.LogLevel.Warning || category == "input")
+        {
+            Console.WriteLine($"  log {category} {level}: {message}");
+        }
     }
 }
 
@@ -362,6 +388,13 @@ internal sealed class StubSink(TypingInputHost host, Func<nint> target, StubMode
         }
     }
 
+    /// <summary>Counts only: keys in the target window, keys on the source layout, boundaries.</summary>
+    public string Diagnostics => $"{inTarget}/{onSource}/{boundaries}";
+
+    private int inTarget;
+    private int onSource;
+    private int boundaries;
+
     public void Reset()
     {
         lock (outcomes)
@@ -379,6 +412,9 @@ internal sealed class StubSink(TypingInputHost host, Func<nint> target, StubMode
             return;
         }
 
+        inTarget++;
+        onSource += string.Equals(key.LayoutId, source, StringComparison.Ordinal) ? 1 : 0;
+        boundaries += key.Role == TypingKeyRole.Boundary ? 1 : 0;
         switch (key.Role)
         {
             case TypingKeyRole.Text:
@@ -512,8 +548,7 @@ internal sealed class HarnessUi : IDisposable
     {
         for (var i = 0; i < 5 && Injector.Foreground() != FormHandle; i++)
         {
-            InputInjector.SendMenuMask(); // makes this process the last input sender, so SetForegroundWindow is allowed
-            Native.SetForegroundWindow(FormHandle);
+            Native.ForceForeground(FormHandle);
             Run(() =>
             {
                 form.Activate();
@@ -537,9 +572,73 @@ internal sealed class HarnessUi : IDisposable
     }
 }
 
+internal interface ITargetWindow : IDisposable
+{
+    nint Handle { get; }
+
+    void BringToFront();
+
+    void Close();
+}
+
+/// <summary>The harness edit (<see cref="HarnessUi"/>) in a child process of the harness.</summary>
+internal sealed class ChildEditWindow : ITargetWindow
+{
+    private readonly Process process;
+
+    private ChildEditWindow(Process process, nint handle)
+    {
+        this.process = process;
+        Handle = handle;
+    }
+
+    public nint Handle { get; }
+
+    public static ChildEditWindow Open()
+    {
+        var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "window")
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+        })!;
+        var line = process.StandardOutput.ReadLine() ?? throw new AbortException("the edit window did not start");
+        return new ChildEditWindow(process, nint.Parse(line, CultureInfo.InvariantCulture));
+    }
+
+    public void BringToFront()
+    {
+        for (var i = 0; i < 5 && Injector.Foreground() != Handle; i++)
+        {
+            Native.ForceForeground(Handle);
+            Thread.Sleep(200);
+        }
+
+        Injector.RequireForeground(Handle);
+    }
+
+    public void Close()
+    {
+        if (!process.HasExited)
+        {
+            process.StandardInput.Close();
+            if (!process.WaitForExit(3000))
+            {
+                process.Kill();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Close();
+        process.Dispose();
+    }
+}
+
 /// <summary>A Notepad window the harness opens on a scratch file. Refuses when Notepad already runs, so it never
 /// touches the user's own Notepad tabs.</summary>
-internal sealed class NotepadWindow : IDisposable
+internal sealed class NotepadWindow : ITargetWindow
 {
     private readonly string file;
     private bool closed;
@@ -582,8 +681,7 @@ internal sealed class NotepadWindow : IDisposable
     {
         for (var i = 0; i < 5 && Injector.Foreground() != Handle; i++)
         {
-            InputInjector.SendMenuMask();
-            Native.SetForegroundWindow(Handle);
+            Native.ForceForeground(Handle);
             Thread.Sleep(300);
         }
 
@@ -627,6 +725,8 @@ internal sealed class NotepadWindow : IDisposable
         {
         }
     }
+
+    public void Close() => SaveAndClose();
 
     public void Dispose() => SaveAndClose();
 }
@@ -723,8 +823,98 @@ internal static partial class Native
     [LibraryImport("user32.dll", SetLastError = true)]
     private static partial uint SendInput(uint count, [In] INPUT[] inputs, int size);
 
+    /// <summary>The foreground lock lets only the owner of the last input move the foreground: send the unassigned
+    /// VK 0xE8 (types nothing), attach to the foreground thread's input and ask.</summary>
+    public static void ForceForeground(nint window)
+    {
+        InputInjector.SendMenuMask();
+        var foreground = GetForegroundWindow();
+        var foregroundThread = GetWindowThreadProcessId(foreground, 0);
+        var current = GetCurrentThreadId();
+        var attached = foregroundThread != 0 && foregroundThread != current && AttachThreadInput(current, foregroundThread, true);
+        try
+        {
+            BringWindowToTop(window);
+            SetForegroundWindow(window);
+        }
+        finally
+        {
+            if (attached)
+            {
+                AttachThreadInput(current, foregroundThread, false);
+            }
+        }
+
+        if (GetForegroundWindow() != window && GetWindowRect(window, out var rect) && GetCursorPos(out var saved))
+        {
+            // A click activates the window under it: our own top-most window's caption. The pointer goes back after.
+            SetCursorPos((rect.Left + rect.Right) / 2, rect.Top + 12);
+            var down = new MOUSEINPUT_INPUT { Type = 0, Flags = 0x0002 };
+            var up = new MOUSEINPUT_INPUT { Type = 0, Flags = 0x0004 };
+            SendMouse(1, [down], Marshal.SizeOf<MOUSEINPUT_INPUT>());
+            SendMouse(1, [up], Marshal.SizeOf<MOUSEINPUT_INPUT>());
+            Thread.Sleep(100);
+            SetCursorPos(saved.X, saved.Y);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    private struct MOUSEINPUT_INPUT
+    {
+        [FieldOffset(0)]
+        public uint Type;
+
+        [FieldOffset(20)]
+        public uint Flags;
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "SendInput")]
+    private static partial uint SendMouse(uint count, [In] MOUSEINPUT_INPUT[] inputs, int size);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(nint window, out RECT rect);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out POINT point);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetCursorPos(int x, int y);
+
     [LibraryImport("user32.dll")]
     public static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(nint window, nint processId);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial uint GetCurrentThreadId();
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AttachThreadInput(uint attach, uint attachTo, [MarshalAs(UnmanagedType.Bool)] bool doAttach);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool BringWindowToTop(nint window);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

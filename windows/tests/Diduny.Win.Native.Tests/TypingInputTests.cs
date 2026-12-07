@@ -318,6 +318,47 @@ public sealed class TypingInputTests
     }
 
     [Fact]
+    public void A_boundary_passes_and_closes_the_gate_until_the_worker_judged_it()
+    {
+        var sent = new List<INPUT[]>();
+        var source = Source(sent);
+        Assert.False(source.OnKey(Letter(' '), false));
+        Assert.True(source.IsHolding);
+        Assert.True(source.OnKey(Letter('c'), false));
+        Assert.True(source.Ring.TryRead(out var space));
+        Assert.Equal((ushort)0x39, space.ScanCode);
+        Assert.False(source.Ring.TryRead(out _));
+
+        source.ReleaseHeldKeys();
+        Assert.Single(sent);
+
+        // Ctrl+Space is a chord, not a boundary; with the option off nothing is held.
+        source.OnKey(Raw(VirtualKeys.LeftControl, 0x1D, true), false);
+        source.OnKey(Letter(' '), false);
+        Assert.False(source.IsHolding);
+        source.OnKey(Raw(VirtualKeys.LeftControl, 0x1D, false), false);
+        source.HoldAfterBoundary = false;
+        source.OnKey(Letter(' '), false);
+        Assert.False(source.IsHolding);
+    }
+
+    [Fact]
+    public void The_worker_releases_the_keys_held_after_a_boundary()
+    {
+        var sent = new List<INPUT[]>();
+        var source = Source(sent);
+        var sink = new RecordingSink { Expect = new CountdownEvent(1) };
+        using var worker = new TypingWorker(source, new FakeProbe(), new KeyText(_ => FakeMap));
+        source.OnKey(Letter(' '), false);
+        Assert.True(source.OnKey(Letter('c'), false));
+        worker.Start(sink);
+        Assert.True(sink.Expect.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        worker.Send(() => { });
+        Assert.False(source.IsHolding);
+        Assert.Single(sent);
+    }
+
+    [Fact]
     public void Keys_the_gesture_engine_swallowed_are_not_held()
     {
         var sent = new List<INPUT[]>();

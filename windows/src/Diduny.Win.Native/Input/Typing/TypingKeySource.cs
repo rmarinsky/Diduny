@@ -33,6 +33,7 @@ public sealed class TypingKeySource
     private readonly Action flushAction;
 
     private volatile bool enabled;
+    private volatile bool holdAfterBoundary = true;
     private volatile AutoResetEvent? wake;
     private volatile Action<Action>? runOnHookThread;
     private int holding;
@@ -134,9 +135,32 @@ public sealed class TypingKeySource
             return swallowed;
         }
 
-        Enqueue(new TypingKeyEvent(TypingInputKind.KeyDown, scan, (ushort)e.VirtualKey, Modifiers(), ForegroundLayout(out var window), window, e.Time));
+        var mods = Modifiers();
+        if (holdAfterBoundary && !swallowed && IsBoundary(scan)
+            && (mods & (TypingModifiers.Ctrl | TypingModifiers.Alt | TypingModifiers.Win)) == 0)
+        {
+            // The boundary itself goes to the app; the keys after it wait until the worker judged the word (it
+            // releases them after every boundary), so a fix never races the next word (spec 13 section 6.7). Armed
+            // before the enqueue, so the worker always sees the gate closed when it reads this boundary.
+            ArmInFlightGate();
+        }
+
+        Enqueue(new TypingKeyEvent(TypingInputKind.KeyDown, scan, (ushort)e.VirtualKey, mods, ForegroundLayout(out var window), window, e.Time));
         return swallowed;
     }
+
+    /// <summary>
+    /// Hold the user's keys from each word boundary (Space, Enter, Tab) until the worker has handed it to the controller
+    /// (<see cref="TypingWorker"/> then calls <see cref="ReleaseHeldKeys"/>). On by default; the 64-event / 300 ms cap
+    /// still applies.
+    /// </summary>
+    public bool HoldAfterBoundary
+    {
+        get => holdAfterBoundary;
+        set => holdAfterBoundary = value;
+    }
+
+    internal static bool IsBoundary(ushort scan) => scan is 0x39 or 0x1C or 0xE01C or 0x0F;
 
     /// <summary>Hook thread (the mouse hook): a button went down.</summary>
     public void OnMouseDown(int x, int y, double time)
