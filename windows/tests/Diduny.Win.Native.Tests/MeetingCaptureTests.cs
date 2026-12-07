@@ -174,9 +174,14 @@ public sealed class MeetingCaptureTests
         Assert.InRange(samples, 48000 * 0.95, 48000 * 1.05);
     }
 
+    /// <summary>Plays a 2 s tone through the speakers, so it runs only when asked: set DIDUNY_AUDIBLE_TESTS=1.
+    /// Unattended test loops must stay silent.</summary>
     [Fact]
     public async Task Loopback_hears_a_tone_that_Windows_plays()
     {
+        Assert.SkipUnless(
+            Environment.GetEnvironmentVariable("DIDUNY_AUDIBLE_TESTS") == "1",
+            "plays a tone through the speakers; set DIDUNY_AUDIBLE_TESTS=1 to run it");
         var (samples, rms) = await CaptureLoopback(TimeSpan.FromSeconds(2), tone: true);
         Assert.InRange(samples, 32000 * 0.95, 32000 * 1.05);
         Assert.True(rms > 0.001, $"rms {rms}");
