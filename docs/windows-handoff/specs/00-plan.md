@@ -1,4 +1,4 @@
-# 00 Phase plan (P0-P9)
+# 00 Phase plan (P0-P10)
 
 This plan comes from the jury's final plan (winner: minimalist-mvp, with grafts). It is adapted to `../DECISIONS.md`, which is binding:
 
@@ -197,11 +197,23 @@ Also the shell: tray icon, main window, single instance, `diduny://` URL scheme,
 
 **Risks.** YouTube download breaks often and has ToS exposure. Chrome app-bound cookie encryption blocks cookie reading. Windows N editions lack Media Foundation codecs, so a bundled decoder may be needed.
 
+## P10 The diduny command line tool
+
+**Goal.** Port the Mac `diduny` tool so local agents (Claude Code, Codex) read meetings, notes, search and the typing log, and ask the app for small changes. Spec: `15-p10-cli.md`.
+
+**Features.** cli-read (meetings, search, audio, typing, notes, status), cli-changes through the app (`AgentCommands\` inbox), agent settings file, skill installer, PATH entry through the Velopack hooks.
+
+**Exit check.**
+
+- `diduny meetings list`, `meetings show latest --json` and `search "<word>"` against a copy of a library → the Mac JSON shape.
+- `diduny tag latest x` while Diduny runs → "Tags added." and the tag shows in Recordings.
+- General → Agents → Remove takes `bin\` out of the user PATH; an update does not put it back.
+
 ## Dropped or deferred
 
 - Dropped (decision 7): calendar read from a browser page, Apple Speech, notch mode.
 - Deferred (decision 7): a top-center pill.
-- Deferred by the jury, not yet confirmed by Roman: PasteMark for the Chromium caret, voice-profile speaker labels and speaker separation, Parakeet, benchmark, CLI (`diduny-cli`), agent inbox, skill installer.
+- Deferred by the jury, not yet confirmed by Roman: PasteMark for the Chromium caret, voice-profile speaker labels and speaker separation, Parakeet, benchmark. The CLI, agent inbox and skill installer moved to P10.
 
 ## Open questions for Roman
 

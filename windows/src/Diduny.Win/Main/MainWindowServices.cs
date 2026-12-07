@@ -58,4 +58,7 @@ public sealed class MainWindowServices
 
     /// <summary>P8 S5: words and replacements learned from typing (Vocabulary "Waiting for you", the Overview pending card); null hides them.</summary>
     public Core.Vocabulary.VocabularyStore? VocabularyLearning { get; init; }
+
+    /// <summary>P10 CLI: General → Agents (command line tool, skill, settings file). Null hides the group.</summary>
+    public IAgentsSettings? Agents { get; init; }
 }

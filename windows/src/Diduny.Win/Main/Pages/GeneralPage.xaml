@@ -79,6 +79,20 @@
                 <Button x:Name="ClipboardClearConfirmButton" Style="{StaticResource ChipButtonStyle}" Foreground="{ThemeResource NoBrush}" Visibility="Collapsed" Click="OnClipboardClearConfirm" automation:AutomationProperties.AutomationId="clipboard.clear.confirm" />
                 <Button x:Name="ClipboardKeepButton" Style="{StaticResource ChipButtonStyle}" Visibility="Collapsed" Click="OnClipboardKeep" automation:AutomationProperties.AutomationId="clipboard.clear.keep" />
             </c:SettingsRow>
+
+            <!-- P10 CLI (spec 15 section 5): Agents (Mac AgentsGroup). Hidden when the host has no agents composition. -->
+            <StackPanel x:Name="AgentsGroup" Visibility="Collapsed">
+                <TextBlock x:Name="AgentsHeading" Style="{StaticResource GroupHeadingTextStyle}" automation:AutomationProperties.HeadingLevel="Level2" />
+                <c:SettingsRow x:Name="AgentsToolRow">
+                    <Button x:Name="AgentsToolButton" Style="{StaticResource ChipButtonStyle}" Click="OnAgentsToolClick" automation:AutomationProperties.AutomationId="general.agents.installCLI" />
+                </c:SettingsRow>
+                <c:SettingsRow x:Name="AgentsSkillRow">
+                    <ToggleSwitch x:Name="AgentsSkillSwitch" OnContent="" OffContent="" MinWidth="0" Toggled="OnAgentsSkillToggled" automation:AutomationProperties.AutomationId="general.agents.skill" />
+                </c:SettingsRow>
+                <c:SettingsRow x:Name="AgentsFileRow" ShowsHairline="False">
+                    <Button x:Name="AgentsFileButton" Style="{StaticResource ChipButtonStyle}" Click="OnAgentsShowFile" automation:AutomationProperties.AutomationId="general.agents.settingsFile" />
+                </c:SettingsRow>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -7147,4 +7147,56 @@
     <value>third-party licences</value>
     <comment>About: link to yt-dlp THIRD_PARTY_LICENSES</comment>
   </data>
+  <data name="Agents_Heading" xml:space="preserve">
+    <value>Agents</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_Tool" xml:space="preserve">
+    <value>Command line tool</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_ToolCaption" xml:space="preserve">
+    <value>Lets Claude Code, Codex and other agents on this PC read your meetings. When you ask, they can add to notes, tag recordings and transcribe again; they never delete anything.</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_ToolInstalledCaption" xml:space="preserve">
+    <value>Installed as diduny in PATH ({0}). Agents such as Claude Code and Codex use it to read your meetings and, when you ask them, to add to notes or tag recordings.</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_ToolDevCaption" xml:space="preserve">
+    <value>This build has no bin\diduny.exe. Run the tool with: dotnet run --project src/Diduny.Win.Cli</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_Install" xml:space="preserve">
+    <value>Install command line tool</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_Skill" xml:space="preserve">
+    <value>Teach agents about Diduny</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_SkillCaption" xml:space="preserve">
+    <value>Adds a short skill where an agent on this PC already keeps skills, and tells it to run diduny guide first. Agents here: {0}</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_NoneFound" xml:space="preserve">
+    <value>none found on this PC</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_SettingsFile" xml:space="preserve">
+    <value>Settings agents can change</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_SettingsFileCaption" xml:space="preserve">
+    <value>Transcription words, languages, silence stop and sounds. Addresses, hotkeys, devices and history stay here.</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
+  <data name="Agents_ShowFile" xml:space="preserve">
+    <value>Show the file</value>
+    <comment>P10 CLI: General, Agents (Mac AgentsGroup)</comment>
+  </data>
 </root>

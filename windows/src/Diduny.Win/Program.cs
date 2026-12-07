@@ -12,7 +12,12 @@ public static class Program
     public static int Main(string[] args)
     {
         // Velopack must run first: install, update and uninstall hooks exit the process here.
-        VelopackApp.Build().Run();
+        // P10 CLI (spec 15 section 5): bin\diduny.exe goes into the user PATH on install and update, and out on uninstall.
+        VelopackApp.Build()
+            .OnAfterInstallFastCallback(_ => CommandLineTool.OnInstalledOrUpdated(isUpdate: false))
+            .OnAfterUpdateFastCallback(_ => CommandLineTool.OnInstalledOrUpdated(isUpdate: true))
+            .OnBeforeUninstallFastCallback(_ => CommandLineTool.OnUninstalling())
+            .Run();
 
         // Dev and test builds: the demo harnesses run beside a running Diduny (their own single-instance scope);
         // an isolated panel demo (--demo-root) gets a scope of its own per process.

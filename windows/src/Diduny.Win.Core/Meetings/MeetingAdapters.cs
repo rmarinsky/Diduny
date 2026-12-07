@@ -205,6 +205,18 @@ public sealed class MeetingTranscriptionQueue : IMeetingTranscriptionQueue
         }
     }
 
+    /// <summary>P10 CLI: recordings waiting to run (<c>diduny status</c> "waiting to be transcribed").</summary>
+    public int PendingCount
+    {
+        get
+        {
+            lock (gate)
+            {
+                return pending.Count;
+            }
+        }
+    }
+
     public static WorkLane LaneFor(MeetingQueueRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
