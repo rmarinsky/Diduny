@@ -159,4 +159,6 @@ security delete-generic-password -s "ua.com.rmarinsky.diduny" 2>/dev/null
 
 ## License
 
-MIT
+The source code is released under the [MIT License](LICENSE).
+
+The app is free. Paid plans give access to some features of the Diduny cloud service. The license covers the code in this repository, not access to the cloud service.
