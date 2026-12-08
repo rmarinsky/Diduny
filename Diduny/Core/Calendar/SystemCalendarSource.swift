@@ -126,7 +126,9 @@ actor SystemCalendarSource {
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { throw Failure.accessDenied }
         let calendars = store.calendars(for: .event).filter { !$0.isSubscribed && $0.type != .birthday }
         guard !calendars.isEmpty else { return CalendarBlockResult() }
-        let events = store.events(matching: store.predicateForEvents(withStart: request.from, end: request.to, calendars: calendars))
+        let events = store.events(matching: store.predicateForEvents(withStart: request.from, end: request.placedTo, calendars: calendars))
+        let notes = { (url: URL?) in request.note ? CalendarBlocking.note + "\n\n" + (url?.absoluteString ?? "") : nil }
+        var noteChanges = 0
         var sources: [CalendarBlocking.Source] = []
         var placed: [CalendarBlocking.Placed] = []
         var busy: [CalendarBlocking.Busy] = []
@@ -137,12 +139,21 @@ actor SystemCalendarSource {
                 if let id = event.eventIdentifier {
                     placed.append(.init(eventID: id, sourceKey: key, accountID: account,
                                         calendarID: calendar.calendarIdentifier, start: start, end: end))
+                    // "What other people see" changed: blocks already placed follow it. The URL keeps the marker.
+                    let wanted = notes(event.url ?? CalendarBlocking.markerURL(sourceKey: key))
+                    if (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty {
+                        event.notes = wanted
+                        if event.url == nil { event.url = CalendarBlocking.markerURL(sourceKey: key) }
+                        if (try? store.save(event, span: .thisEvent, commit: false)) != nil { noteChanges += 1 }
+                    }
                 }
                 continue
             }
             let me = event.attendees?.first(where: \.isCurrentUser)
-            guard !event.isAllDay, event.availability != .free, event.status != .canceled,
-                  me?.participantStatus != .declined, end > start else { continue }
+            guard start < request.to, end > start,
+                  request.counts(allDay: event.isAllDay, free: event.availability == .free,
+                                 canceled: event.status == .canceled, declined: me?.participantStatus == .declined)
+            else { continue }
             busy.append(.init(accountID: account, start: start, end: end))
             if request.sourceCalendars.contains(calendar.calendarIdentifier) {
                 sources.append(.init(key: Self.blockKey(event, start: start), accountID: account, start: start, end: end))
@@ -164,7 +175,7 @@ actor SystemCalendarSource {
                     block.endDate = end
                     block.availability = .busy
                     block.url = CalendarBlocking.markerURL(sourceKey: sourceKey)
-                    block.notes = CalendarBlocking.note + "\n\n" + (block.url?.absoluteString ?? "")
+                    block.notes = notes(block.url)
                     try store.save(block, span: .thisEvent, commit: false)
                     result.blockedIn[sourceKey, default: []].insert(accountID)
                 case let .move(eventID, start, end):
@@ -185,7 +196,7 @@ actor SystemCalendarSource {
         for block in placed where !removed.contains(block.eventID) {
             result.blockedIn[block.sourceKey, default: []].insert(block.accountID)
         }
-        if !changes.isEmpty {
+        if !changes.isEmpty || noteChanges > 0 {
             try store.commit()
             Log.app.info("[CalendarBlocks] applied \(changes.count, privacy: .public) changes, \(result.count, privacy: .public) blocks")
         }

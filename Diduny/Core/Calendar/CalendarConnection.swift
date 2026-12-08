@@ -93,6 +93,13 @@ struct CalendarConfiguration: Codable, Equatable {
     var noBlockAccounts: Set<String> = []
     /// Occurrences the person chose not to block (`CalendarMeeting.blockKey`).
     var noBlockEvents: Set<String> = []
+    /// Off: blocks are only "Busy", with empty notes.
+    var blockNote = true
+    var skipFree = true
+    var skipAllDay = true
+    var skipDeclined = true
+    /// How many weeks ahead blocks are placed: 1, 2, 4 or 8.
+    var blockWeeks = 4
     /// Settings saved before the early reminder existed get the new defaults once.
     var migratedToEarlyReminder = true
 
@@ -134,6 +141,11 @@ struct CalendarConfiguration: Codable, Equatable {
         mainCalendars = try value(.mainCalendars, defaults.mainCalendars)
         noBlockAccounts = try value(.noBlockAccounts, defaults.noBlockAccounts)
         noBlockEvents = try value(.noBlockEvents, defaults.noBlockEvents)
+        blockNote = try value(.blockNote, defaults.blockNote)
+        skipFree = try value(.skipFree, defaults.skipFree)
+        skipAllDay = try value(.skipAllDay, defaults.skipAllDay)
+        skipDeclined = try value(.skipDeclined, defaults.skipDeclined)
+        blockWeeks = Self.nearest(try value(.blockWeeks, defaults.blockWeeks), in: CalendarBlocking.weekChoices)
         if !(try value(.migratedToEarlyReminder, false)) {
             // "At start time" was the old single reminder; it is now the full-screen one, plus the heads-up.
             if reminderMinutes == 0 { reminderMinutes = defaults.reminderMinutes }
@@ -498,6 +510,13 @@ struct CalendarConfiguration: Codable, Equatable {
         }
     }
 
+    /// Changes a blocking rule and places, moves or removes blocks to match it.
+    func updateBlocking(_ update: (inout CalendarConfiguration) -> Void) {
+        update(&configuration)
+        persist()
+        Task { await syncBlocksNow() }
+    }
+
     /// One pass at a time; a request during a pass runs one more pass after it.
     func syncBlocksNow() async {
         guard configuration.connected, configuration.blocking, !calendars.isEmpty else { return }
@@ -514,7 +533,9 @@ struct CalendarConfiguration: Codable, Equatable {
             let now = Date()
             let request = CalendarBlockRequest(sourceCalendars: sources, targets: targets,
                                                excluded: configuration.noBlockEvents, from: now,
-                                               to: now.addingTimeInterval(TimeInterval(CalendarBlocking.horizonDays * 86400)))
+                                               to: now.addingTimeInterval(TimeInterval(configuration.blockWeeks * 7 * 86400)),
+                                               note: configuration.blockNote, skipFree: configuration.skipFree,
+                                               skipAllDay: configuration.skipAllDay, skipDeclined: configuration.skipDeclined)
             do {
                 let result = try await syncBlocks(request)
                 guard configuration.blocking else { return }

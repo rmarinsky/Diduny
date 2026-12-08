@@ -9,6 +9,7 @@ struct CalendarSettingsSection: View {
     @AppStorage(ModeDefaults.calendarStartsInKey) private var calendarStartsInRaw: String?
     @State private var approved = false
     @State private var showCalendars = false
+    @State private var confirmRemoveBlocks = false
     @State private var browsers = InstalledBrowser.discover()
 
     init(connection: CalendarConnection = .shared) {
@@ -119,21 +120,65 @@ struct CalendarSettingsSection: View {
     @ViewBuilder private var blockingRows: some View {
         SettingsLineRow(
             title: "Block time in my other calendars",
-            caption: "A meeting in the main calendar of one account adds \"Busy\" to the main calendar of the others. Not blocked: events marked Free, all-day events, declined and canceled events.",
+            caption: "A meeting in the main calendar of one account adds \"Busy\" to the main calendar of the others.",
             kind: .toggle
         ) {
             SettingsSwitch(title: "Block time in my other calendars", isOn: Binding(
                 get: { connection.configuration.blocking },
                 set: { connection.setBlocking($0) }))
         }
-        SettingsLineRow(
-            title: "What other people see",
-            caption: "Only \"Busy\". The notes say it was made by Diduny for another event, without its name, guests or account.",
-            kind: .other
-        ) { EmptyView() }
-        SettingsLineRow(title: "Busy blocks now", caption: blockCaption, kind: .button, showsHairline: false) {
-            if connection.blockSyncing { ProgressView().controlSize(.small) }
-            Text(verbatim: String(connection.blockCount)).monospacedDigit().foregroundStyle(DS.Palette.secondary)
+        Group {
+            SettingsLineRow(title: "What other people see", kind: .other) { EmptyView() }
+            Picker("What other people see", selection: blockingRule(\.blockNote)) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\"Busy\" and a short note")
+                    Text("Notes: \"Busy with another event. This block was created by Diduny.\" No name, guests or account.")
+                        .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
+                }.tag(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Only \"Busy\"")
+                    Text("Empty notes. Why the time is busy is seen only in Diduny.")
+                        .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
+                }.tag(false)
+            }
+            .pickerStyle(.radioGroup).labelsHidden()
+            .padding(.bottom, DS.Space.md)
+            SettingsLineRow(title: "Do not block", caption: "Canceled events are never blocked.", kind: .other) { EmptyView() }
+            VStack(alignment: .leading, spacing: DS.Space.sm) {
+                Toggle("Events marked Free", isOn: blockingRule(\.skipFree))
+                Toggle("All-day events (vacations, birthdays)", isOn: blockingRule(\.skipAllDay))
+                Toggle("Invitations you declined", isOn: blockingRule(\.skipDeclined))
+            }
+            .toggleStyle(.checkbox)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, DS.Space.md)
+            SettingsLineRow(title: "Ahead", caption: "How far ahead to place blocks.", kind: .popUp) {
+                Picker("Ahead", selection: blockingRule(\.blockWeeks)) {
+                    ForEach(CalendarBlocking.weekChoices, id: \.self) { weeks in
+                        Text("\(weeks) weeks").tag(weeks)
+                    }
+                }
+                .labelsHidden().fixedSize()
+            }
+            SettingsLineRow(title: "Busy blocks now", caption: blockCaption, kind: .button) {
+                if connection.blockSyncing { ProgressView().controlSize(.small) }
+                Text(verbatim: String(connection.blockCount)).monospacedDigit().foregroundStyle(DS.Palette.secondary)
+            }
+            SettingsLineRow(
+                title: "Remove all Diduny blocks",
+                caption: "Deletes the blocks from all accounts and turns blocking off. Your own events do not change.",
+                kind: .button,
+                showsHairline: false
+            ) {
+                Button("Remove…", role: .destructive) { confirmRemoveBlocks = true }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .disabled(!connection.configuration.blocking)
+        .confirmationDialog("Remove all Diduny blocks?", isPresented: $confirmRemoveBlocks) {
+            Button("Remove \(connection.blockCount) blocks", role: .destructive) { connection.setBlocking(false) }
+        } message: {
+            Text("Busy blocks are deleted from all your accounts and blocking turns off. Your own events do not change.")
         }
         if let error = connection.blockError {
             Banner(message: Text(verbatim: error)) { EmptyView() }
@@ -141,7 +186,12 @@ struct CalendarSettingsSection: View {
     }
 
     private var blockCaption: LocalizedStringKey {
-        "For the next \(CalendarBlocking.horizonDays) days. They move and disappear with their meetings."
+        "For the next \(connection.configuration.blockWeeks) weeks. They move and disappear with their meetings."
+    }
+
+    private func blockingRule<T>(_ key: WritableKeyPath<CalendarConfiguration, T>) -> Binding<T> {
+        Binding(get: { connection.configuration[keyPath: key] },
+                set: { value in connection.updateBlocking { $0[keyPath: key] = value } })
     }
 
     private var refreshCaption: LocalizedStringKey? {

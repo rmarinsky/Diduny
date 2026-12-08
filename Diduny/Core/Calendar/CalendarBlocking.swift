@@ -43,7 +43,7 @@ struct CalendarAccount: Identifiable, Equatable, Sendable {
 
 /// The plan for "Busy" blocks: a meeting in one account makes its time busy in the other accounts.
 enum CalendarBlocking {
-    static let horizonDays = 28
+    static let weekChoices = [1, 2, 4, 8]
     static let title = "Busy"
     static var note: String { String(localized: "Busy with another event. This block was created by Diduny.") }
 
@@ -151,6 +151,20 @@ struct CalendarBlockRequest: Sendable {
     let excluded: Set<String>
     let from: Date
     let to: Date
+    var note = true
+    var skipFree = true
+    var skipAllDay = true
+    var skipDeclined = true
+
+    /// Blocks are looked for this far ahead, so a shorter horizon also removes the blocks beyond it.
+    var placedTo: Date {
+        max(to, from.addingTimeInterval(TimeInterval((CalendarBlocking.weekChoices.max() ?? 8) * 7 * 86400)))
+    }
+
+    /// Events that make an account busy and become blocks in the others.
+    func counts(allDay: Bool, free: Bool, canceled: Bool, declined: Bool) -> Bool {
+        !canceled && !(skipAllDay && allDay) && !(skipFree && free) && !(skipDeclined && declined)
+    }
 }
 
 struct CalendarBlockResult: Equatable, Sendable {

@@ -156,7 +156,42 @@ import XCTest
         connection.setBlocked(meeting, false)
         await settle(connection)
         XCTAssertEqual(requests.last?.excluded, ["m1"])
+
+        connection.updateBlocking { $0.blockWeeks = 2; $0.blockNote = false; $0.skipAllDay = false }
+        await settle(connection)
+        let request = try? XCTUnwrap(requests.last)
+        XCTAssertEqual(request.map { $0.to.timeIntervalSince($0.from) }, 14 * 86400)
+        XCTAssertEqual(request?.note, false)
+        XCTAssertEqual(request?.skipAllDay, false)
         connection.disconnect()
+    }
+
+    func testRulesDecideWhichEventsGetBlocks() {
+        let defaults = CalendarBlockRequest(sourceCalendars: [], targets: [], excluded: [], from: t0, to: t0)
+        XCTAssertTrue(defaults.counts(allDay: false, free: false, canceled: false, declined: false))
+        XCTAssertFalse(defaults.counts(allDay: true, free: false, canceled: false, declined: false))
+        XCTAssertFalse(defaults.counts(allDay: false, free: true, canceled: false, declined: false))
+        XCTAssertFalse(defaults.counts(allDay: false, free: false, canceled: false, declined: true))
+        let all = CalendarBlockRequest(sourceCalendars: [], targets: [], excluded: [], from: t0, to: t0,
+                                       skipFree: false, skipAllDay: false, skipDeclined: false)
+        XCTAssertTrue(all.counts(allDay: true, free: true, canceled: false, declined: true))
+        XCTAssertFalse(all.counts(allDay: false, free: false, canceled: true, declined: false), "Canceled events never block")
+    }
+
+    func testShorterHorizonStillFindsTheBlocksBeyondItSoTheyAreRemoved() {
+        let request = CalendarBlockRequest(sourceCalendars: [], targets: [], excluded: [], from: t0,
+                                           to: t0.addingTimeInterval(7 * 86400))
+        XCTAssertEqual(request.placedTo, t0.addingTimeInterval(8 * 7 * 86400))
+        let saved = CalendarBlocking.plan(sources: [], placed: [placed("far", "m9", home, from: 30 * 86400, to: 30 * 86400 + 3600)],
+                                          busy: [], targets: [home], excluded: [])
+        XCTAssertEqual(saved, [.delete(eventID: "far")])
+    }
+
+    func testBlockingRulesKeepTheirDefaultsInOldSettingsAndSnapTheHorizon() throws {
+        let old = try JSONDecoder().decode(CalendarConfiguration.self, from: JSONEncoder().encode(["version": 1, "blockWeeks": 3]))
+        XCTAssertTrue(old.blockNote)
+        XCTAssertTrue(old.skipFree && old.skipAllDay && old.skipDeclined)
+        XCTAssertTrue([2, 4].contains(old.blockWeeks))
     }
 
     /// Lets the pass a change started finish.
