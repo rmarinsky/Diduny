@@ -34,6 +34,8 @@ final class SystemAudioCaptureService: NSObject {
     /// Serial queue serializing all lifecycle-state reads/writes (isCapturing, stream, counters).
     /// SCStream delegate prologues hop here before touching any lifecycle field.
     private let controlQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.capture.control")
+    /// Asks the mic engine for its state off the main thread: while a device is being added, those calls can block for good.
+    private let micStateQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.mic.state")
     private let maxSystemRecoveryAttempts = 3
     private let maxMicrophoneRecoveryAttempts = 3
     private let initialRecoveryDelay: TimeInterval = 0.75
@@ -372,8 +374,9 @@ final class SystemAudioCaptureService: NSObject {
     private func stopMicrophoneCapture() {
         removeMicrophoneObserver()
         if let engine = micEngine {
-            engine.inputNode.removeTap(onBus: 0)
+            // Stop first: removing the tap of a running engine races the audio thread.
             engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
             engine.reset()
             Log.audio.info("AVAudioEngine stopped for microphone")
         }
@@ -400,27 +403,38 @@ final class SystemAudioCaptureService: NSObject {
         }
     }
 
+    /// Runs on the main thread, so it never calls the engine here: a format or state query that
+    /// waited for a device being added froze the app with the meeting still recording.
     private func handleMicrophoneConfigurationChange() {
-        let currentInputFormat = micEngine?.inputNode.inputFormat(forBus: 0)
-        let currentOutputFormat = micEngine?.inputNode.outputFormat(forBus: 0)
-        let currentInputDescription = formatDescription(currentInputFormat)
-        let currentOutputDescription = formatDescription(currentOutputFormat)
-        Log.audio.info(
-            "Meeting mic configuration changed - input=\(currentInputDescription), output=\(currentOutputDescription)"
-        )
+        Log.audio.info("Meeting mic configuration changed")
 
         guard captureMicrophone,
               isCapturing,
               !isStoppingCapture,
               !isRecoveringSystem,
-              !isRecoveringMicrophone
+              !isRecoveringMicrophone,
+              let engine = micEngine
         else { return }
 
-        if micEngine?.isRunning == true {
-            return
+        let queue = micStateQueue
+        Task { [weak self] in
+            let running = try? await AudioRecorderService.runWithTimeout(
+                on: queue, operation: "meeting mic state", timeout: 5
+            ) { engine.isRunning }
+            await MainActor.run {
+                guard let self, self.micEngine === engine, running != true else { return }
+                if running == nil {
+                    // The engine does not answer: leave it behind and start a new one.
+                    Log.audio.warning("Meeting mic engine not responding after configuration change")
+                    self.removeMicrophoneObserver()
+                    self.micEngine = nil
+                    self.micConverter = nil
+                    self.microphoneCaptureStarted = false
+                    queue.async { engine.stop(); engine.inputNode.removeTap(onBus: 0); engine.reset() }
+                }
+                self.scheduleMicrophoneRecovery(reason: "configuration change")
+            }
         }
-
-        scheduleMicrophoneRecovery(reason: "configuration change")
     }
 
     /// Convert mic buffer to 16kHz mono Float32 and dispatch to mixer queue.
