@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Diduny's code is open under the MIT License",
+    "headline": "Diduny's code is open under GPL-3.0",
     "highlights": [
-      "The source code of Diduny is now published under the MIT License. The app stays free; paid plans give access to cloud features."
+      "The source code of Diduny is now published under the GNU GPL v3.0. The app stays free; paid plans give access to cloud features."
     ]
   },
   "uk": {
-    "headline": "Код Diduny відкритий за ліцензією MIT",
+    "headline": "Код Diduny відкритий за ліцензією GPL-3.0",
     "highlights": [
-      "Вихідний код Diduny тепер опубліковано за ліцензією MIT. Застосунок і далі безкоштовний, а платні плани дають доступ до хмарних функцій."
+      "Вихідний код Diduny тепер опубліковано за ліцензією GNU GPL v3.0. Застосунок і далі безкоштовний, а платні плани дають доступ до хмарних функцій."
     ]
   }
 }
