@@ -155,10 +155,10 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
             self.assertIn("uk must be an object", result.stderr)
 
     ARTICLE = (
-        "=== UK ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\ntitle: Заголовок\nsummary: Підсумок.\n---\n\n"
+        "=== UK ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\nfeatures: clipboard\ntitle: Заголовок\nsummary: Підсумок.\n---\n\n"
         "Вступ.\n\n## Історія буфера\n\nТекст.\n\n<!-- media: gif | clipboard.gif | ⌥⌘H, вибір, вставка -->\n\n"
         "## Виправлення\n\n- Фікс (2.27.1)\n"
-        "=== EN ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\ntitle: Title\nsummary: Summary.\n---\n\n"
+        "=== EN ===\n---\nproduct: diduny\nversions: 2.25.0–2.28.0\nfeatures: clipboard\ntitle: Title\nsummary: Summary.\n---\n\n"
         "Lead.\n\n## Clipboard history\n\nText.\n\n<!-- media: gif | clipboard.gif | ⌥⌘H, pick, paste -->\n\n## Fixes\n\n- Fix (2.27.1)\n"
     )
 
@@ -204,6 +204,16 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
         result = self.run_on_article(self.ARTICLE, "validate-article", "ARTICLE", "--version", "2.28.0", gifs=())
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("clipboard.gif", result.stderr)
+
+    def test_validate_article_requires_known_features(self):
+        result = self.run_on_article(self.ARTICLE.replace("features: clipboard\n", "", 1), "validate-article", "ARTICLE")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("needs a non-empty features", result.stderr)
+        result = self.run_on_article(
+            self.ARTICLE.replace("features: clipboard", "features: clipboard, teleport", 1), "validate-article", "ARTICLE"
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown features: teleport", result.stderr)
 
     def test_validate_article_requires_both_languages(self):
         result = self.run_on_article(self.ARTICLE.split("=== EN ===")[0], "validate-article", "ARTICLE")
