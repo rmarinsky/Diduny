@@ -99,7 +99,7 @@ struct CalendarWeekView: View {
 
     private func conflictBanner(_ pair: (CalendarMeeting, CalendarMeeting)) -> some View {
         let time = pair.1.start.formatted(.dateTime.weekday(.abbreviated).hour().minute())
-        let names = [pair.0, pair.1].map { "«\($0.title)» (\(connection.accountName(id: $0.accountID ?? "")))" }
+        let names = [pair.0, pair.1].map { "«\(displayTitle($0))» (\(connection.accountName(id: $0.accountID ?? "")))" }
         return Banner(message: Text("Conflict on \(time): \(names[0]) and \(names[1]).")) {
             Button("Show") { selected = pair.1 }.buttonStyle(.bordered)
         }
@@ -110,7 +110,7 @@ struct CalendarWeekView: View {
     private var grid: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Color.clear.frame(width: Self.hourColumn)
+                Color.clear.frame(width: Self.hourColumn, height: 0)
                 ForEach(days, id: \.self) { day in dayHeader(day).frame(maxWidth: .infinity) }
             }
             .padding(.bottom, DS.Space.xs)
@@ -123,7 +123,8 @@ struct CalendarWeekView: View {
                     }
                     .frame(height: Self.hourHeight * 24)
                 }
-                .onAppear { proxy.scrollTo(8, anchor: .top) }
+                // After the first layout; scrolling in onAppear runs before the rows exist.
+                .onAppear { DispatchQueue.main.async { proxy.scrollTo(8, anchor: .top) } }
             }
         }
         .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
