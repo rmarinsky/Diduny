@@ -159,4 +159,10 @@ security delete-generic-password -s "ua.com.rmarinsky.diduny" 2>/dev/null
 
 ## License
 
-MIT
+Copyright (C) 2025 Roman Marinsky
+
+The source code of the Diduny apps (macOS and Windows) is released under the [GNU General Public License v3.0](LICENSE). You may use, change and share it; versions you distribute must stay open under GPL-3.0.
+
+Code published before this change was released under the MIT License, and those copies stay under MIT.
+
+The app is free. Paid plans give access to some features of the Diduny cloud service. The server is not part of this repository, and the license covers the code here, not access to the cloud service. The name Diduny and its logo are not licensed for use in forks.

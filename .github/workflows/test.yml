@@ -9,8 +9,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The Mac tests run only when a PR changes something they test. Windows-only work (windows/, shared/ fixtures,
-  # docs, Markdown, workflows) skips them; a skipped job counts as passed for the required unit-tests check.
+  # The Mac tests run only when a PR changes something they test. Windows-only work (windows/, shared/ fixtures),
+  # docs, Markdown, the license, workflows and release material skip them; a skipped job counts as passed for the
+  # required unit-tests check. ReleaseHighlights.json is checked by release-label-check.yml (release_highlights.py).
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -25,8 +26,14 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ -z "$BASE" ]; then echo "mac=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          mac=$(git diff --name-only "$BASE...$HEAD" \
-            | grep -vE '^(windows/|shared/|docs/|\.github/)|\.md$|^scripts/build_windows_handoff_pdf\.py$|^\.gitignore$' || true)
+          # Paths that never change what the Mac tests test.
+          skip='^(windows/|shared/|docs/|\.github/|release-demo/|release-article/|icons/)'
+          skip+='|\.md$'
+          skip+='|^(LICENSE|\.gitignore|\.gitleaksignore|lefthook\.yml)$'
+          skip+='|^Diduny/Resources/(ReleaseHighlights\.json|ReleaseDemo\.gif)$'
+          skip+='|^scripts/(build_windows_handoff_pdf\.py|render_release_gif\.py|render_release_frames\.mjs)$'
+          mac=$(git diff --name-only "$BASE...$HEAD" | grep -vE "$skip" || true)
+          printf '%s\n' "$mac" | grep . | sed 's/^/  /' || true
           echo "Mac files changed: $(printf '%s\n' "$mac" | grep -c . || true)"
           if [ -n "$mac" ]; then echo "mac=true" >> "$GITHUB_OUTPUT"; else echo "mac=false" >> "$GITHUB_OUTPUT"; fi
 
