@@ -81,7 +81,11 @@ def article_parts(path):
         front = re.match(r"\s*---\n(.*?)\n---\n", part, re.S)
         if front is None:
             raise ValueError(f"{language}: the article must start with a --- front matter block")
-        fields = dict(re.findall(r"^(\w+):\s*(.*?)\s*$", front.group(1), re.M))
+        pairs = re.findall(r"^(\w+):\s*(.*?)\s*$", front.group(1), re.M)
+        repeated = sorted({name for name, _ in pairs if [n for n, _ in pairs].count(name) > 1})
+        if repeated:
+            raise ValueError(f"{language}: front matter repeats {', '.join(repeated)}")
+        fields = dict(pairs)
         parts.append((language, fields, part[front.end():]))
     return parts
 
@@ -106,7 +110,10 @@ def validate_article(arguments):
             if not fields.get(name):
                 raise ValueError(f"{language}: front matter needs a non-empty {name}")
         for name, known in (("features", ARTICLE_FEATURES), ("platforms", ARTICLE_PLATFORMS)):
-            unknown = sorted(set(item.strip() for item in fields.get(name, "").split(",") if item.strip()) - known)
+            keys = {item.strip() for item in fields.get(name, "").split(",") if item.strip()}
+            if name == "features" and not keys:
+                raise ValueError(f"{language}: features names no feature")
+            unknown = sorted(keys - known)
             if unknown:
                 raise ValueError(f"{language}: unknown {name}: {', '.join(unknown)} (known: {', '.join(sorted(known))})")
         if len(fields["title"]) > 70:

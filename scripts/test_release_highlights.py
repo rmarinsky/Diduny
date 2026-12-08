@@ -214,6 +214,15 @@ class ReleaseHighlightsPipelineTests(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unknown features: teleport", result.stderr)
+        result = self.run_on_article(self.ARTICLE.replace("features: clipboard", "features: ,,", 1), "validate-article", "ARTICLE")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("features names no feature", result.stderr)
+
+    def test_validate_article_rejects_repeated_front_matter_fields(self):
+        text = self.ARTICLE.replace("features: clipboard\n", "features: clipboard\nfeatures: dictation\n", 1)
+        result = self.run_on_article(text, "validate-article", "ARTICLE")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("front matter repeats features", result.stderr)
 
     def test_validate_article_requires_both_languages(self):
         result = self.run_on_article(self.ARTICLE.split("=== EN ===")[0], "validate-article", "ARTICLE")
