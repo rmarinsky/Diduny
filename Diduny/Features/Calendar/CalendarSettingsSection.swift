@@ -46,7 +46,9 @@ struct CalendarSettingsSection: View {
 
     @ViewBuilder private var calendarRows: some View {
         if connection.configuration.connected {
-            ForEach(connection.accounts) { account in
+            let accounts = connection.accounts.filter { $0.mainCalendarID != nil }
+            if !accounts.isEmpty { CalendarAccountRow.header }
+            ForEach(accounts) { account in
                 CalendarAccountRow(account: account, connection: connection)
             }
             let others = connection.accounts.flatMap { account in account.calendars.filter { $0.id != account.mainCalendarID } }
@@ -268,15 +270,27 @@ struct CalendarSettingsSection: View {
     }
 }
 
-/// One calendar account: its name, where blocks go, and the two switches.
+/// One calendar account: its name, its main calendar, and the two switches under the column header.
 struct CalendarAccountRow: View {
+    static let column: CGFloat = 92
     let account: CalendarAccount
     let connection: CalendarConnection
     @State private var name = ""
 
+    static var header: some View {
+        HStack(alignment: .bottom, spacing: DS.Space.md) {
+            Text("Account").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 10 + DS.Space.md)
+            Text("Show in Diduny").frame(width: column)
+            Text("Put Busy blocks here").frame(width: column)
+        }
+        .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary).multilineTextAlignment(.center)
+        .padding(.vertical, DS.Space.xs)
+        .overlay(alignment: .bottom) { Rectangle().fill(DS.Palette.separator).frame(height: 1) }
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: DS.Space.md) {
-            Circle().fill(Color(rgb: account.colorRGB)).frame(width: 10, height: 10).padding(.top, 6)
+        HStack(alignment: .center, spacing: DS.Space.md) {
+            Circle().fill(Color(rgb: account.colorRGB)).frame(width: 10, height: 10)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: DS.Space.xs) {
                 TextField("Account name", text: $name, prompt: Text(verbatim: account.sourceTitle))
@@ -285,27 +299,32 @@ struct CalendarAccountRow: View {
                     .accessibilityLabel(Text("Account name"))
                 Text(verbatim: [account.sourceTitle, account.kind.label].removingDuplicates().joined(separator: " · "))
                     .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
-                if account.writableCalendars.count > 1 {
-                    Picker("Blocks go to", selection: Binding(
-                        get: { account.mainCalendarID ?? "" },
-                        set: { connection.setMainCalendar($0, for: account.id) })) {
-                        ForEach(account.writableCalendars) { Text(verbatim: $0.title).tag($0.id) }
+                HStack(spacing: DS.Space.xs) {
+                    Text("Main calendar:")
+                    if account.writableCalendars.count > 1 {
+                        Picker("Main calendar:", selection: Binding(
+                            get: { account.mainCalendarID ?? "" },
+                            set: { connection.setMainCalendar($0, for: account.id) })) {
+                            ForEach(account.writableCalendars) { Text(verbatim: $0.title).tag($0.id) }
+                        }
+                        .labelsHidden().fixedSize()
+                    } else {
+                        Text(verbatim: account.mainCalendar?.title ?? "")
                     }
-                    .fixedSize()
-                    .font(DS.Font.caption)
                 }
+                .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
             }
-            Spacer(minLength: DS.Space.md)
-            VStack(alignment: .trailing, spacing: DS.Space.sm) {
-                Toggle("Show in Diduny", isOn: Binding(get: { connection.isShown(account) },
-                                                      set: { connection.setShown(account, $0) }))
-                Toggle("Put Busy blocks here", isOn: Binding(get: { connection.blocks(into: account) },
-                                                            set: { connection.setBlocks(into: account.id, $0) }))
-                    .disabled(!account.canBlock || !connection.configuration.blocking)
-                    .help(account.canBlock ? "" : String(localized: "Nobody else sees this calendar, so it gets no blocks."))
-            }
-            .toggleStyle(.switch).controlSize(.mini).font(DS.Font.callout)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle("Show in Diduny", isOn: Binding(get: { connection.isShown(account) },
+                                                  set: { connection.setShown(account, $0) }))
+                .labelsHidden().frame(width: Self.column)
+            Toggle("Put Busy blocks here", isOn: Binding(get: { connection.blocks(into: account) },
+                                                        set: { connection.setBlocks(into: account.id, $0) }))
+                .labelsHidden().frame(width: Self.column)
+                .disabled(!account.canBlock || !connection.configuration.blocking)
+                .help(account.canBlock ? "" : String(localized: "Nobody else sees this calendar, so it gets no blocks."))
         }
+        .toggleStyle(.switch).controlSize(.mini)
         .padding(.vertical, DS.Space.md)
         .overlay(alignment: .bottom) { Rectangle().fill(DS.Palette.separator).frame(height: 1) }
         .onAppear { name = connection.configuration.accountNames[account.id] ?? "" }

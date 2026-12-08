@@ -2765,7 +2765,7 @@
 "Account name" = "Назва акаунта";
 "Block my other calendars" = "Блокувати інші мої календарі";
 "Block time in your other calendars?" = "Блокувати час в інших ваших календарях?";
-"Blocks go to" = "Блоки йдуть у";
+"Main calendar:" = "Основний календар:";
 "Busy events have no title, guests or details, so nobody gets an invitation. They move and disappear with their meetings. Turning this off removes them." = "У подій «Busy» немає назви, учасників і деталей, тож запрошень ніхто не отримує. Вони переїжджають і зникають разом зі своїми зустрічами. Якщо вимкнути блокування, вони видаляються.";
 "Diduny also keeps your accounts from being double-booked: when one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. Busy events have no title, guests or details, so nobody gets an invitation. You can turn this off at any time, and the Busy events are then removed." = "А ще Diduny не дає зайняти той самий час двічі: коли в одному акаунті є зустріч, Diduny ставить на цей час подію «Busy» в головний календар інших ваших акаунтів. У подій «Busy» немає назви, учасників і деталей, тож запрошень ніхто не отримує. Це можна вимкнути будь-коли, і тоді події «Busy» видаляться.";
 "Diduny can block time in your other calendars when one of them has a meeting." = "Diduny може блокувати час в інших ваших календарях, коли в одному з них є зустріч.";
