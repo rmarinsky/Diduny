@@ -2,6 +2,7 @@
 ---
 product: diduny
 versions: 2.25.0–2.28.0
+features: telegram, clipboard
 title: Telegram-бот для голосових, історія буфера та вхід одним кліком
 summary: Diduny тепер розпізнає голосові в Telegram, зберігає історію буфера і дає увійти через Google або Telegram.
 ---
@@ -89,6 +90,7 @@ Diduny оновлюється автоматично, коли нічого не
 ---
 product: diduny
 versions: 2.25.0–2.28.0
+features: telegram, clipboard
 title: Telegram bot for voice, clipboard history, one-click sign-in
 summary: Diduny now transcribes voice messages in Telegram, keeps clipboard history, and lets you sign in with Google or Telegram.
 ---

@@ -54,7 +54,18 @@ def render(arguments):
     output.write_text(render_markdown(payload), encoding="utf-8")
 
 
-ARTICLE_SECTIONS_WITHOUT_MEDIA = {"виправлення", "як оновитися", "fixes", "how to update"}
+ARTICLE_SECTIONS_WITHOUT_MEDIA = {
+    "виправлення", "як оновитися", "чого ще нема", "як встановити",
+    "fixes", "how to update", "what is not there yet", "how to install",
+}
+# The features an article can name in `features:`. The site lists them at the top of the article and gives
+# them to search engines. Keep in sync with src/content/diduny-features.ts in rmarinsky/rmarinsky.com.ua.
+ARTICLE_FEATURES = {
+    "dictation", "voice-translation", "text-translation", "layout-fix", "meeting-recording",
+    "meeting-translation", "meeting-notes", "calendar", "transcription", "clipboard", "vocabulary",
+    "local-models", "telegram", "agents",
+}
+ARTICLE_PLATFORMS = {"mac", "windows"}
 GIF_NAME = re.compile(r"[a-z0-9][a-z0-9.-]*\.gif")
 MEDIA_SLOT = re.compile(r"<!--\s*media:\s*(\w+)\s*\|\s*([^|]*?)\s*(?:\|\s*(.*?)\s*)?-->")
 
@@ -70,7 +81,11 @@ def article_parts(path):
         front = re.match(r"\s*---\n(.*?)\n---\n", part, re.S)
         if front is None:
             raise ValueError(f"{language}: the article must start with a --- front matter block")
-        fields = dict(re.findall(r"^(\w+):\s*(.*?)\s*$", front.group(1), re.M))
+        pairs = re.findall(r"^(\w+):\s*(.*?)\s*$", front.group(1), re.M)
+        repeated = sorted({name for name, _ in pairs if [n for n, _ in pairs].count(name) > 1})
+        if repeated:
+            raise ValueError(f"{language}: front matter repeats {', '.join(repeated)}")
+        fields = dict(pairs)
         parts.append((language, fields, part[front.end():]))
     return parts
 
@@ -91,9 +106,16 @@ def validate_article(arguments):
     """Check the release-article skill format. With --version, also check that the article is for
     that version and that each feature section shows a GIF from release-article/."""
     for language, fields, body in article_parts(arguments.input):
-        for name in ("product", "versions", "title", "summary"):
+        for name in ("product", "versions", "title", "summary", "features"):
             if not fields.get(name):
                 raise ValueError(f"{language}: front matter needs a non-empty {name}")
+        for name, known in (("features", ARTICLE_FEATURES), ("platforms", ARTICLE_PLATFORMS)):
+            keys = {item.strip() for item in fields.get(name, "").split(",") if item.strip()}
+            if name == "features" and not keys:
+                raise ValueError(f"{language}: features names no feature")
+            unknown = sorted(keys - known)
+            if unknown:
+                raise ValueError(f"{language}: unknown {name}: {', '.join(unknown)} (known: {', '.join(sorted(known))})")
         if len(fields["title"]) > 70:
             raise ValueError(f"{language}: title is longer than 70 characters")
         if len(fields["summary"]) > 160:
