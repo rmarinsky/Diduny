@@ -13,7 +13,9 @@ struct BusyBlocksSettingsView: View {
     @State private var confirmLeftovers = false
     @State private var leftoversRemoved: Int?
     @State private var noteDraft = ""
+    @State private var expandedAccountID: String?
     @FocusState private var noteFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let rulesWidth: CGFloat = 380
     static let exampleMinWidth: CGFloat = 440
@@ -26,6 +28,19 @@ struct BusyBlocksSettingsView: View {
     /// Accounts that take part: their meetings block others, or they receive blocks.
     private var columns: [CalendarAccount] {
         connection.accounts.filter { $0.mainCalendarID != nil && (connection.isShown($0) || connection.blocks(into: $0)) }
+    }
+
+    /// Source accounts that have at least one eligible target account to block into.
+    private var directionSources: [CalendarAccount] {
+        connection.blockSourceAccounts.filter { !connection.eligibleBlockTargets(from: $0.id).isEmpty }
+    }
+
+    private var maxDirectionCount: Int {
+        directionSources.reduce(0) { $0 + connection.eligibleBlockTargets(from: $1.id).count }
+    }
+
+    private var activeDirectionCount: Int {
+        directionSources.reduce(0) { $0 + connection.activeBlockTargets(from: $1.id).count }
     }
 
     var body: some View {
@@ -51,8 +66,11 @@ struct BusyBlocksSettingsView: View {
     /// Everything that changes which blocks are placed.
     private var reloadKey: String {
         let c = connection.configuration
+        let targetsKey = c.blockTargets.sorted { $0.key < $1.key }
+            .map { $0.key + ":" + $0.value.sorted().joined(separator: ",") }
+            .joined(separator: ";")
         return [String(c.skipFree), String(c.skipAllDay), String(c.skipDeclined), String(c.blockWeeks),
-                c.noBlockAccounts.sorted().joined(separator: ","), c.selected.sorted().joined(separator: ","),
+                c.noBlockAccounts.sorted().joined(separator: ","), targetsKey, c.selected.sorted().joined(separator: ","),
                 c.mainCalendars.sorted { $0.key < $1.key }.map { $0.key + $0.value }.joined(separator: ","),
                 String(c.noBlockEvents.count), String(connection.fetchedAt?.timeIntervalSince1970 ?? 0)].joined(separator: "|")
     }
@@ -83,6 +101,10 @@ struct BusyBlocksSettingsView: View {
                 Button("Turn Off and Remove \(connection.blockCount) Blocks", role: .destructive) { connection.setBlocking(false) }
             } message: {
                 Text("Diduny deletes its blocks from your calendars. People will see this time as free. Turn on again to place them back.")
+            }
+            if !directionSources.isEmpty {
+                directionsGroup
+                    .padding(.top, DS.Space.lg)
             }
             AudioSettingsGroup(title: "Rules") {
                 SettingsLineRow(title: "What other people see", kind: .popUp) {
@@ -221,6 +243,142 @@ struct BusyBlocksSettingsView: View {
                 set: { value in connection.updateBlocking { $0[keyPath: key] = value } })
     }
 
+    // MARK: - Directions
+
+    private var directionsGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.sm) {
+                Text("Directions")
+                    .font(DS.Font.groupHeading)
+                    .foregroundStyle(DS.Palette.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: DS.Space.sm)
+                Text("\(activeDirectionCount) of \(maxDirectionCount)")
+                    .font(DS.Font.caption.monospacedDigit())
+                    .foregroundStyle(DS.Palette.secondary)
+            }
+            .padding(.bottom, DS.Space.xs)
+            ForEach(Array(directionSources.enumerated()), id: \.element.id) { index, account in
+                directionRow(account, showsHairline: index < directionSources.count - 1)
+            }
+        }
+        .padding(.top, 18)
+    }
+
+    private func directionRow(_ account: CalendarAccount, showsHairline: Bool) -> some View {
+        let eligible = connection.eligibleBlockTargets(from: account.id)
+        let active = connection.activeBlockTargets(from: account.id)
+        let isExpanded = expandedAccountID == account.id
+        let name = connection.accountName(account)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                let toggle = { expandedAccountID = isExpanded ? nil : account.id }
+                if reduceMotion { toggle() } else { withAnimation(.snappy(duration: 0.2), toggle) }
+            } label: {
+                HStack(alignment: .center, spacing: DS.Space.md) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 2).fill(Color(rgb: account.colorRGB)).frame(width: 9, height: 9)
+                                .accessibilityHidden(true)
+                            Text(verbatim: name)
+                                .font(DS.Font.body.weight(.semibold))
+                                .foregroundStyle(DS.Palette.text)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Text(verbatim: directionSummary(active: active, eligibleCount: eligible.count))
+                            .font(DS.Font.meta)
+                            .foregroundStyle(DS.Palette.secondary)
+                            .lineSpacing(DS.Font.LineSpacing.rowCaption)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: DS.Space.xs) {
+                        Text(directionButtonLabel(activeCount: active.count, eligibleCount: eligible.count))
+                            .font(DS.Font.caption.monospacedDigit())
+                            .foregroundStyle(DS.Palette.text)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(DS.Palette.secondary)
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                            .animation(reduceMotion ? nil : DS.Motion.easeOut(DS.Motion.m14Expander.duration), value: isExpanded)
+                    }
+                    .padding(.horizontal, DS.Space.sm)
+                    .padding(.vertical, DS.Space.xs)
+                    .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.smallButton, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: DS.Radius.smallButton, style: .continuous)
+                        .strokeBorder(isExpanded ? DS.Palette.accent : DS.Palette.line, lineWidth: 1))
+                }
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(name) target accounts"))
+            .accessibilityValue(Text(verbatim: isExpanded ? "expanded" : "collapsed"))
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: DS.Space.sm) {
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Space.sm) {
+                        Text("Place Busy blocks into:")
+                            .font(DS.Font.caption)
+                            .foregroundStyle(DS.Palette.secondary)
+                        Spacer(minLength: DS.Space.sm)
+                        Button("All") { connection.setAllBlockTargets(from: account.id, enabled: true) }
+                            .buttonStyle(.plain)
+                            .font(DS.Font.captionStrong)
+                            .foregroundStyle(active.count == eligible.count ? DS.Palette.secondary : DS.Palette.accentText)
+                            .disabled(active.count == eligible.count)
+                        Button("None") { connection.setAllBlockTargets(from: account.id, enabled: false) }
+                            .buttonStyle(.plain)
+                            .font(DS.Font.captionStrong)
+                            .foregroundStyle(active.isEmpty ? DS.Palette.secondary : DS.Palette.accentText)
+                            .disabled(active.isEmpty)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(eligible) { target in
+                            Toggle(isOn: Binding(
+                                get: { connection.blocks(from: account.id, into: target.id) },
+                                set: { connection.setBlocks(from: account.id, into: target.id, $0) }
+                            )) {
+                                HStack(spacing: 6) {
+                                    RoundedRectangle(cornerRadius: 2).fill(Color(rgb: target.colorRGB)).frame(width: 9, height: 9)
+                                        .accessibilityHidden(true)
+                                    Text(verbatim: connection.accountName(target))
+                                        .font(DS.Font.callout)
+                                        .foregroundStyle(DS.Palette.text)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                }
+                            }
+                            .toggleStyle(.checkbox)
+                        }
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous))
+                .padding(.bottom, 10)
+            }
+
+            if showsHairline {
+                Rectangle().fill(DS.Palette.line).frame(height: 1)
+            }
+        }
+    }
+
+    private func directionSummary(active: [CalendarAccount], eligibleCount: Int) -> String {
+        if active.isEmpty { return String(localized: "Does not block other accounts") }
+        if active.count == eligibleCount && eligibleCount > 1 { return String(localized: "Blocks all other accounts") }
+        let names = active.map { connection.accountName($0) }.joined(separator: ", ")
+        return String(localized: "Blocks \(names)")
+    }
+
+    private func directionButtonLabel(activeCount: Int, eligibleCount: Int) -> LocalizedStringKey {
+        if activeCount == 0 { return "None" }
+        if activeCount == eligibleCount { return "All other" }
+        return "\(activeCount) of \(eligibleCount)"
+    }
+
     // MARK: - Example
 
     @ViewBuilder private var example: some View {
@@ -233,6 +391,10 @@ struct BusyBlocksSettingsView: View {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")!)
                     }.buttonStyle(.bordered)
                 }
+            } else if maxDirectionCount > 0 && activeDirectionCount == 0 {
+                EmptyState(icon: "calendar", title: "No directions selected",
+                           message: "Choose at least one target account on the left to see where Busy blocks go.",
+                           compact: true) { EmptyView() }
             } else if let day = preview.exampleDay() {
                 BusyBlocksExampleDay(day: day, accounts: columns, meetings: meetings, preview: preview,
                                      placed: blocking, connection: connection, selected: $selectedBlock)
@@ -452,6 +614,12 @@ private struct BusyBlocksExampleDay: View {
                 .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: DS.Space.md, verticalSpacing: 3) {
                 fact("Title") { Text(verbatim: CalendarBlocking.title).fontWeight(.semibold) }
+                fact("Status") {
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Space.xs) {
+                        Text("Busy").fontWeight(.semibold).foregroundStyle(DS.Palette.ok)
+                        Text("(blocks new invites)").font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
+                    }
+                }
                 fact("Time") {
                     if block.allDay { Text("All day") } else {
                         Text(verbatim: block.start.formatted(date: .omitted, time: .shortened) + "–" + block.end.formatted(date: .omitted, time: .shortened))

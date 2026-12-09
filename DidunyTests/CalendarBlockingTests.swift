@@ -304,6 +304,88 @@ import XCTest
         XCTAssertFalse(connection.configuration.blocking)
         await fulfillment(of: [removed], timeout: 2)
     }
+
+    func testDirectionalPlanPlacesOnlyAllowedTargetsAndDeletesDisabledDirections() {
+        let allowed: [String: Set<String>] = [
+            "home": ["work"],
+            "work": [],
+            "client": ["home", "work"]
+        ]
+        let sources = [source("m-home", "home"), source("m-work", "work"), source("m-client", "client")]
+        // A stale block from home -> client should be deleted because client is no longer allowed for home.
+        let existing = [placed("stale", "m-home", client)]
+        let changes = CalendarBlocking.plan(sources: sources, placed: existing, busy: [],
+                                            targets: [work, client, home], excluded: [],
+                                            allowedTargets: allowed)
+        XCTAssertEqual(changes, [
+            .delete(eventID: "stale"),
+            .create(sourceKey: "m-client", accountID: "home", calendarID: "home-main", start: t0, end: t0.addingTimeInterval(3600)),
+            .create(sourceKey: "m-client", accountID: "work", calendarID: "work-main", start: t0, end: t0.addingTimeInterval(3600)),
+            .create(sourceKey: "m-home", accountID: "work", calendarID: "work-main", start: t0, end: t0.addingTimeInterval(3600))
+        ])
+    }
+
+    func testDirectionalPreviewFollowsAllowedTargetsAndMarksBlockedMeetings() {
+        let meetings = [meeting("dentist", "home"), meeting("standup", "work", from: 7200, to: 9000)]
+        var req = request([work, home, client])
+        req.allowedTargets = ["home": ["work"], "work": []]
+        let preview = CalendarBlocking.preview(meetings: meetings, request: req)
+        XCTAssertEqual(preview.blocks.map(\.id), ["dentist|work"])
+        XCTAssertEqual(preview.blocking, ["dentist"])
+    }
+
+    func testBlockTargetsPersistAndDefaultToEmptyInOldSettings() throws {
+        let old = try JSONDecoder().decode(CalendarConfiguration.self, from: JSONEncoder().encode(["version": 1]))
+        XCTAssertEqual(old.blockTargets, [:])
+
+        var config = CalendarConfiguration()
+        config.blockTargets = ["home": ["work"], "client": []]
+        let roundTrip = try JSONDecoder().decode(CalendarConfiguration.self, from: JSONEncoder().encode(config))
+        XCTAssertEqual(roundTrip.blockTargets, ["home": ["work"], "client": []])
+    }
+
+    func testConnectionDirectionalTargetRulesUpdateRequestAndNormalizeWhenAllSelected() async {
+        let defaults = UserDefaults(suiteName: "CalendarDirections-\(UUID())")!
+        let snapshot = ScheduledCalendarSnapshot(calendars: [
+            .init(id: "w", title: "Work", source: "me@work.com", sourceID: "work", sourceKind: .exchange),
+            .init(id: "c", title: "Client", source: "me@client.com", sourceID: "client", sourceKind: .calDAV),
+            .init(id: "h", title: "Home", source: "iCloud", sourceID: "home", sourceKind: .iCloud)
+        ], meetings: [])
+        var requests: [CalendarBlockRequest] = []
+        let connection = CalendarConnection(defaults: defaults, authorize: { true }, read: { _ in snapshot },
+                                            syncBlocks: { requests.append($0); return .init() })
+        await connection.connect()
+        await settle(connection)
+
+        XCTAssertTrue(connection.blocks(from: "home", into: "work"))
+        XCTAssertTrue(connection.blocks(from: "home", into: "client"))
+        XCTAssertFalse(connection.blocks(from: "home", into: "home"))
+        XCTAssertEqual(connection.activeBlockTargets(from: "home").map(\.id), ["work", "client"])
+
+        connection.setBlocks(from: "home", into: "client", false)
+        await settle(connection)
+        XCTAssertEqual(connection.configuration.blockTargets["home"], ["work"])
+        XCTAssertTrue(connection.blocks(from: "home", into: "work"))
+        XCTAssertFalse(connection.blocks(from: "home", into: "client"))
+        XCTAssertEqual(requests.last?.allowedTargets["home"], ["work"])
+
+        connection.setBlocks(from: "home", into: "client", true)
+        await settle(connection)
+        XCTAssertNil(connection.configuration.blockTargets["home"], "Selecting every eligible target resets to default all-targets")
+
+        connection.setAllBlockTargets(from: "work", enabled: false)
+        await settle(connection)
+        XCTAssertEqual(connection.configuration.blockTargets["work"], [])
+        XCTAssertTrue(connection.activeBlockTargets(from: "work").isEmpty)
+        XCTAssertEqual(requests.last?.allowedTargets["work"], [])
+
+        connection.setAllBlockTargets(from: "work", enabled: true)
+        await settle(connection)
+        XCTAssertNil(connection.configuration.blockTargets["work"])
+        XCTAssertEqual(connection.activeBlockTargets(from: "work").map(\.id), ["client", "home"])
+
+        connection.disconnect()
+    }
 }
 
 /// Mixed JSON values for hand-written saved settings.

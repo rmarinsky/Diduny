@@ -2829,3 +2829,16 @@
 "For the next %lld weeks. Nothing is written until you choose Add Blocks." = "На найближчі тижні: %lld. Поки не натиснете «Додати блоки», у календарі нічого не зміниться.";
 "People see \"Busy\" and your note. No guests, no notifications." = "Інші бачать «Busy» і вашу примітку. Без гостей і без сповіщень.";
 "People see only \"Busy\". No guests, no notifications." = "Інші бачать лише «Busy». Без гостей і без сповіщень.";
+"Directions" = "Напрямки";
+"%lld of %lld" = "%lld із %lld";
+"All other" = "Усі інші";
+"Does not block other accounts" = "Не блокує інші акаунти";
+"Blocks all other accounts" = "Блокує всі інші акаунти";
+"Blocks %@" = "Блокує %@";
+"Place Busy blocks into:" = "Ставити блоки «Busy» у:";
+"%@ target accounts" = "Цільові акаунти для %@";
+"No directions selected" = "Напрямки не вибрано";
+"Choose at least one target account on the left to see where Busy blocks go." = "Виберіть хоча б один цільовий акаунт зліва, щоб побачити, куди потраплять блоки «Busy».";
+"Status" = "Статус";
+"Busy" = "Зайнято";
+"(blocks new invites)" = "(блокує нові запрошення)";

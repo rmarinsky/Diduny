@@ -164,7 +164,8 @@ actor SystemCalendarSource {
             }
         }
         let changes = CalendarBlocking.plan(sources: sources, placed: placed, busy: busy,
-                                            targets: request.targets, excluded: request.excluded)
+                                            targets: request.targets, excluded: request.excluded,
+                                            allowedTargets: request.allowedTargets)
         var result = CalendarBlockResult()
         var removed = Set<String>()
         for change in changes {

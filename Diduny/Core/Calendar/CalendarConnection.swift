@@ -91,6 +91,8 @@ struct CalendarConfiguration: Codable, Equatable {
     /// Account ID → the calendar the person picked for blocks.
     var mainCalendars: [String: String] = [:]
     var noBlockAccounts: Set<String> = []
+    /// Source account ID → target account IDs its meetings block into. Absent means every eligible target; empty blocks none.
+    var blockTargets: [String: Set<String>] = [:]
     /// Occurrences the person chose not to block (`CalendarMeeting.blockKey`).
     var noBlockEvents: Set<String> = []
     /// Off: blocks are only "Busy", with empty notes.
@@ -146,6 +148,7 @@ struct CalendarConfiguration: Codable, Equatable {
         accountNames = try value(.accountNames, defaults.accountNames)
         mainCalendars = try value(.mainCalendars, defaults.mainCalendars)
         noBlockAccounts = try value(.noBlockAccounts, defaults.noBlockAccounts)
+        blockTargets = try value(.blockTargets, defaults.blockTargets)
         noBlockEvents = try value(.noBlockEvents, defaults.noBlockEvents)
         blockNote = try value(.blockNote, defaults.blockNote)
         skipFree = try value(.skipFree, defaults.skipFree)
@@ -476,6 +479,47 @@ struct CalendarConfiguration: Codable, Equatable {
         Task { await syncBlocksNow() }
     }
 
+    /// Shown accounts whose main calendar events can place Busy blocks into other accounts.
+    var blockSourceAccounts: [CalendarAccount] {
+        accounts.filter { $0.mainCalendarID != nil && isShown($0) }
+    }
+
+    /// Accounts allowed to receive Busy blocks.
+    var blockTargetAccounts: [CalendarAccount] {
+        accounts.filter(blocks(into:))
+    }
+
+    /// Accounts that can receive Busy blocks from `accountID`.
+    func eligibleBlockTargets(from accountID: String) -> [CalendarAccount] {
+        blockTargetAccounts.filter { $0.id != accountID }
+    }
+
+    func blocks(from sourceID: String, into targetID: String) -> Bool {
+        guard sourceID != targetID, blockTargetAccounts.contains(where: { $0.id == targetID }) else { return false }
+        guard let allowed = configuration.blockTargets[sourceID] else { return true }
+        return allowed.contains(targetID)
+    }
+
+    func activeBlockTargets(from accountID: String) -> [CalendarAccount] {
+        eligibleBlockTargets(from: accountID).filter { blocks(from: accountID, into: $0.id) }
+    }
+
+    func setBlocks(from sourceID: String, into targetID: String, _ enabled: Bool) {
+        let eligible = Set(eligibleBlockTargets(from: sourceID).map(\.id))
+        guard eligible.contains(targetID) else { return }
+        updateBlocking { config in
+            var selected = (config.blockTargets[sourceID] ?? eligible).intersection(eligible)
+            if enabled { selected.insert(targetID) } else { selected.remove(targetID) }
+            config.blockTargets[sourceID] = selected == eligible ? nil : selected
+        }
+    }
+
+    func setAllBlockTargets(from sourceID: String, enabled: Bool) {
+        updateBlocking { config in
+            config.blockTargets[sourceID] = enabled ? nil : []
+        }
+    }
+
     func isBlocked(_ meeting: CalendarMeeting) -> Bool {
         meeting.blockKey.map { !configuration.noBlockEvents.contains($0) } ?? false
     }
@@ -559,6 +603,7 @@ struct CalendarConfiguration: Codable, Equatable {
         let sources = Set(accounts.filter(isShown).compactMap(\.mainCalendarID))
         let now = Date()
         return CalendarBlockRequest(sourceCalendars: sources, targets: targets,
+                                    allowedTargets: configuration.blockTargets,
                                     excluded: configuration.noBlockEvents, from: now,
                                     to: now.addingTimeInterval(TimeInterval(configuration.blockWeeks * 7 * 86400)),
                                     note: configuration.blockNote, noteText: configuration.effectiveBlockNote,

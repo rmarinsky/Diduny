@@ -84,12 +84,14 @@ enum CalendarBlocking {
         case delete(eventID: String)
     }
 
-    /// What to create, move and delete so each source has exactly one block in every other target account.
+    /// What to create, move and delete so each source has exactly one block in every allowed target account.
     static func plan(sources: [Source], placed: [Placed], busy: [Busy], targets: [Target],
-                     excluded: Set<String>) -> [Change] {
+                     excluded: Set<String>, allowedTargets: [String: Set<String>] = [:]) -> [Change] {
         var wanted: [String: (Source, Target)] = [:]
         for source in sources where !excluded.contains(source.key) {
+            let allowed = allowedTargets[source.accountID]
             for target in targets where target.accountID != source.accountID {
+                if let allowed, !allowed.contains(target.accountID) { continue }
                 let covered = busy.contains { $0.accountID == target.accountID && $0.start <= source.start && $0.end >= source.end }
                 if !covered { wanted[source.key + "|" + target.accountID] = (source, target) }
             }
@@ -155,7 +157,8 @@ enum CalendarBlocking {
         }
         var preview = Preview()
         for case let .create(key, accountID, _, start, end) in plan(sources: sources, placed: [], busy: busy,
-                                                                    targets: request.targets, excluded: request.excluded) {
+                                                                    targets: request.targets, excluded: request.excluded,
+                                                                    allowedTargets: request.allowedTargets) {
             let from = bySource.filter { $0.key.hasPrefix(key + "|") }.map(\.value)
             preview.blocks.append(.init(sourceKey: key, accountID: accountID, start: start, end: end,
                                         allDay: from.contains(where: \.allDay)))
@@ -211,6 +214,8 @@ struct CalendarBlockRequest: Sendable {
     /// Calendars whose events become sources: the main calendars of the accounts shown in Diduny.
     let sourceCalendars: Set<String>
     let targets: [CalendarBlocking.Target]
+    /// Source account ID → target account IDs its meetings may block into. Absent means all targets; empty blocks none.
+    var allowedTargets: [String: Set<String>] = [:]
     let excluded: Set<String>
     let from: Date
     let to: Date

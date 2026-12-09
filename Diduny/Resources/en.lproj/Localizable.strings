@@ -2829,3 +2829,16 @@
 "For the next %lld weeks. Nothing is written until you choose Add Blocks." = "For the next %lld weeks. Nothing is written until you choose Add Blocks.";
 "People see \"Busy\" and your note. No guests, no notifications." = "People see \"Busy\" and your note. No guests, no notifications.";
 "People see only \"Busy\". No guests, no notifications." = "People see only \"Busy\". No guests, no notifications.";
+"Directions" = "Directions";
+"%lld of %lld" = "%lld of %lld";
+"All other" = "All other";
+"Does not block other accounts" = "Does not block other accounts";
+"Blocks all other accounts" = "Blocks all other accounts";
+"Blocks %@" = "Blocks %@";
+"Place Busy blocks into:" = "Place Busy blocks into:";
+"%@ target accounts" = "%@ target accounts";
+"No directions selected" = "No directions selected";
+"Choose at least one target account on the left to see where Busy blocks go." = "Choose at least one target account on the left to see where Busy blocks go.";
+"Status" = "Status";
+"Busy" = "Busy";
+"(blocks new invites)" = "(blocks new invites)";
