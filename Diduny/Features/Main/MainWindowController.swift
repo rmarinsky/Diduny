@@ -99,10 +99,15 @@ final class MainWindowController {
             if let visible = window.screen?.visibleFrame { frame = Self.clamp(frame, to: visible) }
             UserDefaults.standard.set([Double(from), Double(frame.width)], forKey: Self.wideningKey)
         } else {
-            guard let saved, saved.count == 2 else { return }
-            UserDefaults.standard.removeObject(forKey: Self.wideningKey)
-            guard abs(Double(frame.width) - saved[1]) < 1 else { return }
-            frame.size.width = CGFloat(saved[0])
+            if let saved, saved.count == 2 {
+                UserDefaults.standard.removeObject(forKey: Self.wideningKey)
+                guard abs(Double(frame.width) - saved[1]) < 1 else { return }
+                frame.size.width = CGFloat(saved[0])
+            } else {
+                // A window left at the wide width with no record of the width before it goes back to the default.
+                guard abs(frame.width - Self.wideWidth) < 1 else { return }
+                frame.size.width = Self.defaultContentSize.width
+            }
         }
         window.setFrame(frame, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
