@@ -2787,7 +2787,6 @@
 "Busy blocks need calendars. Connect them on the Calendar tab." = "Busy blocks need calendars. Connect them on the Calendar tab.";
 "Add %lld Busy blocks?" = "Add %lld Busy blocks?";
 "Add Blocks" = "Add Blocks";
-"For the next %lld weeks. No guests, no notifications." = "For the next %lld weeks. No guests, no notifications.";
 "Turn off Busy blocks?" = "Turn off Busy blocks?";
 "Turn Off and Remove %lld Blocks" = "Turn Off and Remove %lld Blocks";
 "Diduny deletes its blocks from your calendars. People will see this time as free. Turn on again to place them back." = "Diduny deletes its blocks from your calendars. People will see this time as free. Turn on again to place them back.";
@@ -2825,3 +2824,8 @@
 "Empty" = "Empty";
 "All-day events" = "All-day events";
 "Vacations, birthdays." = "Vacations, birthdays.";
+"Note" = "Note";
+"Everyone who can open the block reads this." = "Everyone who can open the block reads this.";
+"For the next %lld weeks. Nothing is written until you choose Add Blocks." = "For the next %lld weeks. Nothing is written until you choose Add Blocks.";
+"People see \"Busy\" and your note. No guests, no notifications." = "People see \"Busy\" and your note. No guests, no notifications.";
+"People see only \"Busy\". No guests, no notifications." = "People see only \"Busy\". No guests, no notifications.";

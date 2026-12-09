@@ -128,7 +128,7 @@ actor SystemCalendarSource {
         let calendars = store.calendars(for: .event).filter { !$0.isSubscribed && $0.type != .birthday }
         guard !calendars.isEmpty else { return CalendarBlockResult() }
         let events = store.events(matching: store.predicateForEvents(withStart: request.from, end: request.placedTo, calendars: calendars))
-        let notes = { (url: URL?) in request.note ? CalendarBlocking.note + "\n\n" + (url?.absoluteString ?? "") : nil }
+        let notes = { (url: URL?) in request.note ? CalendarBlocking.notes(text: request.noteText, url: url) : nil }
         var noteChanges = 0
         var sources: [CalendarBlocking.Source] = []
         var placed: [CalendarBlocking.Placed] = []
@@ -142,7 +142,10 @@ actor SystemCalendarSource {
                                         calendarID: calendar.calendarIdentifier, start: start, end: end))
                     // "What other people see" changed: blocks already placed follow it. The URL keeps the marker.
                     let wanted = notes(event.url ?? CalendarBlocking.markerURL(sourceKey: key))
-                    if (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty {
+                    let differs = request.rewriteNotes
+                        ? CalendarBlocking.noteText(in: event.notes) != CalendarBlocking.noteText(in: wanted)
+                        : (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty
+                    if differs {
                         event.notes = wanted
                         if event.url == nil { event.url = CalendarBlocking.markerURL(sourceKey: key) }
                         if (try? store.save(event, span: .thisEvent, commit: false)) != nil { noteChanges += 1 }

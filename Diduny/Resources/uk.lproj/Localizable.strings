@@ -2787,7 +2787,6 @@
 "Busy blocks need calendars. Connect them on the Calendar tab." = "Для блоків «Busy» потрібні календарі. Підключіть їх на вкладці «Календар».";
 "Add %lld Busy blocks?" = "Додати блоки «Busy»: %lld?";
 "Add Blocks" = "Додати блоки";
-"For the next %lld weeks. No guests, no notifications." = "На найближчі тижні: %lld. Без гостей і без сповіщень.";
 "Turn off Busy blocks?" = "Вимкнути блоки «Busy»?";
 "Turn Off and Remove %lld Blocks" = "Вимкнути і прибрати блоки: %lld";
 "Diduny deletes its blocks from your calendars. People will see this time as free. Turn on again to place them back." = "Diduny видалить свої блоки з ваших календарів. Інші бачитимуть цей час вільним. Увімкніть знову, щоб повернути блоки.";
@@ -2825,3 +2824,8 @@
 "Empty" = "Порожньо";
 "All-day events" = "Події на весь день";
 "Vacations, birthdays." = "Відпустки, дні народження.";
+"Note" = "Примітка";
+"Everyone who can open the block reads this." = "Це читає кожен, хто може відкрити блок.";
+"For the next %lld weeks. Nothing is written until you choose Add Blocks." = "На найближчі тижні: %lld. Поки не натиснете «Додати блоки», у календарі нічого не зміниться.";
+"People see \"Busy\" and your note. No guests, no notifications." = "Інші бачать «Busy» і вашу примітку. Без гостей і без сповіщень.";
+"People see only \"Busy\". No guests, no notifications." = "Інші бачать лише «Busy». Без гостей і без сповіщень.";

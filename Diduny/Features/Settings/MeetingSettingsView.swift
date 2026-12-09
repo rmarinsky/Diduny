@@ -64,7 +64,7 @@ struct MeetingSettingsView: View {
             // The example day needs room beside the rules.
             MainWindowController.shared.setWide(newValue == .busyBlocks)
         }
-        .onDisappear { MainWindowController.shared.setWide(false) }
+
     }
 
     /// Stays under the title while the tab scrolls. `fixedSize` keeps it to the width of the three labels.

@@ -100,6 +100,12 @@ struct CalendarConfiguration: Codable, Equatable {
     var skipDeclined = true
     /// How many weeks ahead blocks are placed: 1, 2, 4 or 8.
     var blockWeeks = 4
+    /// The person's own note for blocks. Empty uses Diduny's note.
+    var blockNoteText = ""
+    var effectiveBlockNote: String {
+        String(blockNoteText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(CalendarBlocking.noteLimit)).nilIfBlank
+            ?? CalendarBlocking.note
+    }
     /// Settings saved before the early reminder existed get the new defaults once.
     var migratedToEarlyReminder = true
 
@@ -146,6 +152,7 @@ struct CalendarConfiguration: Codable, Equatable {
         skipAllDay = try value(.skipAllDay, defaults.skipAllDay)
         skipDeclined = try value(.skipDeclined, defaults.skipDeclined)
         blockWeeks = Self.nearest(try value(.blockWeeks, defaults.blockWeeks), in: CalendarBlocking.weekChoices)
+        blockNoteText = try value(.blockNoteText, defaults.blockNoteText)
         if !(try value(.migratedToEarlyReminder, false)) {
             // "At start time" was the old single reminder; it is now the full-screen one, plus the heads-up.
             if reminderMinutes == 0 { reminderMinutes = defaults.reminderMinutes }
@@ -174,6 +181,8 @@ struct CalendarConfiguration: Codable, Equatable {
     private(set) var blockError: String?
     private(set) var blockSyncing = false
     private var blockSyncAgain = false
+    /// The note changed here and placed blocks do not carry it yet.
+    private var blockNoteChanged = false
     /// Meeting, record, and the reminder's per-meeting pick (nil: Settings › Modes decides, 8A).
     var onJoin: ((CalendarMeeting, Bool, Bool?) -> Void)?
     var onReminder: (([CalendarMeeting]) -> Void)?
@@ -513,7 +522,9 @@ struct CalendarConfiguration: Codable, Equatable {
 
     /// Changes a blocking rule and places, moves or removes blocks to match it.
     func updateBlocking(_ update: (inout CalendarConfiguration) -> Void) {
+        let note = configuration.blockNote ? configuration.effectiveBlockNote : nil
         update(&configuration)
+        if note != (configuration.blockNote ? configuration.effectiveBlockNote : nil) { blockNoteChanged = true }
         persist()
         Task { await syncBlocksNow() }
     }
@@ -550,7 +561,8 @@ struct CalendarConfiguration: Codable, Equatable {
         return CalendarBlockRequest(sourceCalendars: sources, targets: targets,
                                     excluded: configuration.noBlockEvents, from: now,
                                     to: now.addingTimeInterval(TimeInterval(configuration.blockWeeks * 7 * 86400)),
-                                    note: configuration.blockNote, skipFree: configuration.skipFree,
+                                    note: configuration.blockNote, noteText: configuration.effectiveBlockNote,
+                                    rewriteNotes: blockNoteChanged, skipFree: configuration.skipFree,
                                     skipAllDay: configuration.skipAllDay, skipDeclined: configuration.skipDeclined)
     }
 
@@ -563,7 +575,9 @@ struct CalendarConfiguration: Codable, Equatable {
         repeat {
             blockSyncAgain = false
             do {
-                let result = try await syncBlocks(blockRequest())
+                let request = blockRequest()
+                let result = try await syncBlocks(request)
+                if request.rewriteNotes, result.failures == 0 { blockNoteChanged = false }
                 guard configuration.blocking else { return }
                 blockedIn = result.blockedIn
                 blockCount = result.count

@@ -37,6 +37,15 @@ enum MainSection: String, CaseIterable, Hashable {
         }
     }
 
+    /// Pages with a timeline or a list beside a detail use a wider window. Nil: the page decides (Meetings, by tab).
+    var wantsWideWindow: Bool? {
+        switch self {
+        case .calendar, .recordings, .notes: true
+        case .meetings: nil
+        default: false
+        }
+    }
+
     /// The sidebar row this page sits under.
     var row: MainSection { parent ?? self }
 

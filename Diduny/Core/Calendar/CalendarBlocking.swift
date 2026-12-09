@@ -164,6 +164,19 @@ enum CalendarBlocking {
         return preview
     }
 
+    static let noteLimit = 200
+
+    /// A block's notes: what people read, then the marker for providers that drop the URL.
+    static func notes(text: String, url: URL?) -> String {
+        text + "\n\n" + (url?.absoluteString ?? "")
+    }
+
+    /// The readable part of a block's notes, without the marker and with single spaces,
+    /// so a provider that rewraps the notes does not look like a change.
+    static func noteText(in notes: String?) -> String {
+        (notes ?? "").split(whereSeparator: \.isWhitespace).filter { !$0.hasPrefix("diduny://block") }.joined(separator: " ")
+    }
+
     /// The marker Diduny puts in a block's URL and notes. Blocks are never sources.
     static func markerURL(sourceKey: String) -> URL? {
         var components = URLComponents()
@@ -202,6 +215,10 @@ struct CalendarBlockRequest: Sendable {
     let from: Date
     let to: Date
     var note = true
+    var noteText = CalendarBlocking.note
+    /// The person changed the note on this Mac: blocks already placed get the new text. Off otherwise,
+    /// so two Macs with different notes do not rewrite each other's blocks every minute.
+    var rewriteNotes = false
     var skipFree = true
     var skipAllDay = true
     var skipDeclined = true

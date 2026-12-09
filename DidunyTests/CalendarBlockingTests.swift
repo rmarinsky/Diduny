@@ -252,6 +252,37 @@ import XCTest
         XCTAssertEqual(removals, 3)
     }
 
+    func testOwnNoteReachesTheRequestAndPlacedBlocksAreRewrittenOnce() async {
+        let defaults = UserDefaults(suiteName: "CalendarNote-\(UUID())")!
+        let snapshot = ScheduledCalendarSnapshot(calendars: [
+            .init(id: "w", title: "Work", source: "me@work.com", sourceID: "work", sourceKind: .exchange)
+        ], meetings: [])
+        var requests: [CalendarBlockRequest] = []
+        let connection = CalendarConnection(defaults: defaults, authorize: { true }, read: { _ in snapshot },
+                                            syncBlocks: { requests.append($0); return .init() })
+        await connection.connect()
+        await settle(connection)
+        XCTAssertEqual(requests.last?.noteText, CalendarBlocking.note)
+        XCTAssertEqual(requests.last?.rewriteNotes, false)
+
+        connection.updateBlocking { $0.blockNoteText = "  In another meeting  " }
+        await settle(connection)
+        XCTAssertEqual(requests.last?.noteText, "In another meeting")
+        XCTAssertEqual(requests.last?.rewriteNotes, true)
+        await connection.syncBlocksNow()
+        XCTAssertEqual(requests.last?.rewriteNotes, false, "After one good pass the blocks carry the note")
+        connection.disconnect()
+    }
+
+    func testNoteTextIgnoresTheMarkerAndRewrapping() {
+        let url = CalendarBlocking.markerURL(sourceKey: "abc")
+        let notes = CalendarBlocking.notes(text: "In another meeting", url: url)
+        XCTAssertEqual(CalendarBlocking.noteText(in: notes), "In another meeting")
+        XCTAssertEqual(CalendarBlocking.noteText(in: "In another\n meeting \n" + (url?.absoluteString ?? "")), "In another meeting")
+        XCTAssertEqual(CalendarBlocking.noteText(in: nil), "")
+        XCTAssertEqual(CalendarBlocking.sourceKey(url: nil, notes: notes), "abc")
+    }
+
     /// Lets the pass a change started finish.
     private func settle(_ connection: CalendarConnection) async {
         for _ in 0..<20 { await Task.yield() }

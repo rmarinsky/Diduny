@@ -12,6 +12,8 @@ struct BusyBlocksSettingsView: View {
     @State private var confirmOff = false
     @State private var confirmLeftovers = false
     @State private var leftoversRemoved: Int?
+    @State private var noteDraft = ""
+    @FocusState private var noteFocused: Bool
 
     static let rulesWidth: CGFloat = 380
     static let exampleMinWidth: CGFloat = 440
@@ -76,13 +78,7 @@ struct BusyBlocksSettingsView: View {
                     }))
                     .disabled(columns.count < 2)
             }
-            .confirmationDialog("Add \(preview.blocks.count) Busy blocks?", isPresented: $confirmOn) {
-                Button("Add Blocks") { connection.setBlocking(true) }
-                Button("Not Now", role: .cancel) {}
-            } message: {
-                Text(verbatim: String(localized: "For the next \(connection.configuration.blockWeeks) weeks. No guests, no notifications.")
-                     + "\n" + perAccountLine)
-            }
+            .sheet(isPresented: $confirmOn) { addSheet }
             .confirmationDialog("Turn off Busy blocks?", isPresented: $confirmOff) {
                 Button("Turn Off and Remove \(connection.blockCount) Blocks", role: .destructive) { connection.setBlocking(false) }
             } message: {
@@ -95,6 +91,17 @@ struct BusyBlocksSettingsView: View {
                         Text("Only \"Busy\"").tag(false)
                     }
                     .labelsHidden().fixedSize()
+                }
+                if connection.configuration.blockNote {
+                    SettingsLineRow(title: "Note", caption: "Everyone who can open the block reads this.", kind: .other) {
+                        TextField(CalendarBlocking.note, text: $noteDraft)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 200)
+                            .focused($noteFocused)
+                            .onSubmit(saveNote)
+                            .onChange(of: noteFocused) { _, focused in if !focused { saveNote() } }
+                            .onAppear { noteDraft = connection.configuration.blockNoteText }
+                    }
                 }
                 SettingsLineRow(title: "Ahead", kind: .popUp, showsHairline: false) {
                     Picker("Ahead", selection: rule(\.blockWeeks)) {
@@ -164,11 +171,49 @@ struct BusyBlocksSettingsView: View {
         }
     }
 
-    private var perAccountLine: String {
-        columns.compactMap { account in
-            let count = preview.blocks.filter { $0.accountID == account.id }.count
-            return count > 0 ? "\(connection.accountName(account)): \(count)" : nil
-        }.joined(separator: "\n")
+    /// Shown before the first write: how many blocks go to each account.
+    private var addSheet: some View {
+        VStack(alignment: .leading, spacing: DS.Space.md) {
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                Text("Add \(preview.blocks.count) Busy blocks?").font(DS.Font.groupHeading)
+                Text("For the next \(connection.configuration.blockWeeks) weeks. Nothing is written until you choose Add Blocks.")
+                    .font(DS.Font.callout).foregroundStyle(DS.Palette.secondary)
+            }
+            VStack(spacing: 0) {
+                ForEach(columns) { account in
+                    HStack(spacing: DS.Space.sm) {
+                        RoundedRectangle(cornerRadius: 2).fill(Color(rgb: account.colorRGB)).frame(width: 9, height: 9)
+                            .accessibilityHidden(true)
+                        Text(verbatim: connection.accountName(account)).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: DS.Space.md)
+                        Text(verbatim: String(preview.blocks.filter { $0.accountID == account.id }.count))
+                            .monospacedDigit().foregroundStyle(DS.Palette.secondary)
+                    }
+                    .padding(.vertical, 7)
+                    .overlay(alignment: .top) { Rectangle().fill(DS.Palette.separator).frame(height: 1) }
+                }
+            }
+            Text(connection.configuration.blockNote
+                 ? "People see \"Busy\" and your note. No guests, no notifications."
+                 : "People see only \"Busy\". No guests, no notifications.")
+                .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
+            HStack {
+                Spacer()
+                Button("Not Now") { confirmOn = false }.keyboardShortcut(.cancelAction)
+                Button("Add Blocks") { confirmOn = false; connection.setBlocking(true) }
+                    .buttonStyle(.borderedProminent).tint(DS.Palette.accent).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(DS.Space.xl)
+        .frame(width: 420)
+    }
+
+    /// Saved when the field is left, so each keystroke does not rewrite every block.
+    private func saveNote() {
+        let text = String(noteDraft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(CalendarBlocking.noteLimit))
+        noteDraft = text
+        guard text != connection.configuration.blockNoteText else { return }
+        connection.updateBlocking { $0.blockNoteText = text }
     }
 
     private func rule<T>(_ key: WritableKeyPath<CalendarConfiguration, T>) -> Binding<T> {
@@ -414,7 +459,7 @@ private struct BusyBlocksExampleDay: View {
                 }
                 fact("Guests") { Text("None") }
                 fact("Notes") {
-                    if connection.configuration.blockNote { Text(verbatim: CalendarBlocking.note) }
+                    if connection.configuration.blockNote { Text(verbatim: connection.configuration.effectiveBlockNote) }
                     else { Text("Empty").foregroundStyle(DS.Palette.secondary) }
                 }
             }

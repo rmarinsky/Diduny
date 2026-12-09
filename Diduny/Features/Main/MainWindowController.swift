@@ -80,25 +80,29 @@ final class MainWindowController {
     static let defaultContentSize = NSSize(width: 1000, height: 680)
     /// Meetings > Busy blocks: the rules and the example day side by side.
     static let wideWidth: CGFloat = 1320
-    /// The width before widening and the width it was widened to.
-    private var widening: (from: CGFloat, to: CGFloat)?
+    /// The width before widening and the width it was widened to. Saved, so a window closed on a wide
+    /// page opens narrow again on a narrow one.
+    static let wideningKey = "mainWindow.widening"
 
     /// Widens the window for a page that needs it and gives the earlier width back after.
     /// A width the person set meanwhile stays.
     func setWide(_ wide: Bool) {
         guard let window, !window.styleMask.contains(.fullScreen) else { return }
+        let saved = UserDefaults.standard.array(forKey: Self.wideningKey) as? [Double]
         var frame = window.frame
         if wide {
-            guard widening == nil, frame.width < Self.wideWidth else { return }
+            // Already widened, unless the person made it narrower since.
+            if let saved, saved.count == 2, abs(Double(frame.width) - saved[1]) < 1 { return }
+            guard frame.width < Self.wideWidth else { return }
             let from = frame.width
             frame.size.width = Self.wideWidth
             if let visible = window.screen?.visibleFrame { frame = Self.clamp(frame, to: visible) }
-            widening = (from, frame.width)
+            UserDefaults.standard.set([Double(from), Double(frame.width)], forKey: Self.wideningKey)
         } else {
-            guard let widening else { return }
-            self.widening = nil
-            guard abs(frame.width - widening.to) < 1 else { return }
-            frame.size.width = widening.from
+            guard let saved, saved.count == 2 else { return }
+            UserDefaults.standard.removeObject(forKey: Self.wideningKey)
+            guard abs(Double(frame.width) - saved[1]) < 1 else { return }
+            frame.size.width = CGFloat(saved[0])
         }
         window.setFrame(frame, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
@@ -203,7 +207,6 @@ final class MainWindowController {
 
         windowDelegate = MainWindowDelegate { [weak self] in
             self?.window = nil
-            self?.widening = nil
             self?.windowDelegate = nil
             self?.refreshActivationPolicy()
         }
