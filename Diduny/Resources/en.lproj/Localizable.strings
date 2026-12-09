@@ -2778,7 +2778,6 @@
 "Do not block" = "Do not block";
 "Canceled events are never blocked." = "Canceled events are never blocked.";
 "Events marked Free" = "Events marked Free";
-"All-day events (vacations, birthdays)" = "All-day events (vacations, birthdays)";
 "Invitations you declined" = "Invitations you declined";
 "Ahead" = "Ahead";
 "%lld weeks" = "%lld weeks";
@@ -2824,3 +2823,5 @@
 "Time" = "Time";
 "Guests" = "Guests";
 "Empty" = "Empty";
+"All-day events" = "All-day events";
+"Vacations, birthdays." = "Vacations, birthdays.";

@@ -2778,7 +2778,6 @@
 "Do not block" = "Не блокувати";
 "Canceled events are never blocked." = "Скасовані події не блокуються ніколи.";
 "Events marked Free" = "Події, позначені «Вільний»";
-"All-day events (vacations, birthdays)" = "Події на весь день (відпустки, дні народження)";
 "Invitations you declined" = "Запрошення, які ви відхилили";
 "Ahead" = "Наперед";
 "%lld weeks" = "%lld тиж.";
@@ -2824,3 +2823,5 @@
 "Time" = "Час";
 "Guests" = "Гості";
 "Empty" = "Порожньо";
+"All-day events" = "Події на весь день";
+"Vacations, birthdays." = "Відпустки, дні народження.";

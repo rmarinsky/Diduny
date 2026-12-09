@@ -89,22 +89,13 @@ struct BusyBlocksSettingsView: View {
                 Text("Diduny deletes its blocks from your calendars. People will see this time as free. Turn on again to place them back.")
             }
             AudioSettingsGroup(title: "Rules") {
-                SettingsLineRow(title: "What other people see", kind: .other) { EmptyView() }
-                Picker("What other people see", selection: rule(\.blockNote)) {
-                    Text("\"Busy\" and a short note").tag(true)
-                    Text("Only \"Busy\"").tag(false)
+                SettingsLineRow(title: "What other people see", kind: .popUp) {
+                    Picker("What other people see", selection: rule(\.blockNote)) {
+                        Text("\"Busy\" and a short note").tag(true)
+                        Text("Only \"Busy\"").tag(false)
+                    }
+                    .labelsHidden().fixedSize()
                 }
-                .pickerStyle(.radioGroup).labelsHidden()
-                .padding(.bottom, DS.Space.md)
-                SettingsLineRow(title: "Do not block", caption: "Canceled events are never blocked.", kind: .other) { EmptyView() }
-                VStack(alignment: .leading, spacing: DS.Space.sm) {
-                    Toggle("Events marked Free", isOn: rule(\.skipFree))
-                    Toggle("All-day events (vacations, birthdays)", isOn: rule(\.skipAllDay))
-                    Toggle("Invitations you declined", isOn: rule(\.skipDeclined))
-                }
-                .toggleStyle(.checkbox)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, DS.Space.md)
                 SettingsLineRow(title: "Ahead", kind: .popUp, showsHairline: false) {
                     Picker("Ahead", selection: rule(\.blockWeeks)) {
                         ForEach(CalendarBlocking.weekChoices, id: \.self) { weeks in
@@ -112,6 +103,18 @@ struct BusyBlocksSettingsView: View {
                         }
                     }
                     .labelsHidden().fixedSize()
+                }
+                Text("Do not block").font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
+                    .padding(.top, DS.Space.md)
+                SettingsLineRow(title: "Events marked Free", kind: .toggle) {
+                    SettingsSwitch(title: "Events marked Free", isOn: rule(\.skipFree))
+                }
+                SettingsLineRow(title: "All-day events", caption: "Vacations, birthdays.", kind: .toggle) {
+                    SettingsSwitch(title: "All-day events", isOn: rule(\.skipAllDay))
+                }
+                SettingsLineRow(title: "Invitations you declined", caption: "Canceled events are never blocked.",
+                                kind: .toggle, showsHairline: false) {
+                    SettingsSwitch(title: "Invitations you declined", isOn: rule(\.skipDeclined))
                 }
             }
             .padding(.top, DS.Space.lg)
