@@ -114,6 +114,56 @@ enum CalendarBlocking {
         return changes
     }
 
+    /// The blocks a request would place for these meetings, before anything is written.
+    struct Preview: Equatable, Sendable {
+        struct Block: Equatable, Sendable, Identifiable {
+            let sourceKey: String
+            let accountID: String
+            let start: Date
+            let end: Date
+            let allDay: Bool
+            var id: String { sourceKey + "|" + accountID }
+        }
+
+        var blocks: [Block] = []
+        /// IDs of the meetings that get blocks in other accounts.
+        var blocking: Set<String> = []
+
+        /// The first day with blocks from two meetings or more, else the first day with any block.
+        func exampleDay(calendar: Calendar = .current) -> Date? {
+            let days = Dictionary(grouping: blocks) { calendar.startOfDay(for: $0.start) }
+                .mapValues { Set($0.map(\.sourceKey)).count }
+            return days.filter { $0.value > 1 }.keys.min() ?? days.keys.min()
+        }
+    }
+
+    /// The same rules as the calendar pass, on meetings already read.
+    static func preview(meetings: [CalendarMeeting], request: CalendarBlockRequest) -> Preview {
+        var sources: [Source] = []
+        var busy: [Busy] = []
+        var bySource: [String: CalendarMeeting] = [:]
+        for meeting in meetings {
+            guard let account = meeting.accountID, meeting.start < request.to, meeting.end > meeting.start,
+                  request.counts(allDay: meeting.allDay, free: meeting.free ?? false,
+                                 canceled: meeting.cancelled, declined: meeting.declined)
+            else { continue }
+            busy.append(.init(accountID: account, start: meeting.start, end: meeting.end))
+            if let key = meeting.blockKey, request.sourceCalendars.contains(meeting.calendarID) {
+                sources.append(.init(key: key, accountID: account, start: meeting.start, end: meeting.end))
+                bySource[key + "|" + account] = meeting
+            }
+        }
+        var preview = Preview()
+        for case let .create(key, accountID, _, start, end) in plan(sources: sources, placed: [], busy: busy,
+                                                                    targets: request.targets, excluded: request.excluded) {
+            let from = bySource.filter { $0.key.hasPrefix(key + "|") }.map(\.value)
+            preview.blocks.append(.init(sourceKey: key, accountID: accountID, start: start, end: end,
+                                        allDay: from.contains(where: \.allDay)))
+            preview.blocking.formUnion(from.filter { $0.accountID != accountID }.map(\.id))
+        }
+        return preview
+    }
+
     /// The marker Diduny puts in a block's URL and notes. Blocks are never sources.
     static func markerURL(sourceKey: String) -> URL? {
         var components = URLComponents()

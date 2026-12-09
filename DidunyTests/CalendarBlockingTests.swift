@@ -194,6 +194,64 @@ import XCTest
         XCTAssertTrue([2, 4].contains(old.blockWeeks))
     }
 
+    private func meeting(_ id: String, _ account: String, from: Double = 0, to: Double = 3600, allDay: Bool = false,
+                         declined: Bool = false, free: Bool = false) -> CalendarMeeting {
+        CalendarMeeting(id: id, calendarID: account + "-main", title: id, start: t0.addingTimeInterval(from),
+                        end: t0.addingTimeInterval(to), declined: declined, allDay: allDay,
+                        accountID: account, blockKey: id, free: free)
+    }
+
+    private func request(_ targets: [CalendarBlocking.Target], skipDeclined: Bool = true) -> CalendarBlockRequest {
+        CalendarBlockRequest(sourceCalendars: Set(targets.map(\.calendarID)), targets: targets, excluded: ["skipped"],
+                             from: t0, to: t0.addingTimeInterval(28 * 86400), skipDeclined: skipDeclined)
+    }
+
+    func testPreviewShowsTheBlocksTheRulesPlaceAndSkipsTheRest() {
+        let meetings = [meeting("standup", "work"), meeting("declined", "work", from: 7200, to: 9000, declined: true),
+                        meeting("focus", "work", from: 10800, to: 12600, free: true), meeting("skipped", "work", from: 14400, to: 16200),
+                        meeting("lunch", "home", from: 0, to: 3600)]
+        let preview = CalendarBlocking.preview(meetings: meetings, request: request([work, home, client]))
+        // Standup and lunch overlap fully, so work and home need no block from each other; client gets both.
+        XCTAssertEqual(Set(preview.blocks.map(\.id)), ["standup|client", "lunch|client"])
+        XCTAssertEqual(preview.blocking, ["standup", "lunch"])
+
+        let withDeclined = CalendarBlocking.preview(meetings: meetings, request: request([work, home, client], skipDeclined: false))
+        XCTAssertTrue(withDeclined.blocks.contains { $0.id == "declined|home" })
+    }
+
+    func testPreviewExampleDayIsTheFirstDayWithTwoMeetingsThatBlock() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let day = 86400.0
+        let meetings = [meeting("alone", "work"), meeting("a", "work", from: 2 * day, to: 2 * day + 1800),
+                        meeting("b", "home", from: 2 * day + 3600, to: 2 * day + 5400)]
+        let preview = CalendarBlocking.preview(meetings: meetings, request: request([work, home]))
+        XCTAssertEqual(preview.exampleDay(calendar: utc), utc.startOfDay(for: t0.addingTimeInterval(2 * day)))
+        XCTAssertEqual(CalendarBlocking.preview(meetings: [meetings[0]], request: request([work, home])).exampleDay(calendar: utc),
+                       utc.startOfDay(for: t0))
+        XCTAssertNil(CalendarBlocking.Preview().exampleDay())
+    }
+
+    func testLeftoverBlocksAreRemovedOnlyWhileBlockingIsOffAndDisconnectAlwaysRemoves() async {
+        let defaults = UserDefaults(suiteName: "CalendarLeftovers-\(UUID())")!
+        var removals = 0
+        let connection = CalendarConnection(defaults: defaults, authorize: { true },
+                                            read: { _ in ScheduledCalendarSnapshot(calendars: [], meetings: []) },
+                                            removeBlocks: { removals += 1; return 2 })
+        await connection.connect()
+        let whileOn = await connection.removeLeftoverBlocks()
+        XCTAssertNil(whileOn)
+        XCTAssertEqual(removals, 0)
+        connection.setBlocking(false)
+        await settle(connection)
+        XCTAssertEqual(removals, 1)
+        let whileOff = await connection.removeLeftoverBlocks()
+        XCTAssertEqual(whileOff, 2)
+        connection.disconnect()
+        await settle(connection)
+        XCTAssertEqual(removals, 3)
+    }
+
     /// Lets the pass a change started finish.
     private func settle(_ connection: CalendarConnection) async {
         for _ in 0..<20 { await Task.yield() }

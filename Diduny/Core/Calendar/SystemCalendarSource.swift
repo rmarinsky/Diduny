@@ -97,7 +97,8 @@ actor SystemCalendarSource {
                                    lastModified: event.lastModifiedDate,
                                    myResponse: me?.response,
                                    accountID: calendar.source.sourceIdentifier,
-                                   blockKey: Self.blockKey(event, start: start))
+                                   blockKey: Self.blockKey(event, start: start),
+                                   free: event.availability == .free)
         }
     }
 

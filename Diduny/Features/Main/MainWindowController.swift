@@ -78,6 +78,30 @@ final class MainWindowController {
     }
 
     static let defaultContentSize = NSSize(width: 1000, height: 680)
+    /// Meetings > Busy blocks: the rules and the example day side by side.
+    static let wideWidth: CGFloat = 1320
+    /// The width before widening and the width it was widened to.
+    private var widening: (from: CGFloat, to: CGFloat)?
+
+    /// Widens the window for a page that needs it and gives the earlier width back after.
+    /// A width the person set meanwhile stays.
+    func setWide(_ wide: Bool) {
+        guard let window, !window.styleMask.contains(.fullScreen) else { return }
+        var frame = window.frame
+        if wide {
+            guard widening == nil, frame.width < Self.wideWidth else { return }
+            let from = frame.width
+            frame.size.width = Self.wideWidth
+            if let visible = window.screen?.visibleFrame { frame = Self.clamp(frame, to: visible) }
+            widening = (from, frame.width)
+        } else {
+            guard let widening else { return }
+            self.widening = nil
+            guard abs(frame.width - widening.to) < 1 else { return }
+            frame.size.width = widening.from
+        }
+        window.setFrame(frame, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
     static let frameAutosaveName = "DidunyMainWindow"
 
     /// Fits a frame inside the visible screen: no larger than it, moved left/down to stay on it.
@@ -179,6 +203,7 @@ final class MainWindowController {
 
         windowDelegate = MainWindowDelegate { [weak self] in
             self?.window = nil
+            self?.widening = nil
             self?.windowDelegate = nil
             self?.refreshActivationPolicy()
         }

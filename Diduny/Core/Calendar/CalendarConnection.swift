@@ -231,8 +231,9 @@ struct CalendarConfiguration: Codable, Equatable {
     }
 
     func disconnect() {
-        // Blocks would stay busy in other calendars with nobody to update them.
-        if configuration.blocking { Task { [removeBlocks] in _ = try? await removeBlocks() } }
+        // Blocks would stay busy in other calendars with nobody to update them. Also with blocking off:
+        // another Mac or a failed removal can leave some.
+        Task { [removeBlocks] in _ = try? await removeBlocks() }
         generation = UUID(); configuration = CalendarConfiguration()
         blockedIn = [:]; blockCount = 0; blockError = nil
         defaults.removeObject(forKey: Self.key)
@@ -517,6 +518,42 @@ struct CalendarConfiguration: Codable, Equatable {
         Task { await syncBlocksNow() }
     }
 
+    /// Deletes blocks that stayed while blocking is off: from another Mac, or after a failed removal.
+    /// Nil when the calendar refused.
+    func removeLeftoverBlocks() async -> Int? {
+        guard !configuration.blocking else { return nil }
+        do {
+            let removed = try await removeBlocks()
+            blockError = nil
+            return removed
+        } catch {
+            blockError = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// The meetings of the coming weeks and the blocks the current rules place for them. Writes nothing.
+    func blockPreview() async -> (meetings: [CalendarMeeting], preview: CalendarBlocking.Preview)? {
+        guard configuration.connected, !calendars.isEmpty else { return nil }
+        let request = blockRequest()
+        guard let meetings = try? await readRange(configuration.selected, request.from, request.to) else { return nil }
+        return (meetings, CalendarBlocking.preview(meetings: meetings, request: request))
+    }
+
+    private func blockRequest() -> CalendarBlockRequest {
+        let targets = accounts.filter(blocks(into:)).compactMap { account in
+            account.mainCalendarID.map { CalendarBlocking.Target(accountID: account.id, calendarID: $0) }
+        }
+        // Only main calendars make an account busy for others; a colleague's shared calendar does not.
+        let sources = Set(accounts.filter(isShown).compactMap(\.mainCalendarID))
+        let now = Date()
+        return CalendarBlockRequest(sourceCalendars: sources, targets: targets,
+                                    excluded: configuration.noBlockEvents, from: now,
+                                    to: now.addingTimeInterval(TimeInterval(configuration.blockWeeks * 7 * 86400)),
+                                    note: configuration.blockNote, skipFree: configuration.skipFree,
+                                    skipAllDay: configuration.skipAllDay, skipDeclined: configuration.skipDeclined)
+    }
+
     /// One pass at a time; a request during a pass runs one more pass after it.
     func syncBlocksNow() async {
         guard configuration.connected, configuration.blocking, !calendars.isEmpty else { return }
@@ -525,19 +562,8 @@ struct CalendarConfiguration: Codable, Equatable {
         defer { blockSyncing = false }
         repeat {
             blockSyncAgain = false
-            let targets = accounts.filter(blocks(into:)).compactMap { account in
-                account.mainCalendarID.map { CalendarBlocking.Target(accountID: account.id, calendarID: $0) }
-            }
-            // Only main calendars make an account busy for others; a colleague's shared calendar does not.
-            let sources = Set(accounts.filter(isShown).compactMap(\.mainCalendarID))
-            let now = Date()
-            let request = CalendarBlockRequest(sourceCalendars: sources, targets: targets,
-                                               excluded: configuration.noBlockEvents, from: now,
-                                               to: now.addingTimeInterval(TimeInterval(configuration.blockWeeks * 7 * 86400)),
-                                               note: configuration.blockNote, skipFree: configuration.skipFree,
-                                               skipAllDay: configuration.skipAllDay, skipDeclined: configuration.skipDeclined)
             do {
-                let result = try await syncBlocks(request)
+                let result = try await syncBlocks(blockRequest())
                 guard configuration.blocking else { return }
                 blockedIn = result.blockedIn
                 blockCount = result.count
