@@ -110,6 +110,7 @@ final class LibraryDatabase {
 
         try exec("BEGIN IMMEDIATE")
         var sequence = lastSequence
+        var nextSequences = sequences
         do {
             let upsert = try prepare("""
                 INSERT INTO recordings (id, seq, created_at, type, status, audio_file_name, meta)
@@ -130,13 +131,13 @@ final class LibraryDatabase {
                 let id = recording.id.uuidString
                 if old.map(Self.withoutTranscript) != Self.withoutTranscript(recording) {
                     let rowSequence: Int64
-                    if let kept = sequences[recording.id] {
+                    if let kept = nextSequences[recording.id] {
                         rowSequence = kept
                         sequence = max(sequence, kept)
                     } else {
                         sequence += 1
                         rowSequence = sequence
-                        sequences[recording.id] = rowSequence
+                        nextSequences[recording.id] = rowSequence
                     }
                     try run(upsert, [
                         .text(id), .int(rowSequence), .double(recording.createdAt.timeIntervalSince1970),
@@ -168,6 +169,7 @@ final class LibraryDatabase {
             throw error
         }
         persisted = current
+        sequences = nextSequences
         lastSequence = sequence
         lastSyncStats = stats
     }
@@ -193,7 +195,8 @@ final class LibraryDatabase {
         let legacyURL = directory.appendingPathComponent(legacyFileName)
         guard FileManager.default.fileExists(atPath: legacyURL.path) else { return nil }
         let rows = try decoder.decode([LenientRecording].self, from: Data(contentsOf: legacyURL))
-        return LibrarySnapshot(recordings: rows.compactMap(\.recording), skipped: 0)
+        let recordings = rows.compactMap(\.recording)
+        return LibrarySnapshot(recordings: recordings, skipped: rows.count - recordings.count)
     }
 
     static func readRecordings(in directory: URL) throws -> [Recording]? {

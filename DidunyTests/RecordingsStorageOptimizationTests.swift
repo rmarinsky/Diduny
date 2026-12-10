@@ -52,10 +52,28 @@ final class LibraryDatabaseTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private func recording(_ title: String, at seconds: TimeInterval, transcript: String? = nil) -> Recording {
+    private func uniqueSequences(in directory: URL) -> Set<Int64> {
+        var db: OpaquePointer?
+        let url = directory.appendingPathComponent(LibraryDatabase.fileName)
+        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_close_v2(db) }
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT seq FROM recordings", -1, &statement, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(statement) }
+        var values: Set<Int64> = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            values.insert(sqlite3_column_int64(statement, 0))
+        }
+        return values
+    }
+
+    private func recording(
+        _ title: String, at seconds: TimeInterval, transcript: String? = nil,
+        duration: TimeInterval = 61.5, id: UUID = UUID()
+    ) -> Recording {
         Recording(
-            id: UUID(), createdAt: Date(timeIntervalSince1970: seconds), type: .meeting, audioFileName: "\(title).flac",
-            durationSeconds: 61.5, fileSizeBytes: 1234, status: transcript == nil ? .unprocessed : .transcribed,
+            id: id, createdAt: Date(timeIntervalSince1970: seconds), type: .meeting, audioFileName: "\(title).flac",
+            durationSeconds: duration, fileSizeBytes: 1234, status: transcript == nil ? .unprocessed : .transcribed,
             transcriptionText: transcript, sourceDevice: nil,
             transcriptSegments: transcript.map { [TimedTranscriptSegment(startMilliseconds: 0, endMilliseconds: 900, speaker: "1", text: $0)] },
             title: title,
@@ -105,6 +123,26 @@ final class LibraryDatabaseTests: XCTestCase {
         XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["a", "b", "c"])
     }
 
+    func test_aFailedWriteDoesNotKeepASequenceForTheUnwrittenRow() throws {
+        let database = LibraryDatabase(url: directory.appendingPathComponent(LibraryDatabase.fileName))
+        let a = recording("a", at: 1)
+        try database.sync([a])
+
+        let bad = recording("bad", at: 2, duration: .nan)
+        XCTAssertThrowsError(try database.sync([a, bad]))
+        XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["a"])
+
+        let c = recording("c", at: 3)
+        try database.sync([c, a])
+        XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["c", "a"])
+        XCTAssertEqual(uniqueSequences(in: directory).count, 2)
+
+        let restored = recording("bad", at: 2, id: bad.id)
+        try database.sync([c, restored, a])
+        XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["bad", "c", "a"])
+        XCTAssertEqual(uniqueSequences(in: directory).count, 3)
+    }
+
     func test_aCompleteReadThrowsWhenARowDoesNotDecode() throws {
         let database = LibraryDatabase(url: directory.appendingPathComponent(LibraryDatabase.fileName))
         try database.sync([recording("ok", at: 1)])
@@ -118,6 +156,17 @@ final class LibraryDatabaseTests: XCTestCase {
         )
         XCTAssertEqual(try LibraryDatabase.readLibrary(in: directory)?.skipped, 1)
         XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["ok"])
+        XCTAssertThrowsError(try LibraryDatabase.readCompleteRecordings(in: directory))
+    }
+
+    func test_legacyJSONSkippedRowsAreCounted() throws {
+        let good = try JSONEncoder.iso8601.encode([recording("ok", at: 2)])
+        let mixed = Data("[{\"broken\": true},".utf8) + good.dropFirst()
+        try mixed.write(to: directory.appendingPathComponent(LibraryDatabase.legacyFileName))
+
+        let snapshot = try XCTUnwrap(LibraryDatabase.readLibrary(in: directory))
+        XCTAssertEqual(snapshot.skipped, 1)
+        XCTAssertEqual(snapshot.recordings.map(\.title), ["ok"])
         XCTAssertThrowsError(try LibraryDatabase.readCompleteRecordings(in: directory))
     }
 
@@ -302,6 +351,35 @@ final class RecordingCompactionTests: XCTestCase {
         XCTAssertEqual(try files(), [before.audioFileName])
     }
 
+    func test_encoderStopReasonSurvivesALaterIdleCheck() async throws {
+        let input = directory.appendingPathComponent("long.wav")
+        try writeTone(to: input, seconds: 8)
+        let output = directory.appendingPathComponent("out.m4a")
+        var checks = 0
+        do {
+            try await AudioCompressionService.convertToLibraryAAC(
+                input: input, output: output,
+                shouldContinue: {
+                    checks += 1
+                    return checks != 2
+                },
+                watchdogInterval: .milliseconds(1)
+            )
+            XCTFail("the watchdog must stop the encoder")
+        } catch AudioCompressionService.CompressionError.stoppedBecauseWorkStarted {
+            XCTAssertGreaterThanOrEqual(checks, 1)
+        } catch {
+            XCTFail("watchdog stop must not look like an encoder failure: \(error)")
+        }
+        let id = try processedMeeting(seconds: 8)
+        var compactChecks = 0
+        let outcome = await storage.compactStoredAudio(id: id, watchdogInterval: .milliseconds(1)) {
+            compactChecks += 1
+            return compactChecks != 2
+        }
+        XCTAssertEqual(outcome, .deferred)
+    }
+
     func test_whenWorkStartsTheOriginalStays() async throws {
         let id = try processedMeeting()
         let before = try XCTUnwrap(storage.recordings.first { $0.id == id })
@@ -434,7 +512,8 @@ final class StaleInProgressCleanupTests: XCTestCase {
 
         XCTAssertEqual(cleared, [])
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: try await store.chunkURL(for: id).path))
+        let chunk = try await store.chunkURL(for: id)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: chunk.path))
     }
 
     func test_tracksCountAsRecordedAudio_listingFailuresDoNot() {

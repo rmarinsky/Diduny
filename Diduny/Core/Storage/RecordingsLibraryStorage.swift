@@ -1182,7 +1182,9 @@ final class RecordingsLibraryStorage {
     ///    then removes the old file. When anything fails, or `shouldContinue` says stop, the old file stays.
     @discardableResult
     func compactStoredAudio(
-        id: UUID, shouldContinue: @escaping @MainActor () -> Bool = { true }
+        id: UUID,
+        watchdogInterval: Duration = .seconds(1),
+        shouldContinue: @escaping @MainActor () -> Bool = { true }
     ) async -> AudioCompactionOutcome {
         guard allowsLibraryMutation(),
               let recording = recordings.first(where: { $0.id == id }), Self.isProcessed(recording)
@@ -1209,11 +1211,16 @@ final class RecordingsLibraryStorage {
         let temporary = recordingsDir.appendingPathComponent(".\(id.uuidString).compacting.m4a")
         try? fileManager.removeItem(at: temporary)
         do {
-            try await AudioCompressionService.convertToLibraryAAC(input: source, output: temporary, shouldContinue: shouldContinue)
+            try await AudioCompressionService.convertToLibraryAAC(
+                input: source, output: temporary, shouldContinue: shouldContinue, watchdogInterval: watchdogInterval
+            )
             let sameLength = await Task.detached(priority: .background) {
                 Self.haveSameDuration(source, temporary)
             }.value
             guard sameLength else { throw CocoaError(.fileReadCorruptFile) }
+        } catch AudioCompressionService.CompressionError.stoppedBecauseWorkStarted {
+            try? fileManager.removeItem(at: temporary)
+            return .deferred
         } catch {
             try? fileManager.removeItem(at: temporary)
             if !(await shouldContinue()) { return .deferred }
