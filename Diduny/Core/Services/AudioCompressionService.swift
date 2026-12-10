@@ -63,13 +63,45 @@ enum AudioCompressionService {
         }
     }
 
+    /// The format a recording keeps after it is processed: AAC-LC in .m4a, 16 kHz, mono (channels
+    /// mixed down), 32 kbit/s, about 14 MB an hour. Every engine reads it: Whisper and Parakeet
+    /// decode it to 16 kHz PCM through `AudioConverter` (AVAudioFile), the cloud gets it as audio/mp4.
+    static let libraryAACArguments = ["-f", "m4af", "-d", "aac@16000", "-c", "1", "--mix", "-b", "32000", "-s", "0"]
+
+    /// Re-encodes `input` to `output` in `libraryAACArguments` at background priority.
+    /// `shouldContinue` is asked every second; when it says no, the encoder stops and this throws.
+    static func convertToLibraryAAC(
+        input: URL,
+        output: URL,
+        shouldContinue: @escaping @MainActor () -> Bool = { true }
+    ) async throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/afconvert")
+        process.arguments = libraryAACArguments + [input.path, output.path]
+        process.qualityOfService = .background
+        let watchdog = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled, !(await shouldContinue()) {
+                    process.terminate()
+                    return
+                }
+            }
+        }
+        defer { watchdog.cancel() }
+        try await run(process)
+    }
+
     // MARK: - Private
 
     private static func runAfconvert(input: URL, output: URL) async throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/afconvert")
         process.arguments = ["-f", "flac", "-d", "flac", input.path, output.path]
+        try await run(process)
+    }
 
+    private static func run(_ process: Process) async throws {
         let errorPipe = Pipe()
         process.standardError = errorPipe
 

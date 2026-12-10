@@ -173,6 +173,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             || RecordingQueueService.shared.isProcessing
             || FileTranscriptionBatchService.shared.isProcessing
     }
+    /// Re-encodes processed recordings to small `.m4a` files while the Mac is free.
+    lazy var storageCompactor = RecordingStorageCompactor { [weak self] in
+        guard let self else { return false }
+        return !hasAnyRecordingInProgress
+            && !RecordingQueueService.shared.isProcessing
+            && !FileTranscriptionBatchService.shared.isProcessing
+    }
     lazy var audioDeviceManager = AudioDeviceManager()
     lazy var audioRecorder = AudioRecorderService()
     lazy var transcriptionService = CloudTranscriptionService()
@@ -551,6 +558,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             {
                 RecoveryStateManager.shared.clearState()
             }
+            if let store = try? InProgressRecordingStore.sharedStore() {
+                await clearStaleInProgressMeetings(
+                    store: store,
+                    storage: .shared,
+                    recovery: .shared,
+                    activeID: meetingRecorderService.currentRecordingId
+                )
+            }
+            storageCompactor.start()
         }
 
         if let (state, fileExists) = orphanedRecording {
@@ -623,6 +639,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         return promotedIDs
+    }
+
+    /// An in-progress folder untouched for this many days is cleared at launch.
+    nonisolated static let staleInProgressDays = 7
+
+    /// Clears `InProgressRecordings/` folders untouched for `staleInProgressDays`, except `activeID`.
+    /// Audio is never lost: a folder with recorded chunks is saved into the library first, as an
+    /// unprocessed recovered meeting (the same as "Save audio only"); a folder with no audio is removed.
+    @discardableResult
+    func clearStaleInProgressMeetings(
+        store: InProgressRecordingStore,
+        storage: RecordingsLibraryStorage,
+        recovery: MeetingRecoveryService,
+        activeID: UUID?,
+        now: Date = Date()
+    ) async -> Set<UUID> {
+        guard let ids = try? await store.allInProgressRecordingIDs() else { return [] }
+        let cutoff = now.addingTimeInterval(-Double(Self.staleInProgressDays) * 86400)
+        var cleared = Set<UUID>()
+        for id in ids where id != activeID {
+            guard let directory = try? await store.directoryURL(for: id),
+                  Self.lastModified(directory) < cutoff
+            else { continue }
+            let chunks = MeetingRecoveryService.chunkURLs(in: directory, manifest: nil)
+            let hasAudio = chunks.contains { (try? MeetingChunkStitcher.hasNoAudio($0)) != true }
+            if hasAudio {
+                guard storage.recordings.first(where: { $0.id == id })?.status == .needsRecovery,
+                      await recovery.resolve(recordingID: id, action: .saveAudioOnly) == .completed
+                else { continue }
+            } else {
+                guard (try? await store.cleanup(recordingId: id)) != nil else { continue }
+            }
+            Log.app.notice("Cleared stale in-progress folder \(id, privacy: .public), audio=\(hasAudio, privacy: .public)")
+            cleared.insert(id)
+        }
+        return cleared
+    }
+
+    /// The newest modification date of a folder and the files in it.
+    nonisolated static func lastModified(_ directory: URL) -> Date {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.contentModificationDateKey]
+        )) ?? []
+        return ([directory] + files)
+            .compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+            .max() ?? .distantPast
     }
 
     nonisolated static func recoveryDuration(startedAt: Date?, endedAt: Date) -> TimeInterval? {

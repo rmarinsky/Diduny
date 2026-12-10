@@ -626,7 +626,9 @@ final class TranscriptionBatchStorageTests: XCTestCase {
             .appendingPathComponent("RecordingDeleteRollbackTests-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
         let batchStore = try TranscriptionBatchStorage(baseDirectory: directory)
-        let store = RecordingsLibraryStorage(baseDirectory: directory, batchStorage: batchStore)
+        var failIndexWrites = false
+        let store = RecordingsLibraryStorage(baseDirectory: directory, batchStorage: batchStore,
+                                             metadataWriteFails: { failIndexWrites })
         let recordingID = try XCTUnwrap(store.saveRecording(
             audioData: Data("audio".utf8),
             type: .fileTranscription,
@@ -635,9 +637,7 @@ final class TranscriptionBatchStorageTests: XCTestCase {
         ))
         let recording = try XCTUnwrap(store.recordings.first)
         _ = try batchStore.create(name: "Protected", recordingIDs: [recordingID])
-        let metadataURL = directory.appendingPathComponent("recordings_metadata.json")
-        try FileManager.default.removeItem(at: metadataURL)
-        try FileManager.default.createDirectory(at: metadataURL, withIntermediateDirectories: true)
+        failIndexWrites = true
 
         XCTAssertFalse(store.deleteRecording(recording))
 
@@ -697,10 +697,7 @@ final class TranscriptionBatchStorageTests: XCTestCase {
         await Task.yield()
         try await Task.sleep(for: .milliseconds(100))
 
-        let data = try Data(contentsOf: directory.appendingPathComponent("recordings_metadata.json"))
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        let persisted = try decoder.decode([Recording].self, from: data)
+        let persisted = try XCTUnwrap(LibraryDatabase.readRecordings(in: directory))
         XCTAssertEqual(Set(persisted.map(\.id)), Set([existing.id, newID]))
     }
 

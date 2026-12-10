@@ -140,9 +140,10 @@ struct Recording: Identifiable, Codable, Equatable {
     /// (or on legacy rows that only stored `durationSeconds`).
     var endedAt: Date? = nil
     let type: RecordingType
-    let audioFileName: String
+    /// Changes when the stored file is re-encoded (`RecordingsLibraryStorage.compactStoredAudio`).
+    var audioFileName: String
     let durationSeconds: TimeInterval
-    let fileSizeBytes: Int64
+    var fileSizeBytes: Int64
     var status: ProcessingStatus
     var transcriptionText: String?
     var errorMessage: String?
