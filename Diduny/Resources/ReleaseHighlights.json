@@ -1,17 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Permission Navigator and Liquid Glass floating windows",
+    "headline": "Permission Navigator, Liquid Glass floating windows, and live transcript fix",
     "highlights": [
       "System Settings now opens with a floating Permission Navigator that points to the Diduny switch and returns to the app once access is granted.",
-      "The 5-minute meeting reminder, live recording panel, and Clipboard History share one borderless Liquid Glass shell with a live preview pane in Clipboard History."
+      "The 5-minute meeting reminder, live recording panel, and Clipboard History share one borderless Liquid Glass shell, and Clipboard History opens under the pointer with a live preview pane.",
+      "Fixed an issue where mixing languages during live translation caused earlier target-language text to disappear from the live window."
     ]
   },
   "uk": {
-    "headline": "Навігатор доступів і скляні плаваючі вікна",
+    "headline": "Навігатор доступів, скляні вікна і виправлення живого транскрипту",
     "highlights": [
       "Під час відкриття System Settings з'являється плаваючий навігатор, який показує перемикач Diduny і повертає у застосунок після надання доступу.",
-      "Сповіщення за 5 хвилин до зустрічі, панель живого запису та історія буфера тепер мають спільну безрамкову скляну оболонку і панель прев'ю в історії буфера."
+      "Сповіщення за 5 хвилин до зустрічі, панель живого запису та історія буфера мають спільну безрамкову скляну оболонку, а історія буфера відкривається під курсором із панеллю прев'ю.",
+      "Виправлено помилку, через яку при змішуванні мов під час живого перекладу попередній текст зникав із вікна транскрипту."
     ]
   }
 }

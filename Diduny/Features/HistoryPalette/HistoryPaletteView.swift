@@ -101,6 +101,15 @@ struct HistoryPaletteView: View {
         }
         .padding(.horizontal, DS.Space.md)
         .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 3)
+                .onChanged { _ in
+                    if let event = NSApp.currentEvent, let window = event.window {
+                        window.performDrag(with: event)
+                    }
+                }
+        )
     }
 
     private func listColumn(entries: [ClipboardEntry], selectedID: UUID?) -> some View {
@@ -224,6 +233,15 @@ struct HistoryPaletteView: View {
         .font(DS.Font.caption)
         .padding(.horizontal, DS.Space.md)
         .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 2)
+                .onChanged { _ in
+                    if let event = NSApp.currentEvent, let window = event.window {
+                        window.performDrag(with: event)
+                    }
+                }
+        )
     }
 
     private func keyHint(_ glyph: String) -> some View {

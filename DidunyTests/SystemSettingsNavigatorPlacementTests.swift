@@ -51,4 +51,51 @@ struct SystemSettingsNavigatorPlacementTests {
         #expect(result.origin.x == screen.maxX - SystemSettingsWindowTracker.screenMargin - panelSize.width)
         #expect(result.origin.y == screen.maxY - SystemSettingsWindowTracker.screenMargin - panelSize.height)
     }
+
+    @Test("Clipboard History opens centered horizontally under the pointer and clamps inside visibleFrame")
+    func historyPalettePlacementNearPointer() {
+        let size = CGSize(width: 610, height: 340)
+        let centered = HistoryPalettePlacement.origin(
+            near: CGPoint(x: 750, y: 600),
+            panelSize: size,
+            visibleFrame: screen
+        )
+        #expect(centered == CGPoint(x: 750 - 305, y: 600 - 340 + HistoryPalettePlacement.pointerTopInset))
+
+        // Near bottom-right corner clamps cleanly inside the screen margin.
+        let clamped = HistoryPalettePlacement.origin(
+            near: CGPoint(x: 1500, y: 40),
+            panelSize: size,
+            visibleFrame: screen
+        )
+        #expect(clamped.x == screen.maxX - HistoryPalettePlacement.screenMargin - size.width)
+        #expect(clamped.y == screen.minY + HistoryPalettePlacement.screenMargin)
+    }
+
+    @MainActor
+    @Test("Translation live transcript keeps target-language tokens when a translated phrase arrives mid-session")
+    func translationOverlayKeepsMixedLanguageTranscript() {
+        let store = LiveDictationOverlayStore()
+        store.reset(mode: .translation(targetLanguage: "uk"))
+        store.configureOutput(native: .translation(targetLanguage: "uk"), options: [.original, .translation(targetLanguage: "uk")], listensForVoiceCommands: false)
+
+        // 1. User speaks Ukrainian (already target language -> status == "none").
+        store.processTokens([
+            RealtimeToken(text: "Так, перевірка транскрипту. ", isFinal: true, language: "uk", translationStatus: "none"),
+        ])
+        #expect(store.displayText == "Так, перевірка транскрипту.")
+
+        // 2. User says an English phrase -> original + translated token arrive.
+        store.processTokens([
+            RealtimeToken(text: "ready for review", isFinal: true, language: "en", translationStatus: "original"),
+            RealtimeToken(text: "готовий до перегляду. ", isFinal: true, language: "uk", translationStatus: "translation"),
+        ])
+        #expect(store.displayText == "Так, перевірка транскрипту. готовий до перегляду.")
+
+        // 3. User continues speaking Ukrainian -> must keep appending to displayText.
+        store.processTokens([
+            RealtimeToken(text: "І далі говорю українською.", isFinal: true, language: "uk", translationStatus: "none"),
+        ])
+        #expect(store.displayText == "Так, перевірка транскрипту. готовий до перегляду. І далі говорю українською.")
+    }
 }

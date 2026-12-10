@@ -112,6 +112,7 @@ struct LiveTranscriptContent: View {
         transcriptText
             .foregroundStyle(store.hasText ? DS.Palette.text : DS.Palette.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
         if let command = store.voiceCommand {
             if store.phase == .pasted {
