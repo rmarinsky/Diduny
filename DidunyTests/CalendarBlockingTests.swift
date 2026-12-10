@@ -285,8 +285,10 @@ import XCTest
 
     /// Lets the pass a change started finish.
     private func settle(_ connection: CalendarConnection) async {
-        for _ in 0..<20 { await Task.yield() }
-        while connection.blockSyncing { await Task.yield() }
+        for _ in 0..<40 {
+            await Task.yield()
+            while connection.busy || connection.blockSyncing { await Task.yield() }
+        }
     }
 
     func testBlockingOffRemovesBlocksAndOldSettingsAskOnce() async throws {

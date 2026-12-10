@@ -115,15 +115,41 @@ struct BusyBlocksSettingsView: View {
                     .labelsHidden().fixedSize()
                 }
                 if connection.configuration.blockNote {
-                    SettingsLineRow(title: "Note", caption: "Everyone who can open the block reads this.", kind: .other) {
-                        TextField(CalendarBlocking.note, text: $noteDraft)
+                    VStack(alignment: .leading, spacing: DS.Space.sm) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: DS.Space.sm) {
+                                Text("Note")
+                                    .font(DS.Font.body)
+                                    .foregroundStyle(DS.Palette.text)
+                                Spacer(minLength: DS.Space.sm)
+                                Text(verbatim: "\(noteDraft.count)/\(CalendarBlocking.noteLimit)")
+                                    .font(DS.Font.caption.monospacedDigit())
+                                    .foregroundStyle(DS.Palette.secondary)
+                            }
+                            Text("Everyone who can open the block reads this.")
+                                .font(DS.Font.meta)
+                                .foregroundStyle(DS.Palette.secondary)
+                                .lineSpacing(DS.Font.LineSpacing.rowCaption)
+                                .padding(.vertical, DS.Font.LineSpacing.rowCaption / 2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        TextField("Note", text: $noteDraft, prompt: Text(verbatim: CalendarBlocking.note), axis: .vertical)
                             .textFieldStyle(.roundedBorder)
-                            .frame(width: 200)
+                            .lineLimit(3 ... 5)
+                            .labelsHidden()
                             .focused($noteFocused)
                             .onSubmit(saveNote)
+                            .onChange(of: noteDraft) { _, value in
+                                if value.count > CalendarBlocking.noteLimit {
+                                    noteDraft = String(value.prefix(CalendarBlocking.noteLimit))
+                                }
+                            }
                             .onChange(of: noteFocused) { _, focused in if !focused { saveNote() } }
                             .onAppear { noteDraft = connection.configuration.blockNoteText }
+                            .onDisappear { saveNote() }
                     }
+                    .padding(.vertical, 9)
+                    .overlay(alignment: .bottom) { Rectangle().fill(DS.Palette.line).frame(height: 1) }
                 }
                 SettingsLineRow(title: "Ahead", kind: .popUp, showsHairline: false) {
                     Picker("Ahead", selection: rule(\.blockWeeks)) {
