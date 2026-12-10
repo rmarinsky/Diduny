@@ -1397,7 +1397,7 @@ final class RecordingsLibraryStorage {
                     }
                     loaded = recovery.recordings
                     do {
-                        try database.sync(recovery.recordings)
+                        try database.restore(recovery.recordings)
                         guard Self.writeDeletionRecovery(
                             Self.appliedRollback(recovery),
                             to: recoveryURL

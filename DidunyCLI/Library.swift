@@ -59,7 +59,7 @@ struct Library {
             throw CLIError("No Diduny library at \(directory.path). Record something in Diduny first, or pass --library <folder>.")
         }
         guard snapshot.skipped == 0 else {
-            throw CLIError("Could not read \(snapshot.skipped) recording(s) in \(directory.path). Update this tool to match Diduny, or pass a full id instead of latest.")
+            throw CLIError("Could not read \(snapshot.skipped) recording(s) in \(directory.path). Update this tool to match Diduny.")
         }
         return snapshot.recordings.sorted { $0.createdAt > $1.createdAt }
     }

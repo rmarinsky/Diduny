@@ -123,6 +123,22 @@ final class LibraryDatabaseTests: XCTestCase {
         XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["a", "b", "c"])
     }
 
+    func test_aCrashRecoveryRestoreKeepsTheDeletedRowsPlace() throws {
+        let url = directory.appendingPathComponent(LibraryDatabase.fileName)
+        let a = recording("a", at: 300), b = recording("b", at: 200), c = recording("c", at: 100)
+        try LibraryDatabase(url: url).sync([a, b, c])
+        try LibraryDatabase(url: url).sync([a, b, c].filter { $0.id != b.id })
+        // The next launch: a new connection loads the survivors, then restores the recovery snapshot.
+        let relaunched = LibraryDatabase(url: url)
+        _ = try relaunched.load()
+        try relaunched.restore([a, b, c])
+        XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["a", "b", "c"])
+        // A new recording still goes on top.
+        let d = recording("d", at: 50)
+        try relaunched.sync([d, a, b, c])
+        XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["d", "a", "b", "c"])
+    }
+
     func test_aFailedWriteDoesNotKeepASequenceForTheUnwrittenRow() throws {
         let database = LibraryDatabase(url: directory.appendingPathComponent(LibraryDatabase.fileName))
         let a = recording("a", at: 1)

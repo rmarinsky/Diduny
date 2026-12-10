@@ -174,6 +174,30 @@ final class LibraryDatabase {
         lastSyncStats = stats
     }
 
+    /// Writes a recovered library and gives every row a sequence from its place in `snapshot` (newest
+    /// first). A crash recovery opens a new connection that does not know the deleted rows' sequences, so
+    /// `sync` alone would put them above every surviving row.
+    func restore(_ snapshot: [Recording]) throws {
+        try sync(snapshot)
+        try exec("BEGIN IMMEDIATE")
+        var restored: [UUID: Int64] = [:]
+        do {
+            let setSequence = try prepare("UPDATE recordings SET seq = ? WHERE id = ?")
+            defer { sqlite3_finalize(setSequence) }
+            for (index, recording) in snapshot.enumerated() {
+                let sequence = Int64(snapshot.count - index)
+                try run(setSequence, [.int(sequence), .text(recording.id.uuidString)])
+                restored[recording.id] = sequence
+            }
+            try exec("COMMIT")
+        } catch {
+            _ = try? exec("ROLLBACK")
+            throw error
+        }
+        sequences = restored
+        lastSequence = Int64(snapshot.count)
+    }
+
     // MARK: - Folders
 
     /// A library folder as last read: rows that do not decode are counted, not thrown.
