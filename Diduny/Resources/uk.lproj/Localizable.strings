@@ -2842,3 +2842,5 @@
 "Status" = "Статус";
 "Busy" = "Зайнято";
 "(blocks new invites)" = "(блокує нові запрошення)";
+"Accounts turned on here are available on the Busy blocks tab." = "Акаунти, увімкнені тут, доступні на вкладці «Блоки «Busy»»";
+"Open Busy blocks" = "Відкрити «Блоки «Busy»»";

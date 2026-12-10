@@ -61,6 +61,14 @@ struct CalendarSettingsSection: View {
                 }
                 .padding(.vertical, DS.Space.sm)
             }
+            SettingsLineRow(
+                title: "Busy blocks",
+                caption: "Accounts turned on here are available on the Busy blocks tab.",
+                kind: .button
+            ) {
+                Button("Open Busy blocks") { MainWindowController.shared.requestedMeetingsTab = .busyBlocks }
+                    .buttonStyle(.link)
+            }
             SettingsLineRow(title: "Refresh", caption: refreshCaption, kind: .button) {
                 if connection.busy { ProgressView().controlSize(.small) }
                 Button("Refresh") { Task { await connection.refresh() } }
@@ -241,7 +249,7 @@ struct CalendarSettingsSection: View {
     }
 }
 
-/// One calendar account: its name, its main calendar, and the two switches under the column header.
+/// One calendar account: its name, its main calendar, and whether it is shown in Diduny.
 struct CalendarAccountRow: View {
     static let column: CGFloat = 92
     let account: CalendarAccount
@@ -252,7 +260,6 @@ struct CalendarAccountRow: View {
         HStack(alignment: .bottom, spacing: DS.Space.md) {
             Text("Account").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 10 + DS.Space.md)
             Text("Show in Diduny").frame(width: column)
-            Text("Put Busy blocks here").frame(width: column)
         }
         .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary).multilineTextAlignment(.center)
         .padding(.vertical, DS.Space.xs)
@@ -289,11 +296,6 @@ struct CalendarAccountRow: View {
             Toggle("Show in Diduny", isOn: Binding(get: { connection.isShown(account) },
                                                   set: { connection.setShown(account, $0) }))
                 .labelsHidden().frame(width: Self.column)
-            Toggle("Put Busy blocks here", isOn: Binding(get: { connection.blocks(into: account) },
-                                                        set: { connection.setBlocks(into: account.id, $0) }))
-                .labelsHidden().frame(width: Self.column)
-                .disabled(!account.canBlock || !connection.configuration.blocking)
-                .help(account.canBlock ? "" : String(localized: "Nobody else sees this calendar, so it gets no blocks."))
         }
         .toggleStyle(.switch).controlSize(.mini)
         .padding(.vertical, DS.Space.md)

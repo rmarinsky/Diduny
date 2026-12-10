@@ -384,6 +384,41 @@ import XCTest
         XCTAssertNil(connection.configuration.blockTargets["work"])
         XCTAssertEqual(connection.activeBlockTargets(from: "work").map(\.id), ["client", "home"])
 
+        // Hiding an account in Calendar removes it from both sources and targets.
+        let homeAccount = try! XCTUnwrap(connection.accounts.first { $0.id == "home" })
+        connection.setShown(homeAccount, false)
+        await settle(connection)
+        XCTAssertFalse(connection.blocks(into: homeAccount))
+        XCTAssertFalse(connection.blocks(from: "work", into: "home"))
+        XCTAssertEqual(connection.eligibleBlockTargets(from: "work").map(\.id), ["client"])
+        XCTAssertEqual(requests.last?.targets.map(\.accountID), ["work", "client"])
+
+        connection.disconnect()
+    }
+
+    func testLegacyNoBlockAccountsMigratesIntoDirectionalTargets() async throws {
+        let defaults = UserDefaults(suiteName: "CalendarLegacyMigrate-\(UUID())")!
+        var saved = CalendarConfiguration()
+        saved.connected = true
+        saved.selected = ["w", "c", "h"]
+        saved.noBlockAccounts = ["client"]
+        defaults.set(try JSONEncoder().encode(saved), forKey: "calendar.connection.v1")
+
+        let snapshot = ScheduledCalendarSnapshot(calendars: [
+            .init(id: "w", title: "Work", source: "me@work.com", sourceID: "work", sourceKind: .exchange),
+            .init(id: "c", title: "Client", source: "me@client.com", sourceID: "client", sourceKind: .calDAV),
+            .init(id: "h", title: "Home", source: "iCloud", sourceID: "home", sourceKind: .iCloud)
+        ], meetings: [])
+        let connection = CalendarConnection(defaults: defaults, authorize: { true }, read: { _ in snapshot })
+        await connection.refresh()
+        await settle(connection)
+
+        XCTAssertTrue(connection.configuration.noBlockAccounts.isEmpty)
+        XCTAssertEqual(connection.configuration.blockTargets["work"], ["home"])
+        XCTAssertEqual(connection.configuration.blockTargets["home"], ["work"])
+        XCTAssertNil(connection.configuration.blockTargets["client"], "Client still blocks all other accounts")
+        XCTAssertFalse(connection.blocks(from: "work", into: "client"))
+        XCTAssertTrue(connection.blocks(from: "work", into: "home"))
         connection.disconnect()
     }
 }

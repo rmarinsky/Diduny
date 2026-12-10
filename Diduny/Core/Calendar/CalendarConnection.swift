@@ -280,6 +280,7 @@ struct CalendarConfiguration: Codable, Equatable {
             if selectInitialCalendars {
                 configuration.selected = Set(calendars.filter(\.suggested).map(\.id)); persist()
             }
+            migrateNoBlockAccountsIfNeeded()
             meetings = snapshot.meetings.filter { configuration.selected.contains($0.calendarID) }.map(allowedDetails)
             deliverReminders()
             onRefresh?()
@@ -443,7 +444,7 @@ struct CalendarConfiguration: Codable, Equatable {
     }
 
     func blocks(into account: CalendarAccount) -> Bool {
-        account.canBlock && !configuration.noBlockAccounts.contains(account.id)
+        isShown(account) && account.canBlock && !configuration.noBlockAccounts.contains(account.id)
     }
 
     /// Shown means at least one of the account's calendars is selected.
@@ -518,6 +519,23 @@ struct CalendarConfiguration: Codable, Equatable {
         updateBlocking { config in
             config.blockTargets[sourceID] = enabled ? nil : []
         }
+    }
+
+    /// Moves legacy per-account "Put Busy blocks here" exclusions into directional `blockTargets` once.
+    private func migrateNoBlockAccountsIfNeeded() {
+        guard !configuration.noBlockAccounts.isEmpty, !calendars.isEmpty else { return }
+        let excluded = configuration.noBlockAccounts
+        let allWritable = accounts.filter { isShown($0) && $0.canBlock }
+        for source in blockSourceAccounts {
+            let eligible = Set(allWritable.filter { $0.id != source.id }.map(\.id))
+            let affected = eligible.intersection(excluded)
+            guard !affected.isEmpty else { continue }
+            var selected = (configuration.blockTargets[source.id] ?? eligible).intersection(eligible)
+            selected.subtract(affected)
+            configuration.blockTargets[source.id] = selected == eligible ? nil : selected
+        }
+        configuration.noBlockAccounts = []
+        persist()
     }
 
     func isBlocked(_ meeting: CalendarMeeting) -> Bool {
