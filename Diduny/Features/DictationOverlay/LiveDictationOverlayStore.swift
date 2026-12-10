@@ -66,6 +66,8 @@ final class LiveDictationOverlayStore {
 
     private var fallbackFinalText = ""
     private var fallbackProvisionalText = ""
+    /// Finalized original-language words waiting for Soniox to emit their translated tokens.
+    private var pendingOriginalFinalText = ""
     /// Meeting turns behind `MeetingLiveContent` (WP-31).
     let meetingTranscript = LiveTranscriptStore()
     /// Translate meeting: the session's pair, engine and two-way transcript (WP-32).
@@ -178,7 +180,7 @@ final class LiveDictationOverlayStore {
         if case .translation = mode, selectedOutput == nativeOutput,
            !finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
            provisionalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let tail = fallbackProvisionalText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let tail = (pendingOriginalFinalText + fallbackProvisionalText).trimmingCharacters(in: .whitespacesAndNewlines)
             return tail.isEmpty ? nil : tail
         }
         return nil
@@ -254,6 +256,7 @@ final class LiveDictationOverlayStore {
         provisionalText = ""
         fallbackFinalText = ""
         fallbackProvisionalText = ""
+        pendingOriginalFinalText = ""
         meetingTranscript.reset()
         applyMeetingDefaults()
         copiedAt = nil
@@ -333,6 +336,9 @@ final class LiveDictationOverlayStore {
                 if isTranslationMode {
                     if isPrimaryTranslation {
                         finalText += token.text
+                        pendingOriginalFinalText = ""
+                    } else if isSingleDirectionTranslation {
+                        pendingOriginalFinalText += token.text
                     }
                     if !token.isTranslationOutput {
                         fallbackFinalText += token.text

@@ -79,5 +79,18 @@ struct LiveOutputPreviewTests {
 
         #expect(store.displayText == "Привіт")
         #expect(store.untranslatedTail == "everyone here")
+
+        // Finalized original words waiting for translation stay visible in the tail until translation arrives.
+        store.processTokens([
+            RealtimeToken(text: "everyone here.", isFinal: true, language: "en", translationStatus: "original")
+        ])
+        #expect(store.displayText == "Привіт")
+        #expect(store.untranslatedTail == "everyone here.")
+
+        store.processTokens([
+            RealtimeToken(text: " усім тут.", isFinal: true, language: "uk", translationStatus: "translation")
+        ])
+        #expect(store.displayText == "Привіт усім тут.")
+        #expect(store.untranslatedTail == nil)
     }
 }
