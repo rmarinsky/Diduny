@@ -97,10 +97,7 @@ struct PermissionNavigatorView: View {
                 }
                 .padding(.horizontal, DS.Space.sm)
                 .padding(.vertical, 7)
-                .background(
-                    DS.Palette.box,
-                    in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous)
-                )
+                .floatingGlassWell(cornerRadius: DS.Radius.box)
 
                 if let secondaryHint {
                     Text(secondaryHint)

@@ -144,10 +144,7 @@ struct HistoryPaletteView: View {
 
                 HistoryPreviewBody(entry: entry, imageURL: model.imageURL(for: entry))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background(
-                        DS.Palette.box,
-                        in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous)
-                    )
+                    .floatingGlassWell(cornerRadius: DS.Radius.box)
 
                 HStack(spacing: DS.Space.sm) {
                     Button {

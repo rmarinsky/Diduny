@@ -93,7 +93,7 @@ struct PickerField: View {
     var body: some View {
         if menu == nil {
             content(valueColor: DS.Palette.text, showsChevron: false)
-                .background(DS.Palette.box, in: shape)
+                .background(layout == .compactInline ? DS.Palette.box.opacity(0.36) : DS.Palette.box, in: shape)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isStaticText)
                 .accessibilityIdentifier(identifier)
@@ -107,7 +107,7 @@ struct PickerField: View {
         let isOpen = presenter.isOpen(owner: identifier)
         return Button { open(fromKeyboard: false) } label: {
             content(valueColor: DS.Palette.accentText, showsChevron: true)
-                .background(DS.Palette.tint, in: shape)
+                .background(layout == .compactInline ? DS.Palette.tint.opacity(0.55) : DS.Palette.tint, in: shape)
                 .overlay {
                     // Hover and open: inner 1 pt accent border, no transition (M13).
                     if isEnabled, isHovered || isOpen {

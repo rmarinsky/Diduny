@@ -45,7 +45,7 @@ struct DictationLiveContent: View {
         }
         .padding(.horizontal, 6)
         .frame(height: 34)
-        .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous))
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
     }
 
     private var inlineAudioMeter: some View {

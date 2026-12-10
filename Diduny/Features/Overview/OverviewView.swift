@@ -274,7 +274,7 @@ struct OverviewView: View {
     // MARK: - Body
 
     var body: some View {
-        PageScaffold(title: "Overview") {
+        PageScaffold(title: "Overview", columnMaxWidth: .infinity) {
             Picker("", selection: $timePeriod) {
                 ForEach(TimePeriod.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }

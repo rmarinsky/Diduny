@@ -26,7 +26,7 @@ struct TranscriptBox<Content: View>: View {
                 Color.black
             }
         }
-        .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous))
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
         .accessibilityIdentifier("livePanel.transcript")
     }
 }
@@ -62,7 +62,7 @@ struct CalmBox: View {
         .padding(DS.Space.lg)
         .frame(maxWidth: .infinity)
         .frame(minHeight: height / 2, idealHeight: height, maxHeight: height)
-        .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous))
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("livePanel.calm")
     }
@@ -85,7 +85,7 @@ struct ResultBox: View {
                     .padding(DS.Size.boxPadding)
             }
         }
-        .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous))
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
         .accessibilityIdentifier("outcome.result")
     }
 }

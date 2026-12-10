@@ -353,7 +353,7 @@ struct CalendarReminderView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous))
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
     }
 
     @ViewBuilder
