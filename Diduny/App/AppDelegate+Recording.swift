@@ -351,11 +351,7 @@ extension AppDelegate {
             guard dictationUsesOwnEngine || WhisperModelManager.shared.selectedModel() != nil else {
                 Log.app.warning("startRecording: No Whisper model selected")
                 await MainActor.run {
-                    appState
-                        .errorMessage =
-                        AuthService.shared.isLoggedIn
-                            ? String(localized: "No Whisper model downloaded. Please download one in Settings.")
-                            : String(localized: "Sign in to use Diduny Cloud, or download a local model in Settings.")
+                    appState.errorMessage = RunTimeRouting.noWhisperModelMessage(engine: modeRoute(for: .dictation).engine)
                     appState.recordingState = .error
                     handleRecordingStateChange(.error)
                 }

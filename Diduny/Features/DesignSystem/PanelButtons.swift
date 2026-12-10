@@ -109,7 +109,7 @@ struct CopyNewButton: View {
             .foregroundStyle(DS.Palette.text)
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, minHeight: DS.Size.panelButton, maxHeight: DS.Size.panelButton)
-            .background(DS.Palette.chip)
+            .background(DS.Palette.chip.opacity(0.58))
             .contentShape(Rectangle())
     }
 
@@ -142,7 +142,7 @@ private struct PanelButtonLabel<Label: View>: View {
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, minHeight: DS.Size.panelButton, maxHeight: DS.Size.panelButton)
             .background(
-                role == .primary ? DS.Palette.accentFill : DS.Palette.chip,
+                role == .primary ? DS.Palette.accentFill : DS.Palette.chip.opacity(0.58),
                 in: RoundedRectangle(cornerRadius: DS.Radius.panelButton, style: .continuous)
             )
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.panelButton, style: .continuous))

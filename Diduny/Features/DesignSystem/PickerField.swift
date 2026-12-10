@@ -23,6 +23,8 @@ struct PickerField: View {
     enum Layout: Equatable {
         /// 30 high: label left, value and chevron right; with no label, value left and chevron right.
         case inline
+        /// 26 high: minimal padding, sits inside a compact toolbar well.
+        case compactInline
         /// 42 high: label on its own line, value and chevron under it.
         case stacked
         /// Stacked inside a pair: 12 pt value, 8 pt side padding.
@@ -91,7 +93,7 @@ struct PickerField: View {
     var body: some View {
         if menu == nil {
             content(valueColor: DS.Palette.text, showsChevron: false)
-                .background(DS.Palette.box, in: shape)
+                .background(layout == .compactInline ? DS.Palette.box.opacity(0.36) : DS.Palette.box, in: shape)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isStaticText)
                 .accessibilityIdentifier(identifier)
@@ -105,7 +107,7 @@ struct PickerField: View {
         let isOpen = presenter.isOpen(owner: identifier)
         return Button { open(fromKeyboard: false) } label: {
             content(valueColor: DS.Palette.accentText, showsChevron: true)
-                .background(DS.Palette.tint, in: shape)
+                .background(layout == .compactInline ? DS.Palette.tint.opacity(0.55) : DS.Palette.tint, in: shape)
                 .overlay {
                     // Hover and open: inner 1 pt accent border, no transition (M13).
                     if isEnabled, isHovered || isOpen {
@@ -131,7 +133,8 @@ struct PickerField: View {
     }
 
     private func open(fromKeyboard: Bool) {
-        guard isEnabled, let menu, let frame = anchor.screenFrame else { return }
+        guard isEnabled, let menu else { return }
+        let frame = PickerFieldAnchorFrame.resolve(screenFrame: anchor.screenFrame, pointer: NSEvent.mouseLocation)
         let window = anchor.window
         let returnsPointer = returnsPointerOnPick
         let onPick = onPick
@@ -168,6 +171,18 @@ struct PickerField: View {
             .padding(.horizontal, DS.Field.inlineHorizontalPadding)
             .frame(maxWidth: .infinity)
             .frame(height: DS.Size.fieldInline)
+        case .compactInline:
+            HStack(spacing: DS.Space.xs) {
+                Text(verbatim: value)
+                    .font(DS.Font.calloutStrong)
+                    .foregroundStyle(valueColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                if showsChevron { chevron(valueColor) }
+            }
+            .padding(.horizontal, DS.Space.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 26)
         case .stacked, .stackedInPair:
             VStack(alignment: .leading, spacing: 0) {
                 if let label {
@@ -211,6 +226,24 @@ struct PickerField: View {
             .font(.system(size: DS.Field.chevronSize, weight: .semibold))
             .foregroundStyle(color)
             .accessibilityHidden(true)
+    }
+}
+
+/// Screen frame of a picker trigger. When Liquid Glass has not yet attached the measuring view to a
+/// window, a click still opens the menu from the pointer.
+enum PickerFieldAnchorFrame {
+    static let fallbackSize = NSSize(width: 80, height: 26)
+
+    static func resolve(screenFrame: NSRect?, pointer: NSPoint) -> NSRect {
+        if let screenFrame, screenFrame.width >= 1, screenFrame.height >= 1 {
+            return screenFrame
+        }
+        return NSRect(
+            x: pointer.x - fallbackSize.width / 2,
+            y: pointer.y - fallbackSize.height / 2,
+            width: fallbackSize.width,
+            height: fallbackSize.height
+        )
     }
 }
 

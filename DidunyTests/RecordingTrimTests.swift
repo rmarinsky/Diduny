@@ -53,7 +53,7 @@ final class RecordingTrimTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let originalStore = RecordingsLibraryStorage(baseDirectory: directory)
         let id = try XCTUnwrap(originalStore.saveRecording(audioData: Data([1]), type: .meeting, duration: 100, transcriptionText: "Original", forceSave: true))
-        let store = RecordingsLibraryStorage(baseDirectory: directory, synchronousMetadataWriter: { _, _ in false })
+        let store = RecordingsLibraryStorage(baseDirectory: directory, metadataWriteFails: { true })
         let before = try XCTUnwrap(store.recordings.first)
         XCTAssertFalse(store.updateTrimRange(id: id, range: AudioTrimRange(startSeconds: 10, endSeconds: 40)))
         XCTAssertEqual(store.recordings.first, before)

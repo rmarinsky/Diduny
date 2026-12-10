@@ -96,6 +96,14 @@ enum RunTimeRouting {
             : String(localized: "The selected engine isn't available. Check Settings › Providers.")
     }
 
+    /// Start refusal when the local run has no Whisper model. Diduny Cloud runs locally only when signed out,
+    /// so it asks to sign in; only a user who picked Whisper is told to download a model.
+    static func noWhisperModelMessage(engine: EngineID) -> String {
+        engine == .whisper
+            ? String(localized: "No Whisper model downloaded. Please download one in Settings.")
+            : String(localized: "Sign in to use Diduny Cloud, or download a local model in Settings.")
+    }
+
     /// Local Whisper translation into `target` (bug 9): Whisper itself where its model can; else Whisper
     /// transcribes and the Diduny text step translates; signed out that step cannot run.
     enum LocalTranslation: Equatable { case whisper, didunyStep, signInNeeded }

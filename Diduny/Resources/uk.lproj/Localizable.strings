@@ -2743,3 +2743,17 @@
 "Download %@, %@" = "Завантажити %@, %@";
 "Manual switch" = "Ручне перемикання";
 "Manual switches" = "Ручні перемикання";
+"Access granted" = "Доступ надано";
+"Returning to Diduny..." = "Повертаємося в Diduny...";
+"Turn on the switch next to Diduny." = "Увімкніть перемикач біля Diduny.";
+"Select Full Access next to Diduny." = "Оберіть Повний доступ біля Diduny.";
+"Turn on Diduny, then click Quit & Reopen." = "Увімкніть Diduny, потім натисніть Quit & Reopen.";
+"If Diduny is not in the list, click +." = "Якщо Diduny немає у списку, натисніть +.";
+"Diduny opens back right where you left off." = "Diduny відкриється на тому самому місці.";
+"Full Access" = "Повний доступ";
+"Speech Recognition" = "Розпізнавання мовлення";
+"Select an item to preview" = "Оберіть елемент для перегляду";
+"Clear search" = "Очистити пошук";
+"Details" = "Деталі";
+"via" = "через";
+"· Translate" = "· Переклад";

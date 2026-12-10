@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 struct RecordingDeletionStagedFile: Codable, Equatable {
@@ -42,8 +43,7 @@ final class RecordingsLibraryStorage {
     }
 
     nonisolated static func hasPersistedLibrary(in appDirectory: URL) -> Bool {
-        let metadataURL = appDirectory.appendingPathComponent("recordings_metadata.json")
-        if FileManager.default.fileExists(atPath: metadataURL.path) { return true }
+        if LibraryDatabase.hasIndex(in: appDirectory) { return true }
 
         let recordingsURL = appDirectory.appendingPathComponent("Recordings")
         return (try? FileManager.default.contentsOfDirectory(atPath: recordingsURL.path).isEmpty) == false
@@ -98,14 +98,18 @@ final class RecordingsLibraryStorage {
     var appDirectory: URL { appSupportDir }
     private let recordingsDir: URL
     private let otherBuildDir: URL?
-    private let metadataURL: URL
+    /// The library index (`library.sqlite`); written only on `metadataWriteQueue` after the load.
+    private let database: LibraryDatabase
+    /// `recordings_metadata.json` of builds before SQLite, imported once at load.
+    private let legacyMetadataURL: URL
     private let usageStatsArchiveURL: URL
     private let deletionRecoveryURL: URL
     private let deletionCleanupURL: URL
     private let deletionCommitURL: URL
     private let deletionRecoveryRemover: (URL) throws -> Void
     private let deletionCommitWriter: (RecordingDeletionRecovery, URL) -> Bool
-    private let synchronousMetadataWriter: ([Recording], URL) -> Bool
+    /// Tests: returns true to make the next synchronous index write fail.
+    private let metadataWriteFails: () -> Bool
     private let usageStatsArchiveWriter: ([UsageStatRow], URL) -> Bool
     /// False when an existing archive could not be read nor moved aside: writing would destroy it.
     private var usageStatsArchiveWritable = true
@@ -120,7 +124,7 @@ final class RecordingsLibraryStorage {
             try FileManager.default.removeItem(at: $0)
         },
         deletionCommitWriter: ((RecordingDeletionRecovery, URL) -> Bool)? = nil,
-        synchronousMetadataWriter: (([Recording], URL) -> Bool)? = nil,
+        metadataWriteFails: (() -> Bool)? = nil,
         usageStatsArchiveWriter: (([UsageStatRow], URL) -> Bool)? = nil,
         audioCompressor: ((URL) async -> URL)? = nil,
         otherBuildDirectory: URL? = nil
@@ -132,7 +136,7 @@ final class RecordingsLibraryStorage {
         self.batchStorage = batchStorage ?? .shared
         self.deletionRecoveryRemover = deletionRecoveryRemover
         self.deletionCommitWriter = deletionCommitWriter ?? Self.writeDeletionRecovery
-        self.synchronousMetadataWriter = synchronousMetadataWriter ?? Self.writeMetadataSnapshot
+        self.metadataWriteFails = metadataWriteFails ?? { false }
         self.usageStatsArchiveWriter = usageStatsArchiveWriter ?? Self.writeUsageStatsArchive
         self.audioCompressor = audioCompressor ?? {
             await AudioCompressionService.compressToFLAC(wavURL: $0)
@@ -143,7 +147,8 @@ final class RecordingsLibraryStorage {
         recordingsDir = recDir
 
         try? fm.createDirectory(at: appDir, withIntermediateDirectories: true)
-        metadataURL = appDir.appendingPathComponent("recordings_metadata.json")
+        database = LibraryDatabase(url: appDir.appendingPathComponent(LibraryDatabase.fileName))
+        legacyMetadataURL = appDir.appendingPathComponent(LibraryDatabase.legacyFileName)
         usageStatsArchiveURL = appDir.appendingPathComponent("usage_stats_archive.json")
         deletionRecoveryURL = appDir.appendingPathComponent("recordings_delete_recovery.json")
         deletionCleanupURL = appDir.appendingPathComponent("recordings_delete_cleanup.json")
@@ -171,12 +176,12 @@ final class RecordingsLibraryStorage {
         return defaultAppDirectory.deletingLastPathComponent().appendingPathComponent(otherID)
     }
 
-    /// Re-reads the other build's metadata. Only reads files; rows that fail to decode are skipped.
+    /// Re-reads the other build's index (its `library.sqlite`, or the JSON of an older build).
+    /// Only reads files; rows that fail to decode are skipped.
     func reloadOtherBuildLibrary() {
         guard let otherBuildDir else { return }
-        let url = otherBuildDir.appendingPathComponent("recordings_metadata.json")
         Task.detached(priority: .utility) {
-            let loaded = Self.readOtherBuildRecordings(from: url)
+            let loaded = Self.readOtherBuildRecordings(in: otherBuildDir)
             await MainActor.run {
                 guard loaded != self.otherBuildRecordings else { return }
                 self.otherBuildRecordings = loaded
@@ -185,18 +190,10 @@ final class RecordingsLibraryStorage {
         }
     }
 
-    private struct LenientRecording: Decodable {
-        let recording: Recording?
-        init(from decoder: Decoder) throws { recording = try? Recording(from: decoder) }
-    }
-
     /// Live or unfinished rows are left out: the other build still owns them.
-    nonisolated static func readOtherBuildRecordings(from url: URL) -> [Recording] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        guard let rows = try? decoder.decode([LenientRecording].self, from: data) else { return [] }
-        return rows.compactMap(\.recording).filter { !$0.status.isInProgressCapture && $0.status != .processing }
+    nonisolated static func readOtherBuildRecordings(in directory: URL) -> [Recording] {
+        let rows = (try? LibraryDatabase.readRecordings(in: directory)) ?? nil
+        return (rows ?? []).filter { !$0.status.isInProgressCapture && $0.status != .processing }
     }
 
     // MARK: - Save (from Data — voice/translation)
@@ -1154,6 +1151,128 @@ final class RecordingsLibraryStorage {
         )
     }
 
+    // MARK: - Compact stored audio
+
+    /// Lossless files that are re-encoded once the recording is processed.
+    nonisolated static let compactableAudioExtensions: Set<String> = ["wav", "flac"]
+
+    private nonisolated static func isProcessed(_ recording: Recording) -> Bool {
+        (recording.status == .transcribed || recording.status == .translated) && recording.hasAttachedAudio
+    }
+
+    /// This build's processed recordings that still keep more than one small file: WAV or FLAC
+    /// audio, a meeting's 2-channel copy, or the old file left next to a new `.m4a` by a crash.
+    /// Newest first. One directory listing, no file reads.
+    func compactionCandidates() -> [UUID] {
+        let names = Set((try? fileManager.contentsOfDirectory(atPath: recordingsDir.path)) ?? [])
+        return recordings.filter { recording in
+            guard Self.isProcessed(recording), names.contains(recording.audioFileName) else { return false }
+            let id = recording.id.uuidString
+            let ext = (recording.audioFileName as NSString).pathExtension.lowercased()
+            return Self.compactableAudioExtensions.contains(ext)
+                || names.contains("\(id).tracks.flac") || names.contains("\(id).tracks.wav")
+                || (recording.audioFileName == "\(id).m4a" && (names.contains("\(id).wav") || names.contains("\(id).flac")))
+        }.map(\.id)
+    }
+
+    /// Leaves one small file for a processed recording of this build:
+    /// 1. removes a meeting's 2-channel copy (`*.tracks.*`): it served speaker labels, which are done;
+    /// 2. re-encodes WAV or FLAC to AAC `.m4a` (`AudioCompressionService.libraryAACArguments`), checks the
+    ///    new file is as long as the old one, points the row at it (written to the index at once), and only
+    ///    then removes the old file. When anything fails, or `shouldContinue` says stop, the old file stays.
+    @discardableResult
+    func compactStoredAudio(
+        id: UUID,
+        watchdogInterval: Duration = .seconds(1),
+        shouldContinue: @escaping @MainActor () -> Bool = { true }
+    ) async -> AudioCompactionOutcome {
+        guard allowsLibraryMutation(),
+              let recording = recordings.first(where: { $0.id == id }), Self.isProcessed(recording)
+        else { return .failed }
+        let source = recordingsDir.appendingPathComponent(recording.audioFileName)
+        guard fileManager.fileExists(atPath: source.path) else { return .failed }
+
+        for ext in ["flac", "wav"] {
+            let tracks = recordingsDir.appendingPathComponent("\(id.uuidString).tracks.\(ext)")
+            if fileManager.fileExists(atPath: tracks.path) { try? fileManager.removeItem(at: tracks) }
+        }
+
+        let target = recordingsDir.appendingPathComponent("\(id.uuidString).m4a")
+        guard Self.compactableAudioExtensions.contains(source.pathExtension.lowercased()) else {
+            // A crash after the switch leaves the old file next to the new one.
+            if recording.audioFileName == target.lastPathComponent {
+                for ext in Self.compactableAudioExtensions {
+                    try? fileManager.removeItem(at: recordingsDir.appendingPathComponent("\(id.uuidString).\(ext)"))
+                }
+            }
+            return .done
+        }
+
+        let temporary = recordingsDir.appendingPathComponent(".\(id.uuidString).compacting.m4a")
+        try? fileManager.removeItem(at: temporary)
+        do {
+            try await AudioCompressionService.convertToLibraryAAC(
+                input: source, output: temporary, shouldContinue: shouldContinue, watchdogInterval: watchdogInterval
+            )
+            let sameLength = await Task.detached(priority: .background) {
+                Self.haveSameDuration(source, temporary)
+            }.value
+            guard sameLength else { throw CocoaError(.fileReadCorruptFile) }
+        } catch AudioCompressionService.CompressionError.stoppedBecauseWorkStarted {
+            try? fileManager.removeItem(at: temporary)
+            return .deferred
+        } catch {
+            try? fileManager.removeItem(at: temporary)
+            if !(await shouldContinue()) { return .deferred }
+            Log.app.warning("Recording \(id, privacy: .public) not compacted; the original stays: \(String(describing: error))")
+            return .failed
+        }
+
+        // The row may have changed while the encoder ran: re-transcribed, trimmed or deleted.
+        guard shouldContinue() else {
+            try? fileManager.removeItem(at: temporary)
+            return .deferred
+        }
+        guard allowsLibraryMutation(),
+              let index = recordings.firstIndex(where: { $0.id == id }),
+              recordings[index].audioFileName == recording.audioFileName, Self.isProcessed(recordings[index])
+        else {
+            try? fileManager.removeItem(at: temporary)
+            return .failed
+        }
+        let previous = recordings[index]
+        do {
+            if fileManager.fileExists(atPath: target.path) { try fileManager.removeItem(at: target) }
+            try fileManager.moveItem(at: temporary, to: target)
+        } catch {
+            try? fileManager.removeItem(at: temporary)
+            Log.app.warning("Compacted audio not kept: \(error.localizedDescription)")
+            return .failed
+        }
+        recordings[index].audioFileName = target.lastPathComponent
+        recordings[index].fileSizeBytes = (try? fileManager.attributesOfItem(atPath: target.path)[.size] as? Int64) ?? 0
+        guard saveMetadataSynchronously() else {
+            recordings[index] = previous
+            try? fileManager.removeItem(at: target)
+            return .failed
+        }
+        try? fileManager.removeItem(at: source)
+        Log.app.info(
+            "Recording \(id, privacy: .public) compacted: \(previous.fileSizeBytes, privacy: .public) → \(self.recordings[index].fileSizeBytes, privacy: .public) bytes"
+        )
+        return .done
+    }
+
+    /// Both files open and last as long, give or take half a second (AAC frames, resampling).
+    private nonisolated static func haveSameDuration(_ first: URL, _ second: URL) -> Bool {
+        func seconds(_ url: URL) -> Double? {
+            guard let file = try? AVAudioFile(forReading: url), file.fileFormat.sampleRate > 0 else { return nil }
+            return Double(file.length) / file.fileFormat.sampleRate
+        }
+        guard let a = seconds(first), let b = seconds(second), a > 0 else { return false }
+        return abs(a - b) <= 0.5
+    }
+
     // MARK: - Audio File Access
 
     func audioFileURL(for recording: Recording) -> URL {
@@ -1180,7 +1299,7 @@ final class RecordingsLibraryStorage {
     func attachInProgressTracks(from inProgressRecordingId: UUID?, to id: UUID) async {
         guard let inProgressRecordingId,
               let store = try? InProgressRecordingStore.sharedStore(),
-              let directory = try? await store.directoryURL(for: inProgressRecordingId)
+              let directory = await store.existingDirectoryURL(for: inProgressRecordingId)
         else { return }
         await attachTracks(
             from: directory.appendingPathComponent(MeetingRecorderService.tracksFilename),
@@ -1221,20 +1340,31 @@ final class RecordingsLibraryStorage {
 
     private func loadAndPrune() {
         let hasCommittedDeletion = finishCommittedDeletion()
-        let url = metadataURL
+        let database = database
         let recoveryURL = deletionRecoveryURL
         let removeRecovery = deletionRecoveryRemover
         let recDir = recordingsDir
         let result: (recordings: [Recording], resetInterrupted: Bool, complete: Bool)? = {
-            let data: Data
+            // The index: the legacy JSON is imported once, then only the SQLite file is read.
+            let stored: (recordings: [Recording], skipped: Int)?
+            do {
+                if try LibraryDatabase.importLegacyLibrary(in: appSupportDir) {
+                    Log.app.notice("Recordings library moved from JSON to SQLite")
+                }
+                stored = database.fileExists ? try database.load() : nil
+            } catch {
+                Log.app.error("Failed to load recordings library: \(String(describing: error))")
+                return nil
+            }
+            var loaded: [Recording]
             if !hasCommittedDeletion,
                let recoveryData = try? Data(contentsOf: recoveryURL),
                let recovery = try? Self.decodeDeletionRecovery(recoveryData)
             {
                 if recovery.rollbackApplied == true {
                     try? removeRecovery(recoveryURL)
-                    guard let metadata = try? Data(contentsOf: url) else { return nil }
-                    data = metadata
+                    guard let stored else { return nil }
+                    loaded = stored.recordings
                 } else {
                     for file in recovery.stagedFiles {
                         let original = URL(fileURLWithPath: file.originalPath)
@@ -1265,51 +1395,41 @@ final class RecordingsLibraryStorage {
                             return nil
                         }
                     }
-                    let encoder = JSONEncoder()
-                    encoder.dateEncodingStrategy = .iso8601
-                    guard let restoredData = try? encoder.encode(recovery.recordings) else { return nil }
-                    data = restoredData
+                    loaded = recovery.recordings
                     do {
-                        try restoredData.write(to: url, options: .atomic)
+                        try database.restore(recovery.recordings)
                         guard Self.writeDeletionRecovery(
                             Self.appliedRollback(recovery),
                             to: recoveryURL
                         ) else { return nil }
                         try removeRecovery(recoveryURL)
                     } catch {
-                        Log.app.error("Failed to restore recording deletion recovery: \(error.localizedDescription)")
+                        Log.app.error("Failed to restore recording deletion recovery: \(String(describing: error))")
                     }
                 }
             } else {
-                guard let metadata = try? Data(contentsOf: url) else { return nil }
-                data = metadata
+                guard let stored else { return nil }
+                loaded = stored.recordings
             }
-            do {
-                let decoder = JSONDecoder()
-                decoder.dateDecodingStrategy = .iso8601
-                var loaded = try decoder.decode([Recording].self, from: data)
-                let resetInterrupted = Self.resetInterruptedProcessingStates(in: &loaded)
-                var complete = true
-                // Prune orphans with a single directory scan instead of per-file fileExists
-                if let contents = try? FileManager.default.contentsOfDirectory(
-                    at: recDir, includingPropertiesForKeys: nil
-                ) {
-                    let names = Set(contents.map(\.lastPathComponent))
-                    let decodedCount = loaded.count
-                    loaded.removeAll { recording in
-                        // Live / needs-recovery rows may have no durable audio yet.
-                        if recording.audioFileName.isEmpty {
-                            return !recording.status.isInProgressCapture
-                        }
-                        return !names.contains(recording.audioFileName)
+            let resetInterrupted = Self.resetInterruptedProcessingStates(in: &loaded)
+            // Rows a newer build wrote and this one cannot read make the load incomplete.
+            var complete = (stored?.skipped ?? 0) == 0
+            // Prune orphans with a single directory scan instead of per-file fileExists
+            if let contents = try? FileManager.default.contentsOfDirectory(
+                at: recDir, includingPropertiesForKeys: nil
+            ) {
+                let names = Set(contents.map(\.lastPathComponent))
+                let decodedCount = loaded.count
+                loaded.removeAll { recording in
+                    // Live / needs-recovery rows may have no durable audio yet.
+                    if recording.audioFileName.isEmpty {
+                        return !recording.status.isInProgressCapture
                     }
-                    complete = loaded.count == decodedCount
+                    return !names.contains(recording.audioFileName)
                 }
-                return (loaded, resetInterrupted, complete)
-            } catch {
-                Log.app.error("Failed to load recordings metadata: \(error.localizedDescription)")
-                return nil
+                complete = complete && loaded.count == decodedCount
             }
+            return (loaded, resetInterrupted, complete)
         }()
         if !hasCommittedDeletion && !fileManager.fileExists(atPath: deletionRecoveryURL.path) {
             retryPendingDeletionCleanup()
@@ -1513,9 +1633,10 @@ final class RecordingsLibraryStorage {
 
     private func saveMetadata() {
         let snapshot = recordings
-        let url = metadataURL
+        let database = database
+        let legacyURL = legacyMetadataURL
         metadataWriteQueue.async {
-            _ = Self.writeMetadataSnapshot(snapshot, to: url)
+            _ = Self.persist(snapshot, to: database, legacyURL: legacyURL)
         }
     }
 
@@ -1526,21 +1647,27 @@ final class RecordingsLibraryStorage {
 
     private func saveMetadataSynchronously() -> Bool {
         let snapshot = recordings
-        let url = metadataURL
+        let database = database
+        let legacyURL = legacyMetadataURL
+        let writeFails = metadataWriteFails
         return metadataWriteQueue.sync {
-            synchronousMetadataWriter(snapshot, url)
+            guard !writeFails() else { return false }
+            return Self.persist(snapshot, to: database, legacyURL: legacyURL)
         }
     }
 
-    private nonisolated static func writeMetadataSnapshot(_ snapshot: [Recording], to url: URL) -> Bool {
+    /// Writes the rows that changed since the last write. Runs on `metadataWriteQueue`.
+    private nonisolated static func persist(_ snapshot: [Recording], to database: LibraryDatabase, legacyURL: URL) -> Bool {
+        // A JSON library that was not imported (it did not decode) must not be hidden behind a new index.
+        guard database.fileExists || !FileManager.default.fileExists(atPath: legacyURL.path) else {
+            Log.app.error("Recordings library not saved: the JSON library was not imported yet")
+            return false
+        }
         do {
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            let data = try encoder.encode(snapshot)
-            try data.write(to: url, options: .atomic)
+            try database.sync(snapshot)
             return true
         } catch {
-            Log.app.error("Failed to save recordings metadata: \(error.localizedDescription)")
+            Log.app.error("Failed to save recordings library: \(String(describing: error))")
             return false
         }
     }
@@ -1683,6 +1810,11 @@ final class RecordingsLibraryStorage {
             return "wav"
         }
 
+        // AAC in .m4a, the format a processed recording is kept in.
+        if audioData.count >= 8, String(data: audioData.dropFirst(4).prefix(4), encoding: .ascii) == "ftyp" {
+            return "m4a"
+        }
+
         return "wav"
     }
 
@@ -1695,4 +1827,12 @@ final class RecordingsLibraryStorage {
         let header = (try? handle.read(upToCount: 12)) ?? Data()
         return detectedAudioFileExtension(for: header)
     }
+}
+
+/// Result of `compactStoredAudio`. `.deferred` must not be remembered as a session failure:
+/// work started, so the same file is tried again when the Mac is free.
+enum AudioCompactionOutcome: Equatable, Sendable {
+    case done
+    case deferred
+    case failed
 }

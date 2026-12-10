@@ -85,8 +85,7 @@ struct LivePanelView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlay { skeleton.opacity(store.contentRevealed ? 0 : 1) }
         .animation(DS.Motion.easeOut(0.2), value: store.contentRevealed)
-        .background(DS.Palette.panel, in: panelShape)
-        .overlay(panelShape.strokeBorder(DS.Palette.line, lineWidth: DS.Panel.borderWidth))
+        .floatingGlassShell(cornerRadius: EdgeCommandPanelPlacement.expandedCornerRadius)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
     }
@@ -136,8 +135,14 @@ struct LivePanelView: View {
     }
 
     private func header(_ state: LivePanelState) -> some View {
-        PanelHeader(
-            icon: PanelIconTile(symbol: state.icon, hasGlobeBadge: store.mode == .meetingTranslation),
+        let isPasted = store.phase == .pasted
+        return PanelHeader(
+            icon: PanelIconTile(
+                symbol: isPasted ? "checkmark" : state.icon,
+                style: isPasted ? .ok : .accent,
+                hasGlobeBadge: !isPasted && store.mode == .meetingTranslation,
+                pulsesOnAppear: isPasted
+            ),
             title: LocalizedStringKey(state.title),
             status: status(state),
             titleID: "livePanel.title",

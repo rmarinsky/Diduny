@@ -46,6 +46,12 @@ actor InProgressRecordingStore {
         return dir
     }
 
+    /// The per-recording subdirectory when it exists. Never creates it.
+    func existingDirectoryURL(for recordingId: UUID) -> URL? {
+        let dir = baseDirectory.appendingPathComponent(recordingId.uuidString)
+        return fileManager.fileExists(atPath: dir.path) ? dir : nil
+    }
+
     // MARK: - Chunk URL
 
     /// Returns the path for a chunk file.

@@ -88,7 +88,7 @@ struct CalendarSettingsSection: View {
         if let error = connection.error {
             Banner(message: Text(verbatim: error)) {
                 Button("Open Calendar Permissions") {
-                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
+                    PermissionManager.shared.openSystemSettingsForPermission(.calendars)
                 }
                 .buttonStyle(.bordered)
             }

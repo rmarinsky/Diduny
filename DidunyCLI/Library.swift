@@ -48,20 +48,20 @@ struct Library {
     /// changes. `--library` and `DIDUNY_LIBRARY` folders can be read, not changed.
     let isAppLibrary: Bool
 
-    var metadataURL: URL { directory.appendingPathComponent("recordings_metadata.json") }
-
     func load() throws -> [Recording] {
-        guard FileManager.default.fileExists(atPath: metadataURL.path) else {
+        let snapshot: LibraryDatabase.LibrarySnapshot?
+        do {
+            snapshot = try LibraryDatabase.readLibrary(in: directory)
+        } catch {
+            throw CLIError("Could not read the library in \(directory.path) (\(error)). It may come from a newer Diduny than this tool.")
+        }
+        guard let snapshot else {
             throw CLIError("No Diduny library at \(directory.path). Record something in Diduny first, or pass --library <folder>.")
         }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        do {
-            return try decoder.decode([Recording].self, from: Data(contentsOf: metadataURL))
-                .sorted { $0.createdAt > $1.createdAt }
-        } catch {
-            throw CLIError("Could not read \(metadataURL.path). It may come from a newer Diduny than this tool.")
+        guard snapshot.skipped == 0 else {
+            throw CLIError("Could not read \(snapshot.skipped) recording(s) in \(directory.path). Update this tool to match Diduny.")
         }
+        return snapshot.recordings.sorted { $0.createdAt > $1.createdAt }
     }
 
     func audioURL(_ recording: Recording) -> URL {

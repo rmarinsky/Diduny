@@ -249,9 +249,9 @@ extension AppDelegate {
             guard let model = WhisperModelManager.shared.selectedModel() else {
                 Log.app.warning("startTranslationRecording: No Whisper model selected")
                 await MainActor.run {
-                    appState
-                        .errorMessage =
-                        String(localized: "No Whisper model downloaded. Please download one in Settings.")
+                    appState.errorMessage = RunTimeRouting.noWhisperModelMessage(
+                        engine: modeRoute(for: .dictationTranslation).engine
+                    )
                     appState.translationRecordingState = .error
                     handleTranslationStateChange(.error)
                     activeTranslationLanguagePair = nil

@@ -1,15 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Diduny's code is open under GPL-3.0",
+    "headline": "Permission Navigator, Liquid Glass floating windows, and live transcript fix",
     "highlights": [
-      "The source code of Diduny is now published under the GNU GPL v3.0. The app stays free; paid plans give access to cloud features."
+      "System Settings now opens with a floating Permission Navigator that points to the Diduny switch and returns to the app once access is granted.",
+      "The 5-minute meeting reminder, live recording panel, and Clipboard History share one borderless Liquid Glass shell, and Clipboard History opens under the pointer with a live preview pane.",
+      "Fixed an issue where mixing languages during live translation caused earlier target-language text to disappear from the live window."
     ]
   },
   "uk": {
-    "headline": "Код Diduny відкритий за ліцензією GPL-3.0",
+    "headline": "Навігатор доступів, скляні вікна і виправлення живого транскрипту",
     "highlights": [
-      "Вихідний код Diduny тепер опубліковано за ліцензією GNU GPL v3.0. Застосунок і далі безкоштовний, а платні плани дають доступ до хмарних функцій."
+      "Під час відкриття System Settings з'являється плаваючий навігатор, який показує перемикач Diduny і повертає у застосунок після надання доступу.",
+      "Сповіщення за 5 хвилин до зустрічі, панель живого запису та історія буфера мають спільну безрамкову скляну оболонку, а історія буфера відкривається під курсором із панеллю прев'ю.",
+      "Виправлено помилку, через яку при змішуванні мов під час живого перекладу попередній текст зникав із вікна транскрипту."
     ]
   }
 }

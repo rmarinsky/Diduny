@@ -2,24 +2,22 @@ import SwiftUI
 
 // Pieces every live panel mode shares (design-spec 3.4, 4.7, 4.18). Mode content files use them.
 
-/// 38 pt circle on `tint` with the real level meter in `accent` (D15: the app's size, not the
-/// prototype's looping bars). Before and after recording it shows the phase symbol.
-struct LiveWaveformCircle: View {
+/// The level meter at the end of a route bar (variant B): 26 x 18 bars while recording, the phase
+/// symbol before and after.
+struct LiveInlineMeter: View {
     let store: LiveDictationOverlayStore
 
     var body: some View {
-        ZStack {
-            Circle().fill(DS.Palette.tint)
+        Group {
             if store.phase == .recording {
                 LiveAudioMeter(level: store.audioLevel, color: DS.Palette.accent)
-                    .frame(width: 26, height: 18)
             } else {
                 Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(DS.Palette.accent)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(store.phase == .pasted ? DS.Palette.ok : DS.Palette.accent)
             }
         }
-        .frame(width: DS.Size.waveformCircle, height: DS.Size.waveformCircle)
+        .frame(width: 26, height: 18)
         .accessibilityElement()
         .accessibilityLabel(Text("Audio level"))
         .accessibilityIdentifier("livePanel.waveform")
@@ -31,6 +29,19 @@ struct LiveWaveformCircle: View {
         case .error: "exclamationmark"
         default: store.panelState.icon
         }
+    }
+}
+
+/// "via" between what a route bar makes and the engine that makes it.
+struct RouteBarJoiner: View {
+    var text: LocalizedStringKey = "via"
+
+    var body: some View {
+        Text(text)
+            .font(DS.Font.caption)
+            .foregroundStyle(DS.Palette.secondary)
+            .fixedSize()
+            .accessibilityHidden(true)
     }
 }
 
@@ -112,6 +123,7 @@ struct LiveTranscriptContent: View {
         transcriptText
             .foregroundStyle(store.hasText ? DS.Palette.text : DS.Palette.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
         if let command = store.voiceCommand {
             if store.phase == .pasted {

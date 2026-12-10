@@ -193,10 +193,7 @@ struct ProcessingReliabilityTests {
         let id = try save(storage)
         storage.updateRecording(id: id, status: .failed, error: "boom")
         storage.flushPendingWrites()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        let onDisk = try decoder.decode([Recording].self,
-                                        from: Data(contentsOf: folder.appendingPathComponent("recordings_metadata.json")))
+        let onDisk = try #require(try LibraryDatabase.readRecordings(in: folder))
         #expect(onDisk.first { $0.id == id }?.status == .failed)
     }
 
