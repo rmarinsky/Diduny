@@ -17,6 +17,7 @@ enum DS {
         static let sidebarRow: CGFloat = 6
 
         // Redesign radii (design-spec 3.1). Always with `style: .continuous`.
+        static let floatingShell: CGFloat = 16
         static let panel: CGFloat = 12
         static let popup: CGFloat = 12
         static let iconTile: CGFloat = 8
@@ -99,6 +100,8 @@ enum DS {
         static let transcriptMeeting: CGFloat = 170
         /// Transcript and calm box height in dictation panels (D9).
         static let transcriptDictation: CGFloat = 120
+        /// Compact 2-zone dictation panel box height (keeps total dictation panel at 312 pt).
+        static let transcriptDictationCompact: CGFloat = 128
         /// The result box grows with its text up to this, then scrolls.
         static let resultMaxHeight: CGFloat = 170
         /// Widest the calm box's second line gets.
@@ -323,6 +326,8 @@ enum DS {
         static let copiedHold: Double = 1.2
         /// Local models row states and key popup states.
         static let m18RowStates = Token(duration: 0, curve: .instant, reducedMotion: .instant)
+        /// Floating banner and permission navigator entrance (scale 0.95 + fade).
+        static let m19FloatingEntrance = Token(duration: 0.22, curve: .easeOut, reducedMotion: .opacityFade)
 
         /// M1 offset from the docked edge, points.
         static let slideOffset: CGFloat = 16

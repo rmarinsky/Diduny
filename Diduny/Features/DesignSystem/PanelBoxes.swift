@@ -19,6 +19,13 @@ struct TranscriptBox<Content: View>: View {
         .defaultScrollAnchor(.bottom)
         // Shrinks to half when a notice needs the room, so the controls stay inside the fixed panel.
         .frame(minHeight: height / 2, idealHeight: height, maxHeight: height)
+        .mask {
+            VStack(spacing: 0) {
+                Color.black.opacity(0.25).frame(height: 2)
+                Color.black.opacity(0.75).frame(height: 4)
+                Color.black
+            }
+        }
         .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box, style: .continuous))
         .accessibilityIdentifier("livePanel.transcript")
     }

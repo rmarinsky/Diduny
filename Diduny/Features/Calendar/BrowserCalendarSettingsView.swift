@@ -66,7 +66,7 @@ struct BrowserCalendarSettingsView: View {
             }
             if !AXIsProcessTrusted() {
                 Button("Allow Accessibility in System Settings…") {
-                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                    PermissionManager.shared.openSystemSettingsForPermission(.accessibility)
                 }
                 Text("macOS grants broad interface access. Diduny reads only the approved calendar window.").font(.caption)
             }

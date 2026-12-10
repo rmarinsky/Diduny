@@ -1,15 +1,17 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Diduny's code is open under GPL-3.0",
+    "headline": "Permission Navigator and Liquid Glass floating windows",
     "highlights": [
-      "The source code of Diduny is now published under the GNU GPL v3.0. The app stays free; paid plans give access to cloud features."
+      "System Settings now opens with a floating Permission Navigator that points to the Diduny switch and returns to the app once access is granted.",
+      "The 5-minute meeting reminder, live recording panel, and Clipboard History share one borderless Liquid Glass shell with a live preview pane in Clipboard History."
     ]
   },
   "uk": {
-    "headline": "Код Diduny відкритий за ліцензією GPL-3.0",
+    "headline": "Навігатор доступів і скляні плаваючі вікна",
     "highlights": [
-      "Вихідний код Diduny тепер опубліковано за ліцензією GNU GPL v3.0. Застосунок і далі безкоштовний, а платні плани дають доступ до хмарних функцій."
+      "Під час відкриття System Settings з'являється плаваючий навігатор, який показує перемикач Diduny і повертає у застосунок після надання доступу.",
+      "Сповіщення за 5 хвилин до зустрічі, панель живого запису та історія буфера тепер мають спільну безрамкову скляну оболонку і панель прев'ю в історії буфера."
     ]
   }
 }

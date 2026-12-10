@@ -77,8 +77,7 @@ struct MeetingSuggestionView: View {
         }
         .padding(DS.Space.md)
         .frame(width: DS.Panel.width)
-        .background(DS.Palette.panel, in: panelShape)
-        .overlay(panelShape.stroke(DS.Palette.line, lineWidth: 1))
+        .floatingGlassShell(cornerRadius: EdgeCommandPanelPlacement.expandedCornerRadius)
         .onExitCommand(perform: onDismiss)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Meeting recording suggestion")

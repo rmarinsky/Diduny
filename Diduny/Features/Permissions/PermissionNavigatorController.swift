@@ -1,0 +1,218 @@
+import AppKit
+import ApplicationServices
+import AVFAudio
+import CoreGraphics
+import EventKit
+import Speech
+import SwiftUI
+
+private final class PermissionNavigatorPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+/// Manages the floating Permission Navigator callout anchored to macOS System Settings.
+/// Tracks System Settings position via `CGWindowListCopyWindowInfo` and polls the requested
+/// permission passively so it celebrates grant and returns focus to Diduny automatically.
+@MainActor
+final class PermissionNavigatorController {
+    static let shared = PermissionNavigatorController()
+
+    private static let allowedFrontmostBundleIDs: Set<String> = [
+        SystemSettingsWindowTracker.systemSettingsBundleID,
+        "com.apple.SecurityAgent",
+        "com.apple.CoreServicesUIAgent",
+        "com.apple.LocalAuthentication.UIAgent",
+    ]
+
+    private var panel: PermissionNavigatorPanel?
+    private var model: PermissionNavigatorModel?
+    private var trackTask: Task<Void, Never>?
+    private var pollTask: Task<Void, Never>?
+    private var workspaceObserver: NSObjectProtocol?
+    private var hideAfterGrantTask: Task<Void, Never>?
+
+    private init() {}
+
+    func show(for permission: PermissionType) {
+        dismiss()
+
+        let model = PermissionNavigatorModel(permission: permission)
+        self.model = model
+
+        let hosting = NSHostingView(rootView: PermissionNavigatorView(model: model) { [weak self] in
+            self?.dismiss()
+        })
+
+        let size = hosting.fittingSize
+        let panel = PermissionNavigatorPanel(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.isFloatingPanel = true
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.animationBehavior = .none
+        panel.contentView = hosting
+        self.panel = panel
+
+        workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            let bundleID = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
+                .bundleIdentifier
+            Task { @MainActor [weak self] in
+                self?.handleActivatedApp(bundleID: bundleID)
+            }
+        }
+
+        startTracking()
+        startPolling(permission: permission)
+    }
+
+    func dismiss() {
+        trackTask?.cancel()
+        trackTask = nil
+        pollTask?.cancel()
+        pollTask = nil
+        hideAfterGrantTask?.cancel()
+        hideAfterGrantTask = nil
+        if let workspaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(workspaceObserver)
+            self.workspaceObserver = nil
+        }
+        panel?.orderOut(nil)
+        panel?.close()
+        panel = nil
+        model = nil
+    }
+
+    private func handleActivatedApp(bundleID: String?) {
+        guard let panel, let model else { return }
+        if model.isGranted { return }
+        if bundleID == Bundle.main.bundleIdentifier {
+            // User returned to Diduny manually; close the guide if permission is now granted.
+            if Self.isGranted(model.permission) {
+                completeGrant()
+            }
+            return
+        }
+        if let bundleID, Self.allowedFrontmostBundleIDs.contains(bundleID) {
+            if !panel.isVisible {
+                updatePositionAndShow()
+            }
+        } else {
+            // Hide while the user focuses an unrelated app.
+            panel.orderOut(nil)
+        }
+    }
+
+    private func startTracking() {
+        trackTask = Task { @MainActor [weak self] in
+            var missingTicks = 0
+            var everFoundSettings = false
+            while !Task.isCancelled {
+                guard let self, let panel = self.panel, let model = self.model else { break }
+                if let settingsFrame = SystemSettingsWindowTracker.currentSettingsFrame() {
+                    everFoundSettings = true
+                    missingTicks = 0
+                    self.position(panel: panel, model: model, beside: settingsFrame)
+                } else {
+                    missingTicks += 1
+                    // Allow up to ~3 s for System Settings to launch; close shortly after user quits it.
+                    let limit = everFoundSettings ? 12 : 75
+                    if missingTicks >= limit {
+                        self.dismiss()
+                        break
+                    }
+                }
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+        }
+    }
+
+    private func updatePositionAndShow() {
+        guard let panel, let model,
+              let settingsFrame = SystemSettingsWindowTracker.currentSettingsFrame()
+        else { return }
+        position(panel: panel, model: model, beside: settingsFrame)
+    }
+
+    private func position(panel: PermissionNavigatorPanel, model: PermissionNavigatorModel, beside settingsFrame: CGRect) {
+        let visibleFrame = SystemSettingsWindowTracker.visibleFrame(for: settingsFrame)
+        let size = panel.contentView?.fittingSize ?? panel.frame.size
+        let placement = SystemSettingsWindowTracker.placement(
+            settingsFrame: settingsFrame,
+            panelSize: size,
+            visibleFrame: visibleFrame
+        )
+        if model.arrowEdge != placement.arrowEdge {
+            model.arrowEdge = placement.arrowEdge
+        }
+        let targetFrame = NSRect(origin: placement.origin, size: size)
+        if abs(panel.frame.origin.x - targetFrame.origin.x) > 0.5
+            || abs(panel.frame.origin.y - targetFrame.origin.y) > 0.5
+            || abs(panel.frame.width - targetFrame.width) > 0.5
+            || abs(panel.frame.height - targetFrame.height) > 0.5
+        {
+            panel.setFrame(targetFrame, display: true)
+        }
+        if !panel.isVisible {
+            panel.orderFrontRegardless()
+            model.isVisible = true
+        }
+    }
+
+    private func startPolling(permission: PermissionType) {
+        pollTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(350))
+                guard let self, !Task.isCancelled else { break }
+                if Self.isGranted(permission) {
+                    self.completeGrant()
+                    break
+                }
+            }
+        }
+    }
+
+    private func completeGrant() {
+        guard let model, !model.isGranted else { return }
+        pollTask?.cancel()
+        pollTask = nil
+        model.isGranted = true
+        hideAfterGrantTask = Task { @MainActor [weak self] in
+            await PermissionManager.shared.refreshStatus()
+            try? await Task.sleep(for: .milliseconds(750))
+            guard let self, !Task.isCancelled else { return }
+            self.dismiss()
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+
+    static func isGranted(_ permission: PermissionType) -> Bool {
+        switch permission {
+        case .microphone:
+            AVAudioApplication.shared.recordPermission == .granted
+        case .accessibility:
+            AXIsProcessTrusted()
+        case .screenRecording:
+            CGPreflightScreenCaptureAccess()
+        case .inputMonitoring:
+            CGPreflightListenEventAccess()
+        case .calendars:
+            EKEventStore.authorizationStatus(for: .event) == .fullAccess
+        case .speechRecognition:
+            SFSpeechRecognizer.authorizationStatus() == .authorized
+        }
+    }
+}

@@ -505,6 +505,10 @@ private struct OnboardingFlowView: View {
                 if await PermissionManager.shared.requestScreenRecordingPermission() == false {
                     PermissionManager.shared.openSystemSettingsForPermission(.screenRecording)
                 }
+            case .inputMonitoring:
+                _ = PermissionManager.shared.requestInputMonitoringAccess()
+            case .calendars, .speechRecognition:
+                PermissionManager.shared.openSystemSettingsForPermission(type)
             }
             await refreshPermissions()
             permissionInFlight = nil

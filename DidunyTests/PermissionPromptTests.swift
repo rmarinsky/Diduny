@@ -8,6 +8,7 @@ final class PermissionPromptTests: XCTestCase {
     private var alerts = 0
     private var systemPrompts = 0
     private var openedSettings: [URL] = []
+    private var shownNavigators: [PermissionType] = []
 
     private func makeManager(inputMonitoringGranted: Bool = false) -> PermissionManager {
         var system = PermissionSystem()
@@ -16,6 +17,7 @@ final class PermissionPromptTests: XCTestCase {
         system.requestInputMonitoring = { self.systemPrompts += 1; return inputMonitoringGranted }
         system.requestScreenRecording = { self.systemPrompts += 1; return false }
         system.openSettings = { self.openedSettings.append($0) }
+        system.showNavigator = { self.shownNavigators.append($0) }
         system.runAlert = { _ in self.alerts += 1; return true }
         return PermissionManager(system: system)
     }
@@ -88,5 +90,16 @@ final class PermissionPromptTests: XCTestCase {
         await manager.requestScreenRecordingAccess(defaults: defaults)
         XCTAssertEqual([alerts, systemPrompts], [0, 1])
         XCTAssertEqual(openedSettings.map(\.absoluteString), ["x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"])
+        XCTAssertEqual(shownNavigators, [.screenRecording])
+    }
+
+    func testOpeningSystemSettingsShowsNavigatorForEveryPermissionType() {
+        let manager = makeManager()
+        let all: [PermissionType] = [.microphone, .accessibility, .screenRecording, .inputMonitoring, .calendars, .speechRecognition]
+        for type in all {
+            manager.openSystemSettingsForPermission(type)
+        }
+        XCTAssertEqual(shownNavigators, all)
+        XCTAssertEqual(openedSettings.map(\.absoluteString), all.map(\.settingsURLString))
     }
 }

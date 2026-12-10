@@ -42,6 +42,14 @@ final class HistoryPaletteModel {
         service.store.thumbnailURL(for: entry)
     }
 
+    func imageURL(for entry: ClipboardEntry) -> URL? {
+        service.store.imageURL(for: entry)
+    }
+
+    func select(_ entry: ClipboardEntry) {
+        selectedID = entry.id
+    }
+
     /// Down is +1, Up is -1; stops at both ends.
     func moveSelection(by delta: Int) {
         let entries = entries
@@ -53,6 +61,12 @@ final class HistoryPaletteModel {
     /// Return: the selected row.
     func pickSelected() {
         if let selected { pick(selected) }
+    }
+
+    /// Puts the entry on the clipboard without closing or pasting.
+    @discardableResult
+    func copyOnly(_ entry: ClipboardEntry) -> Bool {
+        service.copyToPasteboard(entry)
     }
 
     /// Puts the entry on the clipboard, adding no entry. Files that are all gone: nothing happens.

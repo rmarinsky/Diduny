@@ -23,6 +23,8 @@ struct PickerField: View {
     enum Layout: Equatable {
         /// 30 high: label left, value and chevron right; with no label, value left and chevron right.
         case inline
+        /// 26 high: minimal padding, sits inside a compact toolbar well.
+        case compactInline
         /// 42 high: label on its own line, value and chevron under it.
         case stacked
         /// Stacked inside a pair: 12 pt value, 8 pt side padding.
@@ -168,6 +170,17 @@ struct PickerField: View {
             .padding(.horizontal, DS.Field.inlineHorizontalPadding)
             .frame(maxWidth: .infinity)
             .frame(height: DS.Size.fieldInline)
+        case .compactInline:
+            HStack(spacing: DS.Space.xs) {
+                Text(verbatim: value)
+                    .font(DS.Font.calloutStrong)
+                    .foregroundStyle(valueColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                if showsChevron { chevron(valueColor) }
+            }
+            .padding(.horizontal, DS.Space.sm)
+            .frame(height: 26)
         case .stacked, .stackedInPair:
             VStack(alignment: .leading, spacing: 0) {
                 if let label {
