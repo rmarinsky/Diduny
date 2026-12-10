@@ -34,44 +34,15 @@ struct DictationLiveContent: View {
 
     private var compactRouteBar: some View {
         HStack(spacing: DS.Space.xs) {
-            outputField
-                .frame(maxWidth: .infinity)
-            Text("·")
-                .font(DS.Font.caption)
-                .foregroundStyle(DS.Palette.secondary)
-                .accessibilityHidden(true)
-            engineField
-                .frame(maxWidth: .infinity)
-            inlineAudioMeter
+            outputField.fixedSize(horizontal: true, vertical: false)
+            RouteBarJoiner()
+            engineField.fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 0)
+            LiveInlineMeter(store: store)
         }
         .padding(.horizontal, 6)
         .frame(height: 34)
         .floatingGlassWell(cornerRadius: DS.Radius.box)
-    }
-
-    private var inlineAudioMeter: some View {
-        Group {
-            if store.phase == .recording {
-                LiveAudioMeter(level: store.audioLevel, color: DS.Palette.accent)
-                    .frame(width: 26, height: 18)
-            } else {
-                Image(systemName: phaseSymbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(store.phase == .pasted ? DS.Palette.ok : DS.Palette.accent)
-                    .frame(width: 26, height: 18)
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel(Text("Audio level"))
-        .accessibilityIdentifier("livePanel.waveform")
-    }
-
-    private var phaseSymbol: String {
-        switch store.phase {
-        case .pasted: "checkmark"
-        case .error: "exclamationmark"
-        default: store.panelState.icon
-        }
     }
 
     /// Interactive while the caller offers switching (`outputOptions`), else it states the output.

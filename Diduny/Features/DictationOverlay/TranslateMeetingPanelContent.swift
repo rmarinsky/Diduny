@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Translate meeting live panel body (design-spec 7.3, 12.3): the waveform row with "Between" and
-/// "Engine", the caption line with "Show original text", then the transcript or the calm box.
+/// Translate meeting live panel body (variant B): one route bar "pair via engine" with the meter,
+/// the caption line with "Show original text", then the transcript or the calm box.
 /// The shell (WP-30) draws the header, the controls and passes the waveform circle in.
 struct TranslateMeetingPanelContent<Waveform: View>: View {
     let model: TranslateMeetingPanelModel
@@ -22,10 +22,7 @@ struct TranslateMeetingPanelContent<Waveform: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.sm + 2) {
-            HStack(spacing: DS.Space.sm + 2) {
-                waveform()
-                fields
-            }
+            routeBar
             captionLine
             if let switchLine {
                 WarningLine(
@@ -43,41 +40,41 @@ struct TranslateMeetingPanelContent<Waveform: View>: View {
 
     static var boxHeight: CGFloat { 170 }
 
-    /// `.pair` P:76: columns 0.95 : 1.05, gap 6.
-    private var fields: some View {
-        GeometryReader { proxy in
-            let gap: CGFloat = 6
-            let width = max(proxy.size.width - gap, 0)
-            HStack(spacing: gap) {
-                PickerField(
-                    label: "Between", value: model.pair.shortLabel, layout: .stackedInPair,
-                    identifier: "livePanel.between",
-                    menu: { model.betweenMenu },
-                    onPick: { id in
-                        if id == TranslateMeetingPanelModel.RowID.otherLanguages {
-                            onOpenLanguages()
-                        } else if let pair = model.pair(forRowID: id) {
-                            onPickPair(pair)
-                        }
-                    }
-                )
-                .frame(width: width * 0.475)
-                Group {
-                    if model.engines.count <= 1 {
-                        PickerField(staticLabel: "Engine", value: model.engine.name, layout: .stackedInPair, identifier: "livePanel.engine")
-                    } else {
-                        PickerField(
-                            label: "Engine", value: model.engine.name, layout: .stackedInPair, menuAlignment: .trailing,
-                            identifier: "livePanel.engine",
-                            menu: { model.engineMenu },
-                            onPick: { id in EngineID(rawValue: id).map(onPickEngine) }
-                        )
+    private var routeBar: some View {
+        HStack(spacing: DS.Space.xs) {
+            PickerField(
+                label: nil, value: model.pair.shortLabel, layout: .compactInline,
+                identifier: "livePanel.between",
+                menu: { model.betweenMenu },
+                onPick: { id in
+                    if id == TranslateMeetingPanelModel.RowID.otherLanguages {
+                        onOpenLanguages()
+                    } else if let pair = model.pair(forRowID: id) {
+                        onPickPair(pair)
                     }
                 }
-                .frame(width: width * 0.525)
+            )
+            .fixedSize(horizontal: true, vertical: false)
+            RouteBarJoiner()
+            Group {
+                if model.engines.count <= 1 {
+                    PickerField(staticLabel: nil, value: model.engine.name, layout: .compactInline, identifier: "livePanel.engine")
+                } else {
+                    PickerField(
+                        label: nil, value: model.engine.name, layout: .compactInline, menuAlignment: .trailing,
+                        identifier: "livePanel.engine",
+                        menu: { model.engineMenu },
+                        onPick: { id in EngineID(rawValue: id).map(onPickEngine) }
+                    )
+                }
             }
+            .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 0)
+            waveform()
         }
-        .frame(height: DS.Field.stackedVerticalPadding * 2 + DS.Field.stackedLabelRowHeight + DS.Field.stackedValueRowHeight)
+        .padding(.horizontal, 6)
+        .frame(height: 34)
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
     }
 
     private var captionLine: some View {

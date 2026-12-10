@@ -20,7 +20,7 @@ struct TranslateMeetingLiveContent: View {
                 // SwiftUI's `NSApp.delegate` is an adaptor, not `AppDelegate`.
                 onOpenLanguages: { AppDelegate.current?.openSettings(tab: .languages) }
             ) {
-                LiveWaveformCircle(store: store)
+                LiveInlineMeter(store: store)
             }
         }
     }
@@ -43,7 +43,7 @@ struct MeetingLiveSection: View {
             onPickTranslation: store.pickMeetingTranslation,
             onOpenLanguages: { AppDelegate.current?.openSettings(tab: .languages) }
         ) {
-            LiveWaveformCircle(store: store)
+            LiveInlineMeter(store: store)
         }
     }
 }

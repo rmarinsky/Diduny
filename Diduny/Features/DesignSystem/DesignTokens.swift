@@ -70,7 +70,6 @@ enum DS {
         static let badge: CGFloat = 14
         static let badgeOffset: CGFloat = -4
         /// Waveform circle, square.
-        static let waveformCircle: CGFloat = 38
         static let keycapHeight: CGFloat = 20
         static let statusDot: CGFloat = 7
         static let progressBar: CGFloat = 4
