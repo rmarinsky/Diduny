@@ -15,6 +15,7 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
     static let shared = HistoryPaletteWindowController()
 
     private var panel: NSPanel?
+    private var model: HistoryPaletteModel?
     private var eventMonitor: Any?
     /// The app that was frontmost when the window opened; a pick is pasted there.
     private var previousApp: NSRunningApplication?
@@ -35,6 +36,7 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
         KeyboardFocusRing.shared.hide()
         previousApp = NSWorkspace.shared.frontmostApplication
         if let panel {
+            model?.noteShown()
             positionNearPointer(panel)
             panel.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -42,6 +44,7 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
         }
 
         let model = HistoryPaletteModel()
+        self.model = model
         model.onPicked = { [weak self] in self?.closeAndPaste() }
         let view = HistoryPaletteView(model: model)
         let hostingView = NSHostingView(rootView: view.focusRingOnlyAfterTab())
@@ -106,12 +109,14 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
         panel?.close()
         cleanupMonitor()
         panel = nil
+        model = nil
     }
 
     nonisolated func windowWillClose(_: Notification) {
         Task { @MainActor in
             cleanupMonitor()
             panel = nil
+            model = nil
         }
     }
 

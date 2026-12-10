@@ -19,4 +19,13 @@ struct HistoryPaletteWindowTests {
         #expect(panel.accessibilityIdentifier() == HistoryPaletteWindowChrome.identifier)
         #expect(panel.accessibilityTitle() == HistoryPaletteWindowChrome.title)
     }
+
+    @Test("a later show of the same panel bumps shownCount so search can take the keys again")
+    func noteShownBumpsCount() {
+        let model = HistoryPaletteModel()
+        #expect(model.shownCount == 0)
+        model.noteShown()
+        model.noteShown()
+        #expect(model.shownCount == 2)
+    }
 }

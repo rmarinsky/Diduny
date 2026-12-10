@@ -80,11 +80,8 @@ struct HistoryPaletteView: View {
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Palette.text)
                 .focused($searchFocused)
-                // The panel is kept between openings, so the field takes the keys each time it becomes key.
-                .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-                    searchFocused = true
-                }
                 .onAppear { searchFocused = true }
+                .onChange(of: model.shownCount) { _, _ in searchFocused = true }
             if !model.query.isEmpty {
                 Button {
                     model.query = ""
@@ -212,6 +209,7 @@ struct HistoryPaletteView: View {
         HStack(spacing: DS.Space.md) {
             Text("\(count) item(s)")
                 .foregroundStyle(DS.Palette.secondary)
+                .accessibilityIdentifier("historyPalette.footerCount")
             HStack(spacing: DS.Space.xs) {
                 keyHint("↑↓")
                 Text("Select")
@@ -234,7 +232,11 @@ struct HistoryPaletteView: View {
         .padding(.horizontal, DS.Space.md)
         .padding(.vertical, 8)
         .contentShape(Rectangle())
-        .gesture(
+        .onTapGesture {
+            searchFocused = false
+            NSApp.keyWindow?.makeFirstResponder(nil)
+        }
+        .simultaneousGesture(
             DragGesture(minimumDistance: 2)
                 .onChanged { _ in
                     if let event = NSApp.currentEvent, let window = event.window {

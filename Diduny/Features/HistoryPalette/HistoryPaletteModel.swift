@@ -12,7 +12,12 @@ final class HistoryPaletteModel {
 
     /// A new search starts from the first row.
     var query = "" { didSet { selectedID = nil } }
+    /// Bumped each time the palette is shown so the search field takes the keys again
+    /// when the same panel is reused. Clicks that resign search do not bump this.
+    var shownCount = 0
     private var selectedID: UUID?
+
+    func noteShown() { shownCount += 1 }
 
     init(service: ClipboardHistoryService = .shared, settings: SettingsStorage = .shared) {
         self.service = service
