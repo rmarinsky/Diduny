@@ -534,14 +534,16 @@ final class DictationOverlayController {
             let text = try? await TextTranslationClient.requestTranslation(
                 sourceText: source,
                 sourceLanguage: "auto",
-                targetLanguage: target
+                targetLanguage: target,
+                timeoutInterval: 5
             )
             guard !Task.isCancelled else { return }
             guard let text else {
-                // Back off so a failing endpoint is not hit on every token batch.
-                try? await Task.sleep(for: .seconds(3))
+                // Short backoff after a timeout or transient failure, then retry with the latest spoken words.
+                try? await Task.sleep(for: .milliseconds(1500))
                 guard !Task.isCancelled else { return }
                 outputPreviewTask = nil
+                scheduleOutputPreview(delay: .zero)
                 return
             }
             outputPreviewTask = nil

@@ -166,8 +166,26 @@ final class LiveDictationOverlayStore {
         return "\(structuredText)\n\n\(speaker)\(provisional)"
     }
 
+    /// Spoken words not yet reflected in the displayed translation, shown in secondary colour so the
+    /// panel keeps moving while a translation request or stream catches up.
+    var untranslatedTail: String? {
+        guard phase != .pasted else { return nil }
+        if isShowingConvertedPreview, let preview = convertedPreview, let source = outputSourceText {
+            guard source.hasPrefix(preview.source) else { return nil }
+            let suffix = String(source.dropFirst(preview.source.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            return suffix.isEmpty ? nil : suffix
+        }
+        if case .translation = mode, selectedOutput == nativeOutput,
+           !finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           provisionalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let tail = fallbackProvisionalText.trimmingCharacters(in: .whitespacesAndNewlines)
+            return tail.isEmpty ? nil : tail
+        }
+        return nil
+    }
+
     var hasText: Bool {
-        !displayText.isEmpty
+        !displayText.isEmpty || untranslatedTail != nil
     }
 
     var canStop: Bool {
@@ -297,15 +315,26 @@ final class LiveDictationOverlayStore {
             false
         }
 
+        let isSingleDirectionTranslation: Bool = if case .translation = mode { true } else { false }
+
         var provisionalPrimary = ""
         var provisionalFallback = ""
 
         for token in tokens where !token.text.isEmpty {
+            let status = token.translationStatus?.lowercased()
+            // Soniox does not translate speech already in the target language (status "none"):
+            // keep those tokens in the live translation output alongside translated tokens.
+            let isDirectTarget = isSingleDirectionTranslation && status == "none" && (
+                nativeOutput.targetLanguage == nil || token.language == nil || token.language == nativeOutput.targetLanguage
+            )
+            let isPrimaryTranslation = token.isTranslationOutput || isDirectTarget
+
             if token.isFinal {
                 if isTranslationMode {
-                    if token.isTranslationOutput {
+                    if isPrimaryTranslation {
                         finalText += token.text
-                    } else {
+                    }
+                    if !token.isTranslationOutput {
                         fallbackFinalText += token.text
                     }
                 } else {
@@ -315,9 +344,10 @@ final class LiveDictationOverlayStore {
             }
 
             if isTranslationMode {
-                if token.isTranslationOutput {
+                if isPrimaryTranslation {
                     provisionalPrimary += token.text
-                } else {
+                }
+                if !token.isTranslationOutput {
                     provisionalFallback += token.text
                 }
             } else {
