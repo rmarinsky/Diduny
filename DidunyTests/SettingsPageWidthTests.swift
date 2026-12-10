@@ -15,8 +15,8 @@ struct SettingsPageWidthTests {
     static let windowWidths: [CGFloat] = [1000, 1280, 1600]
 
     static func pageWidth(window: CGFloat) -> CGFloat { window - 238.5 }
-    /// The column a scrolling page gets: the page less its padding, up to the page's reading width.
-    static func column(window: CGFloat, max: CGFloat = DS.Layout.columnMaxWidth) -> CGFloat {
+    /// The column a scrolling page gets: the page less its padding, filling the window dynamically.
+    static func column(window: CGFloat, max: CGFloat = .infinity) -> CGFloat {
         min(pageWidth(window: window) - 48, max)
     }
 
@@ -55,9 +55,9 @@ struct SettingsPageWidthTests {
         }
     }
 
-    /// In every window width the page stays within its column (up to its reading width); table pages fill it.
+    /// In every window width the page fills its dynamic column without overflowing.
     private func expectGrows(
-        _ page: some View, max: CGFloat = DS.Layout.columnMaxWidth, fills: Bool = false, _ name: String
+        _ page: some View, max: CGFloat = .infinity, fills: Bool = true, _ name: String
     ) async {
         for window in Self.windowWidths {
             let limit = Self.column(window: window, max: max)
@@ -74,7 +74,7 @@ struct SettingsPageWidthTests {
     private func expectShrinksBack(_ page: some View, limit: CGFloat = column, _ name: String) async {
         let box = Box()
         let appState = AppState()
-        let widePageWidth = Self.pageWidth(window: MainWindowController.wideWidth)
+        let widePageWidth = Self.pageWidth(window: 1320)
         let host = NSHostingView(rootView: page
             .environment(appState)
             .environment(AudioDeviceManager())
@@ -95,11 +95,11 @@ struct SettingsPageWidthTests {
     }
 
     @Test func wideProviders() async {
-        await expectGrows(ProvidersSettingsView(hasKey: true), max: DS.Layout.wideColumnMaxWidth, fills: true, "Providers")
+        await expectGrows(ProvidersSettingsView(hasKey: true), fills: true, "Providers")
     }
 
     @Test func wideLocalModels() async {
-        await expectGrows(OfflineModelsSettingsView(), max: DS.Layout.wideColumnMaxWidth, fills: true, "Local models")
+        await expectGrows(OfflineModelsSettingsView(), fills: true, "Local models")
     }
 
     @Test func wideModes() async { await expectGrows(ModesSettingsView(), "Modes") }

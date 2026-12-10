@@ -78,39 +78,6 @@ final class MainWindowController {
     }
 
     static let defaultContentSize = NSSize(width: 1000, height: 680)
-    /// Meetings > Busy blocks: the rules and the example day side by side.
-    static let wideWidth: CGFloat = 1320
-    /// The width before widening and the width it was widened to. Saved, so a window closed on a wide
-    /// page opens narrow again on a narrow one.
-    static let wideningKey = "mainWindow.widening"
-
-    /// Widens the window for a page that needs it and gives the earlier width back after.
-    /// A width the person set meanwhile stays.
-    func setWide(_ wide: Bool) {
-        guard let window, !window.styleMask.contains(.fullScreen) else { return }
-        let saved = UserDefaults.standard.array(forKey: Self.wideningKey) as? [Double]
-        var frame = window.frame
-        if wide {
-            // Already widened, unless the person made it narrower since.
-            if let saved, saved.count == 2, abs(Double(frame.width) - saved[1]) < 1 { return }
-            guard frame.width < Self.wideWidth else { return }
-            let from = frame.width
-            frame.size.width = Self.wideWidth
-            if let visible = window.screen?.visibleFrame { frame = Self.clamp(frame, to: visible) }
-            UserDefaults.standard.set([Double(from), Double(frame.width)], forKey: Self.wideningKey)
-        } else {
-            if let saved, saved.count == 2 {
-                UserDefaults.standard.removeObject(forKey: Self.wideningKey)
-                guard abs(Double(frame.width) - saved[1]) < 1 else { return }
-                frame.size.width = CGFloat(saved[0])
-            } else {
-                // A window left at the wide width with no record of the width before it goes back to the default.
-                guard abs(frame.width - Self.wideWidth) < 1 else { return }
-                frame.size.width = Self.defaultContentSize.width
-            }
-        }
-        window.setFrame(frame, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-    }
     static let frameAutosaveName = "DidunyMainWindow"
 
     /// Fits a frame inside the visible screen: no larger than it, moved left/down to stay on it.

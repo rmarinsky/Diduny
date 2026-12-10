@@ -40,7 +40,6 @@ struct MeetingSettingsView: View {
         PageScaffold(
             title: "Meetings",
             subtitle: "Calendar, Busy blocks, recording and notes for a meeting.",
-            columnMaxWidth: tab == .busyBlocks ? DS.Layout.wideColumnMaxWidth : DS.Layout.columnMaxWidth,
             scrollIdentity: tab,
             pinned: AnyView(tabs)
         ) {
@@ -61,8 +60,6 @@ struct MeetingSettingsView: View {
         }
         .onChange(of: tab, initial: true) { _, newValue in
             meetingsTabProbe?(newValue)
-            // The example day needs room beside the rules.
-            MainWindowController.shared.setWide(newValue == .busyBlocks)
         }
 
     }

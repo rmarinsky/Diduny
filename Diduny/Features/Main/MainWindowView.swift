@@ -65,9 +65,6 @@ struct MainWindowView: View {
         .onDisappear {
             MainWindowController.shared.refreshActivationPolicy()
         }
-        .onChange(of: selectedSection, initial: true) { _, section in
-            if let wide = section.wantsWideWindow { MainWindowController.shared.setWide(wide) }
-        }
         // Once, for people who connected calendars before Busy blocks existed.
         .onAppear { if CalendarConnection.shared.needsBlockingOffer { CalendarBlockingOffer.shared.present = true } }
         .sheet(isPresented: Binding(get: { CalendarBlockingOffer.shared.present },

@@ -5,15 +5,15 @@ extension EnvironmentValues {
     @Entry var pageContentWidthProbe: ((CGFloat) -> Void)?
 }
 
-/// Pinned header + leading-aligned content column (inner up to `columnMaxWidth`, plus 24 insets).
+/// Pinned header + content column that fills the window width (with 24 pt page insets), or caps at `columnMaxWidth`.
 /// Data screens use `scrolls: true` (default). Settings screens that host a native
 /// grouped `Form` pass `scrolls: false` because the Form scrolls itself.
 struct PageScaffold<Trailing: View, Content: View>: View {
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
     var scrolls = true
-    /// Inner column cap: reading width for text pages, `DS.Layout.wideColumnMaxWidth` for table pages.
-    var columnMaxWidth: CGFloat = DS.Layout.columnMaxWidth
+    /// Inner column cap. `.infinity` fills the window width dynamically as the user resizes.
+    var columnMaxWidth: CGFloat = .infinity
     /// Changing this recreates the scroller, so a new tab starts at the top.
     var scrollIdentity: AnyHashable? = nil
     /// Sits under the title and stays put while the page scrolls. Empty on every page except Meetings.
@@ -21,7 +21,9 @@ struct PageScaffold<Trailing: View, Content: View>: View {
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
 
-    private var outerColumnMaxWidth: CGFloat { columnMaxWidth + DS.Layout.pagePadding * 2 }
+    private var outerColumnMaxWidth: CGFloat {
+        columnMaxWidth.isFinite ? columnMaxWidth + DS.Layout.pagePadding * 2 : .infinity
+    }
 
     static var titleTopPadding: CGFloat { 48 }
 
@@ -122,7 +124,7 @@ extension PageScaffold where Trailing == EmptyView {
         title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
         scrolls: Bool = true,
-        columnMaxWidth: CGFloat = DS.Layout.columnMaxWidth,
+        columnMaxWidth: CGFloat = .infinity,
         scrollIdentity: AnyHashable? = nil,
         pinned: AnyView = AnyView(EmptyView()),
         @ViewBuilder content: @escaping () -> Content

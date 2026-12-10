@@ -13,8 +13,7 @@ struct CalendarWeekView: View {
     private static let hourColumn: CGFloat = 44
 
     var body: some View {
-        PageScaffold(title: "Calendar", subtitle: LocalizedStringKey(stringLiteral: weekTitle), scrolls: false,
-                     columnMaxWidth: DS.Layout.wideColumnMaxWidth) {
+        PageScaffold(title: "Calendar", subtitle: LocalizedStringKey(stringLiteral: weekTitle), scrolls: false) {
             HStack(spacing: DS.Space.sm) {
                 Button { move(-1) } label: { Image(systemName: "chevron.left") }
                     .accessibilityLabel(Text("Previous week"))
