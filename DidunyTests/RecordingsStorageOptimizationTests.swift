@@ -126,8 +126,11 @@ final class LibraryDatabaseTests: XCTestCase {
     func test_aCrashRecoveryRestoreKeepsTheDeletedRowsPlace() throws {
         let url = directory.appendingPathComponent(LibraryDatabase.fileName)
         let a = recording("a", at: 300), b = recording("b", at: 200), c = recording("c", at: 100)
-        try LibraryDatabase(url: url).sync([a, b, c])
-        try LibraryDatabase(url: url).sync([a, b, c].filter { $0.id != b.id })
+        let first = LibraryDatabase(url: url)
+        try first.sync([a, b, c])
+        try first.sync([a, c])
+        first.close()
+        XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["a", "c"])
         // The next launch: a new connection loads the survivors, then restores the recovery snapshot.
         let relaunched = LibraryDatabase(url: url)
         _ = try relaunched.load()
