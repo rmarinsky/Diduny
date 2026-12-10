@@ -606,11 +606,19 @@ struct CalendarConfiguration: Codable, Equatable {
     }
 
     /// The meetings of the coming weeks and the blocks the current rules place for them. Writes nothing.
-    func blockPreview() async -> (meetings: [CalendarMeeting], preview: CalendarBlocking.Preview)? {
+    /// `preview` holds future blocks (`now...to`) for the Add Blocks count; `example` starts at midnight
+    /// today so the example day shows the whole day rather than only hours after now.
+    func blockPreview() async -> (meetings: [CalendarMeeting], preview: CalendarBlocking.Preview, example: CalendarBlocking.Preview)? {
         guard configuration.connected, !calendars.isEmpty else { return nil }
         let request = blockRequest()
-        guard let meetings = try? await readRange(configuration.selected, request.from, request.to) else { return nil }
-        return (meetings, CalendarBlocking.preview(meetings: meetings, request: request))
+        let dayStart = Calendar.current.startOfDay(for: request.from)
+        guard let meetings = try? await readRange(configuration.selected, dayStart, request.to) else { return nil }
+        let futureMeetings = meetings.filter { $0.end > request.from }
+        return (
+            meetings,
+            CalendarBlocking.preview(meetings: futureMeetings, request: request),
+            CalendarBlocking.preview(meetings: meetings, request: request)
+        )
     }
 
     private func blockRequest() -> CalendarBlockRequest {

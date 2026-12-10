@@ -6,6 +6,7 @@ struct BusyBlocksSettingsView: View {
     @State private var connection: CalendarConnection
     @State private var meetings: [CalendarMeeting] = []
     @State private var preview = CalendarBlocking.Preview()
+    @State private var examplePreview = CalendarBlocking.Preview()
     @State private var loaded = false
     @State private var selectedBlock: String?
     @State private var confirmOn = false
@@ -80,8 +81,9 @@ struct BusyBlocksSettingsView: View {
         guard !Task.isCancelled else { return }
         meetings = result?.meetings ?? []
         preview = result?.preview ?? .init()
+        examplePreview = result?.example ?? .init()
         loaded = true
-        if !preview.blocks.contains(where: { $0.id == selectedBlock }) { selectedBlock = nil }
+        if !examplePreview.blocks.contains(where: { $0.id == selectedBlock }) { selectedBlock = nil }
     }
 
     // MARK: - Rules
@@ -421,8 +423,8 @@ struct BusyBlocksSettingsView: View {
                 EmptyState(icon: "calendar", title: "No directions selected",
                            message: "Choose at least one target account on the left to see where Busy blocks go.",
                            compact: true) { EmptyView() }
-            } else if let day = preview.exampleDay() {
-                BusyBlocksExampleDay(day: day, accounts: columns, meetings: meetings, preview: preview,
+            } else if let day = examplePreview.exampleDay() {
+                BusyBlocksExampleDay(day: day, accounts: columns, meetings: meetings, preview: examplePreview,
                                      placed: blocking, connection: connection, selected: $selectedBlock)
             } else if loaded {
                 EmptyState(icon: "calendar", title: "No meetings to block",
@@ -450,7 +452,7 @@ private struct BusyBlocksExampleDay: View {
     let connection: CalendarConnection
     @Binding var selected: String?
 
-    private static let hourHeight: CGFloat = 32
+    private static let hourHeight: CGFloat = 40
     private static let hourColumn: CGFloat = 40
     private static let busyFill = Color.primary.opacity(0.32)
 
@@ -458,13 +460,12 @@ private struct BusyBlocksExampleDay: View {
     private var dayMeetings: [CalendarMeeting] { meetings.filter { $0.end > day && $0.start < dayEnd && !$0.cancelled } }
     private var dayBlocks: [CalendarBlocking.Preview.Block] { preview.blocks.filter { $0.end > day && $0.start < dayEnd } }
 
-    /// From the hour of the first timed item to the hour after the last, at least six hours.
+    /// Full day (08:00 to 20:00), expanding earlier or later when an event falls outside those hours.
     private var hours: ClosedRange<Int> {
         let times = dayMeetings.filter { !$0.allDay }.map { ($0.start, $0.end) } + dayBlocks.filter { !$0.allDay }.map { ($0.start, $0.end) }
-        let first = times.map { Int(max(0, $0.0.timeIntervalSince(day)) / 3600) }.min() ?? 9
-        let last = times.map { Int((min(86400, $0.1.timeIntervalSince(day)) / 3600).rounded(.up)) }.max() ?? 18
-        let upper = min(24, max(last, first + 6))
-        return min(first, upper - 6) ... upper
+        let first = times.map { Int(max(0, $0.0.timeIntervalSince(day)) / 3600) }.min() ?? 8
+        let last = times.map { Int((min(86400, $0.1.timeIntervalSince(day)) / 3600).rounded(.up)) }.max() ?? 20
+        return min(first, 8) ... min(24, max(last, 20))
     }
 
     private var selectedBlock: CalendarBlocking.Preview.Block? {

@@ -423,6 +423,36 @@ import XCTest
         XCTAssertTrue(connection.blocks(from: "work", into: "home"))
         connection.disconnect()
     }
+
+    func testBlockPreviewShowsFullDayInExampleWhileCountingOnlyFutureBlocks() async throws {
+        let defaults = UserDefaults(suiteName: "CalendarFullDayPreview-\(UUID())")!
+        let snapshot = ScheduledCalendarSnapshot(calendars: [
+            .init(id: "w", title: "Work", source: "me@work.com", sourceID: "work", sourceKind: .exchange),
+            .init(id: "h", title: "Home", source: "iCloud", sourceID: "home", sourceKind: .iCloud)
+        ], meetings: [])
+        let now = Date()
+        let dayStart = Calendar.current.startOfDay(for: now)
+        let morning = CalendarMeeting(id: "morning", calendarID: "w", title: "Morning",
+                                      start: dayStart.addingTimeInterval(60), end: dayStart.addingTimeInterval(120),
+                                      accountID: "work", blockKey: "morning")
+        let future = CalendarMeeting(id: "future", calendarID: "w", title: "Future",
+                                     start: now.addingTimeInterval(3600), end: now.addingTimeInterval(5400),
+                                     accountID: "work", blockKey: "future")
+        var readFrom: Date?
+        let connection = CalendarConnection(defaults: defaults, authorize: { true }, read: { _ in snapshot },
+                                            readRange: { _, from, _ in readFrom = from; return [morning, future] })
+        await connection.connect()
+        await settle(connection)
+
+        let raw = await connection.blockPreview()
+        let result = try XCTUnwrap(raw)
+        XCTAssertEqual(readFrom, dayStart)
+        XCTAssertEqual(Set(result.example.blocks.map(\.sourceKey)), ["morning", "future"])
+        if now.timeIntervalSince(dayStart) > 120 {
+            XCTAssertEqual(Set(result.preview.blocks.map(\.sourceKey)), ["future"])
+        }
+        connection.disconnect()
+    }
 }
 
 /// Mixed JSON values for hand-written saved settings.
