@@ -212,4 +212,12 @@ struct RunTimeRoutingTests {
         #expect(RunTimeRouting.meetingTranslationRecoveryTarget(saved: "pl", pair: pair) == "pl")
         #expect(RunTimeRouting.meetingTranslationRecoveryTarget(saved: nil, pair: pair) == "uk")
     }
+
+    @Test("No Whisper model: Diduny Cloud asks to sign in, only a Whisper pick asks for a download")
+    func noWhisperModelMessage() {
+        #expect(RunTimeRouting.noWhisperModelMessage(engine: .didunyCloud)
+            == String(localized: "Sign in to use Diduny Cloud, or download a local model in Settings."))
+        #expect(RunTimeRouting.noWhisperModelMessage(engine: .whisper)
+            == String(localized: "No Whisper model downloaded. Please download one in Settings."))
+    }
 }
