@@ -43,7 +43,7 @@ struct TranslateMeetingPanelContent<Waveform: View>: View {
     private var routeBar: some View {
         HStack(spacing: DS.Space.xs) {
             PickerField(
-                label: nil, value: model.pair.shortLabel, layout: .compactInline,
+                label: "Between", value: model.pair.shortLabel, layout: .compactInline,
                 identifier: "livePanel.between",
                 menu: { model.betweenMenu },
                 onPick: { id in
@@ -55,14 +55,15 @@ struct TranslateMeetingPanelContent<Waveform: View>: View {
                 }
             )
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityLabel(Text("Between"))
             RouteBarJoiner()
             Group {
                 if model.engines.count <= 1 {
                     PickerField(staticLabel: nil, value: model.engine.name, layout: .compactInline, identifier: "livePanel.engine")
+                        .accessibilityLabel(Text("Engine"))
+                        .accessibilityValue(Text(verbatim: model.engine.name))
                 } else {
                     PickerField(
-                        label: nil, value: model.engine.name, layout: .compactInline, menuAlignment: .trailing,
+                        label: "Engine", value: model.engine.name, layout: .compactInline, menuAlignment: .trailing,
                         identifier: "livePanel.engine",
                         menu: { model.engineMenu },
                         onPick: { id in EngineID(rawValue: id).map(onPickEngine) }
@@ -70,7 +71,6 @@ struct TranslateMeetingPanelContent<Waveform: View>: View {
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityLabel(Text("Engine"))
             Spacer(minLength: 0)
             waveform()
         }

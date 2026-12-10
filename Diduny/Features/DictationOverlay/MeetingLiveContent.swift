@@ -355,11 +355,11 @@ struct MeetingLiveContent<Waveform: View>: View {
                 RouteBarJoiner(text: state.segment == .recordOnly ? LocalizedStringKey(state.fieldLabel) : "via")
                     .padding(.leading, 2)
                 engineField.fixedSize(horizontal: true, vertical: false)
-                    .accessibilityLabel(Text(LocalizedStringKey(state.fieldLabel)))
                 if let translate {
                     RouteBarJoiner(text: "· Translate")
+                    // The compact layout does not draw the label; VoiceOver reads it.
                     PickerField(
-                        label: nil, value: translate.value, layout: .compactInline, menuAlignment: .trailing,
+                        label: "Translate", value: translate.value, layout: .compactInline, menuAlignment: .trailing,
                         identifier: "livePanel.translate", menu: { translate.menu },
                         onPick: { id in
                             switch translate.pick(rowID: id) {
@@ -370,7 +370,6 @@ struct MeetingLiveContent<Waveform: View>: View {
                         }
                     )
                     .fixedSize(horizontal: true, vertical: false)
-                    .accessibilityLabel(Text("Translate"))
                 }
                 Spacer(minLength: 0)
             }
@@ -412,9 +411,11 @@ struct MeetingLiveContent<Waveform: View>: View {
     @ViewBuilder private var engineField: some View {
         if state.isFieldStatic {
             PickerField(staticLabel: nil, value: state.engineName, layout: .compactInline, identifier: "livePanel.engine")
+                .accessibilityLabel(Text(LocalizedStringKey(state.fieldLabel)))
+                .accessibilityValue(Text(verbatim: state.engineName))
         } else {
             PickerField(
-                label: nil, value: state.engineName, layout: .compactInline,
+                label: LocalizedStringKey(state.fieldLabel), value: state.engineName, layout: .compactInline,
                 identifier: "livePanel.engine", menu: { state.menu },
                 onPick: { id in EngineID(rawValue: id).map(onPickEngine) }
             )
