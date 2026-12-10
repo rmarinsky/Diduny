@@ -136,7 +136,8 @@ class DidunyUITestCase: XCTestCase {
     /// Clipboard History is a borderless panel: XCTest `windows[title]` does not see it.
     /// The panel and the SwiftUI root share identifier `historyPalette`.
     func clipboardHistoryPalette() -> XCUIElement {
-        app.descendants(matching: .any)["historyPalette"]
+        // The panel window and its SwiftUI root both carry the id; the first is the window.
+        app.descendants(matching: .any).matching(identifier: "historyPalette").firstMatch
     }
 
     /// The static text with `identifier` showing `text`. SwiftUI on macOS exposes

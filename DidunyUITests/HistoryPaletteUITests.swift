@@ -12,7 +12,7 @@ final class HistoryPaletteUITests: DidunyUITestCase {
         waitForElement(search)
 
         // A click on the footer takes the focus from the search field.
-        let footer = waitForElement(palette.descendants(matching: .any).matching(identifier: "historyPalette.footerCount").firstMatch)
+        let footer = waitForElement(palette.descendants(matching: .any)["historyPalette.footerCount"])
         footer.click()
         // The focus moves a moment after the click; reading it at once failed on CI now and then.
         waitForElement(search, toMatch: "hasKeyboardFocus == false", timeout: 3)
