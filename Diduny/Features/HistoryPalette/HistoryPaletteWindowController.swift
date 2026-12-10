@@ -52,21 +52,8 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-
-        panel.title = String(localized: "Clipboard history")
         panel.contentView = hostingView
-        panel.isFloatingPanel = true
-        panel.hidesOnDeactivate = false
-        panel.isReleasedWhenClosed = false
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.animationBehavior = .none
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        panel.isMovable = true
-        panel.isMovableByWindowBackground = true
-        panel.becomesKeyOnlyIfNeeded = false
+        HistoryPaletteWindowChrome.apply(panel)
 
         positionNearPointer(panel)
 
@@ -150,6 +137,32 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
             NSEvent.removeMonitor(monitor)
             eventMonitor = nil
         }
+    }
+}
+
+/// Title, identifier and chrome for the borderless Clipboard History panel. UI tests and VoiceOver
+/// cannot use a title bar here, so the panel itself carries `AXTitle` and `AXIdentifier`.
+enum HistoryPaletteWindowChrome {
+    static let identifier = "historyPalette"
+    static var title: String { String(localized: "Clipboard history") }
+
+    static func apply(_ panel: NSPanel) {
+        panel.title = title
+        panel.identifier = NSUserInterfaceItemIdentifier(identifier)
+        panel.setAccessibilityIdentifier(identifier)
+        panel.setAccessibilityTitle(title)
+        panel.isFloatingPanel = true
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.animationBehavior = .none
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.isMovable = true
+        panel.isMovableByWindowBackground = true
+        panel.becomesKeyOnlyIfNeeded = false
     }
 }
 

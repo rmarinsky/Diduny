@@ -7,7 +7,7 @@ final class HistoryPaletteUITests: DidunyUITestCase {
     func testReturnPastesTheSelectedRowAlsoWhenTheSearchFieldHasNoFocus() {
         launchApp(onboardingCompleted: true, profile: LaunchProfile.standard.adding("--ui-testing-clipboard=sample"))
         app.typeKey("h", modifierFlags: [.command, .option])
-        let palette = waitForElement(app.windows["Clipboard history"])
+        let palette = waitForElement(clipboardHistoryPalette())
         let search = palette.textFields.firstMatch
         waitForElement(search)
 

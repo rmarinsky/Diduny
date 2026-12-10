@@ -133,7 +133,8 @@ struct PickerField: View {
     }
 
     private func open(fromKeyboard: Bool) {
-        guard isEnabled, let menu, let frame = anchor.screenFrame else { return }
+        guard isEnabled, let menu else { return }
+        let frame = PickerFieldAnchorFrame.resolve(screenFrame: anchor.screenFrame, pointer: NSEvent.mouseLocation)
         let window = anchor.window
         let returnsPointer = returnsPointerOnPick
         let onPick = onPick
@@ -180,6 +181,7 @@ struct PickerField: View {
                 if showsChevron { chevron(valueColor) }
             }
             .padding(.horizontal, DS.Space.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 26)
         case .stacked, .stackedInPair:
             VStack(alignment: .leading, spacing: 0) {
@@ -224,6 +226,24 @@ struct PickerField: View {
             .font(.system(size: DS.Field.chevronSize, weight: .semibold))
             .foregroundStyle(color)
             .accessibilityHidden(true)
+    }
+}
+
+/// Screen frame of a picker trigger. When Liquid Glass has not yet attached the measuring view to a
+/// window, a click still opens the menu from the pointer.
+enum PickerFieldAnchorFrame {
+    static let fallbackSize = NSSize(width: 80, height: 26)
+
+    static func resolve(screenFrame: NSRect?, pointer: NSPoint) -> NSRect {
+        if let screenFrame, screenFrame.width >= 1, screenFrame.height >= 1 {
+            return screenFrame
+        }
+        return NSRect(
+            x: pointer.x - fallbackSize.width / 2,
+            y: pointer.y - fallbackSize.height / 2,
+            width: fallbackSize.width,
+            height: fallbackSize.height
+        )
     }
 }
 

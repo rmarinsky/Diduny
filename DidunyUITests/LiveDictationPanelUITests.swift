@@ -30,7 +30,7 @@ final class LiveDictationPanelUITests: DidunyUITestCase {
     /// T1-DI-21
     func test_outputMenuSearchAndPick() {
         let app = openLivePanel("dictation")
-        let output = element(app, "livePanel.output")
+        let output = app.buttons["livePanel.output"]
         waitForElement(output, toMatch: "isHittable == true")
         output.click()
         let search = waitForElement(element(app, "pickerMenu.search"))
@@ -96,7 +96,7 @@ final class LiveDictationPanelUITests: DidunyUITestCase {
     /// Deviation from the test-plan row: Roman's 2026-11-09 brief keeps the text, so no calm box with text.
     func test_engineMenuPickWithoutLiveText() {
         let app = openLivePanel("dictation")
-        let engine = element(app, "livePanel.engine")
+        let engine = app.buttons["livePanel.engine"]
         waitForElement(engine, toMatch: "isHittable == true")
         engine.click()
         waitForElement(element(app, "pickerMenu.row.diduny-cloud"))
@@ -114,7 +114,7 @@ final class LiveDictationPanelUITests: DidunyUITestCase {
         let app = openLivePanel("dictation")
         let copy = element(app, "livePanel.copy")
         waitForElement(copy, toMatch: "isEnabled == true")
-        element(app, "livePanel.engine").click()
+        app.buttons["livePanel.engine"].click()
         let apple = element(app, "pickerMenu.row.apple-speech")
         waitForElement(apple, toMatch: "isHittable == true")
         apple.click()

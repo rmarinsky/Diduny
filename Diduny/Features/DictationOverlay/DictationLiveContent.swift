@@ -35,12 +35,13 @@ struct DictationLiveContent: View {
     private var compactRouteBar: some View {
         HStack(spacing: DS.Space.xs) {
             outputField
+                .frame(maxWidth: .infinity)
             Text("·")
                 .font(DS.Font.caption)
                 .foregroundStyle(DS.Palette.secondary)
                 .accessibilityHidden(true)
             engineField
-            Spacer(minLength: DS.Space.xs)
+                .frame(maxWidth: .infinity)
             inlineAudioMeter
         }
         .padding(.horizontal, 6)

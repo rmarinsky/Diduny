@@ -17,7 +17,7 @@ struct DidunyFloatingShellModifier: ViewModifier {
         if #available(macOS 26.0, *) {
             content
                 .glassEffect(.regular.tint(DS.Palette.panel.opacity(0.16)), in: shape)
-                .overlay(shape.strokeBorder(DS.Palette.line.opacity(0.40), lineWidth: 0.5))
+                .overlay(shape.strokeBorder(DS.Palette.line.opacity(0.40), lineWidth: 0.5).allowsHitTesting(false))
         } else {
             content
                 .background {
@@ -27,7 +27,7 @@ struct DidunyFloatingShellModifier: ViewModifier {
                     }
                     .clipShape(shape)
                 }
-                .overlay(shape.strokeBorder(DS.Palette.line, lineWidth: DS.Panel.borderWidth))
+                .overlay(shape.strokeBorder(DS.Palette.line, lineWidth: DS.Panel.borderWidth).allowsHitTesting(false))
         }
     }
 }
@@ -45,11 +45,11 @@ struct DidunyFloatingWellModifier: ViewModifier {
         if #available(macOS 26.0, *) {
             content
                 .background(DS.Palette.box.opacity(0.36), in: shape)
-                .overlay(shape.strokeBorder(DS.Palette.line.opacity(0.32), lineWidth: 0.5))
+                .overlay(shape.strokeBorder(DS.Palette.line.opacity(0.32), lineWidth: 0.5).allowsHitTesting(false))
         } else {
             content
                 .background(DS.Palette.box.opacity(0.56), in: shape)
-                .overlay(shape.strokeBorder(DS.Palette.line.opacity(0.45), lineWidth: 0.5))
+                .overlay(shape.strokeBorder(DS.Palette.line.opacity(0.45), lineWidth: 0.5).allowsHitTesting(false))
         }
     }
 }
