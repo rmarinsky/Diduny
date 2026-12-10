@@ -152,7 +152,8 @@ final class LibraryDatabaseTests: XCTestCase {
         try relaunched.restore([a, b])
         let c = recording("c", at: 50)
         try relaunched.sync([c, a, b])
-        XCTAssertEqual(try LibraryDatabase.readLibrary(in: directory)?.recordings.first?.title, "c")
+        // a and b restored to 2 and 1; the unreadable row keeps 9, so c must take 10, not 3.
+        XCTAssertEqual(uniqueSequences(in: directory), [1, 2, 9, 10])
     }
 
     func test_aFailedWriteDoesNotKeepASequenceForTheUnwrittenRow() throws {
