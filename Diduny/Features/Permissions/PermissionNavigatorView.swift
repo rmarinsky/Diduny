@@ -18,6 +18,9 @@ final class PermissionNavigatorModel {
 /// Option C compact floating guide anchored to the edge of macOS System Settings.
 /// Shows the exact control to flip next to the running Diduny build and pulses once when granted.
 struct PermissionNavigatorView: View {
+    /// Width of card (248) + arrow (22) + spacing (4) + outer padding (8).
+    static let arrowInclusiveWidth: CGFloat = 282
+
     let model: PermissionNavigatorModel
     let onClose: () -> Void
 

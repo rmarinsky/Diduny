@@ -1,6 +1,15 @@
 import AppKit
 import SwiftUI
 
+private final class HistoryPalettePanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+
+    override func sendEvent(_ event: NSEvent) {
+        KeyboardFocusRing.shared.note(event)
+        super.sendEvent(event)
+    }
+}
+
 @MainActor
 final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
     static let shared = HistoryPaletteWindowController()
@@ -37,7 +46,7 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
         let view = HistoryPaletteView(model: model)
         let hostingView = NSHostingView(rootView: view.focusRingOnlyAfterTab())
 
-        let panel = FocusRingPanel(
+        let panel = HistoryPalettePanel(
             contentRect: NSRect(origin: .zero, size: hostingView.fittingSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,

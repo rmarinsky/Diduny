@@ -214,7 +214,7 @@ struct CalendarReminderView: View {
                     earlyHeader(meeting, now: context.date)
                     earlyCountdownBar(meeting, now: context.date)
                     earlyMetaRow(meeting)
-                    if showEarlyDetails {
+                    if showEarlyDetails && !connection.configuration.hideNames {
                         earlyDetailsWell(meeting)
                             .transition(.opacity)
                     }
@@ -529,9 +529,9 @@ struct CalendarReminderView: View {
                     Text(meeting.start.formatted(date: .omitted, time: .shortened)).foregroundStyle(.secondary)
                     Spacer()
                     if meeting.meetingURL != nil {
-                        Button("Join") { join(meeting, connection.configuration.recordOnJoin, localOverride) }
+                        Button("Join") { join(meeting, connection.configuration.recordOnJoin, nil) }
                     } else {
-                        Button("Record meeting") { join(meeting, true, localOverride) }
+                        Button("Record meeting") { join(meeting, true, nil) }
                     }
                 }
             }

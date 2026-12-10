@@ -127,17 +127,30 @@ final class PermissionNavigatorController {
                     missingTicks = 0
                     self.position(panel: panel, model: model, beside: settingsFrame)
                 } else {
-                    missingTicks += 1
-                    // Allow up to ~3 s for System Settings to launch; close shortly after user quits it.
-                    let limit = everFoundSettings ? 12 : 75
-                    if missingTicks >= limit {
-                        self.dismiss()
-                        break
+                    let settingsRunning = !NSRunningApplication
+                        .runningApplications(withBundleIdentifier: SystemSettingsWindowTracker.systemSettingsBundleID)
+                        .isEmpty
+                    if everFoundSettings && settingsRunning {
+                        // System Settings is minimized or on another Space: hide the guide, keep polling.
+                        if panel.isVisible { panel.orderOut(nil) }
+                    } else {
+                        missingTicks += 1
+                        // Allow up to ~3 s for System Settings to launch; tear down once Settings quits.
+                        let limit = everFoundSettings ? 5 : 75
+                        if missingTicks >= limit {
+                            self.dismiss()
+                            break
+                        }
                     }
                 }
                 try? await Task.sleep(for: .milliseconds(40))
             }
         }
+    }
+
+    private func isFrontmostAppAllowed() -> Bool {
+        guard let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
+        return bundleID == Bundle.main.bundleIdentifier || Self.allowedFrontmostBundleIDs.contains(bundleID)
     }
 
     private func updatePositionAndShow() {
@@ -149,16 +162,19 @@ final class PermissionNavigatorController {
 
     private func position(panel: PermissionNavigatorPanel, model: PermissionNavigatorModel, beside settingsFrame: CGRect) {
         let visibleFrame = SystemSettingsWindowTracker.visibleFrame(for: settingsFrame)
-        let size = panel.contentView?.fittingSize ?? panel.frame.size
+        let fitting = panel.contentView?.fittingSize ?? panel.frame.size
+        // Measure fit against the constant arrow-inclusive width so toggling `.none` never oscillates.
+        let layoutSize = CGSize(width: max(fitting.width, PermissionNavigatorView.arrowInclusiveWidth), height: fitting.height)
         let placement = SystemSettingsWindowTracker.placement(
             settingsFrame: settingsFrame,
-            panelSize: size,
+            panelSize: layoutSize,
             visibleFrame: visibleFrame
         )
         if model.arrowEdge != placement.arrowEdge {
             model.arrowEdge = placement.arrowEdge
         }
-        let targetFrame = NSRect(origin: placement.origin, size: size)
+        let targetSize = panel.contentView?.fittingSize ?? fitting
+        let targetFrame = NSRect(origin: placement.origin, size: targetSize)
         if abs(panel.frame.origin.x - targetFrame.origin.x) > 0.5
             || abs(panel.frame.origin.y - targetFrame.origin.y) > 0.5
             || abs(panel.frame.width - targetFrame.width) > 0.5
@@ -166,7 +182,7 @@ final class PermissionNavigatorController {
         {
             panel.setFrame(targetFrame, display: true)
         }
-        if !panel.isVisible {
+        if !panel.isVisible && (model.isGranted || isFrontmostAppAllowed()) {
             panel.orderFrontRegardless()
             model.isVisible = true
         }

@@ -420,7 +420,9 @@ private struct HistoryPreviewBody: View {
             .task(id: entry.id) {
                 fullImage = nil
                 guard let imageURL else { return }
-                fullImage = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: imageURL) }.value
+                let loaded = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: imageURL) }.value
+                guard !Task.isCancelled else { return }
+                fullImage = loaded
             }
 
         case .text, .diduny:
