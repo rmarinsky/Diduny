@@ -55,6 +55,7 @@ struct TranslateMeetingPanelContent<Waveform: View>: View {
                 }
             )
             .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel(Text("Between"))
             RouteBarJoiner()
             Group {
                 if model.engines.count <= 1 {
@@ -69,6 +70,7 @@ struct TranslateMeetingPanelContent<Waveform: View>: View {
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel(Text("Engine"))
             Spacer(minLength: 0)
             waveform()
         }

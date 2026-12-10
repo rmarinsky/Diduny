@@ -142,6 +142,19 @@ final class LibraryDatabaseTests: XCTestCase {
         XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["d", "a", "b", "c"])
     }
 
+    func test_aRestoreKeepsNewRowsAboveARowThisBuildCannotRead() throws {
+        let url = directory.appendingPathComponent(LibraryDatabase.fileName)
+        let a = recording("a", at: 300), b = recording("b", at: 200)
+        try LibraryDatabase(url: url).sync([a, b])
+        try sqlite(url, "INSERT INTO recordings (id, seq, created_at, type, status, audio_file_name, meta) VALUES ('\(UUID().uuidString)', 9, 0, 'meeting', 'unprocessed', 'x.flac', X'00')")
+        let relaunched = LibraryDatabase(url: url)
+        _ = try relaunched.load()
+        try relaunched.restore([a, b])
+        let c = recording("c", at: 50)
+        try relaunched.sync([c, a, b])
+        XCTAssertEqual(try LibraryDatabase.readLibrary(in: directory)?.recordings.first?.title, "c")
+    }
+
     func test_aFailedWriteDoesNotKeepASequenceForTheUnwrittenRow() throws {
         let database = LibraryDatabase(url: directory.appendingPathComponent(LibraryDatabase.fileName))
         let a = recording("a", at: 1)

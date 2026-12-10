@@ -355,6 +355,7 @@ struct MeetingLiveContent<Waveform: View>: View {
                 RouteBarJoiner(text: state.segment == .recordOnly ? LocalizedStringKey(state.fieldLabel) : "via")
                     .padding(.leading, 2)
                 engineField.fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel(Text(LocalizedStringKey(state.fieldLabel)))
                 if let translate {
                     RouteBarJoiner(text: "· Translate")
                     PickerField(
@@ -369,6 +370,7 @@ struct MeetingLiveContent<Waveform: View>: View {
                         }
                     )
                     .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel(Text("Translate"))
                 }
                 Spacer(minLength: 0)
             }

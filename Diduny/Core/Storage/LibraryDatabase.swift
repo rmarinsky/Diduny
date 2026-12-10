@@ -181,6 +181,7 @@ final class LibraryDatabase {
         try sync(snapshot)
         try exec("BEGIN IMMEDIATE")
         var restored: [UUID: Int64] = [:]
+        var maxSequence = Int64(snapshot.count)
         do {
             let setSequence = try prepare("UPDATE recordings SET seq = ? WHERE id = ?")
             defer { sqlite3_finalize(setSequence) }
@@ -189,13 +190,17 @@ final class LibraryDatabase {
                 try run(setSequence, [.int(sequence), .text(recording.id.uuidString)])
                 restored[recording.id] = sequence
             }
+            // Rows this build cannot read keep their sequences; a new row must still go above them.
+            let highest = try prepare("SELECT MAX(seq) FROM recordings")
+            defer { sqlite3_finalize(highest) }
+            if sqlite3_step(highest) == SQLITE_ROW { maxSequence = max(maxSequence, sqlite3_column_int64(highest, 0)) }
             try exec("COMMIT")
         } catch {
             _ = try? exec("ROLLBACK")
             throw error
         }
         sequences = restored
-        lastSequence = Int64(snapshot.count)
+        lastSequence = maxSequence
     }
 
     // MARK: - Folders
