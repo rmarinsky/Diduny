@@ -37,7 +37,8 @@ struct ModesSettingsView: View {
                 }
                 uniformRow.padding(.bottom, DS.Space.lg)
                 grid(widths: ModesGrid.flexibleWidths(total: contentWidth))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // minWidth 0: reports the column's width, not the grid's, so narrowing the window shrinks the grid back.
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                     .onGeometryChange(for: CGFloat.self, of: \.size.width) { contentWidth = $0 }
                 footer.padding(.top, 12)
             }
