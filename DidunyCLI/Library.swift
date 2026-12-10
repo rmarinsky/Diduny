@@ -49,16 +49,19 @@ struct Library {
     let isAppLibrary: Bool
 
     func load() throws -> [Recording] {
-        let recordings: [Recording]?
+        let snapshot: LibraryDatabase.LibrarySnapshot?
         do {
-            recordings = try LibraryDatabase.readRecordings(in: directory)
+            snapshot = try LibraryDatabase.readLibrary(in: directory)
         } catch {
             throw CLIError("Could not read the library in \(directory.path) (\(error)). It may come from a newer Diduny than this tool.")
         }
-        guard let recordings else {
+        guard let snapshot else {
             throw CLIError("No Diduny library at \(directory.path). Record something in Diduny first, or pass --library <folder>.")
         }
-        return recordings.sorted { $0.createdAt > $1.createdAt }
+        guard snapshot.skipped == 0 else {
+            throw CLIError("Could not read \(snapshot.skipped) recording(s) in \(directory.path). Update this tool to match Diduny, or pass a full id instead of latest.")
+        }
+        return snapshot.recordings.sorted { $0.createdAt > $1.createdAt }
     }
 
     func audioURL(_ recording: Recording) -> URL {

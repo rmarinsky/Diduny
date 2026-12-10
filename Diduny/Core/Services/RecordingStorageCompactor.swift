@@ -77,12 +77,21 @@ final class RecordingStorageCompactor {
                     try? await Task.sleep(for: pause)
                     continue
                 }
-                let done = await storage.compactStoredAudio(id: id) { [weak self] in self?.mayWork ?? false }
-                // Stopped because work started: the same file is tried again when the Mac is free.
-                if !done, mayWork { gaveUp.insert(id) }
-                if done, storage.compactionCandidates().contains(id) { gaveUp.insert(id) }
+                let outcome = await storage.compactStoredAudio(id: id) { [weak self] in self?.mayWork ?? false }
+                if Self.givesUp(after: outcome, stillCandidate: storage.compactionCandidates().contains(id)) {
+                    gaveUp.insert(id)
+                }
                 try? await Task.sleep(for: gap)
             }
         } while passRequested && !Task.isCancelled
+    }
+
+    /// An encoder stopped because work started is tried again this session; a real failure is not.
+    static func givesUp(after outcome: AudioCompactionOutcome, stillCandidate: Bool) -> Bool {
+        switch outcome {
+        case .deferred: false
+        case .failed: true
+        case .done: stillCandidate
+        }
     }
 }

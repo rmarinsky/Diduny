@@ -31,6 +31,9 @@ final class LibraryDatabase {
     private var db: OpaquePointer?
     /// What the file holds, as this connection last read or wrote it.
     private var persisted: [UUID: Recording] = [:]
+    /// Sequence of every id this connection has seen, including rows later deleted, so a
+    /// failed delete that restores the snapshot cannot sort the restored row to the top.
+    private var sequences: [UUID: Int64] = [:]
     private var lastSequence: Int64 = 0
     private(set) var lastSyncStats = SyncStats()
 
@@ -63,11 +66,13 @@ final class LibraryDatabase {
         var recordings: [Recording] = []
         var skipped = 0
         var maxSequence: Int64 = 0
+        var nextSequences: [UUID: Int64] = [:]
         while true {
             let step = sqlite3_step(statement)
             if step == SQLITE_DONE { break }
             guard step == SQLITE_ROW else { throw failure("read") }
-            maxSequence = max(maxSequence, sqlite3_column_int64(statement, 0))
+            let seq = sqlite3_column_int64(statement, 0)
+            maxSequence = max(maxSequence, seq)
             guard let meta = blob(statement, 1),
                   var recording = try? Self.decoder.decode(Recording.self, from: meta)
             else { skipped += 1; continue }
@@ -77,9 +82,11 @@ final class LibraryDatabase {
                 }
                 transcript.apply(to: &recording)
             }
+            nextSequences[recording.id] = seq
             recordings.append(recording)
         }
         persisted = Dictionary(recordings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        sequences = nextSequences
         lastSequence = maxSequence
         return (recordings, skipped)
     }
@@ -122,9 +129,17 @@ final class LibraryDatabase {
                 let old = persisted[recording.id]
                 let id = recording.id.uuidString
                 if old.map(Self.withoutTranscript) != Self.withoutTranscript(recording) {
-                    if old == nil { sequence += 1 }
+                    let rowSequence: Int64
+                    if let kept = sequences[recording.id] {
+                        rowSequence = kept
+                        sequence = max(sequence, kept)
+                    } else {
+                        sequence += 1
+                        rowSequence = sequence
+                        sequences[recording.id] = rowSequence
+                    }
                     try run(upsert, [
-                        .text(id), .int(sequence), .double(recording.createdAt.timeIntervalSince1970),
+                        .text(id), .int(rowSequence), .double(recording.createdAt.timeIntervalSince1970),
                         .text(recording.type.rawValue), .text(recording.status.rawValue),
                         .text(recording.audioFileName),
                         .blob(Self.encoder.encode(Self.withoutTranscript(recording))),
@@ -159,19 +174,41 @@ final class LibraryDatabase {
 
     // MARK: - Folders
 
+    /// A library folder as last read: rows that do not decode are counted, not thrown.
+    struct LibrarySnapshot: Equatable {
+        var recordings: [Recording]
+        var skipped: Int
+    }
+
     /// Reads a library folder without changing it: `library.sqlite` when present, else the legacy
     /// JSON. Rows that do not decode are skipped. nil when the folder holds neither.
-    static func readRecordings(in directory: URL) throws -> [Recording]? {
+    static func readLibrary(in directory: URL) throws -> LibrarySnapshot? {
         let databaseURL = directory.appendingPathComponent(fileName)
         if FileManager.default.fileExists(atPath: databaseURL.path) {
             let database = LibraryDatabase(url: databaseURL, readOnly: true)
             defer { database.close() }
-            return try database.load().recordings
+            let loaded = try database.load()
+            return LibrarySnapshot(recordings: loaded.recordings, skipped: loaded.skipped)
         }
         let legacyURL = directory.appendingPathComponent(legacyFileName)
         guard FileManager.default.fileExists(atPath: legacyURL.path) else { return nil }
         let rows = try decoder.decode([LenientRecording].self, from: Data(contentsOf: legacyURL))
-        return rows.compactMap(\.recording)
+        return LibrarySnapshot(recordings: rows.compactMap(\.recording), skipped: 0)
+    }
+
+    static func readRecordings(in directory: URL) throws -> [Recording]? {
+        try readLibrary(in: directory)?.recordings
+    }
+
+    /// For the CLI: every row, or a throw when a row does not decode (a newer app wrote it).
+    static func readCompleteRecordings(in directory: URL) throws -> [Recording] {
+        guard let snapshot = try readLibrary(in: directory) else {
+            throw Failure(description: "no library")
+        }
+        guard snapshot.skipped == 0 else {
+            throw Failure(description: "\(snapshot.skipped) recording(s) could not be read")
+        }
+        return snapshot.recordings
     }
 
     /// True when the folder holds a library index, SQLite or legacy JSON.

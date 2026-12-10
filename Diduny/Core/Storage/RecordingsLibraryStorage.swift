@@ -1180,14 +1180,15 @@ final class RecordingsLibraryStorage {
     /// 2. re-encodes WAV or FLAC to AAC `.m4a` (`AudioCompressionService.libraryAACArguments`), checks the
     ///    new file is as long as the old one, points the row at it (written to the index at once), and only
     ///    then removes the old file. When anything fails, or `shouldContinue` says stop, the old file stays.
-    /// Returns true when the recording needs nothing more.
     @discardableResult
-    func compactStoredAudio(id: UUID, shouldContinue: @escaping @MainActor () -> Bool = { true }) async -> Bool {
+    func compactStoredAudio(
+        id: UUID, shouldContinue: @escaping @MainActor () -> Bool = { true }
+    ) async -> AudioCompactionOutcome {
         guard allowsLibraryMutation(),
               let recording = recordings.first(where: { $0.id == id }), Self.isProcessed(recording)
-        else { return false }
+        else { return .failed }
         let source = recordingsDir.appendingPathComponent(recording.audioFileName)
-        guard fileManager.fileExists(atPath: source.path) else { return false }
+        guard fileManager.fileExists(atPath: source.path) else { return .failed }
 
         for ext in ["flac", "wav"] {
             let tracks = recordingsDir.appendingPathComponent("\(id.uuidString).tracks.\(ext)")
@@ -1202,7 +1203,7 @@ final class RecordingsLibraryStorage {
                     try? fileManager.removeItem(at: recordingsDir.appendingPathComponent("\(id.uuidString).\(ext)"))
                 }
             }
-            return true
+            return .done
         }
 
         let temporary = recordingsDir.appendingPathComponent(".\(id.uuidString).compacting.m4a")
@@ -1215,17 +1216,22 @@ final class RecordingsLibraryStorage {
             guard sameLength else { throw CocoaError(.fileReadCorruptFile) }
         } catch {
             try? fileManager.removeItem(at: temporary)
+            if !(await shouldContinue()) { return .deferred }
             Log.app.warning("Recording \(id, privacy: .public) not compacted; the original stays: \(String(describing: error))")
-            return false
+            return .failed
         }
 
         // The row may have changed while the encoder ran: re-transcribed, trimmed or deleted.
-        guard shouldContinue(), allowsLibraryMutation(),
+        guard shouldContinue() else {
+            try? fileManager.removeItem(at: temporary)
+            return .deferred
+        }
+        guard allowsLibraryMutation(),
               let index = recordings.firstIndex(where: { $0.id == id }),
               recordings[index].audioFileName == recording.audioFileName, Self.isProcessed(recordings[index])
         else {
             try? fileManager.removeItem(at: temporary)
-            return false
+            return .failed
         }
         let previous = recordings[index]
         do {
@@ -1234,20 +1240,20 @@ final class RecordingsLibraryStorage {
         } catch {
             try? fileManager.removeItem(at: temporary)
             Log.app.warning("Compacted audio not kept: \(error.localizedDescription)")
-            return false
+            return .failed
         }
         recordings[index].audioFileName = target.lastPathComponent
         recordings[index].fileSizeBytes = (try? fileManager.attributesOfItem(atPath: target.path)[.size] as? Int64) ?? 0
         guard saveMetadataSynchronously() else {
             recordings[index] = previous
             try? fileManager.removeItem(at: target)
-            return false
+            return .failed
         }
         try? fileManager.removeItem(at: source)
         Log.app.info(
             "Recording \(id, privacy: .public) compacted: \(previous.fileSizeBytes, privacy: .public) → \(self.recordings[index].fileSizeBytes, privacy: .public) bytes"
         )
-        return true
+        return .done
     }
 
     /// Both files open and last as long, give or take half a second (AAC frames, resampling).
@@ -1814,4 +1820,12 @@ final class RecordingsLibraryStorage {
         let header = (try? handle.read(upToCount: 12)) ?? Data()
         return detectedAudioFileExtension(for: header)
     }
+}
+
+/// Result of `compactStoredAudio`. `.deferred` must not be remembered as a session failure:
+/// work started, so the same file is tried again when the Mac is free.
+enum AudioCompactionOutcome: Equatable, Sendable {
+    case done
+    case deferred
+    case failed
 }

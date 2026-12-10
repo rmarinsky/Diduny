@@ -96,6 +96,31 @@ final class LibraryDatabaseTests: XCTestCase {
         XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["c", "a", "b"])
     }
 
+    func test_restoringADeletedRowKeepsItsPlace() throws {
+        let database = LibraryDatabase(url: directory.appendingPathComponent(LibraryDatabase.fileName))
+        let a = recording("a", at: 300), b = recording("b", at: 200), c = recording("c", at: 100)
+        try database.sync([a, b, c])
+        try database.sync([a, b])
+        try database.sync([a, b, c])
+        XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["a", "b", "c"])
+    }
+
+    func test_aCompleteReadThrowsWhenARowDoesNotDecode() throws {
+        let database = LibraryDatabase(url: directory.appendingPathComponent(LibraryDatabase.fileName))
+        try database.sync([recording("ok", at: 1)])
+        database.close()
+        try sqlite(
+            directory.appendingPathComponent(LibraryDatabase.fileName),
+            """
+            INSERT INTO recordings (id, seq, created_at, type, status, audio_file_name, meta)
+            VALUES ('00000000-0000-0000-0000-000000000099', 99, 0, 'meeting', 'transcribed', 'x.wav', x'00')
+            """
+        )
+        XCTAssertEqual(try LibraryDatabase.readLibrary(in: directory)?.skipped, 1)
+        XCTAssertEqual(try LibraryDatabase.readRecordings(in: directory)?.map(\.title), ["ok"])
+        XCTAssertThrowsError(try LibraryDatabase.readCompleteRecordings(in: directory))
+    }
+
     func test_importMovesTheJSONOnce_andKeepsItAsABackup() throws {
         let rows = [recording("new", at: 1_765_000_000.25, transcript: "Привіт"), recording("old", at: 1_700_000_000)]
         let legacy = directory.appendingPathComponent(LibraryDatabase.legacyFileName)
@@ -224,7 +249,7 @@ final class RecordingCompactionTests: XCTestCase {
 
         let done = await storage.compactStoredAudio(id: id)
 
-        XCTAssertTrue(done)
+        XCTAssertEqual(done, .done)
         let row = try XCTUnwrap(storage.recordings.first { $0.id == id })
         XCTAssertEqual(row.audioFileName, "\(id.uuidString).m4a")
         XCTAssertEqual(try files(), ["\(id.uuidString).m4a"])
@@ -261,7 +286,7 @@ final class RecordingCompactionTests: XCTestCase {
         XCTAssertEqual(storage.compactionCandidates(), [])
         let done = await storage.compactStoredAudio(id: id)
 
-        XCTAssertFalse(done)
+        XCTAssertEqual(done, .failed)
         XCTAssertEqual(try files(), before)
     }
 
@@ -272,7 +297,7 @@ final class RecordingCompactionTests: XCTestCase {
 
         let done = await storage.compactStoredAudio(id: id)
 
-        XCTAssertFalse(done)
+        XCTAssertEqual(done, .failed)
         XCTAssertEqual(storage.recordings.first { $0.id == id }, before)
         XCTAssertEqual(try files(), [before.audioFileName])
     }
@@ -283,7 +308,7 @@ final class RecordingCompactionTests: XCTestCase {
 
         let done = await storage.compactStoredAudio(id: id, shouldContinue: { false })
 
-        XCTAssertFalse(done)
+        XCTAssertEqual(done, .deferred)
         XCTAssertEqual(storage.recordings.first { $0.id == id }?.audioFileName, before.audioFileName)
         XCTAssertTrue(try files().contains(before.audioFileName))
         XCTAssertFalse(try files().contains { $0.contains("compacting") })
@@ -292,13 +317,13 @@ final class RecordingCompactionTests: XCTestCase {
     func test_anOldFileLeftByACrashIsRemoved() async throws {
         let id = try processedMeeting()
         let first = await storage.compactStoredAudio(id: id)
-        XCTAssertTrue(first)
+        XCTAssertEqual(first, .done)
         try Data("left".utf8).write(to: recordingsDirectory.appendingPathComponent("\(id.uuidString).flac"))
         XCTAssertEqual(storage.compactionCandidates(), [id])
 
         let second = await storage.compactStoredAudio(id: id)
 
-        XCTAssertTrue(second)
+        XCTAssertEqual(second, .done)
         XCTAssertEqual(try files(), ["\(id.uuidString).m4a"])
     }
 
@@ -322,6 +347,13 @@ final class RecordingCompactionTests: XCTestCase {
             XCTAssertEqual(compactor.mayWork, mayWork, "\(state.rawValue)")
         }
         XCTAssertFalse(RecordingStorageCompactor(storage: storage, isIdle: { false }).mayWork)
+    }
+
+    func test_compactorDoesNotGiveUpWhenWorkStopsTheEncoder() {
+        XCTAssertFalse(RecordingStorageCompactor.givesUp(after: .deferred, stillCandidate: true))
+        XCTAssertTrue(RecordingStorageCompactor.givesUp(after: .failed, stillCandidate: true))
+        XCTAssertTrue(RecordingStorageCompactor.givesUp(after: .done, stillCandidate: true))
+        XCTAssertFalse(RecordingStorageCompactor.givesUp(after: .done, stillCandidate: false))
     }
 }
 
@@ -370,5 +402,47 @@ final class StaleInProgressCleanupTests: XCTestCase {
         XCTAssertEqual(saved.status, .unprocessed)
         XCTAssertEqual(saved.recoverySource, .orphanedSession)
         XCTAssertTrue(storage.hasPlayableAudio(for: saved))
+    }
+
+    func test_aStaleFolderWithOnlyTracksIsNotDeleted() async throws {
+        let store = try InProgressRecordingStore(baseDirectory: directory.appendingPathComponent("InProgressRecordings"))
+        let storage = RecordingsLibraryStorage(baseDirectory: directory, batchStorage: try TranscriptionBatchStorage(baseDirectory: directory))
+        let recovery = MeetingRecoveryService(storage: storage, inProgressStore: store)
+        let id = UUID()
+        let folder = try await store.directoryURL(for: id)
+        try writeTone(to: folder.appendingPathComponent("tracks.wav"), seconds: 2, sampleRate: 16000, channels: 2)
+        try await age(folder, days: 8)
+
+        let cleared = await AppDelegate().clearStaleInProgressMeetings(store: store, storage: storage, recovery: recovery, activeID: nil)
+
+        XCTAssertEqual(cleared, [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("tracks.wav").path))
+    }
+
+    func test_aStaleFolderThatCannotBeListedIsLeftInPlace() async throws {
+        let store = try InProgressRecordingStore(baseDirectory: directory.appendingPathComponent("InProgressRecordings"))
+        let storage = RecordingsLibraryStorage(baseDirectory: directory, batchStorage: try TranscriptionBatchStorage(baseDirectory: directory))
+        let recovery = MeetingRecoveryService(storage: storage, inProgressStore: store)
+        let id = UUID()
+        let folder = try await store.directoryURL(for: id)
+        try writeTone(to: try await store.chunkURL(for: id), seconds: 1)
+        try await age(folder, days: 8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+
+        let cleared = await AppDelegate().clearStaleInProgressMeetings(store: store, storage: storage, recovery: recovery, activeID: nil)
+
+        XCTAssertEqual(cleared, [])
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: try await store.chunkURL(for: id).path))
+    }
+
+    func test_tracksCountAsRecordedAudio_listingFailuresDoNot() {
+        let tracks = URL(fileURLWithPath: "/tmp/tracks.wav")
+        let chunk = URL(fileURLWithPath: "/tmp/chunk_001.wav")
+        XCTAssertTrue(StaleInProgressAudio.containsRecordedAudio(in: [tracks]))
+        XCTAssertFalse(StaleInProgressAudio.containsRecordedAudio(in: [URL(fileURLWithPath: "/tmp/manifest.json")]))
+        XCTAssertFalse(StaleInProgressAudio.containsRecordedAudio(in: [chunk], chunkHasNoAudio: { _ in true }))
+        XCTAssertTrue(StaleInProgressAudio.containsRecordedAudio(in: [chunk], chunkHasNoAudio: { _ in false }))
     }
 }

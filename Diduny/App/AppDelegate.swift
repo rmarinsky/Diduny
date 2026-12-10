@@ -20,6 +20,30 @@ enum RecordingKind {
     }
 }
 
+/// Files in `InProgressRecordings/` that still hold recorded audio. A listing failure must not
+/// look like an empty folder: cleanup skips that case and leaves the folder in place.
+enum StaleInProgressAudio {
+    static func isTracksFile(_ url: URL) -> Bool {
+        let name = url.lastPathComponent.lowercased()
+        return name == "tracks.wav" || name == "tracks.flac"
+    }
+
+    static func isChunkFile(_ url: URL) -> Bool {
+        url.pathExtension.lowercased() == "wav" && url.lastPathComponent.hasPrefix("chunk_")
+    }
+
+    static func containsRecordedAudio(
+        in urls: [URL],
+        chunkHasNoAudio: (URL) throws -> Bool = MeetingChunkStitcher.hasNoAudio
+    ) -> Bool {
+        urls.contains { url in
+            if isTracksFile(url) { return true }
+            guard isChunkFile(url) else { return false }
+            return (try? chunkHasNoAudio(url)) != true
+        }
+    }
+}
+
 private final class SleepRecordingFlushBridge {
     private let meetingRecorderService: MeetingRecorderService
     private let stateLock = NSLock()
@@ -659,11 +683,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cutoff = now.addingTimeInterval(-Double(Self.staleInProgressDays) * 86400)
         var cleared = Set<UUID>()
         for id in ids where id != activeID {
-            guard let directory = try? await store.directoryURL(for: id),
+            guard let directory = await store.existingDirectoryURL(for: id),
                   Self.lastModified(directory) < cutoff
             else { continue }
-            let chunks = MeetingRecoveryService.chunkURLs(in: directory, manifest: nil)
-            let hasAudio = chunks.contains { (try? MeetingChunkStitcher.hasNoAudio($0)) != true }
+            let contents: [URL]
+            do {
+                contents = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            } catch {
+                continue
+            }
+            let hasAudio = StaleInProgressAudio.containsRecordedAudio(in: contents)
             if hasAudio {
                 guard storage.recordings.first(where: { $0.id == id })?.status == .needsRecovery,
                       await recovery.resolve(recordingID: id, action: .saveAudioOnly) == .completed
