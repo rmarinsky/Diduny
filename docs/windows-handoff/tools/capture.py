@@ -1,5 +1,6 @@
-"""Launches the Diduny DEV build with UI-test fixtures and captures its windows with screencapture.
-Usage: python3 capture.py <Diduny DEV.app> <out dir> [group ...]"""
+"""Launches a Debug build with its own bundle ID (see screenshots/INDEX.md) with UI-test fixtures and
+captures its windows with screencapture. "Diduny DEV" ignores the fixtures.
+Usage: python3 capture.py <Diduny Capture.app> <out dir> [group ...]"""
 import json, os, subprocess, sys, time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
