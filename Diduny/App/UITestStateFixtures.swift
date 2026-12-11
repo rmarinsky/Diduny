@@ -57,6 +57,8 @@
             "shortcuts": std("settings.modes"),
             "clipboard": std("settings.clipboard", ["--ui-testing-clipboard=sample"]),
             "clipboard-empty": std("settings.clipboard", ["--ui-testing-clipboard=empty"]),
+            "history-palette": std("historyPalette", ["--ui-testing-clipboard=sample"]),
+            "permission-navigator": std("permissionNavigator"),
             "busy-blocks": std("settings.meetings.busyBlocks", ["--ui-testing-calendar=sample"]),
             "calendar-week": std("settings.calendar", ["--ui-testing-calendar=sample"]),
         ]
@@ -91,6 +93,14 @@
                     MainWindowController.shared.requestedMeetingsTab = .busyBlocks
                 }
                 appDelegate.openMainWindow(section: section ?? .general)
+                // `--ui-testing-window-size=1440x900`: a larger main window for screenshots.
+                if let size = UITestHarness.value(of: "--ui-testing-window-size")?.split(separator: "x").compactMap({ Double($0) }),
+                   size.count == 2 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        NSApp.windows.first { $0.isVisible && $0.title == "Diduny" }?
+                            .setContentSize(NSSize(width: size[0], height: size[1]))
+                    }
+                }
             case "commandPanel":
                 if parts.count > 1, parts[1] == "prompt" {
                     EdgeCommandPanelController.shared.showMeetingSuggestion(DetectedMeeting(id: UUID(), client: .zoom))
@@ -100,6 +110,11 @@
                 }
             case "onboarding":
                 OnboardingWindowController.shared.showOnboarding()
+            case "historyPalette":
+                HistoryPaletteWindowController.shared.showWindow()
+            case "permissionNavigator":
+                NSWorkspace.shared.open(URL(string: PermissionType.microphone.settingsURLString)!)
+                PermissionNavigatorController.shared.show(for: .microphone)
             case "livePanel":
                 guard parts.count > 1 else { return }
                 let segment = parts.count > 2 ? segment(parts[2]) : nil
