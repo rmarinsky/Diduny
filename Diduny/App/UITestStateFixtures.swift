@@ -57,6 +57,8 @@
             "shortcuts": std("settings.modes"),
             "clipboard": std("settings.clipboard", ["--ui-testing-clipboard=sample"]),
             "clipboard-empty": std("settings.clipboard", ["--ui-testing-clipboard=empty"]),
+            "busy-blocks": std("settings.meetings.busyBlocks", ["--ui-testing-calendar=sample"]),
+            "calendar-week": std("settings.calendar", ["--ui-testing-calendar=sample"]),
         ]
     }
 
@@ -85,6 +87,9 @@
             switch parts.first {
             case "settings":
                 let section = parts.count > 1 ? MainSection(rawValue: parts[1]) : nil
+                if section == .meetings, parts.count > 2, parts[2] == "busyBlocks" {
+                    MainWindowController.shared.requestedMeetingsTab = .busyBlocks
+                }
                 appDelegate.openMainWindow(section: section ?? .general)
             case "commandPanel":
                 if parts.count > 1, parts[1] == "prompt" {

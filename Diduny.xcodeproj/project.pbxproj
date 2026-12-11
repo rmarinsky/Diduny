@@ -219,6 +219,7 @@
 		5A0F8F3B8BA88EE0B38DCF98 /* ConnectMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452F045E726DADF6E51D7778 /* ConnectMetrics.swift */; };
 		5A18DAA2CFAE9E95CCA51D24 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = B9A32E3B977C8D9C16E2DC20 /* Sparkle */; };
 		5A7DA4DDED7F5A4D1947DCD0 /* ShortcutsSettingsHitTestingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4F81CA3EBCB66A1B0C08A6 /* ShortcutsSettingsHitTestingTests.swift */; };
+		5AB4FB1E3B13CA3ADDF522B0 /* UITestCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A76344F4F05B94D5302D5B16 /* UITestCalendar.swift */; };
 		5B89431A91667B55380925FB /* MainSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15385C5553FC7E235C629D0 /* MainSection.swift */; };
 		5B8BC998AB52594C75E721C0 /* ShortcutCaptureMachineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0D815AAB43E5F3DA8510E34 /* ShortcutCaptureMachineTests.swift */; };
 		5BAC7C23DB894E302D797814 /* Mono16kConverterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F68414914E06C26A51256B3F /* Mono16kConverterTests.swift */; };
@@ -1055,6 +1056,7 @@
 		A6D8F4C5FC5CDB3A9842F4F3 /* SettingsMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsMigration.swift; sourceTree = "<group>"; };
 		A71FCAF64D600F8EFA8B20A2 /* WhisperModelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperModelManager.swift; sourceTree = "<group>"; };
 		A7603C58D9BB6B5A44FBAD5C /* TypingShortcutRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingShortcutRows.swift; sourceTree = "<group>"; };
+		A76344F4F05B94D5302D5B16 /* UITestCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestCalendar.swift; sourceTree = "<group>"; };
 		A90DC34399C728FB2BD9C292 /* AuthServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthServiceTests.swift; sourceTree = "<group>"; };
 		A93C5FD49F98345A448E9EA7 /* FileTranscriptionBatchServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTranscriptionBatchServiceTests.swift; sourceTree = "<group>"; };
 		A99018E8DFBEBE3CA9BE2C26 /* MeetingSwitchMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingSwitchMachine.swift; sourceTree = "<group>"; };
@@ -2373,6 +2375,7 @@
 				BDE5770AB5E9601E0DB6B878 /* DidunyApp.swift */,
 				98F314CD2189D0E9EF5786F8 /* MeetingEngineController.swift */,
 				BF82FB57AD8E2495C1139671 /* UITestBridge.swift */,
+				A76344F4F05B94D5302D5B16 /* UITestCalendar.swift */,
 				6F517E809D6F92F01144A329 /* UITestFakeParakeetDownload.swift */,
 				BB8BEF6EAF1A1B5FD5BFBEFD /* UITestHarness.swift */,
 				1CFD896ED3FE465D169219E6 /* UITestStateFixtures.swift */,
@@ -3006,6 +3009,7 @@
 				4D10D5466C7B83FF47A47945 /* TypingSpeedMeasurement.swift in Sources */,
 				D0BDBD33AD9969711AEF33E1 /* TypingTestView.swift in Sources */,
 				EB4E1AD51157D22997EF8463 /* UITestBridge.swift in Sources */,
+				5AB4FB1E3B13CA3ADDF522B0 /* UITestCalendar.swift in Sources */,
 				4398CE8CBF93A37608E8D509 /* UITestFakeParakeetDownload.swift in Sources */,
 				A804FD4C2427569B1BFBE1FA /* UITestHarness.swift in Sources */,
 				B6AD60B12BD620CCE9D95BA9 /* UITestStateFixtures.swift in Sources */,
