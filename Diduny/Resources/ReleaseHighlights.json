@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Permission Navigator, Liquid Glass floating windows, and live transcript fix",
+    "headline": "Busy blocks across your calendar accounts",
     "highlights": [
-      "System Settings now opens with a floating Permission Navigator that points to the Diduny switch and returns to the app once access is granted.",
-      "The 5-minute meeting reminder, live recording panel, and Clipboard History share one borderless Liquid Glass shell, and Clipboard History opens under the pointer with a live preview pane.",
-      "Fixed an issue where mixing languages during live translation caused earlier target-language text to disappear from the live window."
+      "When one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts, so nobody double-books you. Turn it on in Meetings → Busy blocks.",
+      "Choose per account where blocks go, keep only \"Busy\" or add a short note, and skip events marked Free or invitations you declined. An example of your next day with meetings shows the result before you turn it on.",
+      "Blocks move and disappear with their meetings, and one click removes every block Diduny made, also from another Mac."
     ]
   },
   "uk": {
-    "headline": "Навігатор доступів, скляні вікна і виправлення живого транскрипту",
+    "headline": "Блоки «Busy» між акаунтами календаря",
     "highlights": [
-      "Під час відкриття System Settings з'являється плаваючий навігатор, який показує перемикач Diduny і повертає у застосунок після надання доступу.",
-      "Сповіщення за 5 хвилин до зустрічі, панель живого запису та історія буфера мають спільну безрамкову скляну оболонку, а історія буфера відкривається під курсором із панеллю прев'ю.",
-      "Виправлено помилку, через яку при змішуванні мов під час живого перекладу попередній текст зникав із вікна транскрипту."
+      "Коли в одному акаунті є зустріч, Diduny додає подію «Busy» на той самий час в основний календар інших акаунтів, тож вас ніхто не забронює двічі. Увімкніть у Зустрічі → Блоки «Busy».",
+      "Для кожного акаунта можна обрати, куди йдуть блоки, лишити тільки «Busy» або додати коротку нотатку, і не блокувати вільні події та відхилені запрошення. Приклад вашого наступного дня із зустрічами показує результат ще до ввімкнення.",
+      "Блоки переносяться і зникають разом із зустрічами, а один клік прибирає всі блоки Diduny, також створені на іншому Mac."
     ]
   }
 }
