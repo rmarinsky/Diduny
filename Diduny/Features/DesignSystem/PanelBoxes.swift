@@ -16,7 +16,8 @@ struct TranscriptBox<Content: View>: View {
         ScrollViewReader { proxy in
             scrollView
                 .onChange(of: autoScrollKey) { _, _ in
-                    guard isPinnedToBottom else { return }
+                    // macOS 14 cannot tell whether the user scrolled up; there the default bottom anchor follows the text.
+                    guard #available(macOS 15.0, *), isPinnedToBottom else { return }
                     proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
                 }
         }
