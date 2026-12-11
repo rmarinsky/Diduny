@@ -17,6 +17,19 @@ import XCTest
               start: t0.addingTimeInterval(from), end: t0.addingTimeInterval(to))
     }
 
+    func testRepeatedClockHourKeepsTheEventLength() {
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        let dayStart = newYork.date(from: DateComponents(year: 2026, month: 11, day: 1))!
+        let dayEnd = CalendarWeekLayout.nextDay(after: dayStart, calendar: newYork)
+        let start = ISO8601DateFormatter().date(from: "2026-11-01T05:45:00Z")! // 01:45 EDT
+        let end = ISO8601DateFormatter().date(from: "2026-11-01T06:15:00Z")! // 01:15 EST
+        let top = CalendarWeekLayout.clockHours(start, dayStart: dayStart, dayEnd: dayEnd, calendar: newYork)
+        let bottom = CalendarWeekLayout.clockEndHours(start: start, end: end, dayStart: dayStart, dayEnd: dayEnd, calendar: newYork)
+        XCTAssertEqual(top, 1.75, accuracy: 0.001)
+        XCTAssertEqual(bottom - top, 0.5, accuracy: 0.001)
+    }
+
     func testMeetingBlocksEveryOtherAccountButNotItsOwn() {
         let changes = CalendarBlocking.plan(sources: [source("m1", "work")], placed: [], busy: [],
                                             targets: [work, client, home], excluded: [])

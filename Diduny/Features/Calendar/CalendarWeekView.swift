@@ -189,7 +189,7 @@ struct CalendarWeekView: View {
                     let lane = lanes[index]
                     let width = (geometry.size.width - 4) / CGFloat(lane.count)
                     let top = CalendarWeekLayout.clockHours(meeting.start, dayStart: dayStart, dayEnd: dayEnd) * Self.hourHeight
-                    let bottom = CalendarWeekLayout.clockHours(meeting.end, dayStart: dayStart, dayEnd: dayEnd) * Self.hourHeight
+                    let bottom = CalendarWeekLayout.clockEndHours(start: meeting.start, end: meeting.end, dayStart: dayStart, dayEnd: dayEnd) * Self.hourHeight
                     eventBlock(meeting)
                         .frame(width: max(8, width - 2), height: max(18, bottom - top - 2))
                         .offset(x: 2 + CGFloat(lane.index) * width, y: top + 1)
@@ -261,6 +261,14 @@ enum CalendarWeekLayout {
         if date >= dayEnd { return 24 }
         let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
         return Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60 + Double(parts.second ?? 0) / 3600
+    }
+
+    /// The end on the grid. In the repeated hour of a clock change, the clock time can come before the
+    /// start (01:45 → 01:15); then the event keeps its real length, so a 30-minute event stays 30 minutes.
+    static func clockEndHours(start: Date, end: Date, dayStart: Date, dayEnd: Date, calendar: Calendar = .current) -> Double {
+        let startHours = clockHours(start, dayStart: dayStart, dayEnd: dayEnd, calendar: calendar)
+        let clipped = min(end, dayEnd).timeIntervalSince(max(start, dayStart)) / 3600
+        return min(24, max(clockHours(end, dayStart: dayStart, dayEnd: dayEnd, calendar: calendar), startHours + clipped))
     }
 
     static func lanes(_ items: [(start: Date, end: Date)]) -> [(index: Int, count: Int)] {

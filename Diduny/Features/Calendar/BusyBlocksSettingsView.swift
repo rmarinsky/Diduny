@@ -566,7 +566,7 @@ private struct BusyBlocksExampleDay: View {
             let lane = lanes[index]
             let laneWidth = (width - 4) / CGFloat(lane.count)
             let top = max(0, CalendarWeekLayout.clockHours(spans[index].start, dayStart: day, dayEnd: dayEnd) - origin) * Self.hourHeight
-            let bottom = min(Double(height), (CalendarWeekLayout.clockHours(spans[index].end, dayStart: day, dayEnd: dayEnd) - origin) * Self.hourHeight)
+            let bottom = min(Double(height), (CalendarWeekLayout.clockEndHours(start: spans[index].start, end: spans[index].end, dayStart: day, dayEnd: dayEnd) - origin) * Self.hourHeight)
             return (2 + CGFloat(lane.index) * laneWidth, top + 1, max(8, laneWidth - 2), max(14, bottom - top - 2))
         }
         return GeometryReader { geometry in
