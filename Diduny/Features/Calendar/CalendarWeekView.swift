@@ -71,7 +71,10 @@ struct CalendarWeekView: View {
     private func load() async {
         guard connection.configuration.connected,
               let end = Calendar.current.date(byAdding: .day, value: 7, to: weekStart) else { meetings = []; return }
-        meetings = ((try? await connection.readMeetings(from: weekStart, to: end)) ?? [])
+        let loaded = (try? await connection.readMeetings(from: weekStart, to: end)) ?? []
+        // The week changed during the read: the new week's load publishes instead.
+        guard !Task.isCancelled else { return }
+        meetings = loaded
             .filter { !$0.cancelled }
             .sorted { $0.start < $1.start }
     }
@@ -87,7 +90,7 @@ struct CalendarWeekView: View {
 
     /// The first future overlap of two busy meetings from different accounts.
     private var conflict: (CalendarMeeting, CalendarMeeting)? {
-        let busy = meetings.filter { $0.canRemind && $0.end > Date() && $0.accountID != nil }
+        let busy = meetings.filter { $0.canRemind && $0.free != true && $0.end > Date() && $0.accountID != nil }
         for (index, first) in busy.enumerated() {
             if let second = busy[(index + 1)...].first(where: {
                 $0.accountID != first.accountID && $0.start < first.end && first.start < $0.end && $0.blockKey != first.blockKey
@@ -133,7 +136,10 @@ struct CalendarWeekView: View {
 
     private func dayHeader(_ day: Date) -> some View {
         let today = Calendar.current.isDateInToday(day)
-        let allDay = meetings.filter { $0.allDay && Calendar.current.isDate($0.start, inSameDayAs: day) }
+        let dayStart = Calendar.current.startOfDay(for: day)
+        let nextDay = CalendarWeekLayout.nextDay(after: dayStart)
+        // A multi-day event shows on every day it covers; its end is exclusive.
+        let allDay = meetings.filter { $0.allDay && $0.start < nextDay && $0.end > dayStart }
         return VStack(spacing: 2) {
             Text(verbatim: day.formatted(.dateTime.weekday(.abbreviated)).capitalized)
                 .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
@@ -167,7 +173,8 @@ struct CalendarWeekView: View {
 
     private func dayColumn(_ day: Date) -> some View {
         let dayStart = Calendar.current.startOfDay(for: day)
-        let items = meetings.filter { !$0.allDay && $0.end > dayStart && $0.start < dayStart.addingTimeInterval(86400) }
+        let dayEnd = CalendarWeekLayout.nextDay(after: dayStart)
+        let items = meetings.filter { !$0.allDay && $0.end > dayStart && $0.start < dayEnd }
         let lanes = CalendarWeekLayout.lanes(items.map { ($0.start, $0.end) })
         return GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
@@ -181,15 +188,15 @@ struct CalendarWeekView: View {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, meeting in
                     let lane = lanes[index]
                     let width = (geometry.size.width - 4) / CGFloat(lane.count)
-                    let top = max(0, meeting.start.timeIntervalSince(dayStart)) / 3600 * Self.hourHeight
-                    let bottom = min(86400, meeting.end.timeIntervalSince(dayStart)) / 3600 * Self.hourHeight
+                    let top = CalendarWeekLayout.clockHours(meeting.start, dayStart: dayStart, dayEnd: dayEnd) * Self.hourHeight
+                    let bottom = CalendarWeekLayout.clockHours(meeting.end, dayStart: dayStart, dayEnd: dayEnd) * Self.hourHeight
                     eventBlock(meeting)
                         .frame(width: max(8, width - 2), height: max(18, bottom - top - 2))
                         .offset(x: 2 + CGFloat(lane.index) * width, y: top + 1)
                 }
                 if Calendar.current.isDateInToday(day) {
                     Rectangle().fill(DS.Palette.accent).frame(height: 2)
-                        .offset(y: Date().timeIntervalSince(dayStart) / 3600 * Self.hourHeight)
+                        .offset(y: CalendarWeekLayout.clockHours(Date(), dayStart: dayStart, dayEnd: dayEnd) * Self.hourHeight)
                 }
             }
         }
@@ -243,6 +250,19 @@ struct CalendarWeekView: View {
 
 /// Side-by-side columns for overlapping events.
 enum CalendarWeekLayout {
+    /// The next local midnight. A day is 23 or 25 hours long when the clocks change.
+    static func nextDay(after dayStart: Date, calendar: Calendar = .current) -> Date {
+        calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86400)
+    }
+
+    /// The local clock time of `date` in hours on the day's grid, clipped to the day: 09:00 is 9 on any day.
+    static func clockHours(_ date: Date, dayStart: Date, dayEnd: Date, calendar: Calendar = .current) -> Double {
+        if date <= dayStart { return 0 }
+        if date >= dayEnd { return 24 }
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
+        return Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60 + Double(parts.second ?? 0) / 3600
+    }
+
     static func lanes(_ items: [(start: Date, end: Date)]) -> [(index: Int, count: Int)] {
         var result = Array(repeating: (index: 0, count: 1), count: items.count)
         let order = items.indices.sorted { items[$0].start < items[$1].start }
@@ -326,7 +346,7 @@ struct CalendarBlockingOfferSheet: View {
         VStack(alignment: .leading, spacing: DS.Space.lg) {
             Label("Block time in your other calendars?", systemImage: "calendar.badge.clock").font(.title2.bold())
             Text("When one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. People who book time with you see that you are busy and nothing else.")
-            Text("Busy events have no title, guests or details, so nobody gets an invitation. They move and disappear with their meetings. Turning this off removes them.")
+            Text("Busy events carry only the title \"Busy\" and, if you choose, a short note. They have no guests or meeting details, so nobody gets an invitation. They move and disappear with their meetings. Turning this off removes them.")
                 .foregroundStyle(DS.Palette.secondary)
             HStack {
                 Button("Not now") { connection.answerBlockingOffer(enable: false); close() }

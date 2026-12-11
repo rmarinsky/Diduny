@@ -2755,14 +2755,15 @@
 "Conflict on %@: %@ and %@." = "Conflict on %@: %@ and %@.";
 "Busy also in %@" = "Busy also in %@";
 "Busy also in: %@" = "Busy also in: %@";
+"Diduny could not remove its Busy blocks. Connect again and remove the leftover blocks on the Busy blocks tab." = "Diduny could not remove its Busy blocks. Connect again and remove the leftover blocks on the Busy blocks tab.";
 "Not blocked in other calendars." = "Not blocked in other calendars.";
 "Don't block this event" = "Don't block this event";
 "Account name" = "Account name";
 "Block my other calendars" = "Block my other calendars";
 "Block time in your other calendars?" = "Block time in your other calendars?";
 "Main calendar:" = "Main calendar:";
-"Busy events have no title, guests or details, so nobody gets an invitation. They move and disappear with their meetings. Turning this off removes them." = "Busy events have no title, guests or details, so nobody gets an invitation. They move and disappear with their meetings. Turning this off removes them.";
-"Diduny also keeps your accounts from being double-booked: when one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. Busy events have no title, guests or details, so nobody gets an invitation. You can turn this off at any time, and the Busy events are then removed." = "Diduny also keeps your accounts from being double-booked: when one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. Busy events have no title, guests or details, so nobody gets an invitation. You can turn this off at any time, and the Busy events are then removed.";
+"Busy events carry only the title \"Busy\" and, if you choose, a short note. They have no guests or meeting details, so nobody gets an invitation. They move and disappear with their meetings. Turning this off removes them." = "Busy events carry only the title \"Busy\" and, if you choose, a short note. They have no guests or meeting details, so nobody gets an invitation. They move and disappear with their meetings. Turning this off removes them.";
+"Diduny also keeps your accounts from being double-booked: when one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. Busy events carry only the title \"Busy\" and, if you choose, a short note. They have no guests or meeting details, so nobody gets an invitation. You can turn this off at any time, and the Busy events are then removed." = "Diduny also keeps your accounts from being double-booked: when one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. Busy events carry only the title \"Busy\" and, if you choose, a short note. They have no guests or meeting details, so nobody gets an invitation. You can turn this off at any time, and the Busy events are then removed.";
 "Diduny can block time in your other calendars when one of them has a meeting." = "Diduny can block time in your other calendars when one of them has a meeting.";
 "I am allowed to access these calendars and approve ongoing local reading and Busy events." = "I am allowed to access these calendars and approve ongoing local reading and Busy events.";
 "Open Calendar settings" = "Open Calendar settings";

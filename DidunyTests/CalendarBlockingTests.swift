@@ -89,6 +89,8 @@ import XCTest
         XCTAssertEqual(CalendarBlocking.sourceKey(url: url, notes: nil), key)
         XCTAssertEqual(CalendarBlocking.sourceKey(url: nil, notes: CalendarBlocking.note + "\n\n" + url.absoluteString), key)
         XCTAssertNil(CalendarBlocking.sourceKey(url: URL(string: "https://meet.google.com/abc-defg-hij"), notes: "Agenda"))
+        XCTAssertNil(CalendarBlocking.sourceKey(url: URL(string: "diduny://block-notes?source=x"), notes: nil))
+        XCTAssertNil(CalendarBlocking.sourceKey(url: URL(string: "diduny://block/other?source=x"), notes: nil))
     }
 
     func testAnInvitationCarryingTheMarkerIsNeverTreatedAsABlock() throws {
@@ -295,16 +297,31 @@ import XCTest
         let defaults = UserDefaults(suiteName: "CalendarBlockingOffer-\(UUID())")!
         defaults.set(try JSONEncoder().encode(["version": 1, "connected": true] as [String: AnyCodable]), forKey: "calendar.connection.v1")
         let removed = expectation(description: "blocks removed")
+        // Two accounts that can take blocks, so only the offer check can stop the writes.
+        let snapshot = ScheduledCalendarSnapshot(calendars: [
+            .init(id: "w", title: "Work", source: "me@work.com", sourceID: "work", sourceKind: .exchange),
+            .init(id: "h", title: "Home", source: "iCloud", sourceID: "home", sourceKind: .iCloud)
+        ], meetings: [])
+        var writes = 0
         let connection = CalendarConnection(defaults: defaults, authorize: { true },
-                                            read: { _ in ScheduledCalendarSnapshot(calendars: [], meetings: []) },
-                                            syncBlocks: { _ in XCTFail("No writes before the offer is answered"); return .init() },
+                                            read: { _ in snapshot },
+                                            syncBlocks: { _ in writes += 1; return .init() },
                                             removeBlocks: { removed.fulfill(); return 3 })
+        await connection.refresh()
+        await settle(connection)
+        XCTAssertFalse(connection.calendars.isEmpty)
         XCTAssertTrue(connection.needsBlockingOffer)
         await connection.syncBlocksNow()
+        XCTAssertEqual(writes, 0, "No writes before the offer is answered")
         connection.answerBlockingOffer(enable: false)
         XCTAssertFalse(connection.needsBlockingOffer)
         XCTAssertFalse(connection.configuration.blocking)
         await fulfillment(of: [removed], timeout: 2)
+
+        // Control: once blocking is on, the same connection writes.
+        connection.setBlocking(true)
+        await settle(connection)
+        XCTAssertGreaterThan(writes, 0)
     }
 
     func testDirectionalPlanPlacesOnlyAllowedTargetsAndDeletesDisabledDirections() {
@@ -430,8 +447,9 @@ import XCTest
             .init(id: "w", title: "Work", source: "me@work.com", sourceID: "work", sourceKind: .exchange),
             .init(id: "h", title: "Home", source: "iCloud", sourceID: "home", sourceKind: .iCloud)
         ], meetings: [])
-        let now = Date()
-        let dayStart = Calendar.current.startOfDay(for: now)
+        // A fixed clock at noon, so the test does not depend on when it runs.
+        let dayStart = Calendar.current.startOfDay(for: Date())
+        let now = dayStart.addingTimeInterval(12 * 3600)
         let morning = CalendarMeeting(id: "morning", calendarID: "w", title: "Morning",
                                       start: dayStart.addingTimeInterval(60), end: dayStart.addingTimeInterval(120),
                                       accountID: "work", blockKey: "morning")
@@ -444,13 +462,11 @@ import XCTest
         await connection.connect()
         await settle(connection)
 
-        let raw = await connection.blockPreview()
+        let raw = await connection.blockPreview(now: now)
         let result = try XCTUnwrap(raw)
         XCTAssertEqual(readFrom, dayStart)
         XCTAssertEqual(Set(result.example.blocks.map(\.sourceKey)), ["morning", "future"])
-        if now.timeIntervalSince(dayStart) > 120 {
-            XCTAssertEqual(Set(result.preview.blocks.map(\.sourceKey)), ["future"])
-        }
+        XCTAssertEqual(Set(result.preview.blocks.map(\.sourceKey)), ["future"])
         connection.disconnect()
     }
 }

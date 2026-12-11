@@ -130,6 +130,7 @@ actor SystemCalendarSource {
         let events = store.events(matching: store.predicateForEvents(withStart: request.from, end: request.placedTo, calendars: calendars))
         let notes = { (url: URL?) in request.note ? CalendarBlocking.notes(text: request.noteText, url: url) : nil }
         var noteChanges = 0
+        var noteFailures = 0
         var sources: [CalendarBlocking.Source] = []
         var placed: [CalendarBlocking.Placed] = []
         var busy: [CalendarBlocking.Busy] = []
@@ -148,7 +149,7 @@ actor SystemCalendarSource {
                     if differs {
                         event.notes = wanted
                         if event.url == nil { event.url = CalendarBlocking.markerURL(sourceKey: key) }
-                        if (try? store.save(event, span: .thisEvent, commit: false)) != nil { noteChanges += 1 }
+                        if (try? store.save(event, span: .thisEvent, commit: false)) != nil { noteChanges += 1 } else { noteFailures += 1 }
                     }
                 }
                 continue
@@ -167,6 +168,7 @@ actor SystemCalendarSource {
                                             targets: request.targets, excluded: request.excluded,
                                             allowedTargets: request.allowedTargets)
         var result = CalendarBlockResult()
+        result.failures = noteFailures
         var removed = Set<String>()
         for change in changes {
             do {
@@ -189,9 +191,11 @@ actor SystemCalendarSource {
                     block.endDate = end
                     try store.save(block, span: .thisEvent, commit: false)
                 case let .delete(eventID):
+                    // Counted as removed only once it is gone, so a refused delete still shows as placed.
+                    if let block = store.event(withIdentifier: eventID) {
+                        try store.remove(block, span: .thisEvent, commit: false)
+                    }
                     removed.insert(eventID)
-                    guard let block = store.event(withIdentifier: eventID) else { continue }
-                    try store.remove(block, span: .thisEvent, commit: false)
                 }
             } catch {
                 result.failures += 1

@@ -8,6 +8,7 @@ struct BusyBlocksSettingsView: View {
     @State private var preview = CalendarBlocking.Preview()
     @State private var examplePreview = CalendarBlocking.Preview()
     @State private var loaded = false
+    @State private var previewFailed = false
     @State private var selectedBlock: String?
     @State private var confirmOn = false
     @State private var confirmOff = false
@@ -82,6 +83,7 @@ struct BusyBlocksSettingsView: View {
         meetings = result?.meetings ?? []
         preview = result?.preview ?? .init()
         examplePreview = result?.example ?? .init()
+        previewFailed = result == nil
         loaded = true
         if !examplePreview.blocks.contains(where: { $0.id == selectedBlock }) { selectedBlock = nil }
     }
@@ -96,7 +98,9 @@ struct BusyBlocksSettingsView: View {
                     set: { on in
                         if !on { confirmOff = true } else if preview.blocks.isEmpty { connection.setBlocking(true) } else { confirmOn = true }
                     }))
-                    .disabled(columns.count < 2)
+                    // Turning on needs two accounts and a read preview, so the count it confirms is real.
+                    // Turning off stays possible, so blocks can always be removed.
+                    .disabled(!blocking && (columns.count < 2 || !loaded || previewFailed))
             }
             .sheet(isPresented: $confirmOn) { addSheet }
             .confirmationDialog("Turn off Busy blocks?", isPresented: $confirmOff) {
@@ -456,15 +460,15 @@ private struct BusyBlocksExampleDay: View {
     private static let hourColumn: CGFloat = 40
     private static let busyFill = Color.primary.opacity(0.32)
 
-    private var dayEnd: Date { day.addingTimeInterval(86400) }
+    private var dayEnd: Date { CalendarWeekLayout.nextDay(after: day) }
     private var dayMeetings: [CalendarMeeting] { meetings.filter { $0.end > day && $0.start < dayEnd && !$0.cancelled } }
     private var dayBlocks: [CalendarBlocking.Preview.Block] { preview.blocks.filter { $0.end > day && $0.start < dayEnd } }
 
     /// Full day (08:00 to 20:00), expanding earlier or later when an event falls outside those hours.
     private var hours: ClosedRange<Int> {
         let times = dayMeetings.filter { !$0.allDay }.map { ($0.start, $0.end) } + dayBlocks.filter { !$0.allDay }.map { ($0.start, $0.end) }
-        let first = times.map { Int(max(0, $0.0.timeIntervalSince(day)) / 3600) }.min() ?? 8
-        let last = times.map { Int((min(86400, $0.1.timeIntervalSince(day)) / 3600).rounded(.up)) }.max() ?? 20
+        let first = times.map { Int(CalendarWeekLayout.clockHours($0.0, dayStart: day, dayEnd: dayEnd)) }.min() ?? 8
+        let last = times.map { Int(CalendarWeekLayout.clockHours($0.1, dayStart: day, dayEnd: dayEnd).rounded(.up)) }.max() ?? 20
         return min(first, 8) ... min(24, max(last, 20))
     }
 
@@ -545,13 +549,13 @@ private struct BusyBlocksExampleDay: View {
         let blocks = dayBlocks.filter { !$0.allDay && $0.accountID == account.id }
         let spans = own.map { (start: $0.start, end: $0.end) } + blocks.map { (start: $0.start, end: $0.end) }
         let lanes = CalendarWeekLayout.lanes(spans)
-        let origin = day.addingTimeInterval(TimeInterval(hours.lowerBound * 3600))
+        let origin = Double(hours.lowerBound)
         let height = CGFloat(hours.count - 1) * Self.hourHeight
         func frame(_ index: Int, _ width: CGFloat) -> (x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat) {
             let lane = lanes[index]
             let laneWidth = (width - 4) / CGFloat(lane.count)
-            let top = max(0, spans[index].start.timeIntervalSince(origin)) / 3600 * Self.hourHeight
-            let bottom = min(Double(height), spans[index].end.timeIntervalSince(origin) / 3600 * Self.hourHeight)
+            let top = max(0, CalendarWeekLayout.clockHours(spans[index].start, dayStart: day, dayEnd: dayEnd) - origin) * Self.hourHeight
+            let bottom = min(Double(height), (CalendarWeekLayout.clockHours(spans[index].end, dayStart: day, dayEnd: dayEnd) - origin) * Self.hourHeight)
             return (2 + CGFloat(lane.index) * laneWidth, top + 1, max(8, laneWidth - 2), max(14, bottom - top - 2))
         }
         return GeometryReader { geometry in
@@ -595,7 +599,9 @@ private struct BusyBlocksExampleDay: View {
     }
 
     private func blockButton(_ block: CalendarBlocking.Preview.Block) -> some View {
-        Button { selected = block.id } label: {
+        // Blocking places only blocks that have not ended yet; earlier ones stay an outline.
+        let placed = placed && block.end > Date()
+        return Button { selected = block.id } label: {
             Text(verbatim: CalendarBlocking.title)
                 .font(DS.Font.caption)
                 .foregroundStyle(placed ? Color.white : DS.Palette.secondary)

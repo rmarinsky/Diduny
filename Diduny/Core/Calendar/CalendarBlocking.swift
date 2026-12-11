@@ -201,7 +201,9 @@ enum CalendarBlocking {
     static func sourceKey(url: URL?, notes: String?) -> String? {
         let candidates = [url?.absoluteString] + (notes ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
         for case let text? in candidates where text.hasPrefix("diduny://block") {
-            if let value = URLComponents(string: text)?.queryItems?.first(where: { $0.name == "source" })?.value {
+            guard let components = URLComponents(string: text), components.scheme == "diduny",
+                  components.host == "block", components.path.isEmpty else { continue }
+            if let value = components.queryItems?.first(where: { $0.name == "source" })?.value?.nilIfBlank {
                 return value
             }
         }
