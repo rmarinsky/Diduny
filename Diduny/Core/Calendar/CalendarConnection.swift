@@ -254,6 +254,7 @@ struct CalendarConfiguration: Codable, Equatable {
         defaults.removeObject(forKey: Self.key)
         meetings = []; calendars = []; fetchedAt = nil; busy = true; error = nil
         Task { [removeBlocks] in
+            await waitForBlockSync()
             var failed = false
             do { _ = try await removeBlocks() } catch { failed = true }
             guard generation == request else { return }
@@ -542,7 +543,8 @@ struct CalendarConfiguration: Codable, Equatable {
         let excluded = configuration.noBlockAccounts
         // Hidden accounts too, so their exclusion is kept when they are shown later.
         let allWritable = accounts.filter(\.canBlock)
-        for source in blockSourceAccounts {
+        // Every account that can be a source, hidden ones too: a hidden account shown later keeps the exclusion.
+        for source in accounts where source.mainCalendarID != nil {
             let eligible = Set(allWritable.filter { $0.id != source.id }.map(\.id))
             let affected = eligible.intersection(excluded)
             guard !affected.isEmpty else { continue }
@@ -588,6 +590,9 @@ struct CalendarConfiguration: Codable, Equatable {
             if enabled {
                 await syncBlocksNow()
             } else {
+                // A pass that already runs can still save a block; remove after it ends.
+                await waitForBlockSync()
+                guard !configuration.blocking else { return }
                 do {
                     _ = try await removeBlocks()
                     blockedIn = [:]; blockCount = 0; blockError = nil
@@ -659,6 +664,10 @@ struct CalendarConfiguration: Codable, Equatable {
                                     skipAllDay: configuration.skipAllDay, skipDeclined: configuration.skipDeclined)
     }
 
+    private func waitForBlockSync() async {
+        while blockSyncing { try? await Task.sleep(for: .milliseconds(50)) }
+    }
+
     /// One pass at a time; a request during a pass runs one more pass after it.
     func syncBlocksNow() async {
         guard configuration.connected, configuration.blocking, !calendars.isEmpty else { return }
@@ -680,7 +689,7 @@ struct CalendarConfiguration: Codable, Equatable {
             } catch {
                 blockError = error.localizedDescription
             }
-        } while blockSyncAgain && configuration.blocking
+        } while blockSyncAgain && configuration.blocking && configuration.connected
     }
 
     private func persist() {
