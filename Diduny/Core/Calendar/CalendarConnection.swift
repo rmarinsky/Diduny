@@ -247,20 +247,22 @@ struct CalendarConfiguration: Codable, Equatable {
     func disconnect() {
         // Blocks would stay busy in other calendars with nobody to update them. Also with blocking off:
         // another Mac or a failed removal can leave some.
+        // `busy` holds off connect() until the cleanup ends, so its error is not lost to a new connection.
         let request = UUID()
-        Task { [removeBlocks] in
-            do {
-                _ = try await removeBlocks()
-            } catch {
-                // The settings show this while disconnected. Connecting again offers leftover removal.
-                guard generation == request else { return }
-                self.error = String(localized: "Diduny could not remove its Busy blocks. Connect again and remove the leftover blocks on the Busy blocks tab.")
-            }
-        }
         generation = request; configuration = CalendarConfiguration()
         blockedIn = [:]; blockCount = 0; blockError = nil
         defaults.removeObject(forKey: Self.key)
-        meetings = []; calendars = []; fetchedAt = nil; busy = false; error = nil
+        meetings = []; calendars = []; fetchedAt = nil; busy = true; error = nil
+        Task { [removeBlocks] in
+            var failed = false
+            do { _ = try await removeBlocks() } catch { failed = true }
+            guard generation == request else { return }
+            busy = false
+            if failed {
+                // Shown while disconnected. After connecting, blocking is on and leftover removal shows once it is off.
+                self.error = String(localized: "Diduny could not remove its Busy blocks. Connect again, turn off Busy blocks, and remove the leftover blocks.")
+            }
+        }
     }
 
     func selectCalendar(_ id: String, selected: Bool) {

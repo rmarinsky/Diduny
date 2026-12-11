@@ -2755,7 +2755,7 @@
 "Conflict on %@: %@ and %@." = "Конфлікт %@: %@ і %@.";
 "Busy also in %@" = "Зайнято також у %@";
 "Busy also in: %@" = "Зайнято також у: %@";
-"Diduny could not remove its Busy blocks. Connect again and remove the leftover blocks on the Busy blocks tab." = "Diduny не вдалося прибрати свої блоки «Busy». Підключіться знову й приберіть залишки блоків на вкладці блоків «Busy».";
+"Diduny could not remove its Busy blocks. Connect again, turn off Busy blocks, and remove the leftover blocks." = "Diduny не вдалося прибрати свої блоки «Busy». Підключіться знову, вимкніть блоки «Busy» і приберіть залишки.";
 "Not blocked in other calendars." = "В інших календарях не заблоковано.";
 "Don't block this event" = "Не блокувати цю подію";
 "Account name" = "Назва акаунта";

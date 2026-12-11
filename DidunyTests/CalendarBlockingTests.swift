@@ -286,6 +286,28 @@ import XCTest
     }
 
     /// Lets the pass a change started finish.
+    func testReconnectWaitsForTheDisconnectCleanupAndKeepsItsError() async {
+        struct Refused: Error {}
+        let defaults = UserDefaults(suiteName: "CalendarDisconnect-\(UUID())")!
+        var release: CheckedContinuation<Void, Never>?
+        let connection = CalendarConnection(defaults: defaults, authorize: { true },
+                                            read: { _ in ScheduledCalendarSnapshot(calendars: [], meetings: []) },
+                                            removeBlocks: {
+                                                await withCheckedContinuation { release = $0 }
+                                                throw Refused()
+                                            })
+        await connection.connect()
+        connection.disconnect()
+        while release == nil { await Task.yield() }
+        await connection.connect()
+        XCTAssertFalse(connection.configuration.connected)
+        release?.resume()
+        await settle(connection)
+        XCTAssertNotNil(connection.error)
+        await connection.connect()
+        XCTAssertTrue(connection.configuration.connected)
+    }
+
     private func settle(_ connection: CalendarConnection) async {
         for _ in 0..<40 {
             await Task.yield()

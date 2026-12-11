@@ -2755,7 +2755,7 @@
 "Conflict on %@: %@ and %@." = "Conflict on %@: %@ and %@.";
 "Busy also in %@" = "Busy also in %@";
 "Busy also in: %@" = "Busy also in: %@";
-"Diduny could not remove its Busy blocks. Connect again and remove the leftover blocks on the Busy blocks tab." = "Diduny could not remove its Busy blocks. Connect again and remove the leftover blocks on the Busy blocks tab.";
+"Diduny could not remove its Busy blocks. Connect again, turn off Busy blocks, and remove the leftover blocks." = "Diduny could not remove its Busy blocks. Connect again, turn off Busy blocks, and remove the leftover blocks.";
 "Not blocked in other calendars." = "Not blocked in other calendars.";
 "Don't block this event" = "Don't block this event";
 "Account name" = "Account name";
