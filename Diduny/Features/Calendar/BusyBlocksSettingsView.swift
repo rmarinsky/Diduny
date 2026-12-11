@@ -82,6 +82,7 @@ struct BusyBlocksSettingsView: View {
     private var loaded: Bool { loadedKey == reloadKey }
 
     private func reload(_ key: String) async {
+        loadedKey = nil // also when the settings return to an earlier key: wait for this read
         let result = await connection.blockPreview()
         guard !Task.isCancelled else { return }
         meetings = result?.meetings ?? []
@@ -427,6 +428,12 @@ struct BusyBlocksSettingsView: View {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")!)
                     }.buttonStyle(.bordered)
                 }
+            } else if loaded && previewFailed {
+                EmptyState(icon: "calendar", title: "Could not read your calendars",
+                           message: "Diduny needs your meetings to show which blocks it adds.",
+                           compact: true) {
+                    Button("Retry") { retries += 1 }.buttonStyle(.bordered)
+                }
             } else if maxDirectionCount > 0 && activeDirectionCount == 0 {
                 EmptyState(icon: "calendar", title: "No directions selected",
                            message: "Choose at least one target account on the left to see where Busy blocks go.",
@@ -434,12 +441,6 @@ struct BusyBlocksSettingsView: View {
             } else if let day = examplePreview.exampleDay() {
                 BusyBlocksExampleDay(day: day, accounts: columns, meetings: meetings, preview: examplePreview,
                                      placed: blocking, connection: connection, selected: $selectedBlock)
-            } else if loaded && previewFailed {
-                EmptyState(icon: "calendar", title: "Could not read your calendars",
-                           message: "Diduny needs your meetings to show which blocks it adds.",
-                           compact: true) {
-                    Button("Retry") { retries += 1 }.buttonStyle(.bordered)
-                }
             } else if loaded {
                 EmptyState(icon: "calendar", title: "No meetings to block",
                            message: "No meeting in the next \(connection.configuration.blockWeeks) weeks needs a block. When one appears, you see here which blocks it adds to the other accounts.",
