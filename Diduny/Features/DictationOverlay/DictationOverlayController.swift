@@ -543,6 +543,8 @@ final class DictationOverlayController {
                     timeoutInterval: 5
                 )
             } catch TranslationError.quotaExceeded {
+                // A cancelled preview must not change the state of the one that replaced it.
+                guard !Task.isCancelled else { return }
                 // Retrying cannot help until the quota changes.
                 outputPreviewQuotaExceeded = true
                 outputPreviewTask = nil

@@ -347,7 +347,8 @@ final class LiveDictationOverlayStore {
                 if isTranslationMode {
                     if isPrimaryOutput {
                         finalText += token.text
-                        pendingOriginalFinalText = ""
+                        // Only a translation covers the waiting original words; target-language speech does not.
+                        if token.isTranslationOutput { pendingOriginalFinalText = "" }
                     } else if isSingleDirectionTranslation {
                         pendingOriginalFinalText += token.text
                     }
