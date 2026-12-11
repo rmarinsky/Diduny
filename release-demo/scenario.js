@@ -1,7 +1,14 @@
-// Release "What's new" montage. Real app frames (release-demo/frames), captured from a DEV build with demo
-// data only: `-uiStateFixture busy-blocks | calendar-week | history-palette | permission-navigator`
-// (demo calendar accounts, the sample clipboard history). System Settings shows the Mac's Apple
-// account, so that row is masked.
+// Release "What's new" montage. Real app frames (release-demo/frames) with demo data only, from a Debug
+// build with its own bundle ID, so nothing reads or changes the real Diduny DEV or Diduny data
+// ("Diduny DEV" ignores every UI-test flag):
+//   xcodebuild build -scheme "Diduny DEV" -configuration Debug -destination 'platform=macOS' \
+//     -derivedDataPath /tmp/diduny-capture DEV_APP_NAME="Diduny Capture" \
+//     DEV_BUNDLE_ID=ua.com.rmarinsky.diduny.dev.capture CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+//   open -n "/tmp/diduny-capture/Build/Products/Debug/Diduny Capture.app" --args \
+//     -uiStateFixture busy-blocks --ui-testing-window-size=1500x1000 -AppleInterfaceStyle Dark \
+//     -onboarding.completed YES -onboarding.version 1
+// Fixtures: busy-blocks, calendar-week, history-palette, permission-navigator (demo calendar accounts, the
+// sample clipboard history). System Settings shows the Mac's Apple account, so that row is masked.
 // Preview: open release-demo/player.html. Render: python3 scripts/render_release_gif.py
 //
 // Rects are [x, y, w, h] in the 1000×712 window space of the frames. "full" = whole window.

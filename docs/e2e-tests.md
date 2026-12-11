@@ -34,6 +34,10 @@ export TEST_RUNNER_DIDUNY_E2E_OTP_EMAIL="diduny-e2e-auto@example.com"
 
 ## Build and test commands
 
+The tests save settings (proxy URL, languages) and sign in through `AuthService.shared`. Always pass
+`DEV_APP_NAME` and `DEV_BUNDLE_ID`: the tests then run in a host app with its own preferences, Keychain
+items and library, never in "Diduny DEV" or "Diduny". In "Diduny DEV" the E2E class skips itself.
+
 Build test bundle:
 
 ```bash
@@ -42,6 +46,8 @@ xcodebuild \
   -scheme "Diduny DEV" \
   -configuration Debug \
   -derivedDataPath /tmp/diduny-e2e-derived \
+  DEV_APP_NAME="Diduny E2E" \
+  DEV_BUNDLE_ID=ua.com.rmarinsky.diduny.dev.e2e \
   CODE_SIGNING_ALLOWED=NO \
   build-for-testing
 ```
@@ -56,6 +62,8 @@ xcodebuild \
   -derivedDataPath /tmp/diduny-e2e-derived \
   -destination "platform=macOS" \
   -only-testing:DidunyTests/CloudTranscriptionServiceE2ETests \
+  DEV_APP_NAME="Diduny E2E" \
+  DEV_BUNDLE_ID=ua.com.rmarinsky.diduny.dev.e2e \
   CODE_SIGNING_ALLOWED=NO \
   test
 ```

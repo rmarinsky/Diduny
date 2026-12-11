@@ -60,7 +60,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
       configs:
         Debug:
-          TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Diduny DEV.app/Contents/MacOS/Diduny DEV"
+          # DEV_APP_NAME / DEV_BUNDLE_ID give tests a host with its own data (docs/e2e-tests.md).
+          TEST_HOST: "$(BUILT_PRODUCTS_DIR)/$(DEV_APP_NAME:default=Diduny DEV).app/Contents/MacOS/$(DEV_APP_NAME:default=Diduny DEV)"
           BUNDLE_LOADER: "$(TEST_HOST)"
           PRODUCT_BUNDLE_IDENTIFIER: ua.com.rmarinsky.diduny.dev.tests
 

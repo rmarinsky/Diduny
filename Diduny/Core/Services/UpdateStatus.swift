@@ -122,7 +122,7 @@ final class UpdateStatus {
 
     #if DEBUG
         /// `--ui-testing-update=downloading|waiting|busy|restarting`, version 1.15.0.
-        func applyUITestingArgument(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
+        func applyUITestingArgument(_ arguments: [String] = UITestHarness.arguments) {
             guard let arg = arguments.first(where: { $0.hasPrefix("--ui-testing-update=") }) else { return }
             switch arg.dropFirst("--ui-testing-update=".count) {
             case "downloading": phase = .downloading(version: "1.15.0")

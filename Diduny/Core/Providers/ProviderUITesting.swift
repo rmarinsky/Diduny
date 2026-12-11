@@ -21,13 +21,13 @@
 
         static let accountStub: StubElevenLabsAccount? = {
             guard argumentValue(keyArgument) != nil else { return nil }
-            let mode = ProcessInfo.processInfo.environment[accountEnvironment] ?? "works"
+            let mode = (UITestHarness.isIsolated ? ProcessInfo.processInfo.environment[accountEnvironment] : nil) ?? "works"
             return StubElevenLabsAccount(mode: StubElevenLabsAccount.Mode(rawValue: mode) ?? .works)
         }()
 
         private static func argumentValue(_ prefix: String) -> String? {
             // The last wins, as in `UITestHarness` and `LaunchProfile.adding`.
-            ProcessInfo.processInfo.arguments.last { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
+            UITestHarness.arguments.last { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
         }
     }
 

@@ -3345,7 +3345,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = ua.com.rmarinsky.diduny.dev.tests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Diduny DEV.app/Contents/MacOS/Diduny DEV";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/$(DEV_APP_NAME:default=Diduny DEV).app/Contents/MacOS/$(DEV_APP_NAME:default=Diduny DEV)";
 			};
 			name = Debug;
 		};

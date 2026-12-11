@@ -70,6 +70,8 @@ jobs:
             -scheme "Diduny DEV" \
             -destination "platform=macOS,arch=arm64" \
             -resultBundlePath build/TestResults.xcresult \
+            DEV_APP_NAME="Diduny Tests" \
+            DEV_BUNDLE_ID=ua.com.rmarinsky.diduny.dev.testing \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= \
@@ -92,7 +94,7 @@ jobs:
             echo "Screenshots and the ad-hoc signed app are attached as run artifacts."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The test action builds the Debug configuration, so the app is "Diduny DEV.app".
+      # The test action builds the Debug configuration with its own name and bundle ID: "Diduny Tests.app".
       - name: Package the app
         if: always()
         run: |
@@ -160,6 +162,8 @@ jobs:
             -destination "platform=macOS,arch=arm64" \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/UITestResults.xcresult \
+            DEV_APP_NAME="Diduny Tests" \
+            DEV_BUNDLE_ID=ua.com.rmarinsky.diduny.dev.testing \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= \

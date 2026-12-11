@@ -9,8 +9,12 @@
 
         static func connection() -> CalendarConnection {
             let snapshot = sample()
+            // A fresh suite each launch: the sample never reads or keeps a calendar configuration.
+            let suite = "ui-testing-calendar-\(UUID().uuidString)"
+            let defaults = UserDefaults(suiteName: suite)!
+            defaults.removePersistentDomain(forName: suite)
             let connection = CalendarConnection(
-                defaults: .standard, authorize: { true },
+                defaults: defaults, authorize: { true },
                 read: { _ in snapshot },
                 readRange: { _, from, to in snapshot.meetings.filter { $0.end > from && $0.start < to } },
                 syncBlocks: { request in

@@ -15,7 +15,7 @@ struct MotionPreference: Equatable {
 
     static var current: MotionPreference {
         #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains(reduceMotionArgument) { return .reduced }
+            if UITestHarness.has(reduceMotionArgument) { return .reduced }
         #endif
         return MotionPreference(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }

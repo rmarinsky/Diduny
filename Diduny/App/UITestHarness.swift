@@ -4,17 +4,26 @@
     import KeyboardShortcuts
     import os
 
-    /// UI-test launch flags and seed (test-plan 2.2, implementation-plan WP-90). Compiled only in the
-    /// Test configuration. Everything here seeds data or replaces an OS boundary (power, audio, paste,
-    /// clock); the screens the tests see are the app's own.
+    /// UI-test launch flags and seed (test-plan 2.2, implementation-plan WP-90). Compiled only in Debug.
+    /// Everything here seeds data or replaces an OS boundary (power, audio, paste, clock); the screens the
+    /// tests see are the app's own.
     enum UITestHarness {
         static let seedEnvironment = "DIDUNY_UI_TEST_SEED"
         static let scriptEnvironment = "DIDUNY_UI_TEST_SCRIPT"
         static let fixtureArgument = "-uiStateFixture"
 
+        /// The bundle IDs that hold real data: their settings, sign-in and recordings library.
+        static let realBundleIDs: Set<String> = ["ua.com.rmarinsky.diduny.dev", "ua.com.rmarinsky.diduny"]
+
+        /// UI tests, E2E tests and release captures run a Debug build with its own bundle ID
+        /// (`DEV_BUNDLE_ID`, see docs/e2e-tests.md), so a reset or a seed changes only that build's data.
+        /// "Diduny DEV" itself ignores every UI-test flag, seed and fixture.
+        static let isIsolated: Bool = !realBundleIDs.contains(Bundle.main.bundleIdentifier ?? "")
+
         /// The fixture's flags first, then the launch arguments, so a test's own flag wins (`value(of:)`
-        /// reads the last match).
+        /// reads the last match). Empty in "Diduny DEV".
         static let arguments: [String] = {
+            guard isIsolated else { return [] }
             let raw = ProcessInfo.processInfo.arguments
             return (UITestStateFixture.named(in: raw)?.flags ?? []) + raw
         }()
@@ -86,6 +95,7 @@
 
         /// The fixture's seed with the variable's keys on top.
         static func mergedSeed() -> [String: Any] {
+            guard isIsolated else { return [:] }
             var seed = UITestStateFixture.named(in: ProcessInfo.processInfo.arguments)?.seed ?? [:]
             if let json = ProcessInfo.processInfo.environment[seedEnvironment],
                let data = json.data(using: .utf8),
