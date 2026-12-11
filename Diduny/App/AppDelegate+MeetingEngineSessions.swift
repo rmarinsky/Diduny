@@ -131,7 +131,7 @@ struct MeetingEngineReadiness: EngineReadinessSource {
         MeetingEngineReadiness(
             base: LiveEngineReadinessSource(),
             hasWhisperModel: {
-                #if TEST_BUILD
+                #if DEBUG
                     if UITestHarness.value(of: "--ui-testing-whisper-models") != nil { return true }
                 #endif
                 return WhisperModelManager.shared.selectedModel() != nil

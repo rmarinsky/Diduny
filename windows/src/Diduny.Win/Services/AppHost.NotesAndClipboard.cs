@@ -69,7 +69,7 @@ public sealed partial class AppHost
         mainWindow.SetPage(MainSection.Notes, notesPage);
     }
 
-    /// <summary>The live store, or (DEV and TEST builds) <c>--ui-testing-clipboard=sample|empty</c>: a fixed history in a temporary folder.</summary>
+    /// <summary>The live store, or (DEV builds) <c>--ui-testing-clipboard=sample|empty</c>: a fixed history in a temporary folder.</summary>
     private (ClipboardHistoryStore Store, ClipboardHistoryService Service) ClipboardPageSource(ClipboardHistoryComposition history)
     {
         var sample = AppInfo.Channel.AllowsEndpointOverride()
@@ -147,7 +147,7 @@ public sealed partial class AppHost
     }
 }
 
-/// <summary>Port of: ClipboardUITestSample (Diduny/Features/Clipboard/ClipboardUITestSample.swift), DEV and TEST builds.</summary>
+/// <summary>Port of: ClipboardUITestSample (Diduny/Features/Clipboard/ClipboardUITestSample.swift), DEV builds.</summary>
 internal static class ClipboardSample
 {
     // A 1 × 1 PNG: the page shows the thumbnail box (no thumbnail is stored for the sample).

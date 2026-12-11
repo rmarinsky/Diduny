@@ -77,7 +77,7 @@ struct ShortcutRecorderOverlay: NSViewRepresentable {
                 object: recorder,
                 queue: .main
             ) { [weak self] _ in
-                #if TEST_BUILD
+                #if DEBUG
                     UITestCaptureTrace.note("endEditing")
                 #endif
                 // Focus moving to the row's new recorder ends this one's editing, not the recording.
@@ -127,7 +127,7 @@ struct ShortcutRecorderOverlay: NSViewRepresentable {
         }
 
         override func mouseDown(with _: NSEvent) {
-            #if TEST_BUILD
+            #if DEBUG
                 UITestCaptureTrace.note("mouseDown")
             #endif
             startRecording()

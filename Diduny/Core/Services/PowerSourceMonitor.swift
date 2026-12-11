@@ -35,7 +35,7 @@ final class PowerSourceMonitor {
     /// - Parameter source: nil is IOKit (in the Test build, `--ui-testing-power` when set).
     init(source: (any PowerSource)? = nil) {
         var fallback: any PowerSource = IOKitPowerSource()
-        #if TEST_BUILD
+        #if DEBUG
             if let fake = UITestHarness.powerSource { fallback = fake }
         #endif
         let source = source ?? fallback

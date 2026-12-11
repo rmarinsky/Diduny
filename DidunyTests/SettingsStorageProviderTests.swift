@@ -84,7 +84,7 @@ final class SettingsStorageProviderTests: XCTestCase {
     }
 
     func test_unitTestsUseIsolatedPreferencesDomain() {
-        XCTAssertEqual(Bundle.main.bundleIdentifier, "ua.com.rmarinsky.diduny.test")
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "ua.com.rmarinsky.diduny.dev")
     }
 
     func test_meetingLocalLivePreview_defaultsOnAndPersistsOff() {

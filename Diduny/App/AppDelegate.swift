@@ -475,7 +475,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             showMainWindowAfterLaunch()
         }
-        #if TEST_BUILD
+        #if DEBUG
             UITestOpenTarget.didFinishLaunching(self)
         #endif
     }
@@ -1556,7 +1556,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-#if DEBUG || TEST_BUILD
+#if DEBUG
     /// Lets UI tests start from a fresh install. Never compiled into Release.
     enum UITestLaunchState {
         /// Wipes this build's settings, sign-in and library before launch.
@@ -1576,7 +1576,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     try? FileManager.default.removeItem(at: appSupport.appendingPathComponent(bundleID))
                 }
             }
-            #if TEST_BUILD
+            #if DEBUG
                 UITestHarness.applySeed(didReset: didReset)
             #endif
         }

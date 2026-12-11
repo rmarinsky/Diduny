@@ -1,4 +1,4 @@
-#if TEST_BUILD
+#if DEBUG
     import AppKit
     import KeyboardShortcuts
     import os
@@ -9,7 +9,7 @@
     @MainActor
     final class UITestBridge {
         static let shared = UITestBridge()
-        static let notificationName = Notification.Name("ua.com.rmarinsky.diduny.test.bridge")
+        static let notificationName = Notification.Name("ua.com.rmarinsky.diduny.dev.bridge")
 
         private(set) var seq = 0
         private(set) var lastAction = ""

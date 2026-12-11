@@ -1,4 +1,4 @@
-#if TEST_BUILD
+#if DEBUG
     import Foundation
 
     /// `--ui-testing-calendar=sample`: three demo accounts with a week of meetings, in place of EventKit.

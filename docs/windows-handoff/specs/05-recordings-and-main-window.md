@@ -262,7 +262,7 @@ From `RecordingRowView`. Padding 16 horizontal, 11 vertical. Spacing 12. Row sel
 | Delete | Glyph `trash`, red. Name "Delete recording" / "Видалити запис". Opens the confirm dialog (3.6). |
 | Meta column | Width 76, right aligned. Duration 12 pt medium monospaced: "m:ss" or "h:mm:ss" (uses trimmed duration). Date 11 pt secondary: "Today, HH:mm" / "Сьогодні, %@", "Yesterday" / "Учора", weekday short if under 7 days, else short date. Use the Windows culture of the app language for dates. |
 | Click on the row body | Opens the detail pane for that recording. Press: M11. |
-| Read-only rows | The Mac marks rows from the other build (DEV/TEST/Release) as read-only (`isOtherBuildRecording`). Windows v1: not needed [unverified]. |
+| Read-only rows | The Mac marks rows from the other build (DEV/Release) as read-only (`isOtherBuildRecording`). Windows v1: not needed [unverified]. |
 
 Windows keyboard: the list is a `ListView` with single selection. Up/Down move. Enter opens detail. Space plays or pauses. Ctrl+C copies the transcript. Delete opens the delete dialog [new; unverified].
 

@@ -705,7 +705,6 @@
 		0BEAC89E2A34E6971CBC224A /* ProcessingBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingBoard.swift; sourceTree = "<group>"; };
 		0C0960019E63FB094EEC0785 /* ForceSubmitServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceSubmitServiceTests.swift; sourceTree = "<group>"; };
 		0C45BBD5F8C3D95F315761C6 /* ParakeetOfferPhaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetOfferPhaseTests.swift; sourceTree = "<group>"; };
-		0C49EEDF9A5AEED5B941A6AF /* Test.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Test.xcconfig; sourceTree = "<group>"; };
 		0C6F0ACF93EFE09C0E36A170 /* LocalSpeakerDiarizerIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSpeakerDiarizerIntegrationTests.swift; sourceTree = "<group>"; };
 		0CA68D80B03C5B98EDEAE055 /* AudioTrimEditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioTrimEditorTests.swift; sourceTree = "<group>"; };
 		0DE88C2966ED3C4C4864940B /* NotificationsSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsSettingsSection.swift; sourceTree = "<group>"; };
@@ -2350,7 +2349,6 @@
 			children = (
 				C1AFB9C5F772A874A404885C /* Debug.xcconfig */,
 				F4E5B531DCAD149223A50A75 /* Release.xcconfig */,
-				0C49EEDF9A5AEED5B941A6AF /* Test.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -3290,98 +3288,6 @@
 			};
 			name = Release;
 		};
-		1597D7475480E90CED87DC89 /* Test */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Diduny/Resources/Diduny.entitlements;
-				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"\"Frameworks\"",
-				);
-				INFOPLIST_FILE = Diduny/Resources/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"@executable_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"-lc++",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = ua.com.rmarinsky.diduny.test;
-				PRODUCT_MODULE_NAME = Diduny;
-				PRODUCT_NAME = "Diduny TEST";
-				SDKROOT = macosx;
-				SKIP_REMOTE_MEDIA_RUNTIME = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = TEST_BUILD;
-				SWIFT_OBJC_BRIDGING_HEADER = Diduny/Core/Whisper/WhisperBridge.h;
-				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
-			};
-			name = Test;
-		};
-		2F2A33D2A7ECF1597458760E /* Test */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 0C49EEDF9A5AEED5B941A6AF /* Test.xcconfig */;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				ARCHS = "arm64 x86_64";
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_STYLE = Automatic;
-				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_TEAM = 8JL9TM5WLG;
-				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.14.4;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
-				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_VERSION = 5.0;
-			};
-			name = Test;
-		};
 		49EFAF80F606F04699A86106 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -3409,23 +3315,6 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
 			};
 			name = Release;
-		};
-		61B966C80FD4F573EC6C3C67 /* Test */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				COMBINE_HIDPI_IMAGES = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-					"@loader_path/../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = ua.com.rmarinsky.diduny.test.tests;
-				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Diduny TEST.app/Contents/MacOS/Diduny TEST";
-			};
-			name = Test;
 		};
 		623F49ED951C0D3B0DE6E2FC /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -3459,39 +3348,6 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Diduny DEV.app/Contents/MacOS/Diduny DEV";
 			};
 			name = Debug;
-		};
-		731F0710F1F878D67F9221AC /* Test */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				COMBINE_HIDPI_IMAGES = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = ua.com.rmarinsky.diduny.test.uitests;
-				SDKROOT = macosx;
-				TEST_TARGET_NAME = Diduny;
-			};
-			name = Test;
-		};
-		C7542B3220C1A6C947AB51DF /* Test */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				COMBINE_HIDPI_IMAGES = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = ua.com.rmarinsky.diduny.cli;
-				PRODUCT_MODULE_NAME = DidunyCLI;
-				PRODUCT_NAME = diduny;
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-			};
-			name = Test;
 		};
 		CB09A9AB4CA14E28C1618458 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -3708,7 +3564,6 @@
 			buildConfigurations = (
 				D798173A6EE5637EB45A132B /* Debug */,
 				CB09A9AB4CA14E28C1618458 /* Release */,
-				2F2A33D2A7ECF1597458760E /* Test */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -3718,7 +3573,6 @@
 			buildConfigurations = (
 				6ECA19D15F2B97B10D61F81A /* Debug */,
 				DCA16F25BF1DD0ED5E46287D /* Release */,
-				61B966C80FD4F573EC6C3C67 /* Test */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -3728,7 +3582,6 @@
 			buildConfigurations = (
 				D99552FE7E71164256D164DD /* Debug */,
 				49EFAF80F606F04699A86106 /* Release */,
-				1597D7475480E90CED87DC89 /* Test */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -3738,7 +3591,6 @@
 			buildConfigurations = (
 				623F49ED951C0D3B0DE6E2FC /* Debug */,
 				12A505C998B4248FCB95287B /* Release */,
-				C7542B3220C1A6C947AB51DF /* Test */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -3748,7 +3600,6 @@
 			buildConfigurations = (
 				F9AD6CA009F114808A461AF4 /* Debug */,
 				EDA93D17AAA7F213B7BF1EE8 /* Release */,
-				731F0710F1F878D67F9221AC /* Test */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

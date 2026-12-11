@@ -18,7 +18,7 @@ struct ModesSettingsView: View {
             engines: ProviderRegistry.shared.modules.compactMap { EngineCapabilities.make($0, activeWhisperModel: whisper) },
             isSignedIn: { AuthService.hasStoredSession }
         )
-        #if TEST_BUILD
+        #if DEBUG
             if let job = UITestOpenTarget.requestedModesJob { model.expand(job) }
         #endif
         return model

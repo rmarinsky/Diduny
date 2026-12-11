@@ -6,7 +6,7 @@ using Diduny.Win.Services;
 namespace Diduny.Win.PasteMark;
 
 /// <summary>
-/// Dev-only harness (DEV and TEST builds): <c>--paste-mark-demo</c> plays a dictation's end without audio or network,
+/// Dev-only harness (DEV builds): <c>--paste-mark-demo</c> plays a dictation's end without audio or network,
 /// through the real presenter, caret lookup, mark window and paste. Every 8 s: Recording, then Stop (the mark waits
 /// at the caret of the app in front, or the panel header plays) for 3 s, then the fixture text is pasted and lands.
 /// Focus Notepad for the caret, the desktop for the header fallback.

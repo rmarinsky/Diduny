@@ -118,7 +118,7 @@ final class AppState {
     var translationRecordingStartTime: Date?
 
     init() {
-        #if DEBUG || TEST_BUILD
+        #if DEBUG
             UITestLaunchState.applyIfRequested()
         #endif
         let settings = SettingsStorage.shared

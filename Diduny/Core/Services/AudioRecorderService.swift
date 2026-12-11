@@ -63,7 +63,7 @@ final class AudioRecorderService: ObservableObject {
             Log.audio.warning("startRecording: Already recording, returning")
             return
         }
-        #if TEST_BUILD
+        #if DEBUG
             // Fake input (test-plan 2.2): no device, no permission, steady level 0.5.
             if UITestHarness.usesFakeAudio {
                 isRecording = true
@@ -339,7 +339,7 @@ final class AudioRecorderService: ObservableObject {
     }
 
     func stopRecording() async throws -> Data {
-        #if TEST_BUILD
+        #if DEBUG
             if UITestHarness.usesFakeAudio, isRecording, audioEngine == nil {
                 isRecording = false
                 audioLevel = 0
@@ -393,7 +393,7 @@ final class AudioRecorderService: ObservableObject {
     }
 
     func cancelRecording() {
-        #if TEST_BUILD
+        #if DEBUG
             if UITestHarness.usesFakeAudio, audioEngine == nil {
                 isRecording = false
                 audioLevel = 0

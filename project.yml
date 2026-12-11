@@ -27,7 +27,6 @@ packages:
 
 configs:
   Debug: debug
-  Test: release
   Release: release
 
 settings:
@@ -41,14 +40,11 @@ settings:
   configs:
     Debug:
       ONLY_ACTIVE_ARCH: YES
-    Test:
-      ONLY_ACTIVE_ARCH: YES
     Release:
       ONLY_ACTIVE_ARCH: NO
 
 configFiles:
   Debug: Config/Debug.xcconfig
-  Test: Config/Test.xcconfig
   Release: Config/Release.xcconfig
 
 targets:
@@ -67,10 +63,6 @@ targets:
           TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Diduny DEV.app/Contents/MacOS/Diduny DEV"
           BUNDLE_LOADER: "$(TEST_HOST)"
           PRODUCT_BUNDLE_IDENTIFIER: ua.com.rmarinsky.diduny.dev.tests
-        Test:
-          TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Diduny TEST.app/Contents/MacOS/Diduny TEST"
-          BUNDLE_LOADER: "$(TEST_HOST)"
-          PRODUCT_BUNDLE_IDENTIFIER: ua.com.rmarinsky.diduny.test.tests
 
   DidunyUITests:
     type: bundle.ui-testing
@@ -86,8 +78,6 @@ targets:
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: ua.com.rmarinsky.diduny.dev.uitests
-        Test:
-          PRODUCT_BUNDLE_IDENTIFIER: ua.com.rmarinsky.diduny.test.uitests
 
   DidunyCLI:
     type: tool
@@ -164,13 +154,6 @@ targets:
           PRODUCT_NAME: "$(DEV_APP_NAME:default=Diduny DEV)"
           PRODUCT_BUNDLE_IDENTIFIER: "$(DEV_BUNDLE_ID:default=ua.com.rmarinsky.diduny.dev)"
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEV_BUILD DEBUG
-        Test:
-          PRODUCT_NAME: "Diduny TEST"
-          PRODUCT_BUNDLE_IDENTIFIER: ua.com.rmarinsky.diduny.test
-          SKIP_REMOTE_MEDIA_RUNTIME: YES
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: TEST_BUILD
-          # App code only: packages (FluidAudio DSP) keep -O.
-          SWIFT_OPTIMIZATION_LEVEL: "-Osize"
         Release:
           PRODUCT_NAME: "Diduny"
           SWIFT_OPTIMIZATION_LEVEL: "-Osize"
@@ -203,7 +186,7 @@ schemes:
     run:
       config: Debug
     test:
-      config: Test
+      config: Debug
       targets:
         - DidunyTests
     archive:
@@ -215,20 +198,11 @@ schemes:
         Diduny: all
         DidunyUITests: [test]
     run:
-      config: Test
+      config: Debug
     test:
-      config: Test
+      config: Debug
       targets:
         - DidunyUITests
-
-  Diduny TEST:
-    build:
-      targets:
-        Diduny: all
-    run:
-      config: Test
-    archive:
-      config: Test
 
   Diduny:
     build:

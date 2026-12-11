@@ -330,7 +330,7 @@ final class EdgeCommandPanelController: NSObject {
     }
 
     private func scheduleTabAutoHide() {
-        #if TEST_BUILD
+        #if DEBUG
             // `--ui-testing-command-panel-pinned`: the tab stays on screen (test-plan 2.2).
             guard !UITestHarness.isCommandPanelPinned else { return }
         #endif
@@ -447,7 +447,7 @@ final class EdgeCommandPanelController: NSObject {
 
     private var dismissTask: Task<Void, Never>?
 
-    #if TEST_BUILD
+    #if DEBUG
         /// `--ui-testing-open=commandPanel.home`: the home, as a hover on the tab opens it.
         func expandForUITesting() {
             showExpanded()
@@ -555,7 +555,7 @@ final class EdgeCommandPanelController: NSObject {
             tabView: makeTabView(),
             expandedView: makeExpandedView(),
             onHoverChange: { [weak self] hovering in
-                #if TEST_BUILD
+                #if DEBUG
                     // Pinned: no 450 ms collapse on mouse exit. Closing a menu outside still collapses.
                     if !hovering, UITestHarness.isCommandPanelPinned { return }
                 #endif

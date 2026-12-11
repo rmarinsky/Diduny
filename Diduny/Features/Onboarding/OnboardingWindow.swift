@@ -134,7 +134,7 @@ private struct OnboardingFlowView: View {
 
     /// `--ui-testing-open=onboarding.ready` or `onboarding.signIn` (Test build) opens that screen.
     private static var initialScreen: OnboardingScreen {
-        #if TEST_BUILD
+        #if DEBUG
             if UITestHarness.openTarget == "onboarding.ready" { return .ready }
             if UITestHarness.openTarget == "onboarding.signIn" { return .signIn }
         #endif

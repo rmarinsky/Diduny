@@ -124,7 +124,7 @@ final class ClipboardService {
 
     func paste(expectedProcessIdentifier: pid_t?) async throws {
         lastPaste = nil
-        #if TEST_BUILD
+        #if DEBUG
             // `--ui-testing-stub-paste`: record instead of posting ⌘V.
             if UITestHarness.stubsPaste {
                 UITestProbeCounters.recordPaste()
@@ -158,7 +158,7 @@ final class ClipboardService {
 
     /// Captures selected text from the frontmost app by simulating Cmd+C.
     func captureSelectedText() async throws -> String {
-        #if TEST_BUILD
+        #if DEBUG
             if let text = UITestHarness.stubbedSelection.withLock({ $0 }) { return text }
         #endif
         let isGranted = ClipboardService.isAccessibilityGranted()
@@ -250,7 +250,7 @@ final class ClipboardService {
 
     /// Sends the given shortcut to the frontmost app (used by Force submit after a successful paste).
     func sendShortcut(keyCode: CGKeyCode, flags: CGEventFlags) async throws {
-        #if TEST_BUILD
+        #if DEBUG
             if UITestHarness.stubsPaste {
                 UITestProbeCounters.recordSubmit()
                 return

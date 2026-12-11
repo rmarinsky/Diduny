@@ -8,7 +8,7 @@ final class ParakeetModelController: ParakeetModelStoring {
     typealias Load = (@escaping @Sendable (Double) -> Void) async throws -> Void
 
     static let shared: ParakeetModelController = {
-        #if TEST_BUILD
+        #if DEBUG
             if let fake = UITestFakeParakeetDownload.makeController() { return fake }
         #endif
         return ParakeetModelController()

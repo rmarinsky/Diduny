@@ -40,7 +40,7 @@ Build test bundle:
 xcodebuild \
   -project Diduny.xcodeproj \
   -scheme "Diduny DEV" \
-  -configuration Test \
+  -configuration Debug \
   -derivedDataPath /tmp/diduny-e2e-derived \
   CODE_SIGNING_ALLOWED=NO \
   build-for-testing
@@ -52,7 +52,7 @@ Run only this class:
 xcodebuild \
   -project Diduny.xcodeproj \
   -scheme "Diduny DEV" \
-  -configuration Test \
+  -configuration Debug \
   -derivedDataPath /tmp/diduny-e2e-derived \
   -destination "platform=macOS" \
   -only-testing:DidunyTests/CloudTranscriptionServiceE2ETests \

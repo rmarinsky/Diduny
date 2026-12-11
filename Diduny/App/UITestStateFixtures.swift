@@ -1,4 +1,4 @@
-#if TEST_BUILD
+#if DEBUG
     import AppKit
 
     /// `-uiStateFixture <name>` (implementation-plan WP-90, section 7.2): a named launch profile, that is

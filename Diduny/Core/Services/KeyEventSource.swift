@@ -65,7 +65,7 @@ final class NSEventKeySource: KeyEventSource {
         }) {
             monitors.append(local)
         }
-        #if TEST_BUILD
+        #if DEBUG
             UITestKeySources.register(self, mask: mask, handler: handler)
         #endif
     }
@@ -73,7 +73,7 @@ final class NSEventKeySource: KeyEventSource {
     func stop() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors.removeAll()
-        #if TEST_BUILD
+        #if DEBUG
             UITestKeySources.unregister(self)
         #endif
     }
@@ -97,19 +97,19 @@ final class KeyboardShortcutsRegistrar: HotkeyRegistrar {
 
     func onKeyDown(for name: KeyboardShortcuts.Name, handler: @escaping () -> Void) {
         KeyboardShortcuts.onKeyDown(for: name, action: handler)
-        #if TEST_BUILD
+        #if DEBUG
             uiTestHandlers[name] = handler
         #endif
     }
 
     func removeHandler(for name: KeyboardShortcuts.Name) {
         KeyboardShortcuts.removeHandler(for: name)
-        #if TEST_BUILD
+        #if DEBUG
             uiTestHandlers[name] = nil
         #endif
     }
 
-    #if TEST_BUILD
+    #if DEBUG
         /// Handlers by name, so bridge `hotkey` dispatches as the Carbon callback would.
         private var uiTestHandlers: [KeyboardShortcuts.Name: () -> Void] = [:]
 

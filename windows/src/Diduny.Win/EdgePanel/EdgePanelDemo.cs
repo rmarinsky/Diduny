@@ -12,7 +12,7 @@ namespace Diduny.Win.EdgePanel;
 /// <summary>
 /// Dev-only harness: drives <see cref="EdgePanelController"/> with scripted data, without audio, network or the
 /// recording state machine, so each panel state can be seen and screenshotted.
-/// <para>Host: <c>if (EdgePanelDemo.IsRequested(args)) demo = EdgePanelDemo.Run(args, panel);</c> (DEV and TEST builds).</para>
+/// <para>Host: <c>if (EdgePanelDemo.IsRequested(args)) demo = EdgePanelDemo.Run(args, panel);</c> (DEV builds).</para>
 /// <para><c>--panel-demo</c> is interactive: hover the tab, click Transcribe, watch live text stream, click Stop.
 /// <c>--panel-demo=&lt;state&gt;</c> opens one state and keeps it: home, home-signedout, recording, reconnecting,
 /// countdown, micfallback, processing, success, copied, error, error-card, info, minimized; meetings (P3): meeting,

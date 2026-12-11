@@ -60,15 +60,14 @@ public static class AgentSettings
     public static Key? Find(string name) => Keys.FirstOrDefault(k => k.Name == name);
 
     /// <summary>
-    /// <c>%USERPROFILE%\.config\diduny\settings.json</c> for the release build, <c>settings.dev.json</c> for DEV,
-    /// <c>settings.test.json</c> for TEST, so the builds never overwrite each other's file (OPEN-QUESTION Q105).
+    /// <c>%USERPROFILE%\.config\diduny\settings.json</c> for the release build and <c>settings.dev.json</c> for DEV,
+    /// so the builds never overwrite each other's file (OPEN-QUESTION Q105).
     /// </summary>
     public static string FilePath(string homeDirectory, AppChannel channel)
     {
         var suffix = channel switch
         {
             AppChannel.Dev => ".dev",
-            AppChannel.Test => ".test",
             _ => string.Empty,
         };
         return Path.Combine(homeDirectory, ".config", "diduny", $"settings{suffix}.json");

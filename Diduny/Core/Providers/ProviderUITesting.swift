@@ -1,4 +1,4 @@
-#if DEBUG || TEST_BUILD
+#if DEBUG
     import Foundation
 
     /// UI-test seams for the ElevenLabs key (test-plan 2.2, 2.5): `--ui-testing-elevenlabs-key=present|absent`

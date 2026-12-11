@@ -256,7 +256,7 @@ actor SystemCalendarSource {
 
 extension CalendarConnection {
     static let shared: CalendarConnection = {
-        #if TEST_BUILD
+        #if DEBUG
             if UITestCalendar.isSample { return UITestCalendar.connection() }
         #endif
         let source = SystemCalendarSource()

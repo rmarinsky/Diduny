@@ -88,15 +88,15 @@ Environment: `DIDUNY_UI_TEST_SEED={"defaults":{"edgePanelDockEdge":"right","reco
 
 ## How to re-run
 
-The capture launches the Test build directly with the arguments in the table and saves each window with
+The capture launches the DEV build directly with the arguments in the table and saves each window with
 `screencapture -o -l<windowID>`. XCUITest is not used, because macOS UI Automation Mode needs an
 administrator authentication on this Mac. The tools are in `docs/windows-handoff/tools/`.
 
-1. Build the Test configuration with ad-hoc signing:
+1. Build the Debug configuration with ad-hoc signing:
 
    ```sh
    ./scripts/generate_project.sh
-   xcodebuild build -project Diduny.xcodeproj -scheme "Diduny TEST" -configuration Test \
+   xcodebuild build -project Diduny.xcodeproj -scheme "Diduny DEV" -configuration Debug \
      -destination "platform=macOS,arch=arm64" -derivedDataPath build/DerivedData \
      CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ONLY_ACTIVE_ARCH=YES
    ```
@@ -110,7 +110,7 @@ administrator authentication on this Mac. The tools are in `docs/windows-handoff
 3. Capture (the terminal needs the Screen Recording permission). Groups: main, panel, live, onboarding, signedout, other. No group means all:
 
    ```sh
-   python3 docs/windows-handoff/tools/capture.py "build/DerivedData/Build/Products/Test/Diduny TEST.app" docs/windows-handoff/screenshots
+   python3 docs/windows-handoff/tools/capture.py "build/DerivedData/Build/Products/Debug/Diduny DEV.app" docs/windows-handoff/screenshots
    ```
 
 Light appearance needs `-NSRequiresAquaSystemAppearance YES`; `-AppleInterfaceStyle Light` does not override a dark system.
