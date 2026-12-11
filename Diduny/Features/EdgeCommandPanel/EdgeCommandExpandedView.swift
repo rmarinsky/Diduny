@@ -89,7 +89,7 @@ struct EdgeCommandExpandedView: View {
                 )
                 .padding(DS.Panel.padding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(DS.Palette.panel, in: panelShape)
+                .floatingGlassShell(cornerRadius: EdgeCommandPanelPlacement.expandedCornerRadius)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("commandPanel.outcome")
                 .transition(swap?.transition ?? .identity)
@@ -177,8 +177,7 @@ struct EdgeCommandExpandedView: View {
             }
         }
         .padding(DS.Panel.padding)
-        .background(DS.Palette.panel, in: panelShape)
-        .overlay(panelShape.strokeBorder(DS.Palette.separator, lineWidth: DS.Panel.borderWidth))
+        .floatingGlassShell(cornerRadius: EdgeCommandPanelPlacement.expandedCornerRadius)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("commandPanel.home")
     }

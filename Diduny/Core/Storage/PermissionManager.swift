@@ -14,6 +14,7 @@ struct PermissionSystem {
     var requestInputMonitoring: () -> Bool = { CGRequestListenEventAccess() }
     var requestScreenRecording: () async -> Bool = { await SystemAudioCaptureService.requestPermission() }
     var openSettings: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    var showNavigator: @MainActor (PermissionType) -> Void = { PermissionNavigatorController.shared.show(for: $0) }
     var runAlert: (NSAlert) -> Bool = { $0.runModal() == .alertFirstButtonReturn }
 }
 
@@ -130,10 +131,8 @@ final class PermissionManager {
     @discardableResult
     func requestInputMonitoringAccess(defaults: UserDefaults = .standard) -> Bool {
         if system.requestInputMonitoring() { return true }
-        if defaults.bool(forKey: Self.inputMonitoringAskedKey),
-           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
-        {
-            system.openSettings(url)
+        if defaults.bool(forKey: Self.inputMonitoringAskedKey) {
+            openSystemSettingsForPermission(.inputMonitoring)
         }
         defaults.set(true, forKey: Self.inputMonitoringAskedKey)
         return false
@@ -233,11 +232,16 @@ final class PermissionManager {
     func ensurePermission(_ type: PermissionType, context: PermissionRequestContext = .general) async -> Bool {
         switch type {
         case .microphone:
-            await ensureMicrophonePermission(context: context)
+            return await ensureMicrophonePermission(context: context)
         case .accessibility:
-            await ensureAccessibilityPermission(context: context)
+            return await ensureAccessibilityPermission(context: context)
         case .screenRecording:
-            await ensureScreenRecordingPermission(context: context)
+            return await ensureScreenRecordingPermission(context: context)
+        case .inputMonitoring:
+            return requestInputMonitoringAccess()
+        case .calendars, .speechRecognition:
+            openSystemSettingsForPermission(type)
+            return PermissionNavigatorController.isGranted(type)
         }
     }
 
@@ -261,7 +265,7 @@ final class PermissionManager {
             let context: PermissionRequestContext = switch type {
             case .accessibility:
                 .autoPaste
-            case .microphone, .screenRecording:
+            case .microphone, .screenRecording, .inputMonitoring, .calendars, .speechRecognition:
                 .general
             }
             _ = await ensurePermission(type, context: context)
@@ -295,17 +299,9 @@ final class PermissionManager {
     }
 
     func openSystemSettingsForPermission(_ type: PermissionType) {
-        var urlString: String? = switch type {
-        case .microphone:
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
-        case .accessibility:
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-        case .screenRecording:
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
-        }
-
-        if let urlString, let url = URL(string: urlString) {
+        if let url = URL(string: type.settingsURLString) {
             system.openSettings(url)
+            system.showNavigator(type)
         }
     }
 }
@@ -316,12 +312,35 @@ enum PermissionType: Equatable {
     case microphone
     case accessibility
     case screenRecording
+    case inputMonitoring
+    case calendars
+    case speechRecognition
+
+    var settingsURLString: String {
+        switch self {
+        case .microphone:
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
+        case .accessibility:
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        case .screenRecording:
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+        case .inputMonitoring:
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"
+        case .calendars:
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
+        case .speechRecognition:
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition"
+        }
+    }
 
     var displayName: String {
         switch self {
         case .microphone: String(localized: "Microphone")
         case .accessibility: String(localized: "Accessibility")
         case .screenRecording: String(localized: "Screen Recording")
+        case .inputMonitoring: String(localized: "Input Monitoring")
+        case .calendars: String(localized: "Calendars")
+        case .speechRecognition: String(localized: "Speech Recognition")
         }
     }
 
@@ -330,6 +349,9 @@ enum PermissionType: Equatable {
         case .microphone: "mic.fill"
         case .accessibility: "accessibility"
         case .screenRecording: "rectangle.on.rectangle"
+        case .inputMonitoring: "keyboard"
+        case .calendars: "calendar"
+        case .speechRecognition: "waveform"
         }
     }
 
@@ -338,6 +360,9 @@ enum PermissionType: Equatable {
         case .microphone: "System Settings > Privacy & Security > Microphone"
         case .accessibility: "System Settings > Privacy & Security > Accessibility"
         case .screenRecording: "System Settings > Privacy & Security > Screen & System Audio Recording"
+        case .inputMonitoring: "System Settings > Privacy & Security > Input Monitoring"
+        case .calendars: "System Settings > Privacy & Security > Calendars"
+        case .speechRecognition: "System Settings > Privacy & Security > Speech Recognition"
         }
     }
 
@@ -369,6 +394,12 @@ enum PermissionType: Equatable {
             "This lets Diduny paste the finished text into the app you were using. It does not read or control apps unless you trigger a Diduny action."
         case .screenRecording:
             "macOS uses this permission for system audio capture in calls and meetings. Diduny records audio for transcription, not your screen video."
+        case .inputMonitoring:
+            "This lets Diduny detect modifier shortcuts such as Double Shift or Double Option from any app."
+        case .calendars:
+            "This lets Diduny read upcoming meetings, show reminders, and link recordings on this Mac."
+        case .speechRecognition:
+            "This lets Diduny run Apple on-device speech recognition when selected."
         }
     }
 }
@@ -407,6 +438,12 @@ enum PermissionRequestContext {
                 "control paste actions"
             case .screenRecording:
                 "capture meeting audio"
+            case .inputMonitoring:
+                "detect global keyboard shortcuts"
+            case .calendars:
+                "read upcoming meetings"
+            case .speechRecognition:
+                "run Apple speech recognition"
             }
         }
     }

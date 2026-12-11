@@ -318,6 +318,10 @@ final class LiveDictationOverlayStore {
             false
         }
 
+        let targetLanguage: String? = switch mode {
+        case let .translation(target): target
+        default: nil
+        }
         let isSingleDirectionTranslation: Bool = if case .translation = mode { true } else { false }
 
         var provisionalPrimary = ""
@@ -325,16 +329,21 @@ final class LiveDictationOverlayStore {
 
         for token in tokens where !token.text.isEmpty {
             let status = token.translationStatus?.lowercased()
-            // Soniox does not translate speech already in the target language (status "none"):
-            // keep those tokens in the live translation output alongside translated tokens.
-            let isDirectTarget = isSingleDirectionTranslation && status == "none" && (
-                nativeOutput.targetLanguage == nil || token.language == nil || token.language == nativeOutput.targetLanguage
-            )
-            let isPrimaryTranslation = token.isTranslationOutput || isDirectTarget
+            // Soniox does not translate speech already in the target language (`status == "none"`).
+            // Keep those tokens in the primary output alongside translations (matching
+            // RealtimeTranslationAccumulator) so mixing languages never drops earlier text.
+            let isPrimaryOutput: Bool = if isTranslationMode {
+                token.isTranslationOutput
+                    || (targetLanguage != nil
+                        && status == "none"
+                        && (token.language == nil || token.language == targetLanguage))
+            } else {
+                true
+            }
 
             if token.isFinal {
                 if isTranslationMode {
-                    if isPrimaryTranslation {
+                    if isPrimaryOutput {
                         finalText += token.text
                         pendingOriginalFinalText = ""
                     } else if isSingleDirectionTranslation {
@@ -350,7 +359,7 @@ final class LiveDictationOverlayStore {
             }
 
             if isTranslationMode {
-                if isPrimaryTranslation {
+                if isPrimaryOutput {
                     provisionalPrimary += token.text
                 }
                 if !token.isTranslationOutput {

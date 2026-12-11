@@ -6,6 +6,8 @@ import XCTest
 final class MeetingLiveLibraryRowTests: XCTestCase {
     private var directory: URL!
     private var storage: RecordingsLibraryStorage!
+    /// Makes the storage's synchronous index writes fail, as a full or read-only disk would.
+    private var failIndexWrites = false
 
     override func setUp() async throws {
         try await super.setUp()
@@ -13,7 +15,8 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
             .appendingPathComponent("MeetingLiveLibraryRowTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let batchStorage = try TranscriptionBatchStorage(baseDirectory: directory)
-        storage = RecordingsLibraryStorage(baseDirectory: directory, batchStorage: batchStorage)
+        storage = RecordingsLibraryStorage(baseDirectory: directory, batchStorage: batchStorage,
+                                           metadataWriteFails: { [unowned self] in failIndexWrites })
     }
 
     override func tearDown() async throws {
@@ -240,9 +243,7 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         XCTAssertTrue(storage.markNeedsRecovery(id: id))
         let existing = try XCTUnwrap(storage.recordings.first(where: { $0.id == id }))
 
-        let metadataURL = directory.appendingPathComponent("recordings_metadata.json")
-        try FileManager.default.removeItem(at: metadataURL)
-        try FileManager.default.createDirectory(at: metadataURL, withIntermediateDirectories: true)
+        failIndexWrites = true
 
         XCTAssertNil(storage.beginMeetingRecording(id: id, type: .meeting))
         XCTAssertEqual(storage.recordings.first(where: { $0.id == id }), existing)
@@ -387,9 +388,7 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         )
         _ = try await inProgressStore.directoryURL(for: id)
 
-        let metadataURL = directory.appendingPathComponent("recordings_metadata.json")
-        try FileManager.default.removeItem(at: metadataURL)
-        try FileManager.default.createDirectory(at: metadataURL, withIntermediateDirectories: true)
+        failIndexWrites = true
 
         let promoted = await AppDelegate().promoteOrphanedInProgressMeetings(
             store: inProgressStore,
@@ -903,19 +902,9 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         let storage = RecordingsLibraryStorage(
             baseDirectory: appDirectory,
             batchStorage: batchStorage,
-            synchronousMetadataWriter: { recordings, url in
-                if failNextWrite {
-                    failNextWrite = false
-                    return false
-                }
-                do {
-                    let encoder = JSONEncoder()
-                    encoder.dateEncodingStrategy = .iso8601
-                    try encoder.encode(recordings).write(to: url, options: .atomic)
-                    return true
-                } catch {
-                    return false
-                }
+            metadataWriteFails: {
+                defer { failNextWrite = false }
+                return failNextWrite
             }
         )
         let id = UUID()

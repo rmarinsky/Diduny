@@ -15,7 +15,8 @@ final class OtherBuildLibraryTests: XCTestCase {
 
     private func snapshot(_ dir: URL) -> [String: Data] {
         let paths = FileManager.default.enumerator(atPath: dir.path)?.allObjects as? [String] ?? []
-        return Dictionary(uniqueKeysWithValues: paths.compactMap { path in
+        // `-shm` is SQLite's shared-memory index: every reader takes its read locks in it. Not data.
+        return Dictionary(uniqueKeysWithValues: paths.filter { !$0.hasSuffix("-shm") }.compactMap { path in
             (try? Data(contentsOf: dir.appendingPathComponent(path))).map { (path, $0) }
         })
     }
@@ -59,14 +60,31 @@ final class OtherBuildLibraryTests: XCTestCase {
     func test_reader_skipsRowsItCannotDecode() throws {
         let dir = root.appendingPathComponent("prod")
         let prod = RecordingsLibraryStorage(baseDirectory: dir, audioCompressor: { $0 })
-        _ = try XCTUnwrap(prod.saveRecording(audioData: Data([1]), type: .voice, duration: 1, forceSave: true))
-        let url = dir.appendingPathComponent("recordings_metadata.json")
-        var rows = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]])
+        let id = try XCTUnwrap(prod.saveRecording(audioData: Data([1]), type: .voice, duration: 1, forceSave: true))
+        _ = try XCTUnwrap(prod.saveRecording(audioData: Data([2]), type: .voice, duration: 1, forceSave: true))
+        let row = try XCTUnwrap(prod.recordings.first { $0.id == id })
+        prod.flushPendingWrites()
+        // A row a newer build wrote: its type is unknown here.
+        let meta = String(decoding: try JSONEncoder.iso8601.encode(row), as: UTF8.self)
+            .replacingOccurrences(of: "\"voice\"", with: "\"typeFromANewerBuild\"")
+        try sqlite(dir.appendingPathComponent(LibraryDatabase.fileName),
+                   "UPDATE recordings SET meta = CAST('\(meta)' AS BLOB) WHERE id = '\(id.uuidString)'")
+
+        XCTAssertEqual(RecordingsLibraryStorage.readOtherBuildRecordings(in: dir).count, 1)
+    }
+
+    func test_reader_readsTheJSONOfABuildBeforeSQLite() throws {
+        let dir = root.appendingPathComponent("old")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let row = Recording(id: UUID(), createdAt: Date(timeIntervalSince1970: 0), type: .meeting, audioFileName: "a.flac",
+                            durationSeconds: 1, fileSizeBytes: 1, status: .transcribed, sourceDevice: nil)
+        var rows = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder.iso8601.encode([row])) as? [[String: Any]])
         var future = rows[0]
         future["type"] = "typeFromANewerBuild"
         rows.append(future)
-        try JSONSerialization.data(withJSONObject: rows).write(to: url)
+        try JSONSerialization.data(withJSONObject: rows).write(to: dir.appendingPathComponent(LibraryDatabase.legacyFileName))
 
-        XCTAssertEqual(RecordingsLibraryStorage.readOtherBuildRecordings(from: url).count, 1)
+        XCTAssertEqual(RecordingsLibraryStorage.readOtherBuildRecordings(in: dir).map(\.id), [row.id])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent(LibraryDatabase.fileName).path))
     }
 }

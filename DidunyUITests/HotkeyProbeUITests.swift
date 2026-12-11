@@ -22,7 +22,7 @@ final class HotkeyProbeUITests: DidunyUITestCase {
     private func launchOnOverview() {
         launchApp(freshInstall: true, onboardingCompleted: true)
         waitForElement(section("overview"), "Main window did not open on Overview")
-        XCTAssertFalse(app.windows["Clipboard history"].exists, "The palette must not show before the hotkey is sent")
+        XCTAssertFalse(clipboardHistoryPalette().exists, "The palette must not show before the hotkey is sent")
     }
 
     private func pressHistoryHotkey(on target: XCUIElement) {
@@ -30,7 +30,7 @@ final class HotkeyProbeUITests: DidunyUITestCase {
     }
 
     private func oracleAppeared() -> Bool {
-        app.windows["Clipboard history"].waitForExistence(timeout: Self.oracleTimeout)
+        clipboardHistoryPalette().waitForExistence(timeout: Self.oracleTimeout)
     }
 
     /// Records the result, then fails if the hotkey did not reach the app.

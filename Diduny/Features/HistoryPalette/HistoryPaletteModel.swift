@@ -12,7 +12,12 @@ final class HistoryPaletteModel {
 
     /// A new search starts from the first row.
     var query = "" { didSet { selectedID = nil } }
+    /// Bumped each time the palette is shown so the search field takes the keys again
+    /// when the same panel is reused. Clicks that resign search do not bump this.
+    var shownCount = 0
     private var selectedID: UUID?
+
+    func noteShown() { shownCount += 1 }
 
     init(service: ClipboardHistoryService = .shared, settings: SettingsStorage = .shared) {
         self.service = service
@@ -42,6 +47,14 @@ final class HistoryPaletteModel {
         service.store.thumbnailURL(for: entry)
     }
 
+    func imageURL(for entry: ClipboardEntry) -> URL? {
+        service.store.imageURL(for: entry)
+    }
+
+    func select(_ entry: ClipboardEntry) {
+        selectedID = entry.id
+    }
+
     /// Down is +1, Up is -1; stops at both ends.
     func moveSelection(by delta: Int) {
         let entries = entries
@@ -53,6 +66,12 @@ final class HistoryPaletteModel {
     /// Return: the selected row.
     func pickSelected() {
         if let selected { pick(selected) }
+    }
+
+    /// Puts the entry on the clipboard without closing or pasting.
+    @discardableResult
+    func copyOnly(_ entry: ClipboardEntry) -> Bool {
+        service.copyToPasteboard(entry)
     }
 
     /// Puts the entry on the clipboard, adding no entry. Files that are all gone: nothing happens.

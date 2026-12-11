@@ -296,7 +296,8 @@ enum MeetingTranscriptLines {
 
 // MARK: - View
 
-/// Meeting rows of the live panel: waveform and segments, engine block, body. The shell (WP-30) draws the
+/// Meeting rows of the live panel (variant B): one route well with the segments and meter over
+/// "via Engine · Translate", then the caption, warnings and body. The shell (WP-30) draws the
 /// header (status from `state.status`) and the controls (Copy enabled from `state.isCopyEnabled`).
 struct MeetingLiveContent<Waveform: View>: View {
     let state: MeetingPanelState
@@ -311,21 +312,15 @@ struct MeetingLiveContent<Waveform: View>: View {
     var translate: MeetingTranslateField?
     var onPickTranslation: (TranslationLanguagePair?) -> Void = { _ in }
     var onOpenLanguages: () -> Void = {}
-    /// The 38 pt waveform circle (`LiveWaveformCircle` draws its own frame, tint and identifier).
+    /// The level meter at the end of the segment row (`LiveInlineMeter`).
     @ViewBuilder let waveform: () -> Waveform
     /// A switch can cut live text or open a socket, so arrows only move this; Space or Return commits.
     @FocusState private var focusedSegment: MeetingSegment?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Panel.blockGap) {
-            HStack(spacing: DS.Panel.blockGap) {
-                waveform()
-                MeetingSegmentGroupsLayout {
-                    group(String(localized: "Live text"), state.segments.filter { $0.id != .recordOnly }, next: .recordOnly)
-                    group(String(localized: "After Stop"), state.segments.filter { $0.id == .recordOnly }, next: .cloud)
-                }
-            }
-            engineBlock
+            routeWell
+            notes
             if state.showsCalmBox(hasText: !lines.isEmpty) {
                 CalmBox(
                     title: LocalizedStringKey(MeetingPanelState.calmTitle),
@@ -340,35 +335,31 @@ struct MeetingLiveContent<Waveform: View>: View {
         }
     }
 
-    /// One captioned group (option A): the caption over its segments, so live and after-Stop never read alike.
-    private func group(_ caption: String, _ segments: [MeetingPanelState.Segment], next: MeetingSegment) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: caption)
-                .font(.system(size: 10.5))
-                .foregroundStyle(DS.Palette.secondary)
-                .lineLimit(1)
-                .padding(.leading, 2)
-            ModeSegments(
-                items: segments.map {
-                    .init(id: $0.id, title: LocalizedStringKey($0.title), isEnabled: $0.isEnabled, accessibilityID: $0.accessibilityID)
-                },
-                selection: $segment,
-                onStepPastEnd: { direction in
-                    if direction > 0, next == .recordOnly { focusedSegment = .recordOnly }
-                    if direction < 0, next == .cloud { focusedSegment = .cloud }
-                },
-                focus: $focusedSegment
-            )
-        }
-    }
-
-    private var engineBlock: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let translate {
-                HStack(spacing: 6) {
-                    engineField(layout: .stackedInPair).frame(maxWidth: .infinity)
+    /// Local / Cloud / Record only and the meter, then the engine and Translate pickers in one line.
+    private var routeWell: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: DS.Space.sm) {
+                ModeSegments(
+                    items: state.segments.map {
+                        .init(id: $0.id, title: LocalizedStringKey($0.title), isEnabled: $0.isEnabled, accessibilityID: $0.accessibilityID)
+                    },
+                    selection: $segment,
+                    focus: $focusedSegment,
+                    segmentHeight: 22
+                )
+                .fixedSize()
+                Spacer(minLength: 0)
+                waveform()
+            }
+            HStack(spacing: DS.Space.xs) {
+                RouteBarJoiner(text: state.segment == .recordOnly ? LocalizedStringKey(state.fieldLabel) : "via")
+                    .padding(.leading, 2)
+                engineField.fixedSize(horizontal: true, vertical: false)
+                if let translate {
+                    RouteBarJoiner(text: "· Translate")
+                    // The compact layout does not draw the label; VoiceOver reads it.
                     PickerField(
-                        label: "Translate", value: translate.value, layout: .stackedInPair, menuAlignment: .trailing,
+                        label: "Translate", value: translate.value, layout: .compactInline, menuAlignment: .trailing,
                         identifier: "livePanel.translate", menu: { translate.menu },
                         onPick: { id in
                             switch translate.pick(rowID: id) {
@@ -378,16 +369,22 @@ struct MeetingLiveContent<Waveform: View>: View {
                             }
                         }
                     )
-                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
-            } else {
-                engineField(layout: .stacked)
+                Spacer(minLength: 0)
             }
+        }
+        .padding(6)
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
+    }
+
+    /// The caption and the lines a switch, the battery or a missing model add.
+    private var notes: some View {
+        VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: translate?.caption ?? state.caption)
                 .font(DS.Font.meta)
                 .foregroundStyle(DS.Palette.secondary)
                 .lineSpacing(DS.Font.LineSpacing.meta)
-                .padding(.top, 6)
                 .accessibilityIdentifier("livePanel.caption")
             if state.showsBatteryWarning {
                 WarningLine(
@@ -411,12 +408,14 @@ struct MeetingLiveContent<Waveform: View>: View {
         }
     }
 
-    @ViewBuilder private func engineField(layout: PickerField.Layout) -> some View {
+    @ViewBuilder private var engineField: some View {
         if state.isFieldStatic {
-            PickerField(staticLabel: LocalizedStringKey(state.fieldLabel), value: state.engineName, layout: layout, identifier: "livePanel.engine")
+            PickerField(staticLabel: nil, value: state.engineName, layout: .compactInline, identifier: "livePanel.engine")
+                .accessibilityLabel(Text(LocalizedStringKey(state.fieldLabel)))
+                .accessibilityValue(Text(verbatim: state.engineName))
         } else {
             PickerField(
-                label: LocalizedStringKey(state.fieldLabel), value: state.engineName, layout: layout,
+                label: LocalizedStringKey(state.fieldLabel), value: state.engineName, layout: .compactInline,
                 identifier: "livePanel.engine", menu: { state.menu },
                 onPick: { id in EngineID(rawValue: id).map(onPickEngine) }
             )

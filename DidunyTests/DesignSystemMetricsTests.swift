@@ -62,6 +62,20 @@ struct DesignSystemMetricsTests {
         #expect(Self.near(size.height, 30), "got \(size.height)")
     }
 
+    @Test("compactInline picker field is 26 high and fills the proposed width")
+    func compactInlineField() {
+        let size = Self.size(
+            PickerField(
+                label: nil, value: "Original", layout: .compactInline, identifier: "t",
+                menu: { .empty }, onPick: { _ in }
+            )
+            .frame(width: 160)
+        )
+
+        #expect(Self.near(size.height, 26), "got \(size.height)")
+        #expect(Self.near(size.width, 160), "got \(size.width)")
+    }
+
     // MARK: - Picker menu (4.2)
 
     @Test("Menu row: 25 one line, 38 with a subline, 51 with a two-line subline; 252 wide")

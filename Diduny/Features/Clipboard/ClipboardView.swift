@@ -13,6 +13,7 @@ struct ClipboardView: View {
         PageScaffold(
             title: "Clipboard",
             subtitle: "Everything you copied and everything Diduny pasted, so you can bring an earlier one back.",
+            columnMaxWidth: .infinity,
             trailing: { SettingsPageButton(target: .general) }
         ) {
             let days = model.days

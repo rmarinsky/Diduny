@@ -74,15 +74,21 @@ private final class CalendarReminderWindow: NSPanel {
         let fullScreen = !early && connection.configuration.reminderStyle == .fullScreen
         let screen = Self.activeScreen()
         let frame = fullScreen ? (screen?.frame ?? NSRect(x: 0, y: 0, width: 1000, height: 700))
-                               : NSRect(x: 0, y: 0, width: early ? 420 : 560, height: early ? 300 : 620)
+                               : NSRect(x: 0, y: 0, width: early ? 368 : 560, height: early ? 220 : 620)
         let panel = CalendarReminderWindow(contentRect: frame,
-            styleMask: fullScreen ? [.borderless, .nonactivatingPanel] : [.titled, .closable, .nonactivatingPanel], backing: .buffered, defer: false)
+            styleMask: (fullScreen || early) ? [.borderless, .nonactivatingPanel] : [.titled, .closable, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.title = String(localized: "Upcoming meeting")
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.animationBehavior = .none
         panel.level = fullScreen ? .screenSaver : .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        if early {
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.hasShadow = true
+            panel.isMovableByWindowBackground = true
+        }
         let content = NSHostingView(rootView: CalendarReminderView(
             meetings: merged, connection: connection, fullScreen: fullScreen, early: early,
             // Dismissing the heads-up keeps the start reminder coming.
@@ -91,6 +97,7 @@ private final class CalendarReminderWindow: NSPanel {
             snooze: { [weak self] minutes in self?.snooze(minutes: minutes, connection: connection) },
             join: { [weak self] meeting, record, local in self?.join(meeting, record: record, local: local, connection: connection) }
         ).focusRingOnlyAfterTab())
+        if early { content.sizingOptions = .intrinsicContentSize }
         panel.contentView = content
         if early { panel.setContentSize(NSSize(width: frame.width, height: content.fittingSize.height)) }
         if fullScreen {
@@ -105,7 +112,14 @@ private final class CalendarReminderWindow: NSPanel {
             }
         } else if let screen {
             let size = panel.frame.size
-            panel.setFrameOrigin(NSPoint(x: screen.visibleFrame.midX - size.width / 2, y: screen.visibleFrame.midY - size.height / 2))
+            if early {
+                panel.setFrameOrigin(NSPoint(
+                    x: screen.visibleFrame.maxX - size.width - 20,
+                    y: screen.visibleFrame.maxY - size.height - 20
+                ))
+            } else {
+                panel.setFrameOrigin(NSPoint(x: screen.visibleFrame.midX - size.width / 2, y: screen.visibleFrame.midY - size.height / 2))
+            }
         }
         window = panel
         KeyboardFocusRing.shared.hide()
@@ -173,6 +187,10 @@ struct CalendarReminderView: View {
     let join: (CalendarMeeting, Bool, Bool?) -> Void
     /// Chosen on the reminder for this meeting only.
     @State var localOverride: Bool? = nil
+    @State private var showEarlyDetails = false
+    @State private var copiedLink = false
+    @State private var earlyAppeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Shows what runs: the pick, else Settings › Modes › Meeting "From calendar".
     private var local: Bool {
@@ -191,29 +209,216 @@ struct CalendarReminderView: View {
     private var earlyBody: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             let upcoming = current.filter { $0.start > context.date }
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DS.Panel.blockGap) {
                 if let meeting = upcoming.first {
-                    CalendarMeetingDetails(meeting: meeting, now: context.date, hideNames: connection.configuration.hideNames,
-                                           titleSize: 19, compact: true)
-                    HStack(spacing: 8) {
-                        actions(meeting, size: .regular)
-                        Spacer()
-                        Button("Dismiss", action: dismiss).keyboardShortcut(.cancelAction)
+                    earlyHeader(meeting, now: context.date)
+                    earlyCountdownBar(meeting, now: context.date)
+                    earlyMetaRow(meeting)
+                    if showEarlyDetails && !connection.configuration.hideNames {
+                        earlyDetailsWell(meeting)
+                            .transition(.opacity)
                     }
-                    processingLine(meeting, changeable: false)
+                    earlyActions(meeting)
+                    processingLine(meeting, changeable: true)
                     if upcoming.count > 1 { others(Array(upcoming.dropFirst()), now: context.date) }
                 }
             }
-            .padding(20)
-            .frame(width: 420, alignment: .leading)
+            .padding(14)
+            .frame(width: 368, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
+            .floatingGlassShell(cornerRadius: DS.Radius.floatingShell)
+            .scaleEffect(earlyAppeared || reduceMotion ? 1 : DS.Motion.popScale)
+            .offset(y: earlyAppeared || reduceMotion ? 0 : -6)
+            .opacity(earlyAppeared ? 1 : 0)
+            .onAppear {
+                withAnimation(
+                    reduceMotion
+                        ? DS.Motion.reduced
+                        : DS.Motion.easeOut(DS.Motion.m19FloatingEntrance.duration)
+                ) {
+                    earlyAppeared = true
+                }
+            }
             // The start reminder takes over at the start time.
             .onChange(of: upcoming.isEmpty) { _, started in if started { close() } }
         }
-        .tint(Color("BrandAccentDeep"))
+        .tint(DS.Palette.accentFill)
         .onChange(of: connection.currentMeetings.map(\.reminderKey)) { _, keys in
             guard connection.hasFreshSnapshot else { return }
             if !meetings.contains(where: { keys.contains($0.reminderKey) }) { close() }
+        }
+    }
+
+    private func earlyHeader(_ meeting: CalendarMeeting, now: Date) -> some View {
+        HStack(alignment: .top, spacing: DS.Space.sm) {
+            PanelIconTile(symbol: meeting.meetingURL == nil ? "person.2.fill" : "video.fill")
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    if let rgb = meeting.calendarColorRGB {
+                        Circle().fill(Color(rgb: rgb)).frame(width: 7, height: 7).accessibilityHidden(true)
+                    }
+                    Text(meeting.statusLine(now: now))
+                        .font(DS.Font.calloutStrong)
+                        .foregroundStyle(DS.Palette.accentText)
+                    if !connection.configuration.hideNames, let calendar = meeting.calendarTitle {
+                        Text(calendar)
+                            .font(DS.Font.caption)
+                            .foregroundStyle(DS.Palette.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Text(connection.configuration.hideNames ? String(localized: "Meeting") : meeting.title)
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(DS.Palette.text)
+                    .lineLimit(2)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 0)
+            PanelIconButton(kind: .close, action: dismiss)
+                .keyboardShortcut(.cancelAction)
+        }
+    }
+
+    private func earlyCountdownBar(_ meeting: CalendarMeeting, now: Date) -> some View {
+        let leadSeconds = max(Double(connection.configuration.reminderMinutes) * 60, 300)
+        let remaining = max(0, meeting.start.timeIntervalSince(now))
+        let fraction = min(max(remaining / leadSeconds, 0.06), 1.0)
+        return GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                    .fill(DS.Palette.line)
+                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                    .fill(DS.Palette.accent)
+                    .frame(width: proxy.size.width * fraction)
+                    .animation(reduceMotion ? nil : DS.Motion.easeOut(0.3), value: fraction)
+            }
+        }
+        .frame(height: 2)
+        .accessibilityHidden(true)
+    }
+
+    private func earlyMetaRow(_ meeting: CalendarMeeting) -> some View {
+        let hasExtra = !connection.configuration.hideNames
+            && (meeting.attendees?.isEmpty == false || meeting.location != nil || meeting.notes != nil)
+        return HStack(spacing: DS.Space.sm) {
+            Text(meeting.scheduleLine)
+                .font(DS.Font.callout)
+                .foregroundStyle(DS.Palette.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            if hasExtra {
+                Button {
+                    withAnimation(reduceMotion ? nil : DS.Motion.easeOut(DS.Motion.m14Expander.duration)) {
+                        showEarlyDetails.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        if let attendees = meeting.attendees, !attendees.isEmpty {
+                            Text("\(attendees.count) people")
+                        } else {
+                            Text("Details")
+                        }
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: DS.Size.symbolChevron, weight: .semibold))
+                            .rotationEffect(.degrees(showEarlyDetails ? 180 : 0))
+                    }
+                    .font(DS.Font.callout)
+                    .foregroundStyle(DS.Palette.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func earlyDetailsWell(_ meeting: CalendarMeeting) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
+            if let attendees = meeting.attendees, !attendees.isEmpty {
+                Text(CalendarMeeting.attendeeSummary(attendees))
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Palette.text)
+            }
+            if let location = meeting.location {
+                Label(location, systemImage: "mappin.and.ellipse")
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Palette.secondary)
+                    .lineLimit(1)
+            }
+            if let notes = meeting.notes {
+                Text(notes)
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Palette.secondary)
+                    .lineLimit(2)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
+    }
+
+    @ViewBuilder
+    private func earlyActions(_ meeting: CalendarMeeting) -> some View {
+        HStack(spacing: DS.Space.sm) {
+            if let url = meeting.meetingURL {
+                Button { join(meeting, connection.configuration.recordOnJoin, localOverride) } label: {
+                    Label("Join", systemImage: "video.fill")
+                        .font(DS.Font.headline)
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background(
+                            DS.Palette.accentFill,
+                            in: RoundedRectangle(cornerRadius: DS.Radius.panelButton, style: .continuous)
+                        )
+                }
+                .buttonStyle(PressScaleButtonStyle())
+
+                if !connection.configuration.recordOnJoin {
+                    Button { join(meeting, true, localOverride) } label: {
+                        Text("Join and record")
+                            .font(DS.Font.calloutStrong)
+                            .foregroundStyle(DS.Palette.text)
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 34)
+                            .background(
+                                DS.Palette.chip,
+                                in: RoundedRectangle(cornerRadius: DS.Radius.panelButton, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(PressScaleButtonStyle())
+                }
+
+                Button {
+                    CalendarMeeting.copyLink(url)
+                    copiedLink = true
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(1200))
+                        copiedLink = false
+                    }
+                } label: {
+                    Text(copiedLink ? "Copied" : "Copy link")
+                        .font(DS.Font.calloutStrong)
+                        .foregroundStyle(DS.Palette.text)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 34)
+                        .background(
+                            DS.Palette.chip,
+                            in: RoundedRectangle(cornerRadius: DS.Radius.panelButton, style: .continuous)
+                        )
+                }
+                .buttonStyle(PressScaleButtonStyle())
+            } else {
+                Button { join(meeting, true, localOverride) } label: {
+                    Label("Record meeting", systemImage: "record.circle")
+                        .font(DS.Font.headline)
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background(
+                            DS.Palette.accentFill,
+                            in: RoundedRectangle(cornerRadius: DS.Radius.panelButton, style: .continuous)
+                        )
+                }
+                .buttonStyle(PressScaleButtonStyle())
+            }
         }
     }
 
@@ -324,9 +529,9 @@ struct CalendarReminderView: View {
                     Text(meeting.start.formatted(date: .omitted, time: .shortened)).foregroundStyle(.secondary)
                     Spacer()
                     if meeting.meetingURL != nil {
-                        Button("Join") { join(meeting, connection.configuration.recordOnJoin, localOverride) }
+                        Button("Join") { join(meeting, connection.configuration.recordOnJoin, nil) }
                     } else {
-                        Button("Record meeting") { join(meeting, true, localOverride) }
+                        Button("Record meeting") { join(meeting, true, nil) }
                     }
                 }
             }
@@ -381,9 +586,8 @@ private struct MeetingEndedView: View {
         }
         .padding(16)
         .frame(width: 380, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.primary.opacity(0.10), lineWidth: 0.5))
-        .tint(Color("BrandAccentDeep"))
+        .floatingGlassShell(cornerRadius: DS.Radius.floatingShell)
+        .tint(DS.Palette.accentFill)
     }
 }
 

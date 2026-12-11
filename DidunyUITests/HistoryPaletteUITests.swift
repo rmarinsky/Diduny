@@ -7,12 +7,13 @@ final class HistoryPaletteUITests: DidunyUITestCase {
     func testReturnPastesTheSelectedRowAlsoWhenTheSearchFieldHasNoFocus() {
         launchApp(onboardingCompleted: true, profile: LaunchProfile.standard.adding("--ui-testing-clipboard=sample"))
         app.typeKey("h", modifierFlags: [.command, .option])
-        let palette = waitForElement(app.windows["Clipboard history"])
+        let palette = waitForElement(clipboardHistoryPalette())
         let search = palette.textFields.firstMatch
         waitForElement(search)
 
         // A click on the footer takes the focus from the search field.
-        palette.staticTexts.matching(NSPredicate(format: "value CONTAINS 'item(s)' OR label CONTAINS 'item(s)'")).firstMatch.click()
+        let footer = waitForElement(palette.descendants(matching: .any)["historyPalette.footerCount"])
+        footer.click()
         // The focus moves a moment after the click; reading it at once failed on CI now and then.
         waitForElement(search, toMatch: "hasKeyboardFocus == false", timeout: 3)
 

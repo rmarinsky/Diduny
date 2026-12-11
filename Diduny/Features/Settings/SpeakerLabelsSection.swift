@@ -285,9 +285,7 @@ struct VoiceEnrollmentView: View {
         case .micPermission:
             Text("Diduny needs microphone access.")
             buttons(primary: "Open System Settings") {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
-                    NSWorkspace.shared.open(url)
-                }
+                PermissionManager.shared.openSystemSettingsForPermission(.microphone)
             }
         case .modelNotReady:
             if models.state == .downloading {

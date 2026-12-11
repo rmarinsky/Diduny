@@ -96,6 +96,7 @@ targets:
       - path: DidunyCLI
       # The CLI reads the library with the app's own model, so the formats never drift apart.
       - path: Diduny/Core/Models/Recording.swift
+      - path: Diduny/Core/Storage/LibraryDatabase.swift
       - path: Diduny/Core/Models/AudioTrimRange.swift
       - path: Diduny/Core/Models/MeetingChapter.swift
       - path: Diduny/Core/Models/RemoteMediaModels.swift

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Dictation and dictation translation (design-spec 7.2, 01 §4): waveform circle and the Output +
-/// Engine pair, the caption line, then a 120 pt transcript or calm box.
+/// Dictation and dictation translation (Option C compact 2-zone layout): single-row Output + Engine
+/// route bar with inline audio level meter, caption line, then a 128 pt transcript or calm box.
 struct DictationLiveContent: View {
     let store: LiveDictationOverlayStore
     let onSelectOutput: (DictationOutput) -> Void
@@ -9,13 +9,7 @@ struct DictationLiveContent: View {
     var body: some View {
         let state = store.panelState
         VStack(alignment: .leading, spacing: DS.Panel.blockGap) {
-            HStack(spacing: 10) {
-                LiveWaveformCircle(store: store)
-                LivePairLayout {
-                    outputField
-                    engineField
-                }
-            }
+            compactRouteBar
             if let caption = state.caption {
                 captionLine(caption)
             }
@@ -25,13 +19,30 @@ struct DictationLiveContent: View {
             }
             switch state.body {
             case .transcript:
-                TranscriptBox(height: DS.Size.transcriptDictation, autoScrollKey: store.displayText + (store.untranslatedTail ?? "")) {
+                TranscriptBox(height: DS.Size.transcriptDictationCompact, autoScrollKey: store.displayText + (store.untranslatedTail ?? "")) {
                     LiveTranscriptContent(store: store)
                 }
             case let .calm(title, detail):
-                CalmBox(title: LocalizedStringKey(title), detail: LocalizedStringKey(detail), height: DS.Size.transcriptDictation)
+                CalmBox(
+                    title: LocalizedStringKey(title),
+                    detail: LocalizedStringKey(detail),
+                    height: DS.Size.transcriptDictationCompact
+                )
             }
         }
+    }
+
+    private var compactRouteBar: some View {
+        HStack(spacing: DS.Space.xs) {
+            outputField.fixedSize(horizontal: true, vertical: false)
+            RouteBarJoiner()
+            engineField.fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 0)
+            LiveInlineMeter(store: store)
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 34)
+        .floatingGlassWell(cornerRadius: DS.Radius.box)
     }
 
     /// Interactive while the caller offers switching (`outputOptions`), else it states the output.
@@ -39,9 +50,9 @@ struct DictationLiveContent: View {
     private var outputField: some View {
         if !store.outputOptions.isEmpty, store.canStop {
             PickerField(
-                label: "Output",
+                label: nil,
                 value: store.selectedOutput.label,
-                layout: .stackedInPair,
+                layout: .compactInline,
                 identifier: "livePanel.output",
                 menu: { store.outputMenu },
                 onPick: { id in
@@ -49,7 +60,7 @@ struct DictationLiveContent: View {
                 }
             )
         } else {
-            PickerField(staticLabel: "Output", value: outputLabel, layout: .stackedInPair, identifier: "livePanel.output")
+            PickerField(staticLabel: nil, value: outputLabel, layout: .compactInline, identifier: "livePanel.output")
         }
     }
 
@@ -65,18 +76,19 @@ struct DictationLiveContent: View {
     private var engineField: some View {
         if store.canSwitchDictationEngine {
             PickerField(
-                label: "Engine",
+                label: nil,
                 value: store.sessionEngine?.name ?? "",
-                layout: .stackedInPair,
+                layout: .compactInline,
+                menuAlignment: .trailing,
                 identifier: "livePanel.engine",
                 menu: { store.dictationEngineMenu },
                 onPick: { store.pickDictationEngine(rowID: $0) }
             )
         } else {
             PickerField(
-                staticLabel: "Engine",
+                staticLabel: nil,
                 value: store.sessionEngine?.name ?? "",
-                layout: .stackedInPair,
+                layout: .compactInline,
                 identifier: "livePanel.engine"
             )
         }
