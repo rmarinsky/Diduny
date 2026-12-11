@@ -7,7 +7,9 @@ struct BusyBlocksSettingsView: View {
     @State private var meetings: [CalendarMeeting] = []
     @State private var preview = CalendarBlocking.Preview()
     @State private var examplePreview = CalendarBlocking.Preview()
-    @State private var loaded = false
+    /// The reload key of the shown preview; a preview for older settings does not count as loaded.
+    @State private var loadedKey: String?
+    @State private var retries = 0
     @State private var previewFailed = false
     @State private var selectedBlock: String?
     @State private var confirmOn = false
@@ -54,7 +56,7 @@ struct BusyBlocksSettingsView: View {
                 }
                 VStack(alignment: .leading, spacing: DS.Space.lg) { rules; example }
             }
-            .task(id: reloadKey) { await reload() }
+            .task(id: reloadKey + "#\(retries)") { await reload(reloadKey) }
         } else {
             EmptyState(
                 icon: "calendar.badge.plus",
@@ -77,14 +79,16 @@ struct BusyBlocksSettingsView: View {
                 String(c.noBlockEvents.count), String(connection.fetchedAt?.timeIntervalSince1970 ?? 0)].joined(separator: "|")
     }
 
-    private func reload() async {
+    private var loaded: Bool { loadedKey == reloadKey }
+
+    private func reload(_ key: String) async {
         let result = await connection.blockPreview()
         guard !Task.isCancelled else { return }
         meetings = result?.meetings ?? []
         preview = result?.preview ?? .init()
         examplePreview = result?.example ?? .init()
         previewFailed = result == nil
-        loaded = true
+        loadedKey = key
         if !examplePreview.blocks.contains(where: { $0.id == selectedBlock }) { selectedBlock = nil }
     }
 
@@ -430,6 +434,12 @@ struct BusyBlocksSettingsView: View {
             } else if let day = examplePreview.exampleDay() {
                 BusyBlocksExampleDay(day: day, accounts: columns, meetings: meetings, preview: examplePreview,
                                      placed: blocking, connection: connection, selected: $selectedBlock)
+            } else if loaded && previewFailed {
+                EmptyState(icon: "calendar", title: "Could not read your calendars",
+                           message: "Diduny needs your meetings to show which blocks it adds.",
+                           compact: true) {
+                    Button("Retry") { retries += 1 }.buttonStyle(.bordered)
+                }
             } else if loaded {
                 EmptyState(icon: "calendar", title: "No meetings to block",
                            message: "No meeting in the next \(connection.configuration.blockWeeks) weeks needs a block. When one appears, you see here which blocks it adds to the other accounts.",
