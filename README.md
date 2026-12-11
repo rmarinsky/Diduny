@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="https://stand-with-ukraine.pp.ua"><img src="https://img.shields.io/badge/made_in-ukraine-ffd700.svg?labelColor=0057b7" alt="Made in Ukraine"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/rmarinsky/Diduny"><img src="https://api.scorecard.dev/projects/github.com/rmarinsky/Diduny/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
 <p align="center">

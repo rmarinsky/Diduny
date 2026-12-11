@@ -35,7 +35,7 @@ jobs:
       run:
         working-directory: windows
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # Spec 13 section 1.2: shared/papuga/ is an export of the Mac corpus. Fails when someone edits the export by
       # hand or changes the Mac corpus without exporting again.
@@ -43,7 +43,7 @@ jobs:
         working-directory: .
         run: python docs/windows-handoff/tools/export_papuga_corpus.py --check
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: windows/global.json
 
