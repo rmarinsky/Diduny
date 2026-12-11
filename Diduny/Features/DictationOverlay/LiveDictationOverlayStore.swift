@@ -318,8 +318,10 @@ final class LiveDictationOverlayStore {
             false
         }
 
+        // The mode can carry a display label ("→ UK"); tokens carry a code ("uk").
         let targetLanguage: String? = switch mode {
-        case let .translation(target): target
+        case let .translation(target):
+            (nativeOutput.targetLanguage ?? String(target.unicodeScalars.filter(CharacterSet.letters.contains))).lowercased()
         default: nil
         }
         let isSingleDirectionTranslation: Bool = if case .translation = mode { true } else { false }
@@ -336,7 +338,7 @@ final class LiveDictationOverlayStore {
                 token.isTranslationOutput
                     || (targetLanguage != nil
                         && status == "none"
-                        && (token.language == nil || token.language == targetLanguage))
+                        && (token.language == nil || token.language?.lowercased() == targetLanguage))
             } else {
                 true
             }
