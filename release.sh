@@ -5,13 +5,9 @@
 #
 # Usage:
 #   ./release.sh                           # Build PROD with notarization
-#   ./release.sh --test                    # Build TEST with notarization
 #   ./release.sh --skip-notarize           # Build PROD without notarization
-#   ./release.sh --test --skip-notarize    # Build TEST without notarization
 #
-# Build Types:
-#   PROD (default): App name "Diduny", bundle ID "ua.com.rmarinsky.diduny"
-#   TEST (--test):  App name "Diduny TEST", bundle ID "ua.com.rmarinsky.diduny.test"
+# Production build: App name "Diduny", bundle ID "ua.com.rmarinsky.diduny"
 #
 # Prerequisites:
 #   1. Apple Developer Program membership
@@ -48,11 +44,6 @@ CONFIG="Release"
 for arg in "$@"; do
     case $arg in
         --skip-notarize) SKIP_NOTARIZE=true ;;
-        --test)
-            SCHEME="Diduny TEST"
-            APP_NAME="Diduny TEST"
-            CONFIG="Test"
-            ;;
         *) echo -e "${RED}Unknown argument: $arg${NC}"; exit 1 ;;
     esac
 done

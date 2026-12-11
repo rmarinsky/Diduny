@@ -118,12 +118,11 @@ One `RecordingState` enum is used for dictation, voice translation, meeting and 
 
 ## Build Configurations
 
-The project has three build configurations with different app names and bundle IDs:
+The project has two build configurations with different app names and bundle IDs:
 
 | Config | Scheme | App Name | Bundle ID | Purpose |
 |--------|--------|----------|-----------|---------|
 | Debug | Diduny DEV | Diduny DEV | ua.com.rmarinsky.diduny.dev | Local development |
-| Test | Diduny TEST | Diduny TEST | ua.com.rmarinsky.diduny.test | Testing/QA distribution |
 | Release | Diduny | Diduny | ua.com.rmarinsky.diduny | Production release |
 
 ### Development Build (Xcode)
@@ -140,15 +139,6 @@ open Diduny.xcodeproj
 ```bash
 # Build and install "Diduny DEV" to /Applications
 ./scripts/dev_install.sh
-```
-
-### Test/QA Build
-```bash
-# Build "Diduny TEST" for distribution testing
-./release.sh --test --skip-notarize
-
-# Or with notarization
-./release.sh --test
 ```
 
 ### Production Build

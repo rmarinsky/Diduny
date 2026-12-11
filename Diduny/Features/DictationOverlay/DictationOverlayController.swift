@@ -20,6 +20,8 @@ final class DictationOverlayController {
     /// The phase a during-recording hint covers; a second hint in a row returns to it, not to the first hint.
     private var phaseUnderHint: LiveDictationOverlayPhase?
     private var outputPreviewTask: Task<Void, Never>?
+    /// The translation quota ran out: no more preview requests until the next recording.
+    private var outputPreviewQuotaExceeded = false
     private var onStopRequested: (@MainActor () async -> Void)?
 
     /// Surface captured when a feedback session starts. A recording finishes
@@ -505,6 +507,7 @@ final class DictationOverlayController {
 
     func configureOutput(native: DictationOutput, options: [DictationOutput], listensForVoiceCommands: Bool) {
         cancelOutputPreview()
+        outputPreviewQuotaExceeded = false
         store.configureOutput(native: native, options: options, listensForVoiceCommands: listensForVoiceCommands)
     }
 
@@ -520,7 +523,7 @@ final class DictationOverlayController {
     /// output. Throttled to one request in flight; the paste result is
     /// produced again at Stop from the final text.
     private func scheduleOutputPreview(delay: Duration = .milliseconds(600)) {
-        guard outputPreviewTask == nil, needsOutputPreview else { return }
+        guard outputPreviewTask == nil, !outputPreviewQuotaExceeded, needsOutputPreview else { return }
         outputPreviewTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled, let self else { return }
@@ -531,17 +534,31 @@ final class DictationOverlayController {
                 outputPreviewTask = nil
                 return
             }
-            let text = try? await TextTranslationClient.requestTranslation(
-                sourceText: source,
-                sourceLanguage: "auto",
-                targetLanguage: target
-            )
+            let text: String?
+            do {
+                text = try await TextTranslationClient.requestTranslation(
+                    sourceText: source,
+                    sourceLanguage: "auto",
+                    targetLanguage: target,
+                    timeoutInterval: 5
+                )
+            } catch TranslationError.quotaExceeded {
+                // A cancelled preview must not change the state of the one that replaced it.
+                guard !Task.isCancelled else { return }
+                // Retrying cannot help until the quota changes.
+                outputPreviewQuotaExceeded = true
+                outputPreviewTask = nil
+                return
+            } catch {
+                text = nil
+            }
             guard !Task.isCancelled else { return }
             guard let text else {
-                // Back off so a failing endpoint is not hit on every token batch.
-                try? await Task.sleep(for: .seconds(3))
+                // Short backoff after a timeout or transient failure, then retry with the latest spoken words.
+                try? await Task.sleep(for: .milliseconds(1500))
                 guard !Task.isCancelled else { return }
                 outputPreviewTask = nil
+                scheduleOutputPreview(delay: .zero)
                 return
             }
             outputPreviewTask = nil

@@ -3,6 +3,7 @@ import SwiftUI
 /// The three parts of Meetings settings. Calendar is the page you land on from the sidebar.
 enum MeetingSettingsTab: String, CaseIterable, Identifiable {
     case calendar
+    case busyBlocks
     case recording
     case notes
 
@@ -11,6 +12,7 @@ enum MeetingSettingsTab: String, CaseIterable, Identifiable {
     var label: LocalizedStringKey {
         switch self {
         case .calendar: "Calendar"
+        case .busyBlocks: "Busy blocks"
         case .recording: "Recording"
         case .notes: "Notes"
         }
@@ -37,13 +39,15 @@ struct MeetingSettingsView: View {
     var body: some View {
         PageScaffold(
             title: "Meetings",
-            subtitle: "Calendar, recording and notes for a meeting.",
+            subtitle: "Calendar, Busy blocks, recording and notes for a meeting.",
             scrollIdentity: tab,
             pinned: AnyView(tabs)
         ) {
             switch tab {
             case .calendar:
                 CalendarSettingsSection()
+            case .busyBlocks:
+                BusyBlocksSettingsView()
             case .recording:
                 recording
             case .notes:
@@ -57,6 +61,7 @@ struct MeetingSettingsView: View {
         .onChange(of: tab, initial: true) { _, newValue in
             meetingsTabProbe?(newValue)
         }
+
     }
 
     /// Stays under the title while the tab scrolls. `fixedSize` keeps it to the width of the three labels.

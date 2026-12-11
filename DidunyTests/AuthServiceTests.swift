@@ -915,7 +915,7 @@ final class ClientIdentityTests: XCTestCase {
             "X-OS-Version": "15.3.1",
             "X-App-Arch": "arm64",
         ])
-        XCTAssertTrue(["release", "test", "dev"].contains(ClientIdentity.channel))
+        XCTAssertTrue(["release", "dev"].contains(ClientIdentity.channel))
         let allowed = try! NSRegularExpression(pattern: "^[0-9A-Za-z.+_-]{1,32}$")
         for (field, value) in ClientIdentity.headers {
             let range = NSRange(value.startIndex..., in: value)

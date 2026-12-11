@@ -129,7 +129,7 @@ final class ClipboardHistoryService {
     }
 
     private static func makeDefaultStore() -> ClipboardHistoryStore {
-        #if TEST_BUILD
+        #if DEBUG
             if let fixture = UITestHarness.clipboardFixture { return ClipboardUITestSample.makeStore(empty: fixture == "empty") }
         #endif
         return ClipboardHistoryStore(directory: ClipboardHistoryStore.defaultDirectory)
@@ -157,7 +157,7 @@ final class ClipboardHistoryService {
         prune()
         lastChangeCount = pasteboard.changeCount
         guard usesTimer, timer == nil else { return }
-        #if TEST_BUILD
+        #if DEBUG
             // The sample history is fixed: no polling over it.
             if UITestHarness.clipboardFixture != nil { return }
         #endif

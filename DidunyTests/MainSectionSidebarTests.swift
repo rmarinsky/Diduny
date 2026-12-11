@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct MainSectionSidebarTests {
     @Test func mainItemsInOrder() {
-        #expect(MainSection.mainItems == [.overview, .recordings, .notes, .clipboard, .vocabulary])
+        #expect(MainSection.mainItems == [.overview, .calendar, .recordings, .notes, .clipboard, .vocabulary])
     }
 
     @Test func settingsItemsInOrder() {
@@ -18,7 +18,7 @@ struct MainSectionSidebarTests {
     @Test func sidebarLabels() {
         let labels = (MainSection.mainItems + MainSection.settingsItems).map(\.sidebarLabel)
         #expect(labels == [
-            "Overview", "Recordings", "Notes", "Clipboard", "Vocabulary",
+            "Overview", "Calendar", "Recordings", "Notes", "Clipboard", "Vocabulary",
             "General", "Modes & shortcuts", "Languages", "Mistyping", "Meetings", "Engines", "Account", "About Diduny",
         ])
     }

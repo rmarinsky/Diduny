@@ -66,6 +66,8 @@ final class LiveDictationOverlayStore {
 
     private var fallbackFinalText = ""
     private var fallbackProvisionalText = ""
+    /// Finalized original-language words waiting for Soniox to emit their translated tokens.
+    private var pendingOriginalFinalText = ""
     /// Meeting turns behind `MeetingLiveContent` (WP-31).
     let meetingTranscript = LiveTranscriptStore()
     /// Translate meeting: the session's pair, engine and two-way transcript (WP-32).
@@ -166,8 +168,26 @@ final class LiveDictationOverlayStore {
         return "\(structuredText)\n\n\(speaker)\(provisional)"
     }
 
+    /// Spoken words not yet reflected in the displayed translation, shown in secondary colour so the
+    /// panel keeps moving while a translation request or stream catches up.
+    var untranslatedTail: String? {
+        guard phase != .pasted else { return nil }
+        if isShowingConvertedPreview, let preview = convertedPreview, let source = outputSourceText {
+            guard source.hasPrefix(preview.source) else { return nil }
+            let suffix = String(source.dropFirst(preview.source.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            return suffix.isEmpty ? nil : suffix
+        }
+        if case .translation = mode, selectedOutput == nativeOutput,
+           !finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           provisionalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let tail = (pendingOriginalFinalText + fallbackProvisionalText).trimmingCharacters(in: .whitespacesAndNewlines)
+            return tail.isEmpty ? nil : tail
+        }
+        return nil
+    }
+
     var hasText: Bool {
-        !displayText.isEmpty
+        !displayText.isEmpty || untranslatedTail != nil
     }
 
     var canStop: Bool {
@@ -236,6 +256,7 @@ final class LiveDictationOverlayStore {
         provisionalText = ""
         fallbackFinalText = ""
         fallbackProvisionalText = ""
+        pendingOriginalFinalText = ""
         meetingTranscript.reset()
         applyMeetingDefaults()
         copiedAt = nil
@@ -297,10 +318,13 @@ final class LiveDictationOverlayStore {
             false
         }
 
+        // The mode can carry a display label ("→ UK"); tokens carry a code ("uk").
         let targetLanguage: String? = switch mode {
-        case let .translation(target): target
+        case let .translation(target):
+            (nativeOutput.targetLanguage ?? String(target.unicodeScalars.filter(CharacterSet.letters.contains))).lowercased()
         default: nil
         }
+        let isSingleDirectionTranslation: Bool = if case .translation = mode { true } else { false }
 
         var provisionalPrimary = ""
         var provisionalFallback = ""
@@ -314,7 +338,7 @@ final class LiveDictationOverlayStore {
                 token.isTranslationOutput
                     || (targetLanguage != nil
                         && status == "none"
-                        && (token.language == nil || token.language == targetLanguage))
+                        && (token.language == nil || token.language?.lowercased() == targetLanguage))
             } else {
                 true
             }
@@ -323,6 +347,10 @@ final class LiveDictationOverlayStore {
                 if isTranslationMode {
                     if isPrimaryOutput {
                         finalText += token.text
+                        // Only a translation covers the waiting original words; target-language speech does not.
+                        if token.isTranslationOutput { pendingOriginalFinalText = "" }
+                    } else if isSingleDirectionTranslation {
+                        pendingOriginalFinalText += token.text
                     }
                     if !token.isTranslationOutput {
                         fallbackFinalText += token.text

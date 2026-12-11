@@ -15,8 +15,8 @@ struct SettingsPageWidthTests {
     static let windowWidths: [CGFloat] = [1000, 1280, 1600]
 
     static func pageWidth(window: CGFloat) -> CGFloat { window - 238.5 }
-    /// The column a scrolling page gets: the page less its padding, up to the page's reading width.
-    static func column(window: CGFloat, max: CGFloat = DS.Layout.columnMaxWidth) -> CGFloat {
+    /// The column a scrolling page gets: the page less its padding, filling the window dynamically.
+    static func column(window: CGFloat, max: CGFloat = .infinity) -> CGFloat {
         min(pageWidth(window: window) - 48, max)
     }
 
@@ -55,9 +55,9 @@ struct SettingsPageWidthTests {
         }
     }
 
-    /// In every window width the page stays within its column (up to its reading width); table pages fill it.
+    /// In every window width the page fills its dynamic column without overflowing.
     private func expectGrows(
-        _ page: some View, max: CGFloat = DS.Layout.columnMaxWidth, fills: Bool = false, _ name: String
+        _ page: some View, max: CGFloat = .infinity, fills: Bool = true, _ name: String
     ) async {
         for window in Self.windowWidths {
             let limit = Self.column(window: window, max: max)
@@ -70,15 +70,41 @@ struct SettingsPageWidthTests {
         }
     }
 
+    /// A page opened wide (1320 pt) must shrink back to the 1000 pt column when the same window narrows.
+    private func expectShrinksBack(_ page: some View, limit: CGFloat = column, _ name: String) async {
+        let box = Box()
+        let appState = AppState()
+        let widePageWidth = Self.pageWidth(window: 1320)
+        let host = NSHostingView(rootView: page
+            .environment(appState)
+            .environment(AudioDeviceManager())
+            .environment(\.locale, Locale(identifier: "en"))
+            .environment(\.pageContentWidthProbe) { box.width = $0 })
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: widePageWidth, height: 680),
+            styleMask: .borderless, backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        await settle()
+        window.setContentSize(NSSize(width: Self.pageWidth, height: 680))
+        await settle()
+        #expect(box.width > 0, "\(name) reported no width after shrinking")
+        #expect(box.width <= limit + 0.5, "\(name) stayed \(box.width) wide after shrinking to \(limit)")
+        window.contentView = nil
+    }
+
     @Test func wideProviders() async {
-        await expectGrows(ProvidersSettingsView(hasKey: true), max: DS.Layout.wideColumnMaxWidth, fills: true, "Providers")
+        await expectGrows(ProvidersSettingsView(hasKey: true), fills: true, "Providers")
     }
 
     @Test func wideLocalModels() async {
-        await expectGrows(OfflineModelsSettingsView(), max: DS.Layout.wideColumnMaxWidth, fills: true, "Local models")
+        await expectGrows(OfflineModelsSettingsView(), fills: true, "Local models")
     }
 
     @Test func wideModes() async { await expectGrows(ModesSettingsView(), "Modes") }
+    @Test func modesShrinksBackAfterWidening() async { await expectShrinksBack(ModesSettingsView(), "Modes") }
+    @Test func localModelsShrinksBackAfterWidening() async { await expectShrinksBack(OfflineModelsSettingsView(), "Local models") }
     @Test func wideGeneral() async { await expectGrows(GeneralSettingsView(), "General") }
     @Test func wideLanguages() async { await expectGrows(LanguagesSettingsView(), "Languages") }
     @Test func wideAudio() async { await expectGrows(AudioSettingsView(), "Audio") }

@@ -18,7 +18,7 @@ public sealed class NativeMicrophonePermission : IMicrophonePermission
     public void OpenSettings() => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(MicrophonePrivacy.SettingsUri));
 }
 
-/// <summary>The HKCU Run value "Diduny" (or "Diduny DEV" / "Diduny TEST") for the running exe.</summary>
+/// <summary>The HKCU Run value "Diduny" (or "Diduny DEV") for the running exe.</summary>
 public sealed class RegistryStartupRegistration : IStartupRegistration
 {
     private readonly LaunchAtLogin run = new(Core.Settings.AppChannelExtensions.DataFolderName(Services.AppInfo.Channel));

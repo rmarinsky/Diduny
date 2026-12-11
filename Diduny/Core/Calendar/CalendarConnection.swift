@@ -53,6 +53,7 @@ struct CalendarChoice: Identifiable, Equatable, Sendable {
 struct ScheduledCalendarSnapshot: Sendable {
     let calendars: [CalendarChoice]
     let meetings: [CalendarMeeting]
+    var defaultCalendarID: String? = nil
 }
 
 struct CalendarConfiguration: Codable, Equatable {
@@ -81,6 +82,32 @@ struct CalendarConfiguration: Codable, Equatable {
     /// default for every connected calendar; can be turned off in Calendar & Meetings.
     var eventDetails = true
     var ledger = CalendarReminderLedger()
+    /// A meeting in one account makes its time "Busy" in the other accounts. On for new connections;
+    /// settings saved before this existed stay off until the person answers the one-time offer.
+    var blocking = true
+    var blockingOffered = true
+    /// Account ID → the name the person gave it.
+    var accountNames: [String: String] = [:]
+    /// Account ID → the calendar the person picked for blocks.
+    var mainCalendars: [String: String] = [:]
+    var noBlockAccounts: Set<String> = []
+    /// Source account ID → target account IDs its meetings block into. Absent means every eligible target; empty blocks none.
+    var blockTargets: [String: Set<String>] = [:]
+    /// Occurrences the person chose not to block (`CalendarMeeting.blockKey`).
+    var noBlockEvents: Set<String> = []
+    /// Off: blocks are only "Busy", with empty notes.
+    var blockNote = true
+    var skipFree = true
+    var skipAllDay = true
+    var skipDeclined = true
+    /// How many weeks ahead blocks are placed: 1, 2, 4 or 8.
+    var blockWeeks = 4
+    /// The person's own note for blocks. Empty uses Diduny's note.
+    var blockNoteText = ""
+    var effectiveBlockNote: String {
+        String(blockNoteText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(CalendarBlocking.noteLimit)).nilIfBlank
+            ?? CalendarBlocking.note
+    }
     /// Settings saved before the early reminder existed get the new defaults once.
     var migratedToEarlyReminder = true
 
@@ -116,6 +143,19 @@ struct CalendarConfiguration: Codable, Equatable {
         showWithoutLink = try value(.showWithoutLink, defaults.showWithoutLink)
         eventDetails = try value(.eventDetails, defaults.eventDetails)
         ledger = try value(.ledger, defaults.ledger)
+        blocking = try value(.blocking, false)
+        blockingOffered = try value(.blockingOffered, false)
+        accountNames = try value(.accountNames, defaults.accountNames)
+        mainCalendars = try value(.mainCalendars, defaults.mainCalendars)
+        noBlockAccounts = try value(.noBlockAccounts, defaults.noBlockAccounts)
+        blockTargets = try value(.blockTargets, defaults.blockTargets)
+        noBlockEvents = try value(.noBlockEvents, defaults.noBlockEvents)
+        blockNote = try value(.blockNote, defaults.blockNote)
+        skipFree = try value(.skipFree, defaults.skipFree)
+        skipAllDay = try value(.skipAllDay, defaults.skipAllDay)
+        skipDeclined = try value(.skipDeclined, defaults.skipDeclined)
+        blockWeeks = Self.nearest(try value(.blockWeeks, defaults.blockWeeks), in: CalendarBlocking.weekChoices)
+        blockNoteText = try value(.blockNoteText, defaults.blockNoteText)
         if !(try value(.migratedToEarlyReminder, false)) {
             // "At start time" was the old single reminder; it is now the full-screen one, plus the heads-up.
             if reminderMinutes == 0 { reminderMinutes = defaults.reminderMinutes }
@@ -137,6 +177,17 @@ struct CalendarConfiguration: Codable, Equatable {
     private(set) var menuClock = Date()
     private(set) var busy = false
     private(set) var error: String?
+    private(set) var defaultCalendarID: String?
+    /// Block key → accounts that hold its Busy block, from the last blocking pass.
+    private(set) var blockedIn: [String: Set<String>] = [:]
+    private(set) var blockCount = 0
+    private(set) var blockError: String?
+    private(set) var blockSyncing = false
+    private var blockSyncAgain = false
+    /// The note changed here and placed blocks do not carry it yet.
+    private var blockNoteChanged = false
+    /// Counts note edits, so a pass clears `blockNoteChanged` only for the note it applied.
+    private var blockNoteRevision = 0
     /// Meeting, record, and the reminder's per-meeting pick (nil: Settings › Modes decides, 8A).
     var onJoin: ((CalendarMeeting, Bool, Bool?) -> Void)?
     var onReminder: (([CalendarMeeting]) -> Void)?
@@ -145,6 +196,8 @@ struct CalendarConfiguration: Codable, Equatable {
     private let authorize: () async throws -> Bool
     private let read: (Set<String>?) async throws -> ScheduledCalendarSnapshot
     private let readRange: (Set<String>, Date, Date) async throws -> [CalendarMeeting]
+    private let syncBlocks: (CalendarBlockRequest) async throws -> CalendarBlockResult
+    private let removeBlocks: () async throws -> Int
     /// Called after each successful calendar read.
     var onRefresh: (() -> Void)?
     /// Called every 15 seconds while the connection runs.
@@ -159,8 +212,11 @@ struct CalendarConfiguration: Codable, Equatable {
 
     init(defaults: UserDefaults, authorize: @escaping () async throws -> Bool,
          read: @escaping (Set<String>?) async throws -> ScheduledCalendarSnapshot,
-         readRange: @escaping (Set<String>, Date, Date) async throws -> [CalendarMeeting] = { _, _, _ in [] }) {
+         readRange: @escaping (Set<String>, Date, Date) async throws -> [CalendarMeeting] = { _, _, _ in [] },
+         syncBlocks: @escaping (CalendarBlockRequest) async throws -> CalendarBlockResult = { _ in CalendarBlockResult() },
+         removeBlocks: @escaping () async throws -> Int = { 0 }) {
         self.defaults = defaults; self.authorize = authorize; self.read = read; self.readRange = readRange
+        self.syncBlocks = syncBlocks; self.removeBlocks = removeBlocks
         if let data = defaults.data(forKey: Self.key) {
             if let saved = try? JSONDecoder().decode(CalendarConfiguration.self, from: data), saved.version == 1 {
                 configuration = saved
@@ -189,9 +245,25 @@ struct CalendarConfiguration: Codable, Equatable {
     }
 
     func disconnect() {
-        generation = UUID(); configuration = CalendarConfiguration()
+        // Blocks would stay busy in other calendars with nobody to update them. Also with blocking off:
+        // another Mac or a failed removal can leave some.
+        // `busy` holds off connect() until the cleanup ends, so its error is not lost to a new connection.
+        let request = UUID()
+        generation = request; configuration = CalendarConfiguration()
+        blockedIn = [:]; blockCount = 0; blockError = nil
         defaults.removeObject(forKey: Self.key)
-        meetings = []; calendars = []; fetchedAt = nil; busy = false; error = nil
+        meetings = []; calendars = []; fetchedAt = nil; busy = true; error = nil
+        Task { [removeBlocks] in
+            await waitForBlockSync()
+            var failed = false
+            do { _ = try await removeBlocks() } catch { failed = true }
+            guard generation == request else { return }
+            busy = false
+            if failed {
+                // Shown while disconnected. After connecting, blocking is on and leftover removal shows once it is off.
+                self.error = String(localized: "Diduny could not remove its Busy blocks. Connect again, turn off Busy blocks, and remove the leftover blocks.")
+            }
+        }
     }
 
     func selectCalendar(_ id: String, selected: Bool) {
@@ -217,13 +289,16 @@ struct CalendarConfiguration: Codable, Equatable {
             let snapshot = try await read(selectInitialCalendars ? nil : configuration.selected)
             guard request == generation, configuration.connected else { return }
             calendars = snapshot.calendars
+            defaultCalendarID = snapshot.defaultCalendarID
             fetchedAt = Date(); error = nil; busy = false
             if selectInitialCalendars {
                 configuration.selected = Set(calendars.filter(\.suggested).map(\.id)); persist()
             }
+            migrateNoBlockAccountsIfNeeded()
             meetings = snapshot.meetings.filter { configuration.selected.contains($0.calendarID) }.map(allowedDetails)
             deliverReminders()
             onRefresh?()
+            Task { await self.syncBlocksNow() }
         } catch {
             guard request == generation else { return }
             busy = false; self.error = error.localizedDescription
@@ -368,6 +443,255 @@ struct CalendarConfiguration: Codable, Equatable {
         // The start reminder replaces a heads-up that is still on screen.
         if !due.isEmpty { onReminder?(due) } else { onEarlyReminder?(early) }
     }
+    // MARK: - Accounts and Busy blocks
+
+    var accounts: [CalendarAccount] {
+        CalendarAccount.accounts(from: calendars, defaultCalendarID: defaultCalendarID, picks: configuration.mainCalendars)
+    }
+
+    func accountName(_ account: CalendarAccount) -> String {
+        configuration.accountNames[account.id]?.nilIfBlank ?? account.sourceTitle
+    }
+
+    func accountName(id: String) -> String {
+        accounts.first { $0.id == id }.map(accountName) ?? configuration.accountNames[id] ?? ""
+    }
+
+    func blocks(into account: CalendarAccount) -> Bool {
+        isShown(account) && account.canBlock && !configuration.noBlockAccounts.contains(account.id)
+    }
+
+    /// Shown means at least one of the account's calendars is selected.
+    func isShown(_ account: CalendarAccount) -> Bool {
+        account.calendars.contains { configuration.selected.contains($0.id) }
+    }
+
+    /// Turning an account on shows its main and suggested calendars; off hides all of them.
+    func setShown(_ account: CalendarAccount, _ shown: Bool) {
+        let ids = shown ? Set(account.calendars.filter { $0.suggested || $0.id == account.mainCalendarID }.map(\.id))
+            : Set(account.calendars.map(\.id))
+        if shown { configuration.selected.formUnion(ids) } else { configuration.selected.subtract(ids) }
+        meetings.removeAll { !configuration.selected.contains($0.calendarID) }
+        persist()
+        Task { await refresh() }
+    }
+
+    func renameAccount(_ id: String, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        configuration.accountNames[id] = name.isEmpty ? nil : name
+        persist()
+    }
+
+    func setMainCalendar(_ calendarID: String, for accountID: String) {
+        configuration.mainCalendars[accountID] = calendarID
+        persist()
+        Task { await syncBlocksNow() }
+    }
+
+    func setBlocks(into accountID: String, _ enabled: Bool) {
+        if enabled { configuration.noBlockAccounts.remove(accountID) } else { configuration.noBlockAccounts.insert(accountID) }
+        persist()
+        Task { await syncBlocksNow() }
+    }
+
+    /// Shown accounts whose main calendar events can place Busy blocks into other accounts.
+    var blockSourceAccounts: [CalendarAccount] {
+        accounts.filter { $0.mainCalendarID != nil && isShown($0) }
+    }
+
+    /// Accounts allowed to receive Busy blocks.
+    var blockTargetAccounts: [CalendarAccount] {
+        accounts.filter(blocks(into:))
+    }
+
+    /// Accounts that can receive Busy blocks from `accountID`.
+    func eligibleBlockTargets(from accountID: String) -> [CalendarAccount] {
+        blockTargetAccounts.filter { $0.id != accountID }
+    }
+
+    func blocks(from sourceID: String, into targetID: String) -> Bool {
+        guard sourceID != targetID, blockTargetAccounts.contains(where: { $0.id == targetID }) else { return false }
+        guard let allowed = configuration.blockTargets[sourceID] else { return true }
+        return allowed.contains(targetID)
+    }
+
+    func activeBlockTargets(from accountID: String) -> [CalendarAccount] {
+        eligibleBlockTargets(from: accountID).filter { blocks(from: accountID, into: $0.id) }
+    }
+
+    func setBlocks(from sourceID: String, into targetID: String, _ enabled: Bool) {
+        let eligible = Set(eligibleBlockTargets(from: sourceID).map(\.id))
+        guard eligible.contains(targetID) else { return }
+        // Every account that could receive blocks, shown or hidden now, so a hidden account keeps its direction.
+        let all = Set(accounts.filter { $0.canBlock && $0.id != sourceID }.map(\.id))
+        updateBlocking { config in
+            var selected = config.blockTargets[sourceID] ?? all
+            if enabled { selected.insert(targetID) } else { selected.remove(targetID) }
+            config.blockTargets[sourceID] = selected.isSuperset(of: all) ? nil : selected
+        }
+    }
+
+    func setAllBlockTargets(from sourceID: String, enabled: Bool) {
+        updateBlocking { config in
+            config.blockTargets[sourceID] = enabled ? nil : []
+        }
+    }
+
+    /// Moves legacy per-account "Put Busy blocks here" exclusions into directional `blockTargets` once.
+    private func migrateNoBlockAccountsIfNeeded() {
+        guard !configuration.noBlockAccounts.isEmpty, !calendars.isEmpty else { return }
+        let excluded = configuration.noBlockAccounts
+        // Hidden accounts too, so their exclusion is kept when they are shown later.
+        let allWritable = accounts.filter(\.canBlock)
+        // Every account that can be a source, hidden ones too: a hidden account shown later keeps the exclusion.
+        for source in accounts where source.mainCalendarID != nil {
+            let eligible = Set(allWritable.filter { $0.id != source.id }.map(\.id))
+            let affected = eligible.intersection(excluded)
+            guard !affected.isEmpty else { continue }
+            var selected = (configuration.blockTargets[source.id] ?? eligible).intersection(eligible)
+            selected.subtract(affected)
+            configuration.blockTargets[source.id] = selected == eligible ? nil : selected
+        }
+        configuration.noBlockAccounts = []
+        persist()
+    }
+
+    func isBlocked(_ meeting: CalendarMeeting) -> Bool {
+        meeting.blockKey.map { !configuration.noBlockEvents.contains($0) } ?? false
+    }
+
+    func setBlocked(_ meeting: CalendarMeeting, _ enabled: Bool) {
+        guard let key = meeting.blockKey else { return }
+        if enabled { configuration.noBlockEvents.remove(key) } else { configuration.noBlockEvents.insert(key) }
+        persist()
+        Task { await syncBlocksNow() }
+    }
+
+    /// Accounts other than the meeting's own that hold its block.
+    func blockedAccounts(for meeting: CalendarMeeting) -> [String] {
+        guard let key = meeting.blockKey else { return [] }
+        return (blockedIn[key] ?? []).filter { $0 != meeting.accountID }.sorted()
+    }
+
+    /// The one-time offer for people who connected before blocking existed.
+    var needsBlockingOffer: Bool { configuration.connected && !configuration.blockingOffered }
+
+    func answerBlockingOffer(enable: Bool) {
+        configuration.blockingOffered = true
+        persist()
+        setBlocking(enable)
+    }
+
+    /// Off deletes the blocks, so no calendar stays busy without a reason.
+    func setBlocking(_ enabled: Bool) {
+        configuration.blocking = enabled
+        persist()
+        Task {
+            if enabled {
+                await syncBlocksNow()
+            } else {
+                // A pass that already runs can still save a block; remove after it ends.
+                await waitForBlockSync()
+                guard !configuration.blocking else { return }
+                do {
+                    _ = try await removeBlocks()
+                    blockedIn = [:]; blockCount = 0; blockError = nil
+                } catch {
+                    blockError = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    /// Changes a blocking rule and places, moves or removes blocks to match it.
+    func updateBlocking(_ update: (inout CalendarConfiguration) -> Void) {
+        let note = configuration.blockNote ? configuration.effectiveBlockNote : nil
+        update(&configuration)
+        if note != (configuration.blockNote ? configuration.effectiveBlockNote : nil) {
+            blockNoteChanged = true
+            blockNoteRevision += 1
+        }
+        persist()
+        Task { await syncBlocksNow() }
+    }
+
+    /// Deletes blocks that stayed while blocking is off: from another Mac, or after a failed removal.
+    /// Nil when the calendar refused.
+    func removeLeftoverBlocks() async -> Int? {
+        guard !configuration.blocking else { return nil }
+        do {
+            let removed = try await removeBlocks()
+            blockError = nil
+            if !configuration.blocking { blockedIn = [:]; blockCount = 0 }
+            return removed
+        } catch {
+            blockError = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// The meetings of the coming weeks and the blocks the current rules place for them. Writes nothing.
+    /// `preview` holds future blocks (`now...to`) for the Add Blocks count; `example` starts at midnight
+    /// today so the example day shows the whole day rather than only hours after now.
+    func blockPreview(now: Date = Date()) async -> (meetings: [CalendarMeeting], preview: CalendarBlocking.Preview, example: CalendarBlocking.Preview)? {
+        guard configuration.connected, !calendars.isEmpty else { return nil }
+        let request = blockRequest(now: now)
+        let dayStart = Calendar.current.startOfDay(for: request.from)
+        // The same calendars the sync pass reads, so the confirmed count matches what it writes.
+        let scope = Set(calendars.filter { !$0.subscription && !$0.birthday }.map(\.id))
+        guard let all = try? await readRange(scope, dayStart, request.to) else { return nil }
+        let futureMeetings = all.filter { $0.end > request.from }
+        let shown = all.filter { configuration.selected.contains($0.calendarID) || request.sourceCalendars.contains($0.calendarID) }
+        return (
+            shown,
+            CalendarBlocking.preview(meetings: futureMeetings, request: request),
+            CalendarBlocking.preview(meetings: all, request: request)
+        )
+    }
+
+    private func blockRequest(now: Date = Date()) -> CalendarBlockRequest {
+        let targets = accounts.filter(blocks(into:)).compactMap { account in
+            account.mainCalendarID.map { CalendarBlocking.Target(accountID: account.id, calendarID: $0) }
+        }
+        // Only main calendars make an account busy for others; a colleague's shared calendar does not.
+        let sources = Set(accounts.filter(isShown).compactMap(\.mainCalendarID))
+        return CalendarBlockRequest(sourceCalendars: sources, targets: targets,
+                                    allowedTargets: configuration.blockTargets,
+                                    excluded: configuration.noBlockEvents, from: now,
+                                    to: now.addingTimeInterval(TimeInterval(configuration.blockWeeks * 7 * 86400)),
+                                    note: configuration.blockNote, noteText: configuration.effectiveBlockNote,
+                                    rewriteNotes: blockNoteChanged, skipFree: configuration.skipFree,
+                                    skipAllDay: configuration.skipAllDay, skipDeclined: configuration.skipDeclined)
+    }
+
+    private func waitForBlockSync() async {
+        while blockSyncing { try? await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    /// One pass at a time; a request during a pass runs one more pass after it.
+    func syncBlocksNow() async {
+        guard configuration.connected, configuration.blocking, !calendars.isEmpty else { return }
+        guard !blockSyncing else { blockSyncAgain = true; return }
+        blockSyncing = true
+        defer { blockSyncing = false }
+        repeat {
+            blockSyncAgain = false
+            do {
+                let request = blockRequest()
+                let revision = blockNoteRevision
+                let result = try await syncBlocks(request)
+                if request.rewriteNotes, result.failures == 0, revision == blockNoteRevision { blockNoteChanged = false }
+                guard configuration.blocking else { return }
+                blockedIn = result.blockedIn
+                blockCount = result.count
+                blockError = result.failures > 0
+                    ? String(localized: "Some Busy blocks could not be saved. Diduny will try again in a minute.") : nil
+            } catch {
+                blockError = error.localizedDescription
+            }
+        } while blockSyncAgain && configuration.blocking && configuration.connected
+    }
+
     private func persist() {
         if let data = try? JSONEncoder().encode(configuration) { defaults.set(data, forKey: Self.key) }
     }

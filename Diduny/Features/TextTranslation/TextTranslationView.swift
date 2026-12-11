@@ -42,6 +42,7 @@ enum TextTranslationClient {
         sourceText: String,
         sourceLanguage: String,
         targetLanguage: String,
+        timeoutInterval: TimeInterval = 20,
         transport: (URLRequest) async throws -> (Data, HTTPURLResponse) = { try await AuthService.shared.performWithAuth($0) }
     ) async throws -> String {
         let settings = SettingsStorage.shared
@@ -58,7 +59,7 @@ enum TextTranslationClient {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 20
+        request.timeoutInterval = timeoutInterval
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
 

@@ -79,7 +79,7 @@ final class SystemAudioTester {
     }
 
     private func start() async {
-        #if TEST_BUILD
+        #if DEBUG
             // Fake system audio (test-plan 2.2): a silent clip, no Screen Recording permission.
             if UITestHarness.usesFakeAudio {
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("test_system_audio_\(UUID().uuidString).wav")

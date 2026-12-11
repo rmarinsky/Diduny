@@ -475,7 +475,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             showMainWindowAfterLaunch()
         }
-        #if TEST_BUILD
+        #if DEBUG
             UITestOpenTarget.didFinishLaunching(self)
         #endif
     }
@@ -1556,7 +1556,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-#if DEBUG || TEST_BUILD
+#if DEBUG
     /// Lets UI tests start from a fresh install. Never compiled into Release.
     enum UITestLaunchState {
         /// Wipes this build's settings, sign-in and library before launch.
@@ -1564,9 +1564,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         private nonisolated(unsafe) static var didApply = false
 
         /// Runs from AppState.init, before settings are first read.
-        static func applyIfRequested(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        static func applyIfRequested(arguments: [String] = UITestHarness.arguments) {
             guard !didApply else { return }
             didApply = true
+            // `UITestHarness.arguments` is empty in "Diduny DEV": a reset never wipes its real data.
             let didReset = arguments.contains(resetArgument)
             if didReset, let bundleID = Bundle.main.bundleIdentifier {
                 Log.app.info("UI testing: resetting state for \(bundleID, privacy: .public)")
@@ -1576,9 +1577,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     try? FileManager.default.removeItem(at: appSupport.appendingPathComponent(bundleID))
                 }
             }
-            #if TEST_BUILD
-                UITestHarness.applySeed(didReset: didReset)
-            #endif
+            UITestHarness.applySeed(didReset: didReset)
         }
     }
 #endif

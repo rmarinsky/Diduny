@@ -303,7 +303,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         // Deliver audio captured while connecting. Safe before proxy_ready:
         // the proxy buffers frames until Soniox is ready (1MB server cap).
         if needsFlush {
-            await flushPendingAudio(task: task)
+            flushPendingAudio(task: task)
         }
 
         // Wait for proxy_ready before marking connected.
@@ -365,10 +365,11 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         }
     }
 
-    /// Drains pendingAudio to the socket in FIFO order. Sends are awaited so
-    /// ordering is preserved; audio arriving mid-flush is appended behind the
-    /// queued chunks by sendAudioData (flushingPendingAudio gate).
-    private func flushPendingAudio(task: URLSessionWebSocketTask) async {
+    /// Drains pendingAudio to the socket in FIFO order. Sends are queued on the task without
+    /// waiting for each one, like live audio: awaiting each send let new audio arrive as fast as
+    /// it drained, so after a reconnect the flush never ended and the status stayed "Connecting".
+    /// Audio arriving mid-flush is appended behind the queued chunks by sendAudioData.
+    private func flushPendingAudio(task: URLSessionWebSocketTask) {
         var flushedChunks = 0
         var flushedBytes = 0
         while true {
@@ -382,19 +383,13 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             audioChunkCount += 1
             lifecycleLock.unlock()
 
-            do {
-                try await task.send(.data(chunk))
-                flushedChunks += 1
-                flushedBytes += chunk.count
-            } catch {
-                Log.transcription.error("Cloud RT: Buffered audio flush failed - \(error.localizedDescription)")
-                // The connection is failing; the receive loop / delegate will
-                // drive reconnect, and remaining chunks stay buffered for it.
-                lifecycleLock.lock()
-                flushingPendingAudio = false
-                lifecycleLock.unlock()
-                break
+            task.send(.data(chunk)) { error in
+                if let error {
+                    Log.transcription.error("Cloud RT: Buffered audio flush failed - \(error.localizedDescription)")
+                }
             }
+            flushedChunks += 1
+            flushedBytes += chunk.count
         }
         if flushedChunks > 0 {
             Log.transcription.info("Cloud RT: flushed \(flushedChunks, privacy: .public) buffered audio chunks (\(flushedBytes, privacy: .public) bytes)")

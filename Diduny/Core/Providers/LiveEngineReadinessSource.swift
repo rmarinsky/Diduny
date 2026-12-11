@@ -8,7 +8,7 @@ struct LiveEngineReadinessSource: EngineReadinessSource {
     var isAppleSilicon: () -> Bool = { ParakeetModelStore.isSupportedHardware }
     var isParakeetDownloaded: () -> Bool = { ParakeetModelStore.isDownloaded }
     var appleSpeechOnThisMac: () -> Bool = {
-        #if TEST_BUILD
+        #if DEBUG
             if let flag = UITestHarness.value(of: "--ui-testing-apple-speech") { return flag == "available" }
         #endif
         return AppleBenchmarkEngine().availability() == .ready

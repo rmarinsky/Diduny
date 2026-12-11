@@ -63,7 +63,7 @@ final class AudioRecorderService: ObservableObject {
             Log.audio.warning("startRecording: Already recording, returning")
             return
         }
-        #if TEST_BUILD
+        #if DEBUG
             // Fake input (test-plan 2.2): no device, no permission, steady level 0.5.
             if UITestHarness.usesFakeAudio {
                 isRecording = true
@@ -278,7 +278,7 @@ final class AudioRecorderService: ObservableObject {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                self?.handleConfigurationChange()
+                await self?.handleConfigurationChange(on: engineQueue)
             }
         }
 
@@ -298,7 +298,7 @@ final class AudioRecorderService: ObservableObject {
 
             guard audioEngine === engine else {
                 Log.audio.warning("startRecording: canceled during engine start")
-                engineQueue.async { inputNode.removeTap(onBus: 0); engine.stop(); engine.reset() }
+                engineQueue.async { engine.stop(); inputNode.removeTap(onBus: 0); engine.reset() }
                 cleanupAfterFailedStart(removeTap: false, removeFile: true)
                 throw CancellationError()
             }
@@ -316,7 +316,7 @@ final class AudioRecorderService: ObservableObject {
             Log.audio.error("startRecording: \(error.localizedDescription)")
             // engine.start() is still blocked on engineQueue: do not touch the engine from here.
             if audioEngine === engine { audioEngine = nil }
-            engineQueue.async { inputNode.removeTap(onBus: 0); engine.stop(); engine.reset() }
+            engineQueue.async { engine.stop(); inputNode.removeTap(onBus: 0); engine.reset() }
             cleanupAfterFailedStart(removeTap: false, removeFile: true)
             throw AudioError.recordingFailed(error.localizedDescription)
         } catch {
@@ -339,7 +339,7 @@ final class AudioRecorderService: ObservableObject {
     }
 
     func stopRecording() async throws -> Data {
-        #if TEST_BUILD
+        #if DEBUG
             if UITestHarness.usesFakeAudio, isRecording, audioEngine == nil {
                 isRecording = false
                 audioLevel = 0
@@ -355,18 +355,17 @@ final class AudioRecorderService: ObservableObject {
             throw AudioError.recordingFailed("No active recording")
         }
 
-        Log.audio.info("stopRecording: Removing tap and stopping engine")
+        Log.audio.info("stopRecording: Stopping engine and removing tap")
 
-        // Remove tap and stop engine
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        engine.reset()
-
-        // Remove configuration observer
+        // No restart from a configuration change during teardown.
         if let observer = configurationObserver {
             NotificationCenter.default.removeObserver(observer)
             configurationObserver = nil
         }
+        // Stop first: removing the tap of a running engine races the audio thread (crash at 0x0).
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        engine.reset()
 
         // Close the audio file
         audioFile = nil
@@ -394,7 +393,7 @@ final class AudioRecorderService: ObservableObject {
     }
 
     func cancelRecording() {
-        #if TEST_BUILD
+        #if DEBUG
             if UITestHarness.usesFakeAudio, audioEngine == nil {
                 isRecording = false
                 audioLevel = 0
@@ -408,14 +407,13 @@ final class AudioRecorderService: ObservableObject {
             return
         }
 
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        engine.reset()
-
         if let observer = configurationObserver {
             NotificationCenter.default.removeObserver(observer)
             configurationObserver = nil
         }
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        engine.reset()
 
         audioFile = nil
         audioEngine = nil
@@ -435,42 +433,43 @@ final class AudioRecorderService: ObservableObject {
 
     // MARK: - Private Methods
 
-    private func handleConfigurationChange() {
-        let currentInputFormat = audioEngine?.inputNode.inputFormat(forBus: 0)
-        let currentOutputFormat = audioEngine?.inputNode.outputFormat(forBus: 0)
-        let currentInputFormatDescription = formatDescription(currentInputFormat)
-        let currentOutputFormatDescription = formatDescription(currentOutputFormat)
-        Log.audio.info(
-            "Audio configuration changed - input=\(currentInputFormatDescription), output=\(currentOutputFormatDescription)"
-        )
-
+    /// Runs on the engine's queue with a timeout: while a device is being added, the engine's
+    /// format and state calls can block for good, and on the main thread that froze the app.
+    private func handleConfigurationChange(on queue: DispatchQueue) async {
+        Log.audio.info("Audio configuration changed")
         guard isRecording, let engine = audioEngine else { return }
 
         // The engine is automatically stopped on configuration changes.
         // Try to restart it; if that fails the device is likely gone.
-        if !engine.isRunning {
-            do {
+        do {
+            let restarted = try await Self.runWithTimeout(
+                on: queue,
+                operation: "audio engine restart",
+                timeout: audioOperationTimeout
+            ) { [engine] () throws -> Bool in
+                if engine.isRunning { return false }
                 try engine.start()
-                Log.audio.info("Audio engine restarted after configuration change")
-            } catch {
-                Log.audio.error("Failed to restart engine after config change: \(error.localizedDescription)")
-                onDeviceLost?()
+                return true
             }
+            if restarted { Log.audio.info("Audio engine restarted after configuration change") }
+        } catch {
+            guard isRecording, audioEngine === engine else { return }
+            Log.audio.error("Failed to restart engine after config change: \(error.localizedDescription)")
+            onDeviceLost?()
         }
     }
 
     private func cleanupAfterFailedStart(removeTap: Bool, removeFile: Bool) {
-        if removeTap, let engine = audioEngine {
-            engine.inputNode.removeTap(onBus: 0)
-        }
-
-        audioEngine?.stop()
-        audioEngine?.reset()
-
         if let observer = configurationObserver {
             NotificationCenter.default.removeObserver(observer)
             configurationObserver = nil
         }
+
+        audioEngine?.stop()
+        if removeTap, let engine = audioEngine {
+            engine.inputNode.removeTap(onBus: 0)
+        }
+        audioEngine?.reset()
 
         audioFile = nil
         realtimeAudioStreamer = nil

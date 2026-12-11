@@ -55,8 +55,8 @@ jobs:
           brew install xcodegen
           xcodegen generate --quiet
 
-      # Ad-hoc signing: CI has no Developer ID certificate. The Test config
-      # skips bundling the remote media runtime (SKIP_REMOTE_MEDIA_RUNTIME).
+      # Ad-hoc signing: CI has no Developer ID certificate.
+      # Skip bundling the remote media runtime (SKIP_REMOTE_MEDIA_RUNTIME).
       - name: Run unit tests
         run: |
           set -o pipefail
@@ -70,10 +70,13 @@ jobs:
             -scheme "Diduny DEV" \
             -destination "platform=macOS,arch=arm64" \
             -resultBundlePath build/TestResults.xcresult \
+            DEV_APP_NAME="Diduny Tests" \
+            DEV_BUNDLE_ID=ua.com.rmarinsky.diduny.dev.testing \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= \
             ONLY_ACTIVE_ARCH=YES \
+            SKIP_REMOTE_MEDIA_RUNTIME=YES \
             | tee build/xcodebuild-test.log | grep -E "error:|warning: .*failed|Test Case .*(failed|passed)|Executed|\*\* TEST" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" build/xcodebuild-test.log
 
@@ -91,7 +94,7 @@ jobs:
             echo "Screenshots and the ad-hoc signed app are attached as run artifacts."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The test action builds the Test configuration, so the app is "Diduny TEST.app".
+      # The test action builds the Debug configuration with its own name and bundle ID: "Diduny Tests.app".
       - name: Package the app
         if: always()
         run: |
@@ -159,10 +162,13 @@ jobs:
             -destination "platform=macOS,arch=arm64" \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/UITestResults.xcresult \
+            DEV_APP_NAME="Diduny Tests" \
+            DEV_BUNDLE_ID=ua.com.rmarinsky.diduny.dev.testing \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= \
             ONLY_ACTIVE_ARCH=YES \
+            SKIP_REMOTE_MEDIA_RUNTIME=YES \
             | tee build/xcodebuild-uitest.log | grep -E "error:|Test Case .*(failed|passed)|Executed|\*\* TEST" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" build/xcodebuild-uitest.log
 

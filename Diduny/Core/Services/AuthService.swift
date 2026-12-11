@@ -25,7 +25,7 @@ extension AuthTokenStore {
 @MainActor
 final class AuthService {
     static let shared: AuthService = {
-        #if TEST_BUILD
+        #if DEBUG
             if let fake = makeForUITesting() { return fake }
         #endif
         return AuthService()
@@ -35,7 +35,7 @@ final class AuthService {
         UserDefaults.standard.bool(forKey: Keys.sessionPresent)
     }
 
-    #if DEBUG || TEST_BUILD
+    #if DEBUG
         /// Forgets the signed-in session without a network call (UI test reset).
         nonisolated static func removeStoredSession(store: SessionKeychainStore = .shared) {
             store.removeAll()
@@ -499,7 +499,7 @@ final class AuthService {
     }
 
     nonisolated func getAccessToken() async -> String? {
-        #if TEST_BUILD
+        #if DEBUG
             if let token = ProcessInfo.processInfo.environment["DIDUNY_E2E_ACCESS_TOKEN"],
                !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             {
@@ -753,7 +753,7 @@ enum AuthError: LocalizedError {
     }
 }
 
-#if TEST_BUILD
+#if DEBUG
     extension AuthService {
         /// `--ui-testing-signed-in`: a fake session for `tester@example.com` held in memory, never the
         /// Keychain; `--ui-testing-signed-out`: no session. No network either way.

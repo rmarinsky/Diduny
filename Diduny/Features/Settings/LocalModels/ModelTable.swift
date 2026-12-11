@@ -36,7 +36,8 @@ struct ModelTable: View {
         VStack(alignment: .leading, spacing: 0) {
             filterRow.padding(.bottom, DS.Space.sm)
             table
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // minWidth 0: reports the column's width, not the table's, so narrowing the window shrinks the table back.
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { tableWidth = $0 }
             legend.padding(.top, DS.Space.md)
             Text("No local model labels speakers. Diduny labels them on this Mac after Stop; see Audio.")

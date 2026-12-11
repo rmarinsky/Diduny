@@ -50,7 +50,7 @@ final class UsageService {
         hasStoredSession: Bool,
         usage: UsageResponse?
     ) -> Bool {
-        #if TEST_BUILD
+        #if DEBUG
             if let quota = UITestHarness.quota { return hasStoredSession && quota == "available" }
         #endif
         return hasStoredSession && (usage == nil || canUseCloudTranscription(hasStoredSession: true, usage: usage))

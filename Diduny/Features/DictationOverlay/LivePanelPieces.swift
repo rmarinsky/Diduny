@@ -140,13 +140,20 @@ struct LiveTranscriptContent: View {
     }
 
     private var transcriptText: Text {
-        let text = text
+        let base = text
+        if let tail = store.untranslatedTail, !store.displayText.isEmpty {
+            var attributed = AttributedString(base + " " + tail)
+            if let tailRange = attributed.range(of: tail, options: .backwards) {
+                attributed[tailRange].foregroundColor = DS.Palette.secondary
+            }
+            return Text(attributed)
+        }
         guard let command = store.voiceCommand, store.phase != .pasted, !store.isShowingConvertedPreview,
               let range = command.position == .trailing
-              ? text.range(of: command.commandText, options: .backwards)
-              : text.range(of: command.commandText)
-        else { return Text(verbatim: text) }
-        var attributed = AttributedString(text)
+              ? base.range(of: command.commandText, options: .backwards)
+              : base.range(of: command.commandText)
+        else { return Text(verbatim: base) }
+        var attributed = AttributedString(base)
         if let commandRange = Range(range, in: attributed) {
             attributed[commandRange].foregroundColor = DS.Palette.accentText
             attributed[commandRange].backgroundColor = DS.Palette.tint

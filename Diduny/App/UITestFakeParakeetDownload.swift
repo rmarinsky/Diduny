@@ -1,4 +1,4 @@
-#if TEST_BUILD
+#if DEBUG
     import Foundation
 
     /// `--ui-testing-fake-downloads` with `--ui-testing-parakeet=missing|downloaded|unsupported` (test-plan 2.2):

@@ -1,4 +1,4 @@
-#if TEST_BUILD
+#if DEBUG
     import AppKit
     import PapugaKit
 

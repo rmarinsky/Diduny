@@ -10,7 +10,7 @@ protocol ElevenLabsAccountChecking: Sendable {
 extension ElevenLabsAccountService: ElevenLabsAccountChecking {
     /// 10 s timeout, as the old Providers card used.
     static var settings: any ElevenLabsAccountChecking {
-        #if DEBUG || TEST_BUILD
+        #if DEBUG
             if let stub = ProviderUITesting.accountStub { return stub }
         #endif
         let config = URLSessionConfiguration.ephemeral

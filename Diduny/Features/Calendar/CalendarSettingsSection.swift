@@ -25,14 +25,14 @@ struct CalendarSettingsSection: View {
                 AudioSettingsGroup(title: "Menu bar") { menuBarRows }
             }
         }
-        .sheet(isPresented: $showCalendars) { calendarManagement }
         .sheet(isPresented: $showConsent) {
             VStack(alignment: .leading, spacing: 18) {
                 Label("Connect your calendars", systemImage: "hand.raised").font(.title2.bold())
                 Text("Allow Diduny to read event titles, times, meeting links, descriptions, locations and attendees from calendars on this Mac, including after restart, until you disconnect. Choose the calendars after connecting.")
+                Text("Diduny also keeps your accounts from being double-booked: when one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. Busy events carry only the title \"Busy\" and, if you choose, a short note. They have no guests or meeting details, so nobody gets an invitation. You can turn this off at any time, and the Busy events are then removed.")
                 Text("Calendar events stay in memory. Connection settings and reminder history stay on this Mac. Meeting recordings, including ones made before connecting, are linked to their calendar events automatically; the meeting's title, time, calendar, agenda, location and attendees (names and emails) are then saved with that local recording, remain after you disconnect, and are deleted with the recording. Diduny does not send your calendar to a server. Only a meeting's title and attendee names go to Diduny Cloud with its recording, and you can turn that off in Vocabulary & context. Your calendar accounts continue their normal provider synchronization.")
-                Text("macOS requests full calendar access; Diduny only reads calendar data. Recording requires a separate action. Local transcription is the default for calendar recordings.").foregroundStyle(.secondary)
-                Toggle("I am allowed to access these calendars and approve ongoing local reading.", isOn: $approved)
+                Text("macOS requests full calendar access; Diduny reads your events and writes only its own Busy events. Recording requires a separate action. Local transcription is the default for calendar recordings.").foregroundStyle(.secondary)
+                Toggle("I am allowed to access these calendars and approve ongoing local reading and Busy events.", isOn: $approved)
                 HStack {
                     Button("Cancel") { showConsent = false }.keyboardShortcut(.cancelAction)
                     Spacer()
@@ -45,10 +45,29 @@ struct CalendarSettingsSection: View {
 
     @ViewBuilder private var calendarRows: some View {
         if connection.configuration.connected {
-            let selected = connection.calendars.filter { connection.configuration.selected.contains($0.id) }.count
-            SettingsLineRow(title: "macOS Calendars", caption: "\(selected) selected", kind: .button) {
-                Button("Manage calendars…") { showCalendars = true }
-                    .buttonStyle(.bordered)
+            let accounts = connection.accounts.filter { $0.mainCalendarID != nil }
+            if !accounts.isEmpty { CalendarAccountRow.header }
+            ForEach(accounts) { account in
+                CalendarAccountRow(account: account, connection: connection)
+            }
+            let others = connection.accounts.flatMap { account in account.calendars.filter { $0.id != account.mainCalendarID } }
+            if !others.isEmpty {
+                DisclosureGroup(isExpanded: $showCalendars) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(others) { calendar in calendarToggle(calendar) }
+                    }.padding(.leading, DS.Space.lg)
+                } label: {
+                    Text("Other calendars (\(others.count))").font(DS.Font.body)
+                }
+                .padding(.vertical, DS.Space.sm)
+            }
+            SettingsLineRow(
+                title: "Busy blocks",
+                caption: "Accounts turned on here are available on the Busy blocks tab.",
+                kind: .button
+            ) {
+                Button("Open Busy blocks") { MainWindowController.shared.requestedMeetingsTab = .busyBlocks }
+                    .buttonStyle(.link)
             }
             SettingsLineRow(title: "Refresh", caption: refreshCaption, kind: .button) {
                 if connection.busy { ProgressView().controlSize(.small) }
@@ -64,6 +83,15 @@ struct CalendarSettingsSection: View {
                     compact: true
                 )
             }
+            HStack {
+                Button("Internet Accounts…") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")!)
+                }
+                Spacer()
+                Button("Disconnect calendars", role: .destructive) { connection.disconnect() }
+            }
+            .buttonStyle(.bordered)
+            .padding(.vertical, DS.Space.sm)
             SettingsLineRow(
                 title: "Show agendas and people",
                 caption: "Reads each meeting's description, place and attendees for reminders and the menu, keeps them (names and emails) with linked recordings on this Mac, and links earlier meeting recordings to their events. Only a meeting's title and attendee names go to Diduny Cloud with its recording, and you can turn that off in Vocabulary & context.",
@@ -186,62 +214,6 @@ struct CalendarSettingsSection: View {
         }
     }
 
-    private var calendarManagement: some View {
-        VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Choose calendars").font(.title2.bold())
-                    Text("Only selected calendars appear in meetings and reminders.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("Done") { showCalendars = false }.keyboardShortcut(.defaultAction)
-            }.padding(24)
-            Divider()
-            List {
-                ForEach(calendarGroups, id: \.id) { group in
-                    Section {
-                        ForEach(group.calendars) { calendar in calendarToggle(calendar) }
-                    } header: {
-                        HStack {
-                            Text(group.title).font(.headline)
-                            Spacer()
-                            if let calendar = group.calendars.first, group.title != calendar.sourceKind.label {
-                                Text(calendar.sourceKind.label).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-            }.listStyle(.inset)
-            Divider()
-            Text("Diduny only reads calendar events.").font(.caption).foregroundStyle(.secondary).padding(.top, 12)
-            HStack {
-                Button("Internet Accounts…") {
-                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")!)
-                }
-                Spacer()
-                Button("Disconnect calendars", role: .destructive) {
-                    connection.disconnect(); showCalendars = false
-                }
-            }.padding(20)
-        }.frame(width: 580, height: 520)
-    }
-
-    private var calendarGroups: [(id: String, title: String, calendars: [CalendarChoice])] {
-        Dictionary(grouping: connection.calendars, by: { $0.sourceID.isEmpty ? $0.source : $0.sourceID })
-            .map { id, calendars in
-                (id: id, title: calendars.first?.displaySource ?? "",
-                 calendars: calendars.sorted { lhs, rhs in
-                     if lhs.suggested != rhs.suggested { return lhs.suggested }
-                     return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
-                 })
-            }
-            .sorted { lhs, rhs in
-                let order = lhs.title.localizedStandardCompare(rhs.title)
-                return order == .orderedSame ? lhs.id < rhs.id : order == .orderedAscending
-            }
-    }
-
     private func calendarToggle(_ calendar: CalendarChoice) -> some View {
         Toggle(isOn: Binding(
             get: { connection.configuration.selected.contains(calendar.id) },
@@ -255,7 +227,8 @@ struct CalendarSettingsSection: View {
                     .frame(width: 9, height: 9).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(calendar.title)
-                    Text(calendar.detailLabel).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: connection.accountName(id: calendar.sourceID) + " · " + calendar.detailLabel)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }.padding(.vertical, 5)
         }
@@ -273,6 +246,68 @@ struct CalendarSettingsSection: View {
 
     private func preference<T>(_ key: WritableKeyPath<CalendarConfiguration, T>) -> Binding<T> {
         Binding(get: { connection.configuration[keyPath: key] }, set: { value in connection.updatePreferences { $0[keyPath: key] = value } })
+    }
+}
+
+/// One calendar account: its name, its main calendar, and whether it is shown in Diduny.
+struct CalendarAccountRow: View {
+    static let column: CGFloat = 92
+    let account: CalendarAccount
+    let connection: CalendarConnection
+    @State private var name = ""
+
+    static var header: some View {
+        HStack(alignment: .bottom, spacing: DS.Space.md) {
+            Text("Account").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 10 + DS.Space.md)
+            Text("Show in Diduny").frame(width: column)
+        }
+        .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary).multilineTextAlignment(.center)
+        .padding(.vertical, DS.Space.xs)
+        .overlay(alignment: .bottom) { Rectangle().fill(DS.Palette.separator).frame(height: 1) }
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: DS.Space.md) {
+            Circle().fill(Color(rgb: account.colorRGB)).frame(width: 10, height: 10)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                TextField("Account name", text: $name, prompt: Text(verbatim: account.sourceTitle))
+                    .textFieldStyle(.plain).font(DS.Font.headline)
+                    .onChange(of: name) { _, value in connection.renameAccount(account.id, to: value) }
+                    .accessibilityLabel(Text("Account name"))
+                Text(verbatim: [account.sourceTitle, account.kind.label].removingDuplicates().joined(separator: " · "))
+                    .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
+                HStack(spacing: DS.Space.xs) {
+                    Text("Main calendar:")
+                    if account.writableCalendars.count > 1 {
+                        Picker("Main calendar:", selection: Binding(
+                            get: { account.mainCalendarID ?? "" },
+                            set: { connection.setMainCalendar($0, for: account.id) })) {
+                            ForEach(account.writableCalendars) { Text(verbatim: $0.title).tag($0.id) }
+                        }
+                        .labelsHidden().fixedSize()
+                    } else {
+                        Text(verbatim: account.mainCalendar?.title ?? "")
+                    }
+                }
+                .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle("Show in Diduny", isOn: Binding(get: { connection.isShown(account) },
+                                                  set: { connection.setShown(account, $0) }))
+                .labelsHidden().frame(width: Self.column)
+        }
+        .toggleStyle(.switch).controlSize(.mini)
+        .padding(.vertical, DS.Space.md)
+        .overlay(alignment: .bottom) { Rectangle().fill(DS.Palette.separator).frame(height: 1) }
+        .onAppear { name = connection.configuration.accountNames[account.id] ?? "" }
+    }
+}
+
+private extension Array where Element: Hashable {
+    func removingDuplicates() -> [Element] {
+        var seen = Set<Element>()
+        return filter { seen.insert($0).inserted }
     }
 }
 

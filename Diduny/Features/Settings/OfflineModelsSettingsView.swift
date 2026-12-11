@@ -11,8 +11,7 @@ struct OfflineModelsSettingsView: View {
     )
 
     var body: some View {
-        PageScaffold(title: "Local models", subtitle: "Run on this Mac. Audio never leaves it.",
-                     columnMaxWidth: DS.Layout.wideColumnMaxWidth) {
+        PageScaffold(title: "Local models", subtitle: "Run on this Mac. Audio never leaves it.") {
             VStack(alignment: .leading, spacing: 18) {
                 ModelTable(model: model)
                 WhisperOptionsSection()

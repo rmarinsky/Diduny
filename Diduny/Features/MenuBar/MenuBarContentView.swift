@@ -239,6 +239,19 @@ private struct StatusItemLabel: View {
         if let link = meeting.calendarAppURL {
             menu.addItem(ActionMenuItem(String(localized: "Open in Calendar")) { NSWorkspace.shared.open(link) })
         }
+        if configuration.blocking, meeting.blockKey != nil, meeting.canRemind {
+            let connection = connection
+            menu.addItem(.separator())
+            let blocked = connection.blockedAccounts(for: meeting).map { connection.accountName(id: $0) }
+            if !blocked.isEmpty {
+                menu.addItem(disabled(String(localized: "Busy also in: \(blocked.joined(separator: ", "))")))
+            }
+            let isBlocked = connection.isBlocked(meeting)
+            menu.addItem(ActionMenuItem(isBlocked ? String(localized: "Don't block this event")
+                                                  : String(localized: "Block my other calendars")) {
+                connection.setBlocked(meeting, !isBlocked)
+            })
+        }
         guard !configuration.hideNames else { return menu }
         var info = [meeting.scheduleLine, meeting.calendarTitle, meeting.location,
                     meeting.organizer.map { String(localized: "Organized by \($0.displayName)") },

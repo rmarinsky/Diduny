@@ -1,9 +1,10 @@
-"""Launches the Diduny TEST build with UI-test fixtures and captures its windows with screencapture.
-Usage: python3 capture.py <Diduny TEST.app> <out dir> [group ...]"""
+"""Launches a Debug build with its own bundle ID (see screenshots/INDEX.md) with UI-test fixtures and
+captures its windows with screencapture. "Diduny DEV" ignores the fixtures.
+Usage: python3 capture.py <Diduny Capture.app> <out dir> [group ...]"""
 import json, os, subprocess, sys, time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
-APP = os.path.join(sys.argv[1], "Contents/MacOS/Diduny TEST")
+APP = os.path.join(sys.argv[1], "Contents/MacOS", os.path.splitext(os.path.basename(sys.argv[1].rstrip("/")))[0])
 OUT = sys.argv[2]
 GROUPS = set(sys.argv[3:])
 os.makedirs(OUT, exist_ok=True)
