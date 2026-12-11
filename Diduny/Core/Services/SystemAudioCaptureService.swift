@@ -35,7 +35,8 @@ final class SystemAudioCaptureService: NSObject {
     /// SCStream delegate prologues hop here before touching any lifecycle field.
     private let controlQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.capture.control")
     /// Asks the mic engine for its state off the main thread: while a device is being added, those calls can block for good.
-    private let micStateQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.mic.state")
+    /// Replaced together with an engine that stopped answering, so a blocked call cannot hold up the next engine.
+    private var micStateQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.mic.state")
     private let maxSystemRecoveryAttempts = 3
     private let maxMicrophoneRecoveryAttempts = 3
     private let initialRecoveryDelay: TimeInterval = 0.75
@@ -431,6 +432,7 @@ final class SystemAudioCaptureService: NSObject {
                     self.micConverter = nil
                     self.microphoneCaptureStarted = false
                     queue.async { engine.stop(); engine.inputNode.removeTap(onBus: 0); engine.reset() }
+                    self.micStateQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.mic.state")
                 }
                 self.scheduleMicrophoneRecovery(reason: "configuration change")
             }
