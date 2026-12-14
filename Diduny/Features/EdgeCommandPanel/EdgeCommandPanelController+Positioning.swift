@@ -12,16 +12,10 @@ extension EdgeCommandPanelController {
         // the panel back to its dock mid-drag. onDragEnd re-docks and calls
         // position() again after clearing the drag offset.
         guard dragCursorOffset == nil else { return }
-        let screen = dock == nil ? activeScreen() : panel.screen ?? activeScreen()
+        let (resolvedDock, screen) = resolveDock(for: panel)
         let visibleFrame = explicitVisibleFrame
             ?? screen?.visibleFrame
             ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let resolvedDock = dock
-            ?? EdgeCommandPanelDock(
-                rawEdge: SettingsStorage.shared.edgePanelDockEdge,
-                offset: SettingsStorage.shared.edgePanelDockOffset
-            )
-            ?? EdgeCommandPanelDock(edge: .right, offset: visibleFrame.midY)
         dock = resolvedDock
         model?.dockEdge = resolvedDock.edge
         let isExpanded = presentation != .collapsed
@@ -83,14 +77,8 @@ extension EdgeCommandPanelController {
         entrance: EdgeCommandPanelLiveEntrance = .immediate
     ) {
         guard dragCursorOffset == nil else { return }
-        let screen = dock == nil ? activeScreen() : panel.screen ?? activeScreen()
+        let (resolvedDock, screen) = resolveDock(for: panel)
         let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let resolvedDock = dock
-            ?? EdgeCommandPanelDock(
-                rawEdge: SettingsStorage.shared.edgePanelDockEdge,
-                offset: SettingsStorage.shared.edgePanelDockOffset
-            )
-            ?? EdgeCommandPanelDock(edge: .right, offset: visibleFrame.midY)
         dock = resolvedDock
         model?.dockEdge = resolvedDock.edge
         model?.isExpanded = true
@@ -155,6 +143,62 @@ extension EdgeCommandPanelController {
             return panelContentView?.expandedFittingHeight().map { min($0, maximum) }
         case .collapsed:
             return nil
+        }
+    }
+
+    /// The dock and its display. With no saved dock: top center of the main display, under the camera.
+    private func resolveDock(for panel: NSPanel) -> (EdgeCommandPanelDock, NSScreen?) {
+        // A hidden tab can sit past the edge, off every display.
+        if let dock { return (dock, panel.screen ?? hiddenTabScreen ?? activeScreen()) }
+        if let saved = EdgeCommandPanelDock(
+            rawEdge: SettingsStorage.shared.edgePanelDockEdge,
+            offset: SettingsStorage.shared.edgePanelDockOffset
+        ) {
+            return (saved, activeScreen())
+        }
+        let main = NSScreen.screens.first
+        let frame = main?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let dock = EdgeCommandPanelPlacement.defaultDock(
+            screenFrame: frame,
+            auxiliaryTopLeftArea: main?.auxiliaryTopLeftArea,
+            auxiliaryTopRightArea: main?.auxiliaryTopRightArea
+        )
+        return (dock, main)
+    }
+
+    /// M20: the hidden tab slides out from its edge (opacity only with Reduce Motion).
+    func slideTabIn(_ panel: NSPanel, on visibleFrame: NSRect) {
+        guard let dock else { return }
+        let frame = EdgeCommandPanelPlacement.frame(in: visibleFrame, dock: dock, presentation: .collapsed)
+        panel.ignoresMouseEvents = false
+        let reduceMotion = MotionPreference.current.reduceMotion
+        panel.setFrame(
+            reduceMotion ? frame : EdgeCommandPanelPlacement.retractedFrame(frame, edge: dock.edge),
+            display: false
+        )
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = reduceMotion ? 0.12 : 0.22
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
+            panel.animator().setFrame(frame, display: true)
+            panel.animator().alphaValue = 1
+        }
+    }
+
+    /// M20: the tab slides back into its edge (opacity only with Reduce Motion).
+    func slideTabOut(_ panel: NSPanel) {
+        guard let dock else { return }
+        panel.ignoresMouseEvents = true
+        let reduceMotion = MotionPreference.current.reduceMotion
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = reduceMotion ? 0.12 : 0.18
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
+            if !reduceMotion {
+                panel.animator().setFrame(
+                    EdgeCommandPanelPlacement.retractedFrame(panel.frame, edge: dock.edge),
+                    display: true
+                )
+            }
+            panel.animator().alphaValue = 0
         }
     }
 

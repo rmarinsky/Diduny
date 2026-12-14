@@ -196,6 +196,7 @@ final class SettingsStorage {
         case selectedChromeProfileID
         case edgePanelDockEdge
         case edgePanelDockOffset
+        case edgePanelDockMovedToTopCenter
         case remoteMediaRightsAcknowledged
     }
 
@@ -360,6 +361,12 @@ final class SettingsStorage {
                 defaults.removeObject(forKey: Key.edgePanelDockOffset.rawValue)
             }
         }
+    }
+
+    /// One-time move of the tab to the top-center default (`EdgeCommandPanelDockMigration`).
+    var edgePanelDockMovedToTopCenter: Bool {
+        get { defaults.bool(forKey: Key.edgePanelDockMovedToTopCenter.rawValue) }
+        set { defaults.set(newValue, forKey: Key.edgePanelDockMovedToTopCenter.rawValue) }
     }
 
     var selectedBrowserSessionID: String? {

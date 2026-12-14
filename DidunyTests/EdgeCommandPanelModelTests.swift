@@ -523,3 +523,141 @@ struct EdgeCommandPanelLiveTextTests {
         #expect(store.visibleText == "Hello")
     }
 }
+
+/// Edge tab, two steps on every edge: whole-edge hot zone → tab; tab → panel.
+struct EdgeTabRevealTests {
+    private let main = NSRect(x: 0, y: 0, width: 1512, height: 982)
+
+    @Test("The hot zone is the whole docked edge, on every edge", arguments: [
+        (EdgeCommandPanelDockEdge.top, NSPoint(x: 1, y: 981), NSPoint(x: 1511, y: 981), NSPoint(x: 756, y: 970)),
+        (.bottom, NSPoint(x: 1, y: 1), NSPoint(x: 1511, y: 1), NSPoint(x: 756, y: 10)),
+        (.left, NSPoint(x: 0, y: 1), NSPoint(x: 0, y: 981), NSPoint(x: 10, y: 500)),
+        (.right, NSPoint(x: 1511, y: 1), NSPoint(x: 1511, y: 981), NSPoint(x: 1500, y: 500))
+    ])
+    func wholeEdgeHotZone(edge: EdgeCommandPanelDockEdge, start: NSPoint, end: NSPoint, inside: NSPoint) {
+        #expect(EdgeCommandPanelPlacement.edgeHotZoneContains(start, screenFrame: main, edge: edge))
+        #expect(EdgeCommandPanelPlacement.edgeHotZoneContains(end, screenFrame: main, edge: edge))
+        #expect(!EdgeCommandPanelPlacement.edgeHotZoneContains(inside, screenFrame: main, edge: edge))
+    }
+
+    @Test("An edge shared with another display is skipped, the free edges still count")
+    func sharedEdgeSkipped() {
+        // External display to the right of the MacBook, partly overlapping its height.
+        let external = NSRect(x: 1512, y: 200, width: 2560, height: 1440)
+        let shared = EdgeCommandPanelPlacement.sharedEdges(of: main, among: [main, external])
+        #expect(shared == [.right])
+        #expect(EdgeCommandPanelPlacement.sharedEdges(of: external, among: [main, external]) == [.left])
+        // Display above: shares the top edge.
+        #expect(EdgeCommandPanelPlacement.sharedEdges(
+            of: main, among: [NSRect(x: -300, y: 982, width: 1920, height: 1080)]
+        ) == [.top])
+        // Touching only at a corner shares nothing.
+        #expect(EdgeCommandPanelPlacement.sharedEdges(
+            of: main, among: [NSRect(x: 1512, y: 982, width: 800, height: 600)]
+        ).isEmpty)
+
+        #expect(!EdgeCommandPanelPlacement.edgeHotZoneContains(
+            NSPoint(x: 1511, y: 500), screenFrame: main, edge: .right, sharedEdges: shared
+        ))
+        #expect(EdgeCommandPanelPlacement.edgeHotZoneContains(
+            NSPoint(x: 756, y: 981), screenFrame: main, edge: .top, sharedEdges: shared
+        ))
+        // A drag never docks on the shared edge.
+        #expect(EdgeCommandPanelPlacement.nearestDock(
+            to: NSRect(x: 1490, y: 400, width: 14, height: 64), in: main, excluding: shared
+        ).edge != .right)
+    }
+
+    @Test("The tab appears only after the pointer rests 150 ms in the zone with no mouse button held")
+    func dwell() {
+        var dwell = EdgeRevealDwell()
+        let started1 = dwell.track(isInZone: true, isMouseButtonHeld: false, now: 10)
+        #expect(started1)
+        // Further moves inside the zone keep the first start.
+        let started2 = dwell.track(isInZone: true, isMouseButtonHeld: false, now: 10.1)
+        #expect(!started2)
+        #expect(!dwell.isDue(now: 10.1, delay: 0.15))
+        #expect(dwell.isDue(now: 10.15, delay: 0.15))
+
+        // Leaving the zone resets it; a quick pass along the edge never reveals.
+        _ = dwell.track(isInZone: false, isMouseButtonHeld: false, now: 10.12)
+        #expect(!dwell.isDue(now: 10.2, delay: 0.15))
+        let started3 = dwell.track(isInZone: true, isMouseButtonHeld: false, now: 10.3)
+        #expect(started3)
+        #expect(!dwell.isDue(now: 10.4, delay: 0.15))
+
+        // A held mouse button (window drag, text selection) never starts or keeps a dwell.
+        var held = EdgeRevealDwell()
+        let started4 = held.track(isInZone: true, isMouseButtonHeld: true, now: 1)
+        #expect(!started4)
+        #expect(!held.isDue(now: 5, delay: 0.15))
+        _ = held.track(isInZone: true, isMouseButtonHeld: false, now: 6)
+        _ = held.track(isInZone: true, isMouseButtonHeld: true, now: 6.1)
+        #expect(!held.isDue(now: 6.2, delay: 0.15))
+    }
+
+    @Test("Full screen (menu bar hidden) waits 300 ms, a normal desktop 150 ms")
+    func dwellByScreen() {
+        #expect(EdgeCommandPanelRevealPolicy.dwell(
+            screenFrame: main, visibleFrame: NSRect(x: 0, y: 0, width: 1512, height: 945)
+        ) == 0.15)
+        #expect(EdgeCommandPanelRevealPolicy.dwell(screenFrame: main, visibleFrame: main) == 0.3)
+    }
+
+    @Test("The tab stays while the pointer is on the edge and retreats after it leaves")
+    func retreat() {
+        let tab = NSRect(x: 724, y: 931, width: 64, height: 14)
+        #expect(!EdgeCommandPanelAutoHidePolicy.shouldHide(
+            pointer: NSPoint(x: 200, y: 981), panelFrame: tab, isDragging: false, isExpanded: false,
+            isShowingLiveFeedback: false, isPointerInEdgeZone: true
+        ))
+        #expect(EdgeCommandPanelAutoHidePolicy.shouldHide(
+            pointer: NSPoint(x: 200, y: 500), panelFrame: tab, isDragging: false, isExpanded: false,
+            isShowingLiveFeedback: false, isPointerInEdgeZone: false
+        ))
+        #expect(EdgeCommandPanelRevealPolicy.retreatDelay == 0.45)
+    }
+
+    @Test("Default: top edge, centered under the notch; top center on a display without one")
+    func defaultPlacement() {
+        // 14" MacBook Pro: menu bar areas left and right of the notch.
+        let notched = EdgeCommandPanelPlacement.defaultDock(
+            screenFrame: main,
+            auxiliaryTopLeftArea: NSRect(x: 0, y: 950, width: 662, height: 32),
+            auxiliaryTopRightArea: NSRect(x: 850, y: 950, width: 662, height: 32)
+        )
+        #expect(notched == EdgeCommandPanelDock(edge: .top, offset: 756))
+
+        let external = NSRect(x: 1512, y: 0, width: 2560, height: 1440)
+        let plain = EdgeCommandPanelPlacement.defaultDock(
+            screenFrame: external, auxiliaryTopLeftArea: nil, auxiliaryTopRightArea: nil
+        )
+        #expect(plain == EdgeCommandPanelDock(edge: .top, offset: 2792))
+
+        // The tab hangs right under the menu bar (the notch), centered on the camera.
+        let visible = NSRect(x: 0, y: 0, width: 1512, height: 945)
+        let tab = EdgeCommandPanelPlacement.frame(in: visible, dock: notched, presentation: .collapsed)
+        #expect(tab == NSRect(x: 724, y: 931, width: 64, height: 14))
+        let retracted = EdgeCommandPanelPlacement.retractedFrame(tab, edge: .top)
+        #expect(retracted == NSRect(x: 724, y: 945, width: 64, height: 14))
+    }
+
+    @Test("The update moves everyone's tab to the default once; later drags are kept")
+    func oneTimeMigration() throws {
+        let defaults = try #require(UserDefaults(suiteName: "EdgeTabRevealTests.\(UUID().uuidString)"))
+        let settings = SettingsStorage(defaults: defaults)
+        settings.edgePanelDockEdge = "right"
+        settings.edgePanelDockOffset = 400
+
+        EdgeCommandPanelDockMigration.runIfNeeded(settings)
+        #expect(settings.edgePanelDockEdge == nil)
+        #expect(settings.edgePanelDockOffset == nil)
+        #expect(settings.edgePanelDockMovedToTopCenter)
+
+        settings.edgePanelDockEdge = "left"
+        settings.edgePanelDockOffset = 300
+        EdgeCommandPanelDockMigration.runIfNeeded(settings)
+        #expect(settings.edgePanelDockEdge == "left")
+        #expect(settings.edgePanelDockOffset == 300)
+    }
+}

@@ -34,14 +34,20 @@ enum EdgeCommandPanelPlacement {
     /// Design-spec 3.3: one width in every expanded state.
     static let panelWidth: CGFloat = DS.Panel.width
 
-    static func nearestDock(to proposedFrame: NSRect, in visibleFrame: NSRect) -> EdgeCommandPanelDock {
+    /// - Parameter excluding: edges shared with another display; the pointer passes through them, so a tab there
+    ///   could not be revealed.
+    static func nearestDock(
+        to proposedFrame: NSRect,
+        in visibleFrame: NSRect,
+        excluding: Set<EdgeCommandPanelDockEdge> = []
+    ) -> EdgeCommandPanelDock {
         let distances: [(EdgeCommandPanelDockEdge, CGFloat)] = [
             (.left, abs(proposedFrame.minX - visibleFrame.minX)),
             (.right, abs(visibleFrame.maxX - proposedFrame.maxX)),
             (.bottom, abs(proposedFrame.minY - visibleFrame.minY)),
             (.top, abs(visibleFrame.maxY - proposedFrame.maxY))
-        ]
-        let edge = distances.min(by: { $0.1 < $1.1 })?.0 ?? .right
+        ].filter { !excluding.contains($0.0) }
+        let edge = distances.min(by: { $0.1 < $1.1 })?.0 ?? .top
         let offset = edge == .left || edge == .right ? proposedFrame.midY : proposedFrame.midX
         return EdgeCommandPanelDock(edge: edge, offset: offset)
     }
@@ -139,15 +145,56 @@ enum EdgeCommandPanelPlacement {
         min(max(offset - length / 2, minimum), maximum - length)
     }
 
-    /// Whether a pointer location counts as touching the given screen edge —
-    /// the reveal gesture for an auto-hidden tab (same idea as the Dock).
+    /// The default dock: top edge, centered under the camera of a notched display (between the two menu bar
+    /// areas beside the notch), else the top center of the display.
+    static func defaultDock(
+        screenFrame: NSRect,
+        auxiliaryTopLeftArea: NSRect?,
+        auxiliaryTopRightArea: NSRect?
+    ) -> EdgeCommandPanelDock {
+        guard let left = auxiliaryTopLeftArea, let right = auxiliaryTopRightArea else {
+            return EdgeCommandPanelDock(edge: .top, offset: screenFrame.midX)
+        }
+        return EdgeCommandPanelDock(edge: .top, offset: (left.maxX + right.minX) / 2)
+    }
+
+    /// The tab's frame pushed out past its edge: where it slides out from and back to.
+    static func retractedFrame(_ frame: NSRect, edge: EdgeCommandPanelDockEdge) -> NSRect {
+        switch edge {
+        case .left: frame.offsetBy(dx: -frame.width, dy: 0)
+        case .right: frame.offsetBy(dx: frame.width, dy: 0)
+        case .top: frame.offsetBy(dx: 0, dy: frame.height)
+        case .bottom: frame.offsetBy(dx: 0, dy: -frame.height)
+        }
+    }
+
+    /// Edges of a display that touch another display: the pointer crosses them to the other display.
+    static func sharedEdges(
+        of screenFrame: NSRect,
+        among otherScreenFrames: [NSRect]
+    ) -> Set<EdgeCommandPanelDockEdge> {
+        var edges = Set<EdgeCommandPanelDockEdge>()
+        for other in otherScreenFrames where other != screenFrame {
+            let overlapsVertically = other.minY < screenFrame.maxY && other.maxY > screenFrame.minY
+            let overlapsHorizontally = other.minX < screenFrame.maxX && other.maxX > screenFrame.minX
+            if overlapsVertically, other.maxX == screenFrame.minX { edges.insert(.left) }
+            if overlapsVertically, other.minX == screenFrame.maxX { edges.insert(.right) }
+            if overlapsHorizontally, other.minY == screenFrame.maxY { edges.insert(.top) }
+            if overlapsHorizontally, other.maxY == screenFrame.minY { edges.insert(.bottom) }
+        }
+        return edges
+    }
+
+    /// Whether a pointer location counts as touching the given screen edge — the hot zone is the whole edge
+    /// of that display (same idea as the Dock). An edge shared with another display never counts.
     static func edgeHotZoneContains(
         _ location: NSPoint,
         screenFrame: NSRect,
         edge: EdgeCommandPanelDockEdge,
+        sharedEdges: Set<EdgeCommandPanelDockEdge> = [],
         threshold: CGFloat = 2
     ) -> Bool {
-        guard NSMouseInRect(location, screenFrame, false) else { return false }
+        guard !sharedEdges.contains(edge), NSMouseInRect(location, screenFrame, false) else { return false }
         return switch edge {
         case .left: location.x <= screenFrame.minX + threshold
         case .right: location.x >= screenFrame.maxX - threshold
@@ -195,10 +242,12 @@ enum EdgeCommandPanelAutoHidePolicy {
         isExpanded: Bool,
         isShowingLiveFeedback: Bool,
         isLiveFeedbackMinimized: Bool = false,
-        openSurfaceFrame: NSRect? = nil
+        openSurfaceFrame: NSRect? = nil,
+        isPointerInEdgeZone: Bool = false
     ) -> Bool {
         let liveModalExpanded = isShowingLiveFeedback && !isLiveFeedbackMinimized
         return openSurfaceFrame == nil
+            && !isPointerInEdgeZone
             && !isDragging
             && !isExpanded
             && !liveModalExpanded
@@ -208,6 +257,53 @@ enum EdgeCommandPanelAutoHidePolicy {
     /// Auto-hide may run for idle tabs and for minimized live tabs.
     static func shouldSchedule(isLiveFeedbackMinimized _: Bool) -> Bool {
         true
+    }
+}
+
+/// Two steps on every edge: the pointer rests on the docked edge → the hidden tab slides out; the pointer
+/// then goes onto the tab → the panel opens.
+enum EdgeCommandPanelRevealPolicy {
+    static let normalDwell: TimeInterval = 0.15
+    /// A full-screen app shows its menu bar from the top edge, so the tab waits longer there.
+    static let fullScreenDwell: TimeInterval = 0.3
+    /// The revealed tab goes back after the pointer leaves the tab and the edge.
+    static let retreatDelay: TimeInterval = 0.45
+
+    /// The menu bar is hidden on the display (a full-screen app, or a menu bar that hides itself).
+    static func dwell(screenFrame: NSRect, visibleFrame: NSRect) -> TimeInterval {
+        visibleFrame.maxY >= screenFrame.maxY ? fullScreenDwell : normalDwell
+    }
+}
+
+/// Time the pointer has rested in the edge hot zone. A held mouse button (a window drag, a text selection)
+/// or leaving the zone starts it again.
+struct EdgeRevealDwell {
+    private(set) var startedAt: TimeInterval?
+
+    /// - Returns: true when a new dwell starts (the caller arms a timer).
+    mutating func track(isInZone: Bool, isMouseButtonHeld: Bool, now: TimeInterval) -> Bool {
+        guard isInZone, !isMouseButtonHeld else {
+            startedAt = nil
+            return false
+        }
+        guard startedAt == nil else { return false }
+        startedAt = now
+        return true
+    }
+
+    func isDue(now: TimeInterval, delay: TimeInterval) -> Bool {
+        guard let startedAt else { return false }
+        return now - startedAt >= delay
+    }
+}
+
+/// This update moves everyone's tab to the top-center default once; later drags are kept.
+enum EdgeCommandPanelDockMigration {
+    static func runIfNeeded(_ settings: SettingsStorage) {
+        guard !settings.edgePanelDockMovedToTopCenter else { return }
+        settings.edgePanelDockEdge = nil
+        settings.edgePanelDockOffset = nil
+        settings.edgePanelDockMovedToTopCenter = true
     }
 }
 

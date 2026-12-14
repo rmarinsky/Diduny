@@ -139,7 +139,7 @@ final class EdgeCommandPanelContentView: NSView {
         }
         let trackingArea = NSTrackingArea(
             rect: .zero,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
             owner: self
         )
         addTrackingArea(trackingArea)
@@ -148,6 +148,12 @@ final class EdgeCommandPanelContentView: NSView {
 
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
+        onHoverChange(true)
+    }
+
+    /// A tab revealed under the pointer at the screen edge opens the panel only once the pointer moves onto it.
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
         onHoverChange(true)
     }
 
