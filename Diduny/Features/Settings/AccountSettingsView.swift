@@ -6,6 +6,9 @@ struct AccountSettingsView: View {
     @State private var isTestingProxy = false
     @State private var proxyTestResult: ProxyTestResult?
     @State private var isRefreshingConfig = false
+    @State private var mergeRequest: AccountMergeRequest?
+    @State private var isCheckingPendingMerge = false
+    @State private var accountsJoined = false
 
     private var authService: AuthService {
         AuthService.shared
@@ -35,6 +38,13 @@ struct AccountSettingsView: View {
                 #endif
 
                 AccountSignInView()
+
+                if accountsJoined {
+                    Label("Accounts joined.", systemImage: "checkmark.circle")
+                        .font(DS.Font.meta).foregroundStyle(DS.Palette.ok)
+                        .padding(.vertical, 9)
+                        .accessibilityIdentifier("account.joined")
+                }
 
                 #if DEV_BUILD
                     SettingsLineRow(title: "Test Connection", kind: .button) {
@@ -83,6 +93,35 @@ struct AccountSettingsView: View {
             proxyBaseURL = SettingsStorage.shared.proxyBaseURL
             if authService.isLoggedIn {
                 Task { await UsageService.shared.refreshIfStale() }
+            }
+            checkPendingMerge()
+        }
+        .onDisappear { accountsJoined = false }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            checkPendingMerge()
+        }
+        .environment(\.joinAccounts) { mergeRequest = $0 }
+        .sheet(item: $mergeRequest) { request in
+            AccountMergeSheet(request: request, authService: authService) {
+                accountsJoined = true
+                Task {
+                    await UsageService.shared.refresh()
+                    await BillingService.shared.refresh()
+                    await AnalyticsService.shared.refresh()
+                }
+            }
+        }
+    }
+
+    /// A join confirmed in the Telegram bot opens the sheet. One call per appearance or return
+    /// to the front; never while the sheet is open, since each call replaces the ticket.
+    private func checkPendingMerge() {
+        guard authService.isLoggedIn, mergeRequest == nil, !isCheckingPendingMerge else { return }
+        isCheckingPendingMerge = true
+        Task {
+            defer { isCheckingPendingMerge = false }
+            if let ticket = await authService.pendingAccountMerge(), mergeRequest == nil {
+                mergeRequest = AccountMergeRequest(ticket: ticket, origin: .telegram)
             }
         }
     }

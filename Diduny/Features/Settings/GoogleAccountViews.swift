@@ -109,6 +109,9 @@ struct SignInMethodsSection: View {
     let authService: AuthService
     @State private var browser = BrowserApp.preferred
     @State private var errorMessage: String?
+    /// The Google account opens another account the person proved owning: they can join the two.
+    @State private var mergeTicket: AccountMergeTicket?
+    @Environment(\.joinAccounts) private var joinAccounts
 
     var body: some View {
         GeneralGroup(heading: "Sign-in methods") {
@@ -136,21 +139,38 @@ struct SignInMethodsSection: View {
                     showsHairline: false
                 ) {
                     BrowserMenu(title: "Change browser", browser: $browser, showsChoice: true)
-                    GoogleButton(title: "Link Google") { run { try await authService.linkGoogle(browser: browser) } }
+                    GoogleButton(title: "Link Google", action: linkGoogle)
                         .accessibilityIdentifier("account.linkGoogle")
                 }
             }
             if let errorMessage {
                 Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.vertical, 9)
             }
+            if let mergeTicket, let joinAccounts {
+                Button("Join accounts…") {
+                    joinAccounts(AccountMergeRequest(ticket: mergeTicket, origin: .google, retry: linkGoogle))
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(DS.Palette.accent)
+                .padding(.bottom, 9)
+                .accessibilityIdentifier("account.joinAccounts")
+            }
         }
         .task { await authService.refreshAccount() }
     }
 
+    private func linkGoogle() {
+        run { try await authService.linkGoogle(browser: browser) }
+    }
+
     private func run(_ action: @escaping () async throws -> Void) {
         errorMessage = nil
+        mergeTicket = nil
         Task {
-            do { try await action() } catch GoogleSignInError.cancelled {} catch {
+            do { try await action() } catch GoogleSignInError.cancelled {} catch let offer as AccountMergeOffered {
+                errorMessage = offer.message
+                mergeTicket = offer.ticket
+            } catch {
                 errorMessage = error.localizedDescription
             }
         }

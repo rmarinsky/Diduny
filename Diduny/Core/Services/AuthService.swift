@@ -297,6 +297,9 @@ final class AuthService {
         let error = (try? JSONDecoder().decode(Failure.self, from: data))?.error
         switch (status, error) {
         case (409, "email_taken"):
+            if verifying, let ticket = AccountMergeTicket.fromConflict(data) {
+                throw AccountMergeOffered(ticket: ticket, message: String(localized: "This email opens your other Diduny account. You proved that you own it, so you can join the two accounts."))
+            }
             throw AuthError.serverError(String(localized: "This email belongs to another Diduny account."))
         case (409, _):
             throw AuthError.serverError(String(localized: "This account already has an email."))
@@ -335,7 +338,11 @@ final class AuthService {
         let (data, response) = try await performWithAuth(request, session: session)
         switch response.statusCode {
         case 200 ... 299: setGoogleAccount(from: try JSONDecoder().decode(UserResponse.self, from: data).user)
-        case 409: throw AuthError.serverError(String(localized: "This Google account is used by another Diduny account."))
+        case 409:
+            if let ticket = AccountMergeTicket.fromConflict(data) {
+                throw AccountMergeOffered(ticket: ticket, message: String(localized: "This Google account opens your other Diduny account. You proved that you own it, so you can join the two accounts."))
+            }
+            throw AuthError.serverError(String(localized: "This Google account is used by another Diduny account."))
         default:
             Log.network.error("Google link: server answered \(response.statusCode, privacy: .public)")
             throw GoogleSignInError.failed
@@ -350,6 +357,52 @@ final class AuthService {
             throw AuthError.serverError(String(localized: "Couldn't unlink Google. Try again."))
         }
         setGoogleAccount(nil)
+    }
+
+    // MARK: - Joining two accounts
+
+    /// A join the Telegram bot confirmed for this account; nil when there is none (404) or the call fails.
+    func pendingAccountMerge() async -> AccountMergeTicket? {
+        guard isLoggedIn, let url = URL(string: "\(proxyBaseURL)/api/v1/auth/merge/pending"),
+              let (data, response) = try? await performWithAuth(URLRequest(url: url), session: session),
+              response.statusCode == 200
+        else { return nil }
+        return try? JSONDecoder().decode(AccountMergeTicket.self, from: data)
+    }
+
+    /// Both accounts of a ticket, and the one the server suggests to keep.
+    func accountMergePreview(_ ticket: AccountMergeTicket) async throws -> AccountMergePreview {
+        guard let token = ticket.ticket.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let url = URL(string: "\(proxyBaseURL)/api/v1/auth/merge/\(token)") else { throw AuthError.invalidURL }
+        let (data, response) = try await performWithAuth(URLRequest(url: url), session: session)
+        try Self.checkMerge(response.statusCode)
+        guard let preview = try? JSONDecoder().decode(AccountMergePreview.self, from: data) else {
+            throw AccountMergeError.failed
+        }
+        return preview
+    }
+
+    /// Joins the two accounts; this Mac then signs in to the kept one, as after a sign-in.
+    func mergeAccounts(_ ticket: AccountMergeTicket, keep: AccountMergeKeep) async throws {
+        let request = try jsonRequest(path: "/api/v1/auth/merge", body: ["ticket": ticket.ticket, "keep": keep.rawValue])
+        let (data, response) = try await performWithAuth(request, session: session)
+        try Self.checkMerge(response.statusCode)
+        try completeSignIn(data, email: nil)
+        Log.network.info("Accounts joined")
+        accountRefreshedAt = nil
+        await refreshAccount()
+        await refreshTelegramLink()
+    }
+
+    private nonisolated static func checkMerge(_ status: Int) throws {
+        switch status {
+        case 200 ... 299: return
+        case 409: throw AccountMergeError.bothPaid
+        case 410: throw AccountMergeError.expired
+        default:
+            Log.network.error("Account join: server answered \(status, privacy: .public)")
+            throw AccountMergeError.failed
+        }
     }
 
     /// Reads the Telegram link; a server without the bot (404) leaves it nil.
@@ -701,6 +754,14 @@ enum MessengerSignInError: LocalizedError, Equatable {
         case .tooManyAttempts: String(localized: "Too many attempts. Try again in a few minutes.")
         }
     }
+}
+
+/// A 409 "taken" with a merge ticket: the person proved owning the other account and can join the two.
+struct AccountMergeOffered: LocalizedError, Equatable {
+    let ticket: AccountMergeTicket
+    let message: String
+
+    var errorDescription: String? { message }
 }
 
 private struct TokenResponse: Decodable {
