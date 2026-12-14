@@ -58,12 +58,15 @@ struct SelectionChipView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
     }
 
+    private var showsPhrase: Bool { model.isOpen && model.phrase != nil }
+
     private var chip: some View {
         Button(action: onTap) {
             HStack(spacing: 6 * Self.scale) {
                 Image(nsImage: .didunyLogo)
                     .resizable()
-                    .frame(width: 18 * Self.scale, height: 18 * Self.scale)
+                    .frame(width: 24 * Self.scale, height: 24 * Self.scale)
+                    .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                 if model.isOpen, let phrase = model.phrase {
                     Text(verbatim: phrase)
                         .font(.system(size: 12.5 * Self.scale, weight: .semibold))
@@ -76,9 +79,10 @@ struct SelectionChipView: View {
             }
             .padding(.horizontal, 5 * Self.scale)
             .frame(height: 28 * Self.scale)
-            .background(Capsule().fill(DS.Palette.panel))
-            .overlay(Capsule().strokeBorder(DS.Palette.tintBorder, lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+            // The robot alone; the capsule shows only behind the phrase.
+            .background(Capsule().fill(DS.Palette.panel).opacity(showsPhrase ? 1 : 0))
+            .overlay(Capsule().strokeBorder(DS.Palette.tintBorder, lineWidth: 0.5).opacity(showsPhrase ? 1 : 0))
+            .shadow(color: .black.opacity(showsPhrase ? 0.2 : 0), radius: 4, y: 2)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

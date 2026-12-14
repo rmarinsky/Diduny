@@ -67,7 +67,7 @@ enum EdgeCommandPanelLogoEntrance {
         grow.timingFunction = curve
         mask.add(grow, forKey: "grow")
 
-        let logo = logoLayer(frame: start, appearance: view.effectiveAppearance)
+        let logo = logoLayer(frame: start)
         logo.opacity = 0
         logo.name = logoName
         let fade = CABasicAnimation(keyPath: "opacity")
@@ -87,18 +87,13 @@ enum EdgeCommandPanelLogoEntrance {
     }
 
     @MainActor
-    private static func logoLayer(frame: CGRect, appearance: NSAppearance) -> CALayer {
+    private static func logoLayer(frame: CGRect) -> CALayer {
         let disc = CALayer()
         disc.frame = frame
         disc.cornerRadius = frame.width / 2
         disc.zPosition = 100
-        appearance.performAsCurrentDrawingAppearance {
-            disc.backgroundColor = NSColor.windowBackgroundColor.cgColor
-            disc.borderColor = (NSColor(named: "BrandTintBorder") ?? .separatorColor).cgColor
-        }
-        disc.borderWidth = 0.5
         let icon = CALayer()
-        let side = frame.width * 18 / 28
+        let side = frame.width * 24 / 28
         icon.frame = CGRect(x: (frame.width - side) / 2, y: (frame.height - side) / 2, width: side, height: side)
         icon.contents = NSImage.didunyLogo
         icon.contentsGravity = .resizeAspect
