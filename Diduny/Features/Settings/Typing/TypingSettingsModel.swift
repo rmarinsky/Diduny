@@ -44,6 +44,9 @@ final class TypingSettingsModel {
     private(set) var learnVocabulary = true
     /// Bundle IDs, in the order they were added.
     private(set) var disabledApps: [String] = []
+    private(set) var selectionButtonEnabled = true
+    /// Bundle IDs of the apps where the selection button never shows.
+    private(set) var selectionHiddenApps: [String] = []
     private(set) var typingSpeedWordsPerMinute: Double = 0
     private(set) var accessibilityGranted = true
     /// The running apps, then the chosen ones that are not running; read by `reload()`.
@@ -71,6 +74,8 @@ final class TypingSettingsModel {
         undoHintEnabled = store.typingUndoHintEnabled
         learnVocabulary = store.typingLearnVocabulary
         disabledApps = store.typingDisabledApps
+        selectionButtonEnabled = store.selectionActionsEnabled
+        selectionHiddenApps = store.selectionActionsHiddenApps
         typingSpeedWordsPerMinute = store.typingSpeedWordsPerMinute
         accessibilityGranted = isAccessibilityGranted()
         reloadApps()
@@ -121,6 +126,21 @@ final class TypingSettingsModel {
     func setUndoHintEnabled(_ value: Bool) {
         store.typingUndoHintEnabled = value
         undoHintEnabled = value
+    }
+
+    func setSelectionButtonEnabled(_ value: Bool) {
+        store.selectionActionsEnabled = value
+        selectionButtonEnabled = value
+    }
+
+    func removeSelectionHiddenApp(_ bundleID: String) {
+        selectionHiddenApps.removeAll { $0 == bundleID }
+        store.selectionActionsHiddenApps = selectionHiddenApps
+    }
+
+    /// The name of an app on the selection button's list, also when it is not running.
+    func selectionAppName(_ bundleID: String) -> String {
+        apps.first { $0.bundleID == bundleID }?.name ?? installedAppName(bundleID) ?? bundleID
     }
 
     /// Off also deletes the typed-word counters (spec 03, 4.4).

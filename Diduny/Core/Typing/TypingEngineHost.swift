@@ -192,6 +192,12 @@ final class TypingEngineHost {
         }
     }
 
+    /// `text` retyped in the next layout, for the selection button; nil while the engine does not run.
+    func layoutConversion(of text: String) -> TypingLayoutConversion? {
+        guard state == .running else { return nil }
+        return engine?.layoutConversion(of: text)
+    }
+
     /// The "Undo the last layout fix" shortcut. Does nothing while the engine is not running.
     func undoLastFix() {
         guard state == .running else { return }

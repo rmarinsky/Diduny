@@ -1,0 +1,511 @@
+import AppKit
+import ApplicationServices
+import Carbon.HIToolbox
+import PapugaKit
+import SwiftUI
+
+/// The button that shows after text is selected with the mouse in another app, and its menu: Switch layout,
+/// Translate, Add to vocabulary, Copy. Both panels never take focus, so the app keeps its selection and the
+/// actions work on it. While they show, a key tap takes Return, the arrows and Esc; any other key hides them.
+/// Never logs the selected text.
+@MainActor
+final class SelectionActionsController {
+    static let shared = SelectionActionsController()
+
+    private struct Selection {
+        let text: String
+        let bundleID: String?
+        let appName: String
+        /// The last selected character, AppKit coordinates.
+        let end: CGRect
+        let converted: String?
+        let looksWrongLayout: Bool
+    }
+
+    private enum Timing {
+        static let showDelay: Duration = .milliseconds(150)
+        static let logoIn: Duration = .milliseconds(90)
+        static let phraseIn: Duration = .milliseconds(110)
+        static let phraseHold: Duration = .milliseconds(1500)
+        static let fold: Duration = .milliseconds(90)
+        static let idleHide: Duration = .seconds(3)
+        static let note: Duration = .milliseconds(1500)
+        static let fadeOut: TimeInterval = 0.15
+    }
+
+    private final class Panel: NSPanel {
+        override var canBecomeKey: Bool { false }
+        override var canBecomeMain: Bool { false }
+    }
+
+    private let settings: SettingsStorage
+    private let model = SelectionActionsModel()
+    private var isRecording: () -> Bool = { false }
+    private var monitor: Any?
+    private var mouseDownPoint: NSPoint?
+    private var dragged = false
+    private var selection: Selection?
+    private var chipPanel: Panel?
+    private var menuPanel: Panel?
+    /// The pending show, the reveal, the idle hide or the note; one at a time.
+    private var task: Task<Void, Never>?
+    private var hovering = false
+    private var folded = false
+    private var keyTap: CFMachPort?
+    private var keyTapSource: CFRunLoopSource?
+    /// Each show and hide takes a new number, so a finished fade-out of an old button drops itself.
+    private var generation = 0
+
+    init(settings: SettingsStorage = .shared) {
+        self.settings = settings
+    }
+
+    func start(isRecording: @escaping () -> Bool) {
+        self.isRecording = isRecording
+        guard monitor == nil else { return }
+        monitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown, .scrollWheel]
+        ) { [weak self] event in
+            MainActor.assumeIsolated { self?.handleMouse(event) }
+        }
+    }
+
+    // MARK: - Mouse
+
+    /// Global monitors never see clicks in Diduny's own panels, so every click here is elsewhere.
+    private func handleMouse(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown:
+            hideAll()
+            mouseDownPoint = NSEvent.mouseLocation
+            dragged = false
+        case .leftMouseDragged:
+            if let start = mouseDownPoint, hypot(NSEvent.mouseLocation.x - start.x, NSEvent.mouseLocation.y - start.y) > 4 {
+                dragged = true
+            }
+        case .leftMouseUp:
+            let isSelectionGesture = dragged || event.clickCount >= 2
+            mouseDownPoint = nil
+            dragged = false
+            guard isSelectionGesture, settings.selectionActionsEnabled else { return }
+            let mouse = NSEvent.mouseLocation
+            task?.cancel()
+            task = Task { [weak self] in
+                try? await Task.sleep(for: Timing.showDelay)
+                guard !Task.isCancelled else { return }
+                await self?.showForCurrentSelection(mouse: mouse)
+            }
+        default:
+            hideAll()
+        }
+    }
+
+    private func showForCurrentSelection(mouse: NSPoint) async {
+        let app = NSWorkspace.shared.frontmostApplication
+        let granted = ClipboardService.isAccessibilityGranted()
+        let read = granted ? await Task.detached(priority: .userInitiated) { Self.readSelection() }.value : nil
+        guard !Task.isCancelled else { return }
+        let text = read?.text ?? ""
+        let context = SelectionActionRules.Context(
+            isEnabled: settings.selectionActionsEnabled,
+            accessibilityGranted: granted,
+            isRecording: isRecording(),
+            bundleID: app?.bundleIdentifier,
+            ownBundleID: Bundle.main.bundleIdentifier,
+            hiddenApps: settings.selectionActionsHiddenApps,
+            isSecureField: read?.isSecure ?? false,
+            text: text
+        )
+        if let reason = SelectionActionRules.skipReason(context) {
+            Log.app.debug("[SelectionActions] skipped: \(reason.rawValue, privacy: .public)")
+            return
+        }
+        let converted = TypingEngineHost.shared.layoutConversion(of: text)?.converted
+        let wrongLayout = SelectionActionRules.looksWrongLayout(original: text, converted: converted) {
+            VocabularyStore.systemSpellerKnows($0, language: nil)
+        }
+        let end = read?.end ?? CGRect(x: mouse.x, y: mouse.y - 8, width: 1, height: 16)
+        selection = Selection(
+            text: text, bundleID: app?.bundleIdentifier, appName: app?.localizedName ?? "",
+            end: end, converted: converted, looksWrongLayout: wrongLayout
+        )
+        let phrase = SelectionActionRules.phrase(looksWrongLayout: wrongLayout, shownCount: settings.selectionActionsPhraseCount)
+        if phrase != nil { settings.selectionActionsPhraseCount += 1 }
+        Log.app.info("[SelectionActions] button shown, chars=\(text.count, privacy: .public) wrongLayout=\(wrongLayout, privacy: .public)")
+        showChip(phrase: phrase?.text)
+    }
+
+    /// The focused element's selected text, whether it is a password field, and the selection end.
+    /// Blocking; call off the main thread.
+    nonisolated static func readSelection() -> (text: String?, isSecure: Bool, end: CGRect?) {
+        ChromiumAccessibility.prepareFrontmost()
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.25)
+        var focusedRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focusedRef) == .success,
+              let focusedRef, CFGetTypeID(focusedRef) == AXUIElementGetTypeID()
+        else { return (nil, IsSecureEventInputEnabled(), nil) }
+        let element = focusedRef as! AXUIElement // swiftlint:disable:this force_cast
+        func string(_ attribute: String) -> String? {
+            var ref: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, attribute as CFString, &ref) == .success else { return nil }
+            return ref as? String
+        }
+        let secure = "AXSecureTextField"
+        let isSecure = IsSecureEventInputEnabled() || string(kAXRoleAttribute) == secure || string(kAXSubroleAttribute) == secure
+        guard !isSecure else { return (nil, true, nil) }
+        return (string(kAXSelectedTextAttribute), false, InplaceTranslationAnchor.selectionEndRect())
+    }
+
+    // MARK: - Button
+
+    private func showChip(phrase: String?) {
+        hideAll(animated: false)
+        guard let selection else { return }
+        generation += 1
+        model.note = nil
+        model.phrase = phrase
+        model.isOpen = false
+        model.logoShown = false
+        hovering = false
+        folded = false
+        let panel = chipPanel ?? makePanel(SelectionChipView(model: model, onTap: { [weak self] in self?.openMenu() },
+                                                             onHover: { [weak self] in self?.hoverChanged($0) }))
+        chipPanel = panel
+        panel.ignoresMouseEvents = false
+        let size = chipSize(open: phrase != nil)
+        panel.setFrame(chipFrame(size: size, end: selection.end), display: true)
+        panel.alphaValue = 1
+        panel.orderFrontRegardless()
+        startKeyTap()
+        DispatchQueue.main.async { self.model.logoShown = true }
+        task = Task { [weak self] in
+            guard let self else { return }
+            try? await Task.sleep(for: Timing.logoIn)
+            guard !Task.isCancelled, phrase != nil else { return fold() }
+            model.isOpen = true
+            try? await Task.sleep(for: Timing.phraseIn + Timing.phraseHold)
+            guard !Task.isCancelled else { return }
+            model.isOpen = false
+            try? await Task.sleep(for: Timing.fold)
+            guard !Task.isCancelled else { return }
+            fold()
+        }
+    }
+
+    /// Only the logo is left: the panel shrinks to it and, unless the menu opens, the idle hide starts.
+    private func fold(armsIdleHide: Bool = true) {
+        folded = true
+        if let chipPanel, let selection {
+            chipPanel.setFrame(chipFrame(size: chipSize(open: false), end: selection.end), display: true)
+        }
+        if armsIdleHide, !hovering { armIdleHide() }
+    }
+
+    private func hoverChanged(_ isInside: Bool) {
+        hovering = isInside
+        guard menuPanel?.isVisible != true, model.note == nil else { return }
+        if isInside {
+            if folded { task?.cancel() }
+        } else if folded {
+            armIdleHide()
+        }
+    }
+
+    private func armIdleHide() {
+        task?.cancel()
+        task = Task { [weak self] in
+            try? await Task.sleep(for: Timing.idleHide)
+            guard !Task.isCancelled else { return }
+            self?.hideAll()
+        }
+    }
+
+    private func chipSize(open: Bool) -> NSSize {
+        let probe = SelectionActionsModel()
+        probe.logoShown = true
+        probe.phrase = model.phrase
+        probe.isOpen = open
+        let fitting = NSHostingView(rootView: SelectionChipView(model: probe, onTap: {}, onHover: { _ in }).fixedSize()).fittingSize
+        return NSSize(width: ceil(fitting.width), height: ceil(fitting.height))
+    }
+
+    /// Above the end of the selection, so it covers neither the selection nor the rest of its line.
+    private func chipFrame(size: NSSize, end: CGRect) -> NSRect {
+        let margin = SelectionChipView.margin
+        let origin = NSPoint(x: end.maxX - 6 - margin, y: end.maxY + 2 - margin)
+        return clamped(NSRect(origin: origin, size: size), near: end)
+    }
+
+    // MARK: - Menu
+
+    private func openMenu() {
+        guard let selection else { return }
+        task?.cancel()
+        model.isOpen = false
+        fold(armsIdleHide: false)
+        model.showsMore = false
+        model.header = "\"\(Self.short(selection.text, 34))\""
+        model.rows = mainRows(for: selection)
+        model.highlighted = 0
+        // A new hosting view each time replays the menu's open animation.
+        let view = SelectionMenuView(model: model, onMore: { [weak self] in self?.showMore() })
+        let panel = menuPanel ?? makePanel(view)
+        menuPanel = panel
+        panel.contentView = Self.hosting(view)
+        layoutMenu()
+        panel.alphaValue = 1
+        panel.orderFrontRegardless()
+        startKeyTap()
+    }
+
+    private func layoutMenu() {
+        guard let menuPanel, let selection, let content = menuPanel.contentView else { return }
+        let size = content.fittingSize
+        let margin = SelectionMenuView.margin
+        // Under the selection's last line, so the selected text stays visible; above it when there is no room.
+        var origin = NSPoint(x: selection.end.maxX - 24 - margin, y: selection.end.minY - 6 + margin - size.height)
+        let visible = Self.visibleFrame(near: selection.end)
+        if origin.y + margin < visible.minY { origin.y = selection.end.maxY + 6 - margin }
+        menuPanel.setFrame(clamped(NSRect(origin: origin, size: size), near: selection.end), display: true)
+    }
+
+    private func mainRows(for selection: Selection) -> [SelectionActionsModel.Row] {
+        SelectionActionRules.actions(for: selection.text, looksWrongLayout: selection.looksWrongLayout)
+            .enumerated().map { index, action -> SelectionActionsModel.Row in
+                switch action {
+                case .switchLayout:
+                    .init(id: index, icon: "keyboard", title: String(localized: "Switch layout"),
+                          subtitle: selection.converted.map { Self.short($0, 34) }) { [weak self] in self?.switchLayout() }
+                case .translate:
+                    .init(id: index, icon: "translate", title: String(localized: "Translate")) { [weak self] in self?.translate() }
+                case .addToVocabulary:
+                    .init(id: index, icon: "text.badge.plus", title: String(localized: "Add to vocabulary")) { [weak self] in
+                        self?.addToVocabulary()
+                    }
+                case .copy:
+                    .init(id: index, icon: "doc.on.doc", title: String(localized: "Copy")) { [weak self] in self?.copy() }
+                }
+            }
+    }
+
+    private func showMore() {
+        guard let selection else { return }
+        model.showsMore = true
+        model.rows = [
+            .init(id: 0, icon: "eye.slash", title: String(format: String(localized: "Hide in %@"), selection.appName)) { [weak self] in
+                self?.hideInApp()
+            },
+            .init(id: 1, icon: "gearshape", title: String(localized: "Settings…")) { [weak self] in
+                self?.hideAll()
+                MainWindowController.shared.showWindow(section: .typing)
+            }
+        ]
+        model.highlighted = 0
+        layoutMenu()
+    }
+
+    // MARK: - Actions
+
+    private func switchLayout() {
+        hideAll(animated: false)
+        Log.app.info("[SelectionActions] switch layout")
+        TypingEngineHost.shared.convertSelection()
+    }
+
+    private func translate() {
+        hideAll(animated: false)
+        Log.app.info("[SelectionActions] translate")
+        Task { await InplaceTranslationService.shared.run() }
+    }
+
+    private func addToVocabulary() {
+        guard let selection else { return }
+        let word = selection.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let known = settings.speechVocabularyTerms.contains { $0.caseInsensitiveCompare(word) == .orderedSame }
+        let result = VocabularyStore.shared.acceptWord(word)
+        Log.app.info("[SelectionActions] add to vocabulary ok=\(result.ok, privacy: .public)")
+        showNote(known ? String(localized: "Already in your vocabulary")
+            : result.ok ? String(localized: "Added to vocabulary") : String(localized: "Could not add this to vocabulary"))
+    }
+
+    private func copy() {
+        guard let selection else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(selection.text, forType: .string)
+        Log.app.info("[SelectionActions] copy")
+        showNote(String(localized: "Copied"))
+    }
+
+    private func hideInApp() {
+        guard let selection, let bundleID = selection.bundleID else { return hideAll() }
+        if !settings.selectionActionsHiddenApps.contains(bundleID) {
+            settings.selectionActionsHiddenApps.append(bundleID)
+        }
+        Log.app.info("[SelectionActions] hidden in an app")
+        showNote(String(format: String(localized: "Button hidden in %@"), selection.appName))
+    }
+
+    /// The menu closes and the button turns into a short confirmation.
+    private func showNote(_ text: String) {
+        menuPanel?.orderOut(nil)
+        stopKeyTap()
+        task?.cancel()
+        model.note = text
+        guard let chipPanel, let selection else { return }
+        chipPanel.ignoresMouseEvents = true
+        let fitting = NSHostingView(rootView: LogoPill(phase: .done, title: text, isOpen: true, isVisible: true).fixedSize()).fittingSize
+        let size = NSSize(width: ceil(fitting.width), height: ceil(fitting.height))
+        let origin = NSPoint(x: selection.end.maxX + 6 - LogoPill.margin, y: selection.end.midY - size.height / 2)
+        chipPanel.setFrame(clamped(NSRect(origin: origin, size: size), near: selection.end), display: true)
+        task = Task { [weak self] in
+            try? await Task.sleep(for: Timing.note)
+            guard !Task.isCancelled else { return }
+            self?.hideAll()
+        }
+    }
+
+    // MARK: - Keys
+
+    /// Return opens the menu; in the menu the arrows move, Return runs the row and Esc closes. Any other key
+    /// hides everything and still reaches the app.
+    private func handleKey(code: Int64, flags: CGEventFlags) -> Bool {
+        let isReturn = code == 36 || code == 76
+        if menuPanel?.isVisible == true {
+            switch code {
+            case 125, 126:
+                guard !model.rows.isEmpty else { return true }
+                let step = code == 125 ? 1 : model.rows.count - 1
+                model.highlighted = (model.highlighted + step) % model.rows.count
+            case 53:
+                DispatchQueue.main.async { self.hideAll() }
+            case _ where isReturn:
+                let row = model.rows.first { $0.id == model.highlighted }
+                DispatchQueue.main.async { row?.run() }
+            default:
+                DispatchQueue.main.async { self.hideAll() }
+                return false
+            }
+            return true
+        }
+        if model.note == nil, isReturn, !flags.contains(.maskCommand) {
+            DispatchQueue.main.async { self.openMenu() }
+            return true
+        }
+        DispatchQueue.main.async { self.hideAll() }
+        return false
+    }
+
+    private func startKeyTap() {
+        guard keyTap == nil else { return }
+        let callback: CGEventTapCallBack = { _, type, event, info in
+            guard let info else { return Unmanaged.passUnretained(event) }
+            let controller = Unmanaged<SelectionActionsController>.fromOpaque(info).takeUnretainedValue()
+            let code = event.getIntegerValueField(.keyboardEventKeycode)
+            let flags = event.flags
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+                    if let tap = controller.keyTap { CGEvent.tapEnable(tap: tap, enable: true) }
+                    return false
+                }
+                return controller.handleKey(code: code, flags: flags)
+            }
+            return consumed ? nil : Unmanaged.passUnretained(event)
+        }
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: CGEventMask(1 << CGEventType.keyDown.rawValue),
+            callback: callback,
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        ) else {
+            Log.app.error("[SelectionActions] key tap refused")
+            return
+        }
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+        keyTap = tap
+        keyTapSource = source
+    }
+
+    private func stopKeyTap() {
+        guard let keyTap else { return }
+        CGEvent.tapEnable(tap: keyTap, enable: false)
+        if let keyTapSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), keyTapSource, .commonModes) }
+        CFMachPortInvalidate(keyTap)
+        self.keyTap = nil
+        keyTapSource = nil
+    }
+
+    // MARK: - Panels
+
+    private func hideAll(animated: Bool = true) {
+        task?.cancel()
+        stopKeyTap()
+        menuPanel?.orderOut(nil)
+        generation += 1
+        guard let chipPanel, chipPanel.isVisible else { return }
+        guard animated else { return chipPanel.orderOut(nil) }
+        let current = generation
+        model.logoShown = false
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Timing.fadeOut
+            chipPanel.animator().alphaValue = 0
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.generation == current else { return }
+                chipPanel.orderOut(nil)
+            }
+        }
+    }
+
+    private func makePanel(_ view: some View) -> Panel {
+        let panel = Panel(
+            contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.isFloatingPanel = true
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        // The views draw their own shadows; the window's would follow the transparent margin.
+        panel.hasShadow = false
+        panel.level = .popUpMenu
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.canHide = false
+        panel.animationBehavior = .none
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        panel.contentView = Self.hosting(view)
+        return panel
+    }
+
+    /// The panel decides the size; a hosting view that resizes its window from inside an animation
+    /// re-enters AppKit's layout pass (see `TypingHintPanel`).
+    private static func hosting(_ view: some View) -> NSView {
+        let hosting = NSHostingView(rootView: view)
+        hosting.sizingOptions = []
+        return hosting
+    }
+
+    private func clamped(_ rect: NSRect, near end: CGRect) -> NSRect {
+        let bounds = Self.visibleFrame(near: end)
+        var result = rect
+        result.origin.x = max(bounds.minX, min(rect.minX, bounds.maxX - rect.width))
+        result.origin.y = max(bounds.minY, min(rect.minY, bounds.maxY - rect.height))
+        return result
+    }
+
+    private static func visibleFrame(near rect: CGRect) -> NSRect {
+        let point = NSPoint(x: rect.maxX, y: rect.midY)
+        return (NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main)?.visibleFrame ?? .zero
+    }
+
+    private static func short(_ text: String, _ limit: Int) -> String {
+        let line = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return line.count > limit ? String(line.prefix(limit - 1)) + "…" : line
+    }
+}
