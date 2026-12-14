@@ -20,6 +20,8 @@ final class DictationOverlayController {
     /// The phase a during-recording hint covers; a second hint in a row returns to it, not to the first hint.
     private var phaseUnderHint: LiveDictationOverlayPhase?
     private var outputPreviewTask: Task<Void, Never>?
+    /// Failed preview requests in a row; each waits longer, and after three only new words retry.
+    private var outputPreviewFailures = 0
     /// The translation quota ran out: no more preview requests until the next recording.
     private var outputPreviewQuotaExceeded = false
     private var onStopRequested: (@MainActor () async -> Void)?
@@ -554,13 +556,15 @@ final class DictationOverlayController {
             }
             guard !Task.isCancelled else { return }
             guard let text else {
-                // Short backoff after a timeout or transient failure, then retry with the latest spoken words.
-                try? await Task.sleep(for: .milliseconds(1500))
+                // Offline or signed out: 1.5, 3, 6, then 12 s between tries, and no retry without new words.
+                outputPreviewFailures += 1
+                try? await Task.sleep(for: .milliseconds(1500 << min(outputPreviewFailures - 1, 3)))
                 guard !Task.isCancelled else { return }
                 outputPreviewTask = nil
-                scheduleOutputPreview(delay: .zero)
+                if outputPreviewFailures < 3 || store.outputSourceText != source { scheduleOutputPreview(delay: .zero) }
                 return
             }
+            outputPreviewFailures = 0
             outputPreviewTask = nil
             store.convertedPreview = (output: output, source: source, text: text)
             // Catch up with words spoken while the request was in flight.
@@ -579,6 +583,7 @@ final class DictationOverlayController {
     func cancelOutputPreview() {
         outputPreviewTask?.cancel()
         outputPreviewTask = nil
+        outputPreviewFailures = 0
     }
 
     func markSegmentBoundary() {

@@ -53,12 +53,20 @@ enum AgentSettings {
         keys.first { $0.name == name }
     }
 
-    /// `~/.config/diduny/settings.json` for the release build, `settings.dev.json` for DEV,
-    /// `settings.test.json` for TEST, so the builds never overwrite each other's file.
+    /// `~/.config/diduny/settings.json` for the release build, `settings.dev.json` for DEV and
+    /// `settings.<last part>.json` for any other build, so the builds never overwrite each other's file.
     static func fileURL(bundleIdentifier: String) -> URL {
-        let suffix = bundleIdentifier.hasSuffix(".dev") ? ".dev" : bundleIdentifier.hasSuffix(".test") ? ".test" : ""
-        return FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".config/diduny/settings\(suffix).json")
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".config/diduny/settings\(buildSuffix(bundleIdentifier)).json")
+    }
+
+    /// Only the release bundle ID gets the release names.
+    static func buildSuffix(_ bundleIdentifier: String) -> String {
+        switch bundleIdentifier {
+        case "ua.com.rmarinsky.diduny": ""
+        case "ua.com.rmarinsky.diduny.dev": ".dev"
+        default: "." + (bundleIdentifier.split(separator: ".").last.map(String.init) ?? "other")
+        }
     }
 
     enum ValidationError: Error, CustomStringConvertible {

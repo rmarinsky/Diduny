@@ -8,6 +8,8 @@ struct CalendarWeekView: View {
     @State private var weekStart = CalendarWeekView.startOfWeek(Date())
     @State private var meetings: [CalendarMeeting] = []
     @State private var selected: CalendarMeeting?
+    @State private var readFailed = false
+    @State private var reloads = 0
 
     static let hourHeight: CGFloat = 44
     private static let hourColumn: CGFloat = 44
@@ -26,6 +28,11 @@ struct CalendarWeekView: View {
         } content: {
             if connection.configuration.connected {
                 VStack(alignment: .leading, spacing: DS.Space.md) {
+                    if readFailed {
+                        Banner(message: Text("Could not read your calendars")) {
+                            Button("Retry") { reloads += 1 }.buttonStyle(.bordered)
+                        }
+                    }
                     if let conflict { conflictBanner(conflict) }
                     if connection.needsBlockingOffer {
                         Banner(message: Text("Diduny can block time in your other calendars when one of them has a meeting.")) {
@@ -43,7 +50,7 @@ struct CalendarWeekView: View {
                 }
             }
         }
-        .task(id: "\(weekStart.timeIntervalSince1970)-\(connection.fetchedAt?.timeIntervalSince1970 ?? 0)") {
+        .task(id: "\(weekStart.timeIntervalSince1970)-\(connection.fetchedAt?.timeIntervalSince1970 ?? 0)-\(reloads)") {
             await load()
         }
     }
@@ -71,9 +78,17 @@ struct CalendarWeekView: View {
     private func load() async {
         guard connection.configuration.connected,
               let end = Calendar.current.date(byAdding: .day, value: 7, to: weekStart) else { meetings = []; return }
-        let loaded = (try? await connection.readMeetings(from: weekStart, to: end)) ?? []
+        let loaded: [CalendarMeeting]
+        do {
+            loaded = try await connection.readMeetings(from: weekStart, to: end)
+        } catch {
+            // The week shown stays; an empty week would say there are no meetings.
+            if !Task.isCancelled { readFailed = true }
+            return
+        }
         // The week changed during the read: the new week's load publishes instead.
         guard !Task.isCancelled else { return }
+        readFailed = false
         meetings = loaded
             .filter { !$0.cancelled }
             .sorted { $0.start < $1.start }
@@ -313,7 +328,7 @@ struct CalendarEventInspector: View {
                     Text(verbatim: connection.accountName(id: account)).font(DS.Font.callout).foregroundStyle(DS.Palette.secondary)
                 }
             }
-            if connection.configuration.blocking, meeting.blockKey != nil, meeting.canRemind {
+            if connection.canBlock(meeting) {
                 Divider()
                 let blocked = connection.blockedAccounts(for: meeting)
                 Text(verbatim: blocked.isEmpty

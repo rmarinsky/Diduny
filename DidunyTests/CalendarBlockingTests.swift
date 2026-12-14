@@ -137,9 +137,11 @@ import XCTest
         let old = try JSONDecoder().decode(CalendarConfiguration.self, from: saved)
         XCTAssertFalse(old.blocking)
         XCTAssertFalse(old.blockingOffered)
-        let fresh = CalendarConfiguration()
-        XCTAssertTrue(fresh.blocking)
-        XCTAssertTrue(fresh.blockingOffered)
+        // A new connection writes nothing until the person answers the offer.
+        var fresh = CalendarConfiguration()
+        XCTAssertFalse(fresh.blocking)
+        XCTAssertFalse(fresh.blockingOffered)
+        fresh.blocking = true
         let roundTrip = try JSONDecoder().decode(CalendarConfiguration.self, from: JSONEncoder().encode(fresh))
         XCTAssertTrue(roundTrip.blocking)
     }
@@ -157,6 +159,7 @@ import XCTest
                                                 return CalendarBlockResult(blockedIn: ["m1": ["home"]])
                                             })
         await connection.connect()
+        connection.answerBlockingOffer(enable: true)
         await settle(connection)
         XCTAssertEqual(requests.last?.sourceCalendars, ["w", "p"])
         XCTAssertEqual(requests.last?.targets, [.init(accountID: "work", calendarID: "w"), .init(accountID: "home", calendarID: "p")])
@@ -252,8 +255,9 @@ import XCTest
         var removals = 0
         let connection = CalendarConnection(defaults: defaults, authorize: { true },
                                             read: { _ in ScheduledCalendarSnapshot(calendars: [], meetings: []) },
-                                            removeBlocks: { removals += 1; return 2 })
+                                            removeBlocks: { _ in removals += 1; return 2 })
         await connection.connect()
+        connection.answerBlockingOffer(enable: true)
         let whileOn = await connection.removeLeftoverBlocks()
         XCTAssertNil(whileOn)
         XCTAssertEqual(removals, 0)
@@ -276,6 +280,7 @@ import XCTest
         let connection = CalendarConnection(defaults: defaults, authorize: { true }, read: { _ in snapshot },
                                             syncBlocks: { requests.append($0); return .init() })
         await connection.connect()
+        connection.answerBlockingOffer(enable: true)
         await settle(connection)
         XCTAssertEqual(requests.last?.noteText, CalendarBlocking.note)
         XCTAssertEqual(requests.last?.rewriteNotes, false)
@@ -298,6 +303,116 @@ import XCTest
         XCTAssertEqual(CalendarBlocking.sourceKey(url: nil, notes: notes), "abc")
     }
 
+    // MARK: Several copies of Diduny (another Mac, or DEV next to the release build)
+
+    private func owned(_ id: String, _ key: String, _ target: CalendarBlocking.Target, by owner: String?,
+                       from: Double = 0, to: Double = 3600) -> CalendarBlocking.Placed {
+        .init(eventID: id, sourceKey: key, accountID: target.accountID, calendarID: target.calendarID,
+              start: t0.addingTimeInterval(from), end: t0.addingTimeInterval(to), owner: owner)
+    }
+
+    private var aliveM1: [String: (start: Date, end: Date)] { ["m1": (t0, t0.addingTimeInterval(3600))] }
+
+    func testTwoCopiesWithDifferentRulesSettleWithNoChanges() {
+        // Copy A blocks m1. Copy B excluded m1 and has a shorter horizon, so it would not place it itself.
+        let blocks = [owned("b1", "m1", client, by: "a")]
+        let a = CalendarBlocking.plan(sources: [source("m1", "work")], placed: blocks, busy: [], targets: [work, client],
+                                      excluded: [], owner: "a", alive: aliveM1)
+        let b = CalendarBlocking.plan(sources: [source("m1", "work")], placed: blocks, busy: [], targets: [work, client],
+                                      excluded: ["m1"], owner: "b", alive: aliveM1)
+        XCTAssertEqual(a, [])
+        XCTAssertEqual(b, [], "B leaves A's block alone")
+    }
+
+    func testABlockOfAnotherCopyCountsSoNoSecondBlockIsMade() {
+        let changes = CalendarBlocking.plan(sources: [source("m1", "work")], placed: [owned("b1", "m1", client, by: "a")],
+                                            busy: [], targets: [work, client], excluded: [], owner: "b", alive: aliveM1)
+        XCTAssertEqual(changes, [])
+    }
+
+    func testAnyCopyRemovesABlockWhoseEventIsGoneOrMovesItWithItsEvent() {
+        let gone = CalendarBlocking.plan(sources: [], placed: [owned("b1", "m1", client, by: "a")], busy: [],
+                                         targets: [work, client], excluded: [], owner: "b", alive: [:])
+        XCTAssertEqual(gone, [.delete(eventID: "b1")])
+        let moved = CalendarBlocking.plan(sources: [], placed: [owned("b1", "m1", client, by: "a", from: 600, to: 4200)],
+                                          busy: [], targets: [work, client], excluded: ["m1"], owner: "b", alive: aliveM1)
+        XCTAssertEqual(moved, [.move(eventID: "b1", start: t0, end: t0.addingTimeInterval(3600))])
+    }
+
+    func testTurningOffOrExcludingRemovesOnlyOwnAndUnownedBlocks() {
+        let blocks = [owned("mine", "m1", client, by: "b"), owned("old", "m1", home, by: nil), owned("theirs", "m2", client, by: "a")]
+        let alive = ["m1": (start: t0, end: t0.addingTimeInterval(3600)), "m2": (start: t0, end: t0.addingTimeInterval(3600))]
+        let changes = CalendarBlocking.plan(sources: [], placed: blocks, busy: [], targets: [work, client, home],
+                                            excluded: [], owner: "b", alive: alive)
+        XCTAssertEqual(changes, [.delete(eventID: "mine"), .delete(eventID: "old")])
+    }
+
+    func testTwoCopiesThatBothPlacedABlockKeepTheSameOne() {
+        let blocks = [owned("b1", "m1", client, by: "a"), owned("b2", "m1", client, by: "b")]
+        for owner in ["a", "b"] {
+            let changes = CalendarBlocking.plan(sources: [source("m1", "work")], placed: blocks, busy: [],
+                                                targets: [work, client], excluded: [], owner: owner, alive: aliveM1)
+            XCTAssertEqual(changes, [.delete(eventID: "b2")], "copy \(owner)")
+        }
+    }
+
+    func testTheMarkerCarriesTheOwner() throws {
+        let url = try XCTUnwrap(CalendarBlocking.markerURL(sourceKey: "k", owner: "ab12cd34"))
+        XCTAssertEqual(CalendarBlocking.sourceKey(url: url, notes: nil), "k")
+        XCTAssertEqual(CalendarBlocking.owner(url: nil, notes: CalendarBlocking.notes(text: "Busy", url: url)), "ab12cd34")
+        XCTAssertNil(CalendarBlocking.owner(url: CalendarBlocking.markerURL(sourceKey: "k"), notes: nil))
+    }
+
+    func testOnlyTheMainCalendarMakesAnAccountBusy() {
+        // A colleague's shared calendar in the home account has an event at the same time.
+        var shared = meeting("colleague", "home")
+        shared = CalendarMeeting(id: shared.id, calendarID: "home-shared", title: shared.title, start: shared.start,
+                                 end: shared.end, accountID: "home", blockKey: "colleague")
+        let preview = CalendarBlocking.preview(meetings: [meeting("standup", "work"), shared], request: request([work, home]))
+        XCTAssertEqual(preview.blocks.map(\.id), ["standup|home"])
+    }
+
+    func testAnAllDayEventGetsAnAllDayBlock() {
+        var vacation = source("v", "work", to: 86400)
+        vacation.allDay = true
+        let changes = CalendarBlocking.plan(sources: [vacation], placed: [], busy: [], targets: [work, client], excluded: [])
+        XCTAssertEqual(changes, [.create(sourceKey: "v", accountID: "client", calendarID: "client-main", start: t0,
+                                         end: t0.addingTimeInterval(86400), allDay: true)])
+    }
+
+    func testReconnectStartsWithBlockingOffKeepsTheRulesAndRemovesOnlyOwnBlocks() async {
+        let defaults = UserDefaults(suiteName: "CalendarReconnect-\(UUID())")!
+        var removedFor: [String?] = []
+        var passes = 0
+        let connection = CalendarConnection(defaults: defaults, authorize: { true },
+                                            read: { _ in ScheduledCalendarSnapshot(calendars: [
+                                                .init(id: "w", title: "Work", source: "me@work.com", sourceID: "work", sourceKind: .exchange)
+                                            ], meetings: []) },
+                                            syncBlocks: { _ in passes += 1; return .init() },
+                                            removeBlocks: { removedFor.append($0); return 0 })
+        await connection.connect()
+        await settle(connection)
+        XCTAssertFalse(connection.configuration.blocking)
+        XCTAssertEqual(passes, 0, "Nothing is written before the offer is answered")
+        connection.answerBlockingOffer(enable: true)
+        connection.updateBlocking { $0.blockWeeks = 8; $0.noBlockEvents = ["m1"] }
+        await settle(connection)
+        connection.disconnect()
+        await settle(connection)
+        XCTAssertEqual(removedFor, [connection.blockOwner])
+        passes = 0
+        await connection.connect()
+        await settle(connection)
+        XCTAssertFalse(connection.configuration.blocking)
+        XCTAssertTrue(connection.needsBlockingOffer)
+        XCTAssertEqual(passes, 0)
+        XCTAssertEqual(connection.configuration.blockWeeks, 8)
+        XCTAssertEqual(connection.configuration.noBlockEvents, ["m1"])
+        XCTAssertEqual(CalendarConnection(defaults: defaults, authorize: { true },
+                                          read: { _ in ScheduledCalendarSnapshot(calendars: [], meetings: []) }).blockOwner,
+                       connection.blockOwner, "The owner stays across launches")
+    }
+
     /// Lets the pass a change started finish.
     func testReconnectWaitsForTheDisconnectCleanupAndKeepsItsError() async {
         struct Refused: Error {}
@@ -305,7 +420,7 @@ import XCTest
         var release: CheckedContinuation<Void, Never>?
         let connection = CalendarConnection(defaults: defaults, authorize: { true },
                                             read: { _ in ScheduledCalendarSnapshot(calendars: [], meetings: []) },
-                                            removeBlocks: {
+                                            removeBlocks: { _ in
                                                 await withCheckedContinuation { release = $0 }
                                                 throw Refused()
                                             })
@@ -341,7 +456,7 @@ import XCTest
         let connection = CalendarConnection(defaults: defaults, authorize: { true },
                                             read: { _ in snapshot },
                                             syncBlocks: { _ in writes += 1; return .init() },
-                                            removeBlocks: { removed.fulfill(); return 3 })
+                                            removeBlocks: { _ in removed.fulfill(); return 3 })
         await connection.refresh()
         await settle(connection)
         XCTAssertFalse(connection.calendars.isEmpty)
@@ -409,6 +524,7 @@ import XCTest
         let connection = CalendarConnection(defaults: defaults, authorize: { true }, read: { _ in snapshot },
                                             syncBlocks: { requests.append($0); return .init() })
         await connection.connect()
+        connection.answerBlockingOffer(enable: true)
         await settle(connection)
 
         XCTAssertTrue(connection.blocks(from: "home", into: "work"))

@@ -500,7 +500,7 @@ final class AuthService {
 
     nonisolated func getAccessToken() async -> String? {
         #if DEBUG
-            if let token = ProcessInfo.processInfo.environment["DIDUNY_E2E_ACCESS_TOKEN"],
+            if UITestHarness.isIsolated, let token = ProcessInfo.processInfo.environment["DIDUNY_E2E_ACCESS_TOKEN"],
                !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             {
                 return token

@@ -24,7 +24,7 @@
                     }
                     return result
                 },
-                removeBlocks: { 0 }
+                removeBlocks: { _ in 0 }
             )
             Task { await connection.connect() }
             return connection

@@ -54,6 +54,8 @@ enum CalendarBlocking {
         let accountID: String
         let start: Date
         let end: Date
+        /// The block is all-day too, so it reads the same as in the preview.
+        var allDay = false
     }
 
     /// A block Diduny made earlier, found in a calendar.
@@ -64,6 +66,8 @@ enum CalendarBlocking {
         let calendarID: String
         let start: Date
         let end: Date
+        /// The copy of Diduny that placed it (`by` in the marker). Nil for blocks made before owners existed.
+        var owner: String? = nil
     }
 
     /// Time an account is already busy with its own event, so no block is needed there.
@@ -79,14 +83,21 @@ enum CalendarBlocking {
     }
 
     enum Change: Equatable, Sendable {
-        case create(sourceKey: String, accountID: String, calendarID: String, start: Date, end: Date)
+        case create(sourceKey: String, accountID: String, calendarID: String, start: Date, end: Date, allDay: Bool = false)
         case move(eventID: String, start: Date, end: Date)
         case delete(eventID: String)
     }
 
     /// What to create, move and delete so each source has exactly one block in every allowed target account.
+    ///
+    /// Several copies of Diduny (another Mac, or DEV next to the release build) can place blocks in the same
+    /// calendars. `owner` names this copy. Its rules change only its own blocks and blocks without an owner.
+    /// A block of another copy counts as the block for its source and account, so no second one is made. It is
+    /// deleted only for facts every copy agrees on: its event is gone from `alive` (deleted or cancelled),
+    /// or it is a duplicate. With `alive` nil every block is treated as this copy's own.
     static func plan(sources: [Source], placed: [Placed], busy: [Busy], targets: [Target],
-                     excluded: Set<String>, allowedTargets: [String: Set<String>] = [:]) -> [Change] {
+                     excluded: Set<String>, allowedTargets: [String: Set<String>] = [:],
+                     owner: String? = nil, alive: [String: (start: Date, end: Date)]? = nil) -> [Change] {
         var wanted: [String: (Source, Target)] = [:]
         for source in sources where !excluded.contains(source.key) {
             let allowed = allowedTargets[source.accountID]
@@ -98,20 +109,31 @@ enum CalendarBlocking {
         }
         var changes: [Change] = []
         var kept = Set<String>()
-        // A stable order, so two Macs keep the same duplicate.
+        // A stable order, so every copy keeps the same duplicate.
         for block in placed.sorted(by: { ($0.start, $0.eventID) < ($1.start, $1.eventID) }) {
             let key = block.sourceKey + "|" + block.accountID
-            guard let (source, target) = wanted[key], target.calendarID == block.calendarID, !kept.contains(key) else {
-                changes.append(.delete(eventID: block.eventID)); continue
-            }
-            kept.insert(key)
-            if block.start != source.start || block.end != source.end {
-                changes.append(.move(eventID: block.eventID, start: source.start, end: source.end))
+            let mine = alive == nil || block.owner == nil || block.owner == owner
+            if mine {
+                guard let (source, target) = wanted[key], target.calendarID == block.calendarID, !kept.contains(key) else {
+                    changes.append(.delete(eventID: block.eventID)); continue
+                }
+                kept.insert(key)
+                if block.start != source.start || block.end != source.end {
+                    changes.append(.move(eventID: block.eventID, start: source.start, end: source.end))
+                }
+            } else {
+                guard let event = alive?[block.sourceKey], !kept.contains(key) else {
+                    changes.append(.delete(eventID: block.eventID)); continue
+                }
+                kept.insert(key)
+                if block.start != event.start || block.end != event.end {
+                    changes.append(.move(eventID: block.eventID, start: event.start, end: event.end))
+                }
             }
         }
         for (key, (source, target)) in wanted.sorted(by: { $0.key < $1.key }) where !kept.contains(key) {
             changes.append(.create(sourceKey: source.key, accountID: target.accountID, calendarID: target.calendarID,
-                                   start: source.start, end: source.end))
+                                   start: source.start, end: source.end, allDay: source.allDay))
         }
         return changes
     }
@@ -149,14 +171,16 @@ enum CalendarBlocking {
                   request.counts(allDay: meeting.allDay, free: meeting.free ?? false,
                                  canceled: meeting.cancelled, declined: meeting.declined)
             else { continue }
-            busy.append(.init(accountID: account, start: meeting.start, end: meeting.end))
+            if request.busyCalendars.contains(meeting.calendarID) {
+                busy.append(.init(accountID: account, start: meeting.start, end: meeting.end))
+            }
             if let key = meeting.blockKey, request.sourceCalendars.contains(meeting.calendarID) {
-                sources.append(.init(key: key, accountID: account, start: meeting.start, end: meeting.end))
+                sources.append(.init(key: key, accountID: account, start: meeting.start, end: meeting.end, allDay: meeting.allDay))
                 bySource[key + "|" + account] = meeting
             }
         }
         var preview = Preview()
-        for case let .create(key, accountID, _, start, end) in plan(sources: sources, placed: [], busy: busy,
+        for case let .create(key, accountID, _, start, end, _) in plan(sources: sources, placed: [], busy: busy,
                                                                     targets: request.targets, excluded: request.excluded,
                                                                     allowedTargets: request.allowedTargets) {
             let from = bySource.filter { $0.key.hasPrefix(key + "|") }.map(\.value)
@@ -181,12 +205,18 @@ enum CalendarBlocking {
     }
 
     /// The marker Diduny puts in a block's URL and notes. Blocks are never sources.
-    static func markerURL(sourceKey: String) -> URL? {
+    static func markerURL(sourceKey: String, owner: String? = nil) -> URL? {
         var components = URLComponents()
         components.scheme = "diduny"
         components.host = "block"
         components.queryItems = [URLQueryItem(name: "source", value: sourceKey)]
+            + (owner.map { [URLQueryItem(name: "by", value: $0)] } ?? [])
         return components.url
+    }
+
+    /// The copy of Diduny that placed a block, read like the source key.
+    static func owner(url: URL?, notes: String?) -> String? {
+        marker(url: url, notes: notes)?.queryItems?.first(where: { $0.name == "by" })?.value?.nilIfBlank
     }
 
     /// The source key when an event is a Diduny block. The marker alone is not enough, since anyone can
@@ -199,13 +229,16 @@ enum CalendarBlocking {
 
     /// The source key of a Diduny block, read from its URL or, if a provider dropped the URL, its notes.
     static func sourceKey(url: URL?, notes: String?) -> String? {
+        marker(url: url, notes: notes)?.queryItems?.first(where: { $0.name == "source" })?.value?.nilIfBlank
+    }
+
+    private static func marker(url: URL?, notes: String?) -> URLComponents? {
         let candidates = [url?.absoluteString] + (notes ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
         for case let text? in candidates where text.hasPrefix("diduny://block") {
             guard let components = URLComponents(string: text), components.scheme == "diduny",
-                  components.host == "block", components.path.isEmpty else { continue }
-            if let value = components.queryItems?.first(where: { $0.name == "source" })?.value?.nilIfBlank {
-                return value
-            }
+                  components.host == "block", components.path.isEmpty,
+                  components.queryItems?.first(where: { $0.name == "source" })?.value?.nilIfBlank != nil else { continue }
+            return components
         }
         return nil
     }
@@ -216,6 +249,8 @@ struct CalendarBlockRequest: Sendable {
     /// Calendars whose events become sources: the main calendars of the accounts shown in Diduny.
     let sourceCalendars: Set<String>
     let targets: [CalendarBlocking.Target]
+    /// Only these calendars make a target account busy: its main calendar, not a colleague's shared one.
+    var busyCalendars: Set<String> { Set(targets.map(\.calendarID)) }
     /// Source account ID → target account IDs its meetings may block into. Absent means all targets; empty blocks none.
     var allowedTargets: [String: Set<String>] = [:]
     let excluded: Set<String>
@@ -226,6 +261,8 @@ struct CalendarBlockRequest: Sendable {
     /// The person changed the note on this Mac: blocks already placed get the new text. Off otherwise,
     /// so two Macs with different notes do not rewrite each other's blocks every minute.
     var rewriteNotes = false
+    /// This copy of Diduny, written into the blocks it places. Nil treats every block as its own.
+    var owner: String? = nil
     var skipFree = true
     var skipAllDay = true
     var skipDeclined = true

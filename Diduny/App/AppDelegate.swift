@@ -300,8 +300,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startRemoteDeletionQueue()
         NotesService.shared.start()
         // Local agents: the Diduny skill for Claude Code and Codex, and the settings file they may edit.
-        // Not while unit tests run: the test host would write skills for the test build.
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+        // Not while unit tests run, and not in a UI-test, E2E or capture build: they would write skills
+        // and settings for a build that is gone tomorrow.
+        #if DEBUG
+            let isolated = UITestHarness.isIsolated
+        #else
+            let isolated = false
+        #endif
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil, !isolated {
             AgentSkillInstaller.sync()
             AgentSettingsSync.shared.start()
             AgentCommandCenter.shared.start()

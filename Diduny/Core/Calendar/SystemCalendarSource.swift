@@ -134,54 +134,65 @@ actor SystemCalendarSource {
         var sources: [CalendarBlocking.Source] = []
         var placed: [CalendarBlocking.Placed] = []
         var busy: [CalendarBlocking.Busy] = []
+        // Every event that still takes place, whatever this copy's rules: a block of another copy stays while its event does.
+        var alive: [String: (start: Date, end: Date)] = [:]
         for event in events {
             guard let calendar = event.calendar, let start = event.startDate, let end = event.endDate else { continue }
             let account = calendar.source.sourceIdentifier
             if let key = Self.blockSourceKey(event) {
                 if let id = event.eventIdentifier {
+                    let owner = CalendarBlocking.owner(url: event.url, notes: event.notes)
                     placed.append(.init(eventID: id, sourceKey: key, accountID: account,
-                                        calendarID: calendar.calendarIdentifier, start: start, end: end))
-                    // "What other people see" changed: blocks already placed follow it. The URL keeps the marker.
-                    let wanted = notes(event.url ?? CalendarBlocking.markerURL(sourceKey: key))
-                    let differs = request.rewriteNotes
+                                        calendarID: calendar.calendarIdentifier, start: start, end: end, owner: owner))
+                    // Only this copy's blocks follow its note. A block without an owner gets this copy's marker.
+                    guard owner == nil || owner == request.owner else { continue }
+                    let marker = CalendarBlocking.markerURL(sourceKey: key, owner: request.owner)
+                    let wanted = notes(marker)
+                    let differs = event.url != marker || (request.rewriteNotes
                         ? CalendarBlocking.noteText(in: event.notes) != CalendarBlocking.noteText(in: wanted)
-                        : (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty
+                        : (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty)
                     if differs {
+                        event.url = marker
                         event.notes = wanted
-                        if event.url == nil { event.url = CalendarBlocking.markerURL(sourceKey: key) }
                         if (try? store.save(event, span: .thisEvent, commit: false)) != nil { noteChanges += 1 } else { noteFailures += 1 }
                     }
                 }
                 continue
             }
+            if event.status != .canceled { alive[Self.blockKey(event, start: start)] = (start, end) }
             let me = event.attendees?.first(where: \.isCurrentUser)
             guard start < request.to, end > start,
                   request.counts(allDay: event.isAllDay, free: event.availability == .free,
                                  canceled: event.status == .canceled, declined: me?.participantStatus == .declined)
             else { continue }
-            busy.append(.init(accountID: account, start: start, end: end))
+            if request.busyCalendars.contains(calendar.calendarIdentifier) {
+                busy.append(.init(accountID: account, start: start, end: end))
+            }
             if request.sourceCalendars.contains(calendar.calendarIdentifier) {
-                sources.append(.init(key: Self.blockKey(event, start: start), accountID: account, start: start, end: end))
+                sources.append(.init(key: Self.blockKey(event, start: start), accountID: account, start: start, end: end,
+                                     allDay: event.isAllDay))
             }
         }
         let changes = CalendarBlocking.plan(sources: sources, placed: placed, busy: busy,
                                             targets: request.targets, excluded: request.excluded,
-                                            allowedTargets: request.allowedTargets)
+                                            allowedTargets: request.allowedTargets,
+                                            owner: request.owner, alive: request.owner == nil ? nil : alive)
         var result = CalendarBlockResult()
         result.failures = noteFailures
         var removed = Set<String>()
         for change in changes {
             do {
                 switch change {
-                case let .create(sourceKey, accountID, calendarID, start, end):
+                case let .create(sourceKey, accountID, calendarID, start, end, allDay):
                     guard let calendar = store.calendar(withIdentifier: calendarID) else { result.failures += 1; continue }
                     let block = EKEvent(eventStore: store)
                     block.calendar = calendar
                     block.title = CalendarBlocking.title
+                    block.isAllDay = allDay
                     block.startDate = start
                     block.endDate = end
                     block.availability = .busy
-                    block.url = CalendarBlocking.markerURL(sourceKey: sourceKey)
+                    block.url = CalendarBlocking.markerURL(sourceKey: sourceKey, owner: request.owner)
                     block.notes = notes(block.url)
                     try store.save(block, span: .thisEvent, commit: false)
                     result.blockedIn[sourceKey, default: []].insert(accountID)
@@ -206,30 +217,40 @@ actor SystemCalendarSource {
             result.blockedIn[block.sourceKey, default: []].insert(block.accountID)
         }
         if !changes.isEmpty || noteChanges > 0 {
-            try store.commit()
+            do { try store.commit() } catch { store.reset(); throw error }
             Log.app.info("[CalendarBlocks] applied \(changes.count, privacy: .public) changes, \(result.count, privacy: .public) blocks")
         }
         return result
     }
 
-    /// Deletes every Diduny block from a year ago to a year ahead.
-    func removeAllBlocks() throws -> Int {
+    /// Deletes Diduny blocks from a year ago to a year ahead: those of `owner` and those without an owner,
+    /// or all of them when `owner` is nil.
+    func removeAllBlocks(owner: String?) throws -> Int {
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { throw Failure.accessDenied }
         let calendars = store.calendars(for: .event).filter(\.allowsContentModifications)
         let now = Date()
-        var removed = 0
+        // A block across two chunks comes back twice; it is removed once.
+        var blocks: [String: EKEvent] = [:]
         var start = now.addingTimeInterval(-365 * 86400)
         while start < now.addingTimeInterval(365 * 86400) {
             let end = start.addingTimeInterval(180 * 86400)
             for event in store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: calendars))
                 where Self.isBlock(event) {
-                try store.remove(event, span: .thisEvent, commit: false)
-                removed += 1
+                guard let id = event.eventIdentifier else { continue }
+                if let owner, let by = CalendarBlocking.owner(url: event.url, notes: event.notes), by != owner { continue }
+                blocks[id] = event
             }
             start = end
         }
-        if removed > 0 { try store.commit() }
-        return removed
+        guard !blocks.isEmpty else { return 0 }
+        do {
+            for event in blocks.values { try store.remove(event, span: .thisEvent, commit: false) }
+            try store.commit()
+        } catch {
+            store.reset()
+            throw error
+        }
+        return blocks.count
     }
 
     private static func attendee(_ participant: EKParticipant, organizer: Bool) -> CalendarAttendee {
@@ -264,7 +285,7 @@ extension CalendarConnection {
                                             read: { try await source.read(selected: $0) },
                                             readRange: { try await source.readMeetings(selected: $0, from: $1, to: $2) },
                                             syncBlocks: { try await source.syncBlocks($0) },
-                                            removeBlocks: { try await source.removeAllBlocks() })
+                                            removeBlocks: { try await source.removeAllBlocks(owner: $0) })
         connection.browserMeetings = { from, to in BrowserCalendarConnection.shared.meetings(from: from, to: to) }
         return connection
     }()

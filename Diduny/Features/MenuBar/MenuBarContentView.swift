@@ -239,7 +239,7 @@ private struct StatusItemLabel: View {
         if let link = meeting.calendarAppURL {
             menu.addItem(ActionMenuItem(String(localized: "Open in Calendar")) { NSWorkspace.shared.open(link) })
         }
-        if configuration.blocking, meeting.blockKey != nil, meeting.canRemind {
+        if connection.canBlock(meeting) {
             let connection = connection
             menu.addItem(.separator())
             let blocked = connection.blockedAccounts(for: meeting).map { connection.accountName(id: $0) }
