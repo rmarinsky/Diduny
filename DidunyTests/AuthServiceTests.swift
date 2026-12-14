@@ -977,6 +977,30 @@ final class AuthServiceTests: XCTestCase {
     }
 
     @MainActor
+    func test_TEMP_renderMergeSheet() async throws {
+        let json = #"{"current":{"id":"a","displayName":"Alex Demo","email":"alex@example.com","plan":"free","isUnlimited":false,"usageMsThisPeriod":1260000,"methods":["email","telegram"],"createdAt":1796000000000},"other":{"id":"b","displayName":"Alex","email":"alex.work@example.com","plan":"pro","isUnlimited":false,"usageMsThisPeriod":5400000,"methods":["google"],"createdAt":1700000000000},"suggestedKeep":"other"}"#
+        let service = makeService(store: MemoryAuthTokenStore(values: Self.signedInValues)) { request in
+            Self.response(for: request, body: json)
+        }
+        let request = AccountMergeRequest(ticket: AccountMergeTicket(ticket: "T-1", expiresAt: 4_102_444_800_000), origin: .google)
+        for dark in [true, false] {
+            let host = NSHostingView(rootView: AccountMergeSheet(request: request, authService: service) {}.background(Color(nsColor: .windowBackgroundColor)))
+            host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+            window.contentView = host
+            window.orderFront(nil)
+            try await Task.sleep(for: .seconds(1.5))
+            host.frame = CGRect(origin: .zero, size: host.fittingSize)
+            host.layoutSubtreeIfNeeded()
+            let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            try png.write(to: URL(fileURLWithPath: "/private/tmp/claude-502/-Users-roman-marinskyi-IdeaProjects-personal-diduny/c8b087cc-a658-4fcd-9036-15cb395536da/scratchpad/merge-sheet-\(dark ? "dark" : "light").png"))
+            window.orderOut(nil)
+        }
+    }
+
+    @MainActor
     private func makeService(
         store: MemoryAuthTokenStore = MemoryAuthTokenStore(),
         google: FakeGoogleSession? = nil,

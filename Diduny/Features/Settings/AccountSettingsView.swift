@@ -25,55 +25,20 @@ struct AccountSettingsView: View {
 
     private var formContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            GeneralGroup(heading: nil) {
-                #if DEV_BUILD
-                    SettingsLineRow(title: "Proxy URL") {
-                        TextField("Proxy URL", text: $proxyBaseURL)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 260)
-                            .onChange(of: proxyBaseURL) { _, newValue in
-                                SettingsStorage.shared.proxyBaseURL = newValue
-                            }
-                    }
-                #endif
-
-                AccountSignInView()
-
+            VStack(alignment: .leading, spacing: 0) {
+                AccountSignInView(signedInDetail: planAndMinutes)
                 if accountsJoined {
                     Label("Accounts joined.", systemImage: "checkmark.circle")
                         .font(DS.Font.meta).foregroundStyle(DS.Palette.ok)
-                        .padding(.vertical, 9)
+                        .padding(.bottom, 9)
                         .accessibilityIdentifier("account.joined")
                 }
-
-                #if DEV_BUILD
-                    SettingsLineRow(title: "Test Connection", kind: .button) {
-                        if isTestingProxy || isRefreshingConfig {
-                            ProgressView()
-                                .controlSize(.small)
-                        }
-                        Button("Test Connection") {
-                            testProxyConnection()
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(proxyBaseURL.isEmpty || isTestingProxy)
-
-                        Button("Refresh Config") {
-                            refreshRemoteConfig()
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(isRefreshingConfig)
-                    }
-
-                    if let result = proxyTestResult {
-                        testResultView(result)
-                    }
-                #endif
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onboardingCard()
+            .padding(.top, 18)
 
             if authService.isLoggedIn { SignInMethodsSection(authService: authService) } else { WithoutAccountSection() }
-
-            if authService.isLoggedIn { TelegramSettingsSection(authService: authService) }
 
             if authService.isLoggedIn { NotificationsSettingsSection(authService: authService) }
 
@@ -84,6 +49,16 @@ struct AccountSettingsView: View {
             usageSection
 
             if authService.isLoggedIn { AnalyticsSettingsSection() }
+
+            #if DEV_BUILD
+                advancedSection
+            #endif
+        }
+        .environment(\.settingsGroupsAsCards, true)
+        .task(id: accountsJoined) {
+            guard accountsJoined else { return }
+            try? await Task.sleep(for: .seconds(5))
+            accountsJoined = false
         }
         .task(id: authService.accountID) {
             if authService.isLoggedIn { await AnalyticsService.shared.refreshIfStale() }
@@ -125,6 +100,53 @@ struct AccountSettingsView: View {
             }
         }
     }
+
+    /// "Pro. 42 min this month." under the name; nil until the plan and the usage are read.
+    private var planAndMinutes: String? {
+        guard authService.isLoggedIn, let usage = UsageService.shared.cachedUsage,
+              let plan = BillingService.shared.state?.plan else { return nil }
+        let name = AccountPlanText.name(plan, unlimited: usage.hasUnlimitedAccess)
+        return String(localized: "\(name). \(AccountPlanText.minutes(Int64(usage.usedMs))) min this month.")
+    }
+
+    #if DEV_BUILD
+        /// DEV only: the proxy URL and its checks, folded at the bottom.
+        private var advancedSection: some View {
+            GeneralGroup(heading: nil) {
+                DisclosureGroup("Advanced") {
+                    SettingsLineRow(title: "Proxy URL") {
+                        TextField("Proxy URL", text: $proxyBaseURL)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 260)
+                            .onChange(of: proxyBaseURL) { _, newValue in
+                                SettingsStorage.shared.proxyBaseURL = newValue
+                            }
+                    }
+                    SettingsLineRow(title: "Test Connection", kind: .button, showsHairline: proxyTestResult != nil) {
+                        if isTestingProxy || isRefreshingConfig {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                        Button("Test Connection") {
+                            testProxyConnection()
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(proxyBaseURL.isEmpty || isTestingProxy)
+
+                        Button("Refresh Config") {
+                            refreshRemoteConfig()
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(isRefreshingConfig)
+                    }
+                    if let result = proxyTestResult {
+                        testResultView(result).padding(.top, 9)
+                    }
+                }
+                .font(DS.Font.body)
+            }
+        }
+    #endif
 
     // MARK: - Cloud Usage Section
 

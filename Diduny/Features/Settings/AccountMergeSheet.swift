@@ -32,15 +32,15 @@ struct AccountMergeSheet: View {
     private static let supportURL = URL(string: "mailto:newromka@gmail.com?subject=Diduny%20join%20accounts")!
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.md) {
+        VStack(alignment: .leading, spacing: 18) {
             if let choice, choice.isBlocked {
                 blocked(choice)
             } else {
                 join
             }
         }
-        .padding(DS.Space.xl)
-        .frame(width: 480)
+        .padding(28)
+        .frame(width: 520)
         .task { await load() }
         .onChange(of: error) { _, error in
             if let error { AccessibilityNotification.Announcement(message(error)).post() }
@@ -51,84 +51,92 @@ struct AccountMergeSheet: View {
 
     @ViewBuilder
     private var join: some View {
-        Text("Join your two Diduny accounts").font(DS.Font.groupHeading)
+        OnboardingHeading(
+            title: "Join your two Diduny accounts",
+            subtitle: choice?.canPick == false
+                ? "Your Telegram opens another Diduny account. You confirmed the join in the bot. The account on this Mac stays."
+                : "Pick the account to keep. The other one moves into it."
+        )
+        VStack(alignment: .leading, spacing: 0) {
+            if let choice {
+                row(choice.preview.current, keep: .current, choice: choice)
+                row(choice.preview.other, keep: .other, choice: choice)
+            } else if isWorking {
+                ProgressView().controlSize(.small).padding(.vertical, 9).accessibilityLabel("Loading the accounts")
+            }
+            if let error {
+                Text(message(error)).font(DS.Font.meta).foregroundStyle(DS.Palette.no)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 9)
+                    .accessibilityIdentifier("merge.error")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onboardingCard()
         if let choice {
-            Text(choice.canPick
-                ? "Pick the account to keep. The other one moves into it."
-                : "Your Telegram opens another Diduny account. You confirmed the join in the bot. The account on this Mac stays.")
-                .font(DS.Font.meta).foregroundStyle(DS.Palette.secondary)
-            row(choice.preview.current, keep: .current, choice: choice)
-            row(choice.preview.other, keep: .other, choice: choice)
             VStack(alignment: .leading, spacing: DS.Space.xs) {
                 bullet(String(localized: "Sign-in methods of both accounts open \(name(choice.kept))."))
                 bullet(String(localized: "Minutes and grants of \(name(choice.closing)) move to it. Its plan moves too when the kept account has none."))
                 bullet(String(localized: "\(name(choice.closing)) closes."))
                 bullet(String(localized: "Meetings and notes stay on this Mac. They are not on the server."))
             }
-        } else if isWorking {
-            ProgressView().controlSize(.small).accessibilityLabel("Loading the accounts")
-        }
-        if let error {
-            Text(message(error)).font(DS.Font.meta).foregroundStyle(DS.Palette.no)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("merge.error")
         }
         HStack {
             Spacer()
-            Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+            Button("Cancel") { dismiss() }.buttonStyle(.bordered).keyboardShortcut(.cancelAction)
             if error == .expired {
                 if let retry = request.retry {
-                    Button(request.origin == .google ? LocalizedStringKey("Link Google again") : LocalizedStringKey("Send a new code")) {
+                    DidunyPrimaryButton(
+                        title: request.origin == .google ? "Link Google again" : "Send a new code",
+                        isEnabled: true
+                    ) {
                         dismiss()
                         retry()
                     }
-                    .buttonStyle(.borderedProminent).tint(DS.Palette.accent)
                 }
             } else if let choice {
-                Button(String(localized: "Join into \(name(choice.kept))"), action: joinAccounts)
-                    .buttonStyle(.borderedProminent).tint(DS.Palette.accent)
+                DidunyPrimaryButton(title: "Join into \(name(choice.kept))", isEnabled: !isWorking, action: joinAccounts)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(isWorking)
                     .accessibilityIdentifier("merge.join")
             } else if error != nil {
-                Button("Try again") { Task { await load() } }
-                    .buttonStyle(.borderedProminent).tint(DS.Palette.accent)
-                    .disabled(isWorking)
+                DidunyPrimaryButton(title: "Try again", isEnabled: !isWorking) { Task { await load() } }
             }
         }
     }
 
+    /// The onboarding signed-in row; the kept account has the checkmark.
     private func row(_ account: AccountMergeSummary, keep: AccountMergeKeep, choice: AccountMergeChoice) -> some View {
         let selected = choice.keep == keep
-        return Button { self.choice?.keep = keep } label: {
-            HStack(alignment: .top, spacing: DS.Space.sm) {
-                if choice.canPick {
-                    Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                        .foregroundStyle(selected ? DS.Palette.accent : DS.Palette.secondary)
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: DS.Space.xs) {
-                        Text(verbatim: name(account)).font(DS.Font.headline).foregroundStyle(DS.Palette.text)
-                        if keep == .current {
-                            Text("This Mac").font(DS.Font.meta).foregroundStyle(DS.Palette.secondary)
-                        }
+        return VStack(spacing: 0) {
+            Button { self.choice?.keep = keep } label: {
+                AccountIdentityRow(
+                    avatar: AccountAvatar(account: nil, email: name(account)),
+                    title: name(account),
+                    details: [
+                        String(localized: "\(plan(account)). \(AccountPlanText.minutes(account.usageMsThisPeriod)) min this month."),
+                        String(localized: "Signs in with: \(methods(account)). Since \(since(account))."),
+                    ]
+                ) {
+                    if keep == .current {
+                        Text("This Mac").font(DS.Font.meta).foregroundStyle(DS.Palette.secondary)
                     }
-                    Text(String(localized: "\(plan(account)). \(minutes(account)) min this month."))
-                    Text(String(localized: "Signs in with: \(methods(account)). Since \(since(account))."))
+                    if choice.canPick {
+                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 16))
+                            .foregroundStyle(selected ? DS.Palette.accent : DS.Palette.secondary)
+                            .accessibilityHidden(true)
+                    }
                 }
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Palette.secondary)
-                Spacer(minLength: 0)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
             }
-            .padding(DS.Space.sm)
-            .background(RoundedRectangle(cornerRadius: DS.Radius.field)
-                .strokeBorder(selected ? DS.Palette.accent : DS.Palette.cardBorder))
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .disabled(!choice.canPick || isWorking)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            if keep == .current {
+                Rectangle().fill(DS.Palette.line).frame(height: 1)
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(!choice.canPick || isWorking)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func bullet(_ text: String) -> some View {
@@ -144,21 +152,29 @@ struct AccountMergeSheet: View {
 
     @ViewBuilder
     private func blocked(_ choice: AccountMergeChoice) -> some View {
-        Text("Both accounts have a paid plan").font(DS.Font.groupHeading)
-        ForEach([choice.preview.current, choice.preview.other], id: \.id) { account in
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: name(account)).font(DS.Font.headline).foregroundStyle(DS.Palette.text)
-                Text(verbatim: plan(account)).font(DS.Font.meta).foregroundStyle(DS.Palette.secondary)
+        OnboardingHeading(
+            title: "Both accounts have a paid plan",
+            subtitle: "Diduny does not join them on its own, so that no paid time is lost. Write to support, and we join them for you."
+        )
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach([choice.preview.current, choice.preview.other], id: \.id) { account in
+                AccountIdentityRow(
+                    avatar: AccountAvatar(account: nil, email: name(account)),
+                    title: name(account),
+                    details: [plan(account)]
+                ) {}
+                    .padding(.vertical, 9)
+                if account.id == choice.preview.current.id {
+                    Rectangle().fill(DS.Palette.line).frame(height: 1)
+                }
             }
         }
-        Text("Diduny does not join them on its own, so that no paid time is lost. Write to support, and we join them for you.")
-            .font(DS.Font.meta).foregroundStyle(DS.Palette.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onboardingCard()
         HStack {
             Spacer()
-            Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-            Button("Write to support") { NSWorkspace.shared.open(Self.supportURL) }
-                .buttonStyle(.borderedProminent).tint(DS.Palette.accent)
+            Button("Cancel") { dismiss() }.buttonStyle(.bordered).keyboardShortcut(.cancelAction)
+            DidunyPrimaryButton(title: "Write to support", isEnabled: true) { NSWorkspace.shared.open(Self.supportURL) }
                 .accessibilityIdentifier("merge.support")
         }
     }
@@ -220,17 +236,7 @@ struct AccountMergeSheet: View {
     }
 
     private func plan(_ account: AccountMergeSummary) -> String {
-        if account.isUnlimited { return String(localized: "Unlimited") }
-        return switch account.plan {
-        case "pro": String(localized: "Pro")
-        case "support": String(localized: "Support")
-        case "cloud": String(localized: "Cloud")
-        default: String(localized: "Free")
-        }
-    }
-
-    private func minutes(_ account: AccountMergeSummary) -> Int {
-        Int((account.usageMsThisPeriod + 30000) / 60000)
+        AccountPlanText.name(account.plan, unlimited: account.isUnlimited)
     }
 
     private func methods(_ account: AccountMergeSummary) -> String {
@@ -246,5 +252,23 @@ struct AccountMergeSheet: View {
 
     private func since(_ account: AccountMergeSummary) -> String {
         Date(timeIntervalSince1970: TimeInterval(account.createdAt) / 1000).formatted(.dateTime.month(.wide).year())
+    }
+}
+
+/// Plan name and minutes as the join sheet and Settings > Account show them.
+enum AccountPlanText {
+    static func name(_ plan: String, unlimited: Bool) -> String {
+        if unlimited { return String(localized: "Unlimited") }
+        return switch plan {
+        case "pro": String(localized: "Pro")
+        case "support": String(localized: "Support")
+        case "cloud": String(localized: "Cloud")
+        default: String(localized: "Free")
+        }
+    }
+
+    /// Rounded to the nearest minute.
+    static func minutes(_ ms: Int64) -> Int {
+        Int((ms + 30000) / 60000)
     }
 }

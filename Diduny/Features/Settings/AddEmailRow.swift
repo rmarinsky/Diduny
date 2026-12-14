@@ -24,7 +24,8 @@ struct AddEmailRow: View {
                 SettingsLineRow(
                     title: "Enter the code sent to \(email).",
                     caption: "Diduny checks the code when you type the sixth digit.",
-                    kind: .button
+                    kind: .button,
+                    showsHairline: false
                 ) {
                     TextField("6-digit code", text: $code)
                         .textFieldStyle(.roundedBorder)
@@ -46,7 +47,7 @@ struct AddEmailRow: View {
                     .accessibilityIdentifier("\(identifierPrefix).addEmailChange")
                 }
             } else {
-                SettingsLineRow(title: "Add an email", caption: reason, kind: .button) {
+                SettingsLineRow(title: "Add an email", caption: reason, kind: .button, showsHairline: false) {
                     TextField("Your email address", text: $email)
                         .textFieldStyle(.roundedBorder)
                         .textContentType(.emailAddress)
@@ -62,11 +63,11 @@ struct AddEmailRow: View {
                 }
             }
             if isWorking {
-                ProgressView().controlSize(.small).padding(.vertical, 9)
+                ProgressView().controlSize(.small).padding(.bottom, 9)
                     .accessibilityLabel(codeSent ? "Checking the code" : "Sending the code")
             }
             if let errorMessage {
-                Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.vertical, 9)
+                Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.bottom, 9)
             }
             if let mergeTicket, let joinAccounts {
                 HStack(spacing: DS.Space.sm) {
@@ -87,6 +88,13 @@ struct AddEmailRow: View {
                 }
                 .padding(.bottom, 9)
             }
+            // Under the message and the join offer: they belong to this row.
+            Rectangle().fill(DS.Palette.line).frame(height: 1)
+        }
+        // A message about the old account goes after a join.
+        .onChange(of: authService.accountID) { _, _ in
+            errorMessage = nil
+            mergeTicket = nil
         }
         .onChange(of: code) { _, value in
             let digits = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
