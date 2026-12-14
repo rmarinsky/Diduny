@@ -10,12 +10,11 @@ struct SelectionActionRulesTests {
         text: String = "hello",
         bundleID: String? = "com.apple.TextEdit",
         isSecureField: Bool = false,
-        isRecording: Bool = false,
         isEnabled: Bool = true,
         accessibilityGranted: Bool = true
     ) -> SelectionActionRules.Context {
         .init(
-            isEnabled: isEnabled, accessibilityGranted: accessibilityGranted, isRecording: isRecording,
+            isEnabled: isEnabled, accessibilityGranted: accessibilityGranted,
             bundleID: bundleID, ownBundleID: "ua.com.rmarinsky.diduny",
             hiddenApps: SelectionActionRules.defaultHiddenApps, isSecureField: isSecureField, text: text
         )
@@ -70,19 +69,19 @@ struct SelectionActionRulesTests {
 
     // MARK: - Show or skip
 
-    @Test("a plain selection in an ordinary app shows the button")
+    @Test("a plain selection in an ordinary app, or in Diduny's live panel (no app), shows the button")
     func shows() {
         #expect(SelectionActionRules.skipReason(context()) == nil)
+        #expect(SelectionActionRules.skipReason(context(bundleID: nil)) == nil)
         #expect(SelectionActionRules.skipReason(context(text: String(repeating: "a", count: 2000))) == nil)
     }
 
-    @Test("password fields, hidden apps, Diduny itself, recording, off and no Accessibility skip")
+    @Test("password fields, hidden apps, Diduny itself, off and no Accessibility skip")
     func skips() {
         #expect(SelectionActionRules.skipReason(context(isSecureField: true)) == .secureField)
         #expect(SelectionActionRules.skipReason(context(bundleID: "com.apple.Terminal")) == .hiddenApp)
         #expect(SelectionActionRules.skipReason(context(bundleID: "com.1password.1password")) == .hiddenApp)
         #expect(SelectionActionRules.skipReason(context(bundleID: "ua.com.rmarinsky.diduny")) == .ownApp)
-        #expect(SelectionActionRules.skipReason(context(isRecording: true)) == .recording)
         #expect(SelectionActionRules.skipReason(context(isEnabled: false)) == .turnedOff)
         #expect(SelectionActionRules.skipReason(context(accessibilityGranted: false)) == .noAccessibility)
     }

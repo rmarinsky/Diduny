@@ -7,7 +7,8 @@ import SwiftUI
 /// The button that shows after text is selected with the mouse in another app, and its menu: Switch layout,
 /// Translate, Add to vocabulary, Copy. Both panels never take focus, so the app keeps its selection and the
 /// actions work on it. While they show, a key tap takes Return, the arrows and Esc; any other key hides them.
-/// Never logs the selected text.
+/// It also works on the read-only live transcript in Diduny's own live panel, during a dictation or a meeting:
+/// there Translate shows the translation in the menu instead of replacing the text. Never logs the selected text.
 @MainActor
 final class SelectionActionsController {
     static let shared = SelectionActionsController()
@@ -20,6 +21,8 @@ final class SelectionActionsController {
         let end: CGRect
         let converted: String?
         let looksWrongLayout: Bool
+        /// Diduny's own read-only text: nothing can be pasted over it.
+        let isInDiduny: Bool
     }
 
     private enum Timing {
@@ -40,8 +43,8 @@ final class SelectionActionsController {
 
     private let settings: SettingsStorage
     private let model = SelectionActionsModel()
-    private var isRecording: () -> Bool = { false }
     private var monitor: Any?
+    private var localMonitor: Any?
     private var mouseDownPoint: NSPoint?
     private var dragged = false
     private var selection: Selection?
@@ -60,20 +63,26 @@ final class SelectionActionsController {
         self.settings = settings
     }
 
-    func start(isRecording: @escaping () -> Bool) {
-        self.isRecording = isRecording
+    func start() {
         guard monitor == nil else { return }
         monitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown, .scrollWheel]
         ) { [weak self] event in
             MainActor.assumeIsolated { self?.handleMouse(event) }
         }
+        // The live panel's transcript: a global monitor never sees Diduny's own windows.
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
+            if event.window is EdgeCommandPanel {
+                MainActor.assumeIsolated { self?.handleMouse(event, inDiduny: true) }
+            }
+            return event
+        }
     }
 
     // MARK: - Mouse
 
     /// Global monitors never see clicks in Diduny's own panels, so every click here is elsewhere.
-    private func handleMouse(_ event: NSEvent) {
+    private func handleMouse(_ event: NSEvent, inDiduny: Bool = false) {
         switch event.type {
         case .leftMouseDown:
             hideAll()
@@ -93,7 +102,11 @@ final class SelectionActionsController {
             task = Task { [weak self] in
                 try? await Task.sleep(for: Timing.showDelay)
                 guard !Task.isCancelled else { return }
-                await self?.showForCurrentSelection(mouse: mouse)
+                if inDiduny {
+                    self?.showForDidunySelection(mouse: mouse)
+                } else {
+                    await self?.showForCurrentSelection(mouse: mouse)
+                }
             }
         default:
             hideAll()
@@ -106,32 +119,62 @@ final class SelectionActionsController {
         let read = granted ? await Task.detached(priority: .userInitiated) { Self.readSelection() }.value : nil
         guard !Task.isCancelled else { return }
         let text = read?.text ?? ""
-        let context = SelectionActionRules.Context(
-            isEnabled: settings.selectionActionsEnabled,
-            accessibilityGranted: granted,
-            isRecording: isRecording(),
-            bundleID: app?.bundleIdentifier,
-            ownBundleID: Bundle.main.bundleIdentifier,
-            hiddenApps: settings.selectionActionsHiddenApps,
-            isSecureField: read?.isSecure ?? false,
-            text: text
-        )
-        if let reason = SelectionActionRules.skipReason(context) {
-            Log.app.debug("[SelectionActions] skipped: \(reason.rawValue, privacy: .public)")
-            return
-        }
+        guard allowed(text: text, granted: granted, bundleID: app?.bundleIdentifier, isSecureField: read?.isSecure ?? false) else { return }
         let converted = TypingEngineHost.shared.layoutConversion(of: text)?.converted
         let wrongLayout = SelectionActionRules.looksWrongLayout(original: text, converted: converted) {
             VocabularyStore.systemSpellerKnows($0, language: nil)
         }
-        let end = read?.end ?? CGRect(x: mouse.x, y: mouse.y - 8, width: 1, height: 16)
-        selection = Selection(
+        let end = read?.end ?? Self.rect(at: mouse)
+        present(Selection(
             text: text, bundleID: app?.bundleIdentifier, appName: app?.localizedName ?? "",
-            end: end, converted: converted, looksWrongLayout: wrongLayout
+            end: end, converted: converted, looksWrongLayout: wrongLayout, isInDiduny: false
+        ))
+    }
+
+    /// Text selected in the live panel. SwiftUI's selectable text gives its selection only through Copy, so the
+    /// selection is copied and the pasteboard put back; the clipboard history records neither.
+    private func showForDidunySelection(mouse: NSPoint) {
+        let pasteboard = NSPasteboard.general
+        let saved = ClipboardService.snapshot(pasteboard)
+        let before = pasteboard.changeCount
+        ClipboardHistoryService.shared.suspend()
+        defer { ClipboardHistoryService.shared.resume() }
+        NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
+        guard pasteboard.changeCount != before else { return }
+        let text = pasteboard.string(forType: .string) ?? ""
+        ClipboardService.restore(saved, to: pasteboard)
+        guard allowed(text: text, granted: ClipboardService.isAccessibilityGranted(), bundleID: nil, isSecureField: false) else { return }
+        present(Selection(text: text, bundleID: nil, appName: "", end: Self.rect(at: mouse),
+                          converted: nil, looksWrongLayout: false, isInDiduny: true))
+    }
+
+    private func allowed(text: String, granted: Bool, bundleID: String?, isSecureField: Bool) -> Bool {
+        let context = SelectionActionRules.Context(
+            isEnabled: settings.selectionActionsEnabled,
+            accessibilityGranted: granted,
+            bundleID: bundleID,
+            ownBundleID: Bundle.main.bundleIdentifier,
+            hiddenApps: settings.selectionActionsHiddenApps,
+            isSecureField: isSecureField,
+            text: text
         )
+        guard let reason = SelectionActionRules.skipReason(context) else { return true }
+        Log.app.debug("[SelectionActions] skipped: \(reason.rawValue, privacy: .public)")
+        return false
+    }
+
+    /// A line-high rect at the pointer, when the app gives no selection bounds.
+    private static func rect(at point: NSPoint) -> CGRect {
+        CGRect(x: point.x, y: point.y - 8, width: 1, height: 16)
+    }
+
+    private func present(_ selection: Selection) {
+        self.selection = selection
+        let text = selection.text
+        let wrongLayout = selection.looksWrongLayout
         let phrase = SelectionActionRules.phrase(looksWrongLayout: wrongLayout, shownCount: settings.selectionActionsPhraseCount)
         if phrase != nil { settings.selectionActionsPhraseCount += 1 }
-        Log.app.info("[SelectionActions] button shown, chars=\(text.count, privacy: .public) wrongLayout=\(wrongLayout, privacy: .public)")
+        Log.app.info("[SelectionActions] button shown, chars=\(text.count, privacy: .public) wrongLayout=\(wrongLayout, privacy: .public) inDiduny=\(selection.isInDiduny, privacy: .public)")
         showChip(phrase: phrase?.text)
     }
 
@@ -244,7 +287,8 @@ final class SelectionActionsController {
         task?.cancel()
         model.isOpen = false
         fold(armsIdleHide: false)
-        model.showsMore = false
+        model.showsMore = selection.isInDiduny
+        model.result = nil
         model.header = "\"\(Self.short(selection.text, 34))\""
         model.rows = mainRows(for: selection)
         model.highlighted = 0
@@ -284,13 +328,13 @@ final class SelectionActionsController {
                         self?.addToVocabulary()
                     }
                 case .copy:
-                    .init(id: index, icon: "doc.on.doc", title: String(localized: "Copy")) { [weak self] in self?.copy() }
+                    .init(id: index, icon: "doc.on.doc", title: String(localized: "Copy")) { [weak self] in self?.copy(nil) }
                 }
             }
     }
 
     private func showMore() {
-        guard let selection else { return }
+        guard let selection, !selection.isInDiduny else { return }
         model.showsMore = true
         model.rows = [
             .init(id: 0, icon: "eye.slash", title: String(format: String(localized: "Hide in %@"), selection.appName)) { [weak self] in
@@ -314,9 +358,44 @@ final class SelectionActionsController {
     }
 
     private func translate() {
+        if selection?.isInDiduny == true { return translateInMenu() }
         hideAll(animated: false)
         Log.app.info("[SelectionActions] translate")
         Task { await InplaceTranslationService.shared.run() }
+    }
+
+    /// Diduny's own text cannot be replaced: the menu turns into the translation with Copy.
+    private func translateInMenu() {
+        guard let source = selection?.text else { return }
+        model.showsMore = true
+        model.header = String(localized: "Translating…")
+        model.result = ""
+        model.rows = []
+        layoutMenu()
+        task?.cancel()
+        task = Task { [weak self] in
+            let (sourceLanguage, target) = InplaceTranslationService.direction(
+                for: source, pair: SettingsStorage.shared.defaultTranslationLanguagePair
+            )
+            do {
+                let translated = try await InplaceTranslationService.withTimeout(seconds: InplaceTranslationService.translationTimeoutSeconds) {
+                    try await TextTranslationClient.requestTranslation(sourceText: source, sourceLanguage: sourceLanguage, targetLanguage: target)
+                }
+                guard let self, !Task.isCancelled else { return }
+                model.header = String(localized: "Translation")
+                model.result = translated
+                model.rows = [.init(id: 0, icon: "doc.on.doc", title: String(localized: "Copy")) { [weak self] in
+                    self?.copy(translated)
+                }]
+                model.highlighted = 0
+                layoutMenu()
+                Log.app.info("[SelectionActions] translated in the live panel (\(source.count, privacy: .public) chars)")
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                Log.app.error("[SelectionActions] translation failed: \(String(describing: type(of: error)), privacy: .public)")
+                showNote(InplaceTranslationService.toast(for: error).text)
+            }
+        }
     }
 
     private func addToVocabulary() {
@@ -329,10 +408,10 @@ final class SelectionActionsController {
             : result.ok ? String(localized: "Added to vocabulary") : String(localized: "Could not add this to vocabulary"))
     }
 
-    private func copy() {
-        guard let selection else { return }
+    private func copy(_ text: String? = nil) {
+        guard let text = text ?? selection?.text else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(selection.text, forType: .string)
+        NSPasteboard.general.setString(text, forType: .string)
         Log.app.info("[SelectionActions] copy")
         showNote(String(localized: "Copied"))
     }

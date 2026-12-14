@@ -26,8 +26,10 @@ final class SelectionActionsModel {
     var header = ""
     var rows: [Row] = []
     var highlighted = 0
-    /// The "…" page: Hide in <App>, Settings…
+    /// No "…" button: its page (Hide in <App>, Settings…) is open, or the text is Diduny's own.
     var showsMore = false
+    /// The translation of Diduny's own text, shown in the menu; empty while it is on its way.
+    var result: String?
 }
 
 /// The Diduny logo on a 28 pt disc; the phrase opens to its right.
@@ -120,6 +122,16 @@ struct SelectionMenuView: View {
             .padding(.leading, DS.Space.sm)
             .padding(.trailing, DS.Space.xs)
             .frame(height: 23)
+            if let result = model.result, !result.isEmpty {
+                Text(verbatim: result)
+                    .font(DS.Font.content)
+                    .foregroundStyle(DS.Palette.text)
+                    .lineLimit(12)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, DS.Space.sm)
+                    .padding(.bottom, DS.Space.xs)
+            }
             ForEach(model.rows) { row(for: $0) }
         }
         .padding(DS.Space.xs)

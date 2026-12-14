@@ -23,7 +23,7 @@ enum SelectionPhrase: Equatable {
 
 /// Why no button shows for a selection; the raw value is logged.
 enum SelectionSkipReason: String, Equatable {
-    case turnedOff, noAccessibility, recording, ownApp, hiddenApp, secureField, empty, tooLong
+    case turnedOff, noAccessibility, ownApp, hiddenApp, secureField, empty, tooLong
 }
 
 /// What a selection is and what the button and its menu offer for it. No AppKit here.
@@ -39,7 +39,6 @@ enum SelectionActionRules {
     struct Context {
         var isEnabled: Bool
         var accessibilityGranted: Bool
-        var isRecording: Bool
         var bundleID: String?
         var ownBundleID: String?
         var hiddenApps: [String]
@@ -50,7 +49,6 @@ enum SelectionActionRules {
     static func skipReason(_ context: Context) -> SelectionSkipReason? {
         if !context.isEnabled { return .turnedOff }
         if !context.accessibilityGranted { return .noAccessibility }
-        if context.isRecording { return .recording }
         if let bundleID = context.bundleID {
             if bundleID == context.ownBundleID { return .ownApp }
             if context.hiddenApps.contains(bundleID) { return .hiddenApp }

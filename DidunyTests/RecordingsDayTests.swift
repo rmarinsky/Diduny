@@ -195,6 +195,15 @@ struct RecordingsDayTests {
         #expect(placement.hours.first { $0.hour == 12 }?.y == 192, "Hour lines are never shifted")
     }
 
+    @Test func anOpenListAtTheEndOfTheDayMakesTheRailTallerSoEveryRowScrollsIntoView() {
+        let last = recording(.meeting, 17, 30, minutes: 10)
+        let placement = RecordingsDayPlacement.place(build([last]).items, hourHeight: 96)
+        let frame = placement.frames[0]
+        #expect(placement.height(opening: [:]) == placement.height)
+        #expect(placement.height(opening: [frame.id: 10]) == placement.height, "A short open block fits already")
+        #expect(placement.height(opening: [frame.id: 400]) == frame.top + 400 + 8, "The open list ends inside the rail")
+    }
+
     @Test func todayKeepsTheScaleOpenThroughTheCurrentTime() {
         let morning = RecordingsDayPlacement.place(build([recording(.meeting, 11, 0, minutes: 30)]).items,
                                                    hourHeight: 96, nowMinute: 18 * 60 + 30)
