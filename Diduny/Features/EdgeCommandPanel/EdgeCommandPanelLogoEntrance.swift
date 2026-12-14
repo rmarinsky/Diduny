@@ -100,7 +100,7 @@ enum EdgeCommandPanelLogoEntrance {
         let icon = CALayer()
         let side = frame.width * 18 / 28
         icon.frame = CGRect(x: (frame.width - side) / 2, y: (frame.height - side) / 2, width: side, height: side)
-        icon.contents = NSApp.applicationIconImage
+        icon.contents = NSImage.didunyLogo
         icon.contentsGravity = .resizeAspect
         disc.addSublayer(icon)
         return disc

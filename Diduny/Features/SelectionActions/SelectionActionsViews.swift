@@ -61,7 +61,7 @@ struct SelectionChipView: View {
     private var chip: some View {
         Button(action: onTap) {
             HStack(spacing: 6 * Self.scale) {
-                Image(nsImage: NSApp.applicationIconImage)
+                Image(nsImage: .didunyLogo)
                     .resizable()
                     .frame(width: 18 * Self.scale, height: 18 * Self.scale)
                 if model.isOpen, let phrase = model.phrase {
