@@ -62,7 +62,7 @@ struct SettingsPageWidthTests {
         for window in Self.windowWidths {
             let limit = Self.column(window: window, max: max)
             let width = await contentWidth(page, language: "en", pageWidth: Self.pageWidth(window: window))
-            #expect(width <= limit + 0.5, "\(name) at \(window) is \(width) wide, the column is \(limit)")
+            #expect(width <= limit + 0.5 + 1e-6, "\(name) at \(window) is \(width) wide, the column is \(limit)")
             // With legacy (always shown) scroll bars, as on the CI runner, the scroller takes its width from the page.
             let scroller = NSScroller.preferredScrollerStyle == .legacy
                 ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0

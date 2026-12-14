@@ -30,17 +30,22 @@ final class SelectionActionsModel {
     var showsMore = false
     /// The translation of Diduny's own text, shown in the menu; empty while it is on its way.
     var result: String?
+    /// The menu sits above the button (no room below), so it grows upward out of it.
+    var menuOpensUp = false
 }
 
-/// The Diduny logo on a 28 pt disc; the phrase opens to its right.
+/// The Diduny logo on a 42 pt disc (the prototype's 28 at 1.5×); the phrase opens to its right.
 struct SelectionChipView: View {
     let model: SelectionActionsModel
     var onTap: () -> Void
     var onHover: (Bool) -> Void
 
-    static let margin: CGFloat = 8
+    static let scale: CGFloat = 1.5
+    /// Room around the button for its shadow and the hover growth.
+    static let margin: CGFloat = 10
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
 
     var body: some View {
         Group {
@@ -55,29 +60,35 @@ struct SelectionChipView: View {
 
     private var chip: some View {
         Button(action: onTap) {
-            HStack(spacing: 6) {
+            HStack(spacing: 6 * Self.scale) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
-                    .frame(width: 18, height: 18)
+                    .frame(width: 18 * Self.scale, height: 18 * Self.scale)
                 if model.isOpen, let phrase = model.phrase {
                     Text(verbatim: phrase)
-                        .font(DS.Font.contentStrong)
+                        .font(.system(size: 12.5 * Self.scale, weight: .semibold))
                         .foregroundStyle(DS.Palette.text)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.trailing, 7)
+                        .padding(.trailing, 7 * Self.scale)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -4)))
                 }
             }
-            .padding(.horizontal, 5)
-            .frame(height: 28)
+            .padding(.horizontal, 5 * Self.scale)
+            .frame(height: 28 * Self.scale)
             .background(Capsule().fill(DS.Palette.panel))
             .overlay(Capsule().strokeBorder(DS.Palette.tintBorder, lineWidth: 0.5))
             .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .onHover(perform: onHover)
+        .onHover { inside in
+            isHovered = inside
+            onHover(inside)
+        }
+        // LogoBadge's 1.15 spring; no growth under Reduce Motion.
+        .scaleEffect(isHovered && !reduceMotion ? 1.15 : 1, anchor: .leading)
+        .animation(.bouncy(duration: 0.3, extraBounce: 0.15), value: isHovered)
         .scaleEffect(model.logoShown || reduceMotion ? 1 : 0.5)
         .opacity(model.logoShown ? 1 : 0)
         // LogoBadge's spring, shortened to the prototype's 90 ms pop.
@@ -92,6 +103,7 @@ struct SelectionChipView: View {
 struct SelectionMenuView: View {
     let model: SelectionActionsModel
     var onMore: () -> Void
+    var onHover: (Bool) -> Void = { _ in }
 
     static let margin: CGFloat = 16
 
@@ -139,7 +151,9 @@ struct SelectionMenuView: View {
         .background(RoundedRectangle(cornerRadius: DS.Radius.menu, style: .continuous).fill(DS.Palette.panel))
         .overlay(RoundedRectangle(cornerRadius: DS.Radius.menu, style: .continuous).strokeBorder(DS.Palette.line, lineWidth: 1))
         .shadow(color: .black.opacity(0.22), radius: 15, y: 10)
-        .scaleEffect(appeared || reduceMotion ? 1 : 0.95, anchor: .topLeading)
+        .onHover(perform: onHover)
+        // Grows out of the button, which is at the menu's leading corner.
+        .scaleEffect(appeared || reduceMotion ? 1 : 0.6, anchor: model.menuOpensUp ? .bottomLeading : .topLeading)
         .opacity(appeared ? 1 : 0)
         .padding(Self.margin)
         .onAppear { withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : DS.Motion.easeOut(0.12)) { appeared = true } }

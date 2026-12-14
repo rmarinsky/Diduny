@@ -26,6 +26,17 @@ enum SelectionSkipReason: String, Equatable {
     case turnedOff, noAccessibility, ownApp, hiddenApp, secureField, empty, tooLong
 }
 
+/// What a key pressed while the button or its menu shows does.
+enum SelectionKey: Equatable {
+    case returnKey, up, down, escape
+    /// ⌘⇧3, ⌘⇧4, ⌘⇧5 (also with ⌃): the button stays so it can be in the screenshot.
+    case screenshot
+    /// A modifier alone (⌘ ⇧ ⌥ ⌃ fn, Caps Lock): the button stays.
+    case modifier
+    /// Typing: the button hides and the key reaches the app.
+    case other
+}
+
 /// What a selection is and what the button and its menu offer for it. No AppKit here.
 enum SelectionActionRules {
     static let maxLength = 2000
@@ -82,6 +93,27 @@ enum SelectionActionRules {
         if (1 ... maxVocabularyWords).contains(words(text).count) { actions.append(.addToVocabulary) }
         actions.append(.copy)
         return actions
+    }
+
+    static func key(code: Int64, command: Bool, shift: Bool) -> SelectionKey {
+        switch code {
+        case 36, 76: return .returnKey
+        case 126: return .up
+        case 125: return .down
+        case 53: return .escape
+        case 54 ... 63: return .modifier
+        case 20, 21, 23: return command && shift ? .screenshot : .other
+        default: return .other
+        }
+    }
+
+    /// Where the menu's panel content goes (AppKit coordinates): its top-left at the button's bottom-left, so it
+    /// grows out of the logo; above the button when there is no room below. `opensUp` tells the view where to scale from.
+    static func menuOrigin(button: CGRect, menu: CGSize, visible: CGRect, gap: CGFloat = 4) -> (origin: CGPoint, opensUp: Bool) {
+        let x = max(visible.minX, min(button.minX, visible.maxX - menu.width))
+        let below = button.minY - gap - menu.height
+        if below >= visible.minY { return (CGPoint(x: x, y: below), false) }
+        return (CGPoint(x: x, y: min(button.maxY + gap, visible.maxY - menu.height)), true)
     }
 
     /// The words for this show; nil once `phraseLimit` phrases were shown, and then only the logo appears.

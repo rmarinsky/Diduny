@@ -1,4 +1,5 @@
 @testable import Diduny
+import CoreGraphics
 import Testing
 
 /// The selection button: when it shows, its words, and the rows of its menu.
@@ -65,6 +66,46 @@ struct SelectionActionRulesTests {
         #expect(SelectionActionRules.phrase(looksWrongLayout: false, shownCount: 19) == .ideas)
         #expect(SelectionActionRules.phrase(looksWrongLayout: false, shownCount: 20) == nil)
         #expect(SelectionActionRules.phrase(looksWrongLayout: true, shownCount: 25) == nil)
+    }
+
+    // MARK: - Keys
+
+    @Test("modifiers alone and the screenshot shortcuts keep the button; typing hides it")
+    func keys() {
+        for code: Int64 in [54, 55, 56, 57, 58, 59, 60, 61, 62, 63] {
+            #expect(SelectionActionRules.key(code: code, command: false, shift: false) == .modifier)
+        }
+        for code: Int64 in [20, 21, 23] {
+            #expect(SelectionActionRules.key(code: code, command: true, shift: true) == .screenshot)
+            #expect(SelectionActionRules.key(code: code, command: false, shift: false) == .other, "typing 3, 4, 5")
+            #expect(SelectionActionRules.key(code: code, command: true, shift: false) == .other)
+        }
+        #expect(SelectionActionRules.key(code: 0, command: false, shift: false) == .other, "the letter A")
+        #expect(SelectionActionRules.key(code: 36, command: false, shift: false) == .returnKey)
+        #expect(SelectionActionRules.key(code: 76, command: false, shift: false) == .returnKey)
+        #expect(SelectionActionRules.key(code: 53, command: false, shift: false) == .escape)
+        #expect(SelectionActionRules.key(code: 125, command: false, shift: false) == .down)
+        #expect(SelectionActionRules.key(code: 126, command: false, shift: false) == .up)
+    }
+
+    // MARK: - Menu place
+
+    @Test("the menu hangs from the button's bottom-left, so it grows out of the logo")
+    func menuBelowButton() {
+        let visible = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let place = SelectionActionRules.menuOrigin(button: CGRect(x: 300, y: 400, width: 42, height: 42),
+                                                    menu: CGSize(width: 262, height: 150), visible: visible)
+        #expect(place.origin == CGPoint(x: 300, y: 400 - 4 - 150))
+        #expect(!place.opensUp)
+    }
+
+    @Test("no room below: the menu opens up from the button; it stays on screen sideways")
+    func menuAboveButtonAndClamped() {
+        let visible = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let place = SelectionActionRules.menuOrigin(button: CGRect(x: 900, y: 60, width: 42, height: 42),
+                                                    menu: CGSize(width: 262, height: 150), visible: visible)
+        #expect(place.opensUp)
+        #expect(place.origin == CGPoint(x: 1000 - 262, y: 60 + 42 + 4))
     }
 
     // MARK: - Show or skip

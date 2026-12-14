@@ -31,7 +31,10 @@ final class SelectionActionsController {
         static let phraseIn: Duration = .milliseconds(110)
         static let phraseHold: Duration = .milliseconds(1500)
         static let fold: Duration = .milliseconds(90)
-        static let idleHide: Duration = .seconds(3)
+        /// The pointer rests on the button this long and the menu opens.
+        static let hoverOpen: Duration = .milliseconds(300)
+        /// The pointer left the button and the menu this long ago, and the menu closes.
+        static let hoverClose: Duration = .milliseconds(300)
         static let note: Duration = .milliseconds(1500)
         static let fadeOut: TimeInterval = 0.15
     }
@@ -50,10 +53,15 @@ final class SelectionActionsController {
     private var selection: Selection?
     private var chipPanel: Panel?
     private var menuPanel: Panel?
-    /// The pending show, the reveal, the idle hide or the note; one at a time.
+    /// The pending show, the reveal, the translation or the note; one at a time.
     private var task: Task<Void, Never>?
-    private var hovering = false
-    private var folded = false
+    /// The hover dwell that opens the menu, or the delay that closes it.
+    private var hoverTask: Task<Void, Never>?
+    private var overButton = false
+    private var overMenu = false
+    /// ⌘⇧4 or ⌘⇧5 was pressed: the next mouse gesture takes the screenshot and leaves the button alone.
+    private var takingScreenshot = false
+    private var observers: [NSObjectProtocol] = []
     private var keyTap: CFMachPort?
     private var keyTapSource: CFRunLoopSource?
     /// Each show and hide takes a new number, so a finished fade-out of an old button drops itself.
@@ -77,12 +85,30 @@ final class SelectionActionsController {
             }
             return event
         }
+        // Another app or Space: the selection the button belongs to is no longer in front.
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                let bundleID = app?.bundleIdentifier
+                MainActor.assumeIsolated {
+                    // The screenshot tool may come forward; the button must stay for the shot. A late notice
+                    // that the selection's own app came forward is not a change either.
+                    guard let self, !self.takingScreenshot, bundleID == nil || bundleID != self.selection?.bundleID else { return }
+                    self.hideAll()
+                }
+            })
+        }
     }
 
     // MARK: - Mouse
 
     /// Global monitors never see clicks in Diduny's own panels, so every click here is elsewhere.
     private func handleMouse(_ event: NSEvent, inDiduny: Bool = false) {
+        if takingScreenshot {
+            if event.type == .leftMouseUp { takingScreenshot = false }
+            return
+        }
         switch event.type {
         case .leftMouseDown:
             hideAll()
@@ -210,10 +236,10 @@ final class SelectionActionsController {
         model.phrase = phrase
         model.isOpen = false
         model.logoShown = false
-        hovering = false
-        folded = false
+        overButton = false
+        overMenu = false
         let panel = chipPanel ?? makePanel(SelectionChipView(model: model, onTap: { [weak self] in self?.openMenu() },
-                                                             onHover: { [weak self] in self?.hoverChanged($0) }))
+                                                             onHover: { [weak self] in self?.hoverChanged(button: $0) }))
         chipPanel = panel
         panel.ignoresMouseEvents = false
         let size = chipSize(open: phrase != nil)
@@ -236,32 +262,39 @@ final class SelectionActionsController {
         }
     }
 
-    /// Only the logo is left: the panel shrinks to it and, unless the menu opens, the idle hide starts.
-    private func fold(armsIdleHide: Bool = true) {
-        folded = true
+    /// Only the logo is left, and the panel shrinks to it. The button stays until a click elsewhere, typing,
+    /// a scroll or another app.
+    private func fold() {
         if let chipPanel, let selection {
             chipPanel.setFrame(chipFrame(size: chipSize(open: false), end: selection.end), display: true)
         }
-        if armsIdleHide, !hovering { armIdleHide() }
     }
 
-    private func hoverChanged(_ isInside: Bool) {
-        hovering = isInside
-        guard menuPanel?.isVisible != true, model.note == nil else { return }
-        if isInside {
-            if folded { task?.cancel() }
-        } else if folded {
-            armIdleHide()
+    /// Resting on the button opens the menu; leaving the button and the menu closes it.
+    private func hoverChanged(button: Bool? = nil, menu: Bool? = nil) {
+        if let button { overButton = button }
+        if let menu { overMenu = menu }
+        guard model.note == nil else { return }
+        hoverTask?.cancel()
+        let menuShown = menuPanel?.isVisible == true
+        if overButton, !menuShown {
+            hoverTask = Task { [weak self] in
+                try? await Task.sleep(for: Timing.hoverOpen)
+                guard !Task.isCancelled else { return }
+                self?.openMenu()
+            }
+        } else if menuShown, !overButton, !overMenu {
+            hoverTask = Task { [weak self] in
+                try? await Task.sleep(for: Timing.hoverClose)
+                guard !Task.isCancelled else { return }
+                self?.closeMenu()
+            }
         }
     }
 
-    private func armIdleHide() {
-        task?.cancel()
-        task = Task { [weak self] in
-            try? await Task.sleep(for: Timing.idleHide)
-            guard !Task.isCancelled else { return }
-            self?.hideAll()
-        }
+    private func closeMenu() {
+        menuPanel?.orderOut(nil)
+        if model.result != nil { task?.cancel() }
     }
 
     private func chipSize(open: Bool) -> NSSize {
@@ -284,16 +317,19 @@ final class SelectionActionsController {
 
     private func openMenu() {
         guard let selection else { return }
+        guard menuPanel?.isVisible != true else { return }
         task?.cancel()
+        hoverTask?.cancel()
         model.isOpen = false
-        fold(armsIdleHide: false)
+        fold()
         model.showsMore = selection.isInDiduny
         model.result = nil
         model.header = "\"\(Self.short(selection.text, 34))\""
         model.rows = mainRows(for: selection)
         model.highlighted = 0
         // A new hosting view each time replays the menu's open animation.
-        let view = SelectionMenuView(model: model, onMore: { [weak self] in self?.showMore() })
+        let view = SelectionMenuView(model: model, onMore: { [weak self] in self?.showMore() },
+                                     onHover: { [weak self] in self?.hoverChanged(menu: $0) })
         let panel = menuPanel ?? makePanel(view)
         menuPanel = panel
         panel.contentView = Self.hosting(view)
@@ -303,15 +339,20 @@ final class SelectionActionsController {
         startKeyTap()
     }
 
+    /// The menu hangs from the button and grows out of it.
     private func layoutMenu() {
-        guard let menuPanel, let selection, let content = menuPanel.contentView else { return }
-        let size = content.fittingSize
+        guard let menuPanel, let chipPanel, let selection, let content = menuPanel.contentView else { return }
         let margin = SelectionMenuView.margin
-        // Under the selection's last line, so the selected text stays visible; above it when there is no room.
-        var origin = NSPoint(x: selection.end.maxX - 24 - margin, y: selection.end.minY - 6 + margin - size.height)
-        let visible = Self.visibleFrame(near: selection.end)
-        if origin.y + margin < visible.minY { origin.y = selection.end.maxY + 6 - margin }
-        menuPanel.setFrame(clamped(NSRect(origin: origin, size: size), near: selection.end), display: true)
+        let size = content.fittingSize
+        let button = chipPanel.frame.insetBy(dx: SelectionChipView.margin, dy: SelectionChipView.margin)
+        let place = SelectionActionRules.menuOrigin(
+            button: button,
+            menu: CGSize(width: size.width - 2 * margin, height: size.height - 2 * margin),
+            visible: Self.visibleFrame(near: selection.end)
+        )
+        model.menuOpensUp = place.opensUp
+        let origin = NSPoint(x: place.origin.x - margin, y: place.origin.y - margin)
+        menuPanel.setFrame(NSRect(origin: origin, size: size), display: true)
     }
 
     private func mainRows(for selection: Selection) -> [SelectionActionsModel.Row] {
@@ -449,16 +490,31 @@ final class SelectionActionsController {
     /// Return opens the menu; in the menu the arrows move, Return runs the row and Esc closes. Any other key
     /// hides everything and still reaches the app.
     private func handleKey(code: Int64, flags: CGEventFlags) -> Bool {
-        let isReturn = code == 36 || code == 76
+        let key = SelectionActionRules.key(code: code, command: flags.contains(.maskCommand), shift: flags.contains(.maskShift))
+        switch key {
+        case .modifier:
+            return false
+        case .screenshot:
+            // ⌘⇧3 shoots at once; ⌘⇧4 and ⌘⇧5 wait for a mouse gesture.
+            takingScreenshot = code != 20
+            return false
+        default:
+            break
+        }
+        if takingScreenshot {
+            // Esc leaves the screenshot; the button stays.
+            if key == .escape { takingScreenshot = false }
+            return false
+        }
         if menuPanel?.isVisible == true {
-            switch code {
-            case 125, 126:
+            switch key {
+            case .up, .down:
                 guard !model.rows.isEmpty else { return true }
-                let step = code == 125 ? 1 : model.rows.count - 1
+                let step = key == .down ? 1 : model.rows.count - 1
                 model.highlighted = (model.highlighted + step) % model.rows.count
-            case 53:
+            case .escape:
                 DispatchQueue.main.async { self.hideAll() }
-            case _ where isReturn:
+            case .returnKey:
                 let row = model.rows.first { $0.id == model.highlighted }
                 DispatchQueue.main.async { row?.run() }
             default:
@@ -467,7 +523,7 @@ final class SelectionActionsController {
             }
             return true
         }
-        if model.note == nil, isReturn, !flags.contains(.maskCommand) {
+        if model.note == nil, key == .returnKey, !flags.contains(.maskCommand) {
             DispatchQueue.main.async { self.openMenu() }
             return true
         }
@@ -522,6 +578,7 @@ final class SelectionActionsController {
 
     private func hideAll(animated: Bool = true) {
         task?.cancel()
+        hoverTask?.cancel()
         stopKeyTap()
         menuPanel?.orderOut(nil)
         generation += 1
@@ -558,6 +615,8 @@ final class SelectionActionsController {
         panel.canHide = false
         panel.animationBehavior = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        // Seen in screenshots and screen recordings (`.none` would hide it from capture).
+        panel.sharingType = .readOnly
         panel.contentView = Self.hosting(view)
         return panel
     }
