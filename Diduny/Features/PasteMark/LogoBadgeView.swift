@@ -49,6 +49,8 @@ struct LogoBadge: View {
         ZStack {
             if phase == .done, !reduceMotion { burstView }
             ZStack {
+                Circle().fill(.regularMaterial)
+                Circle().stroke(Color("BrandTintBorder"), lineWidth: 0.5)
                 // Paused (no frames) whenever the badge is not thinking.
                 TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isThinking)) { timeline in
                     thinking(t: timeline.date.timeIntervalSinceReferenceDate)
@@ -88,11 +90,9 @@ struct LogoBadge: View {
         let orbit = t.truncatingRemainder(dividingBy: 0.9) / 0.9 // one orbit per 0.9 s
         let pulse = animate ? (sin(t * 2 * .pi / 0.9) + 1) / 2 : 0
         return ZStack {
-            // No disc behind it: the robot alone, a soft shadow keeps it readable on any background.
             Image(nsImage: .didunyLogo)
                 .resizable()
-                .frame(width: 24 * unit, height: 24 * unit)
-                .shadow(color: .black.opacity(0.25), radius: 1.5 * unit, y: 0.5 * unit)
+                .frame(width: 18 * unit, height: 18 * unit)
                 .scaleEffect(1 + 0.08 * pulse)
                 .rotationEffect(.degrees(animate ? sin(t * 2 * .pi / 1.8) * 6 : 0))
                 .opacity(reduceMotion && phase == .waiting ? (breathing ? 0.6 : 1.0) : 1)
