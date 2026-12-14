@@ -35,6 +35,8 @@ final class SelectionActionsController {
         static let hoverOpen: Duration = .milliseconds(300)
         /// The pointer left the button and the menu this long ago, and the menu closes.
         static let hoverClose: Duration = .milliseconds(300)
+        /// No further selecting key this long, and the keyboard selection is done.
+        static let keyboardSelection: Duration = .milliseconds(300)
         static let note: Duration = .milliseconds(1500)
         static let fadeOut: TimeInterval = 0.15
     }
@@ -62,6 +64,10 @@ final class SelectionActionsController {
     /// ⌘⇧4 or ⌘⇧5 was pressed: the next mouse gesture takes the screenshot and leaves the button alone.
     private var takingScreenshot = false
     private var observers: [NSObjectProtocol] = []
+    private var keyMonitor: Any?
+    /// Shift with a selecting key is down; the button shows when Shift is released.
+    private var keyboardSelecting = false
+    private var keyboardTask: Task<Void, Never>?
     private var keyTap: CFMachPort?
     private var keyTapSource: CFRunLoopSource?
     /// Each show and hide takes a new number, so a finished fade-out of an old button drops itself.
@@ -85,6 +91,9 @@ final class SelectionActionsController {
             }
             return event
         }
+        keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
+            MainActor.assumeIsolated { self?.handleKeyForSelection(event) }
+        }
         // Another app or Space: the selection the button belongs to is no longer in front.
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
@@ -104,6 +113,38 @@ final class SelectionActionsController {
     // MARK: - Mouse
 
     /// Global monitors never see clicks in Diduny's own panels, so every click here is elsewhere.
+    /// A selection made with the keyboard (Shift with an arrow, Home, End, Page Up or Down, or ⌘A) shows the
+    /// button when Shift is released, or 300 ms after the last such key.
+    private func handleKeyForSelection(_ event: NSEvent) {
+        guard settings.selectionActionsEnabled, !takingScreenshot else { return }
+        if event.type == .flagsChanged {
+            if keyboardSelecting, !event.modifierFlags.contains(.shift) { showAfterKeyboardSelection(delay: .zero) }
+            return
+        }
+        let key = SelectionActionRules.key(code: Int64(event.keyCode), command: event.modifierFlags.contains(.command),
+                                           shift: event.modifierFlags.contains(.shift))
+        switch key {
+        case .extendSelection:
+            keyboardSelecting = true
+            showAfterKeyboardSelection(delay: Timing.keyboardSelection)
+        case .modifier:
+            break
+        default:
+            keyboardSelecting = false
+            keyboardTask?.cancel()
+        }
+    }
+
+    private func showAfterKeyboardSelection(delay: Duration) {
+        keyboardTask?.cancel()
+        keyboardTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled else { return }
+            keyboardSelecting = false
+            await showForCurrentSelection(mouse: NSEvent.mouseLocation)
+        }
+    }
+
     private func handleMouse(_ event: NSEvent, inDiduny: Bool = false) {
         if takingScreenshot {
             if event.type == .leftMouseUp { takingScreenshot = false }
@@ -339,11 +380,13 @@ final class SelectionActionsController {
         startKeyTap()
     }
 
-    /// The menu hangs from the button and grows out of it.
+    /// The menu hangs from the button and grows out of it. Its size is measured on a separate hosting view
+    /// at its ideal size: the panel's own view (no sizing options) has not laid out yet and gives too little height.
     private func layoutMenu() {
-        guard let menuPanel, let chipPanel, let selection, let content = menuPanel.contentView else { return }
+        guard let menuPanel, let chipPanel, let selection else { return }
         let margin = SelectionMenuView.margin
-        let size = content.fittingSize
+        let measured = NSHostingView(rootView: SelectionMenuView(model: model, onMore: {}).fixedSize()).fittingSize
+        let size = NSSize(width: ceil(measured.width), height: ceil(measured.height))
         let button = chipPanel.frame.insetBy(dx: SelectionChipView.margin, dy: SelectionChipView.margin)
         let place = SelectionActionRules.menuOrigin(
             button: button,
@@ -492,7 +535,8 @@ final class SelectionActionsController {
     private func handleKey(code: Int64, flags: CGEventFlags) -> Bool {
         let key = SelectionActionRules.key(code: code, command: flags.contains(.maskCommand), shift: flags.contains(.maskShift))
         switch key {
-        case .modifier:
+        case .modifier, .extendSelection:
+            // The selection grows; the button moves to its new end when the keys are released.
             return false
         case .screenshot:
             // ⌘⇧3 shoots at once; ⌘⇧4 and ⌘⇧5 wait for a mouse gesture.

@@ -86,6 +86,18 @@ struct SelectionActionRulesTests {
         #expect(SelectionActionRules.key(code: 53, command: false, shift: false) == .escape)
         #expect(SelectionActionRules.key(code: 125, command: false, shift: false) == .down)
         #expect(SelectionActionRules.key(code: 126, command: false, shift: false) == .up)
+        #expect(SelectionActionRules.key(code: 123, command: false, shift: false) == .other, "a plain arrow moves the caret")
+    }
+
+    @Test("Shift with an arrow, Home, End, Page Up or Down (with or without ⌘ or ⌥), and ⌘A select")
+    func selectingKeys() {
+        for code: Int64 in [123, 124, 125, 126, 115, 119, 116, 121] {
+            #expect(SelectionActionRules.key(code: code, command: false, shift: true) == .extendSelection)
+            #expect(SelectionActionRules.key(code: code, command: true, shift: true) == .extendSelection)
+        }
+        #expect(SelectionActionRules.key(code: 0, command: true, shift: false) == .extendSelection, "⌘A")
+        #expect(SelectionActionRules.key(code: 0, command: false, shift: true) == .other, "typing a capital A")
+        #expect(SelectionActionRules.key(code: 0, command: true, shift: true) == .other)
     }
 
     // MARK: - Menu place

@@ -184,7 +184,9 @@ struct SelectionMenuView: View {
             }
             .padding(.horizontal, DS.Space.sm)
             .padding(.vertical, DS.Space.xs)
+            // At least one row high; a row with a subtitle is as tall as its two lines.
             .frame(minHeight: DS.Size.menuRow)
+            .fixedSize(horizontal: false, vertical: true)
             .background(RoundedRectangle(cornerRadius: DS.Radius.menuRow, style: .continuous)
                 .fill(isHighlighted ? DS.Palette.accentFill : Color.clear))
             .contentShape(Rectangle())

@@ -33,6 +33,9 @@ enum SelectionKey: Equatable {
     case screenshot
     /// A modifier alone (⌘ ⇧ ⌥ ⌃ fn, Caps Lock): the button stays.
     case modifier
+    /// Shift with an arrow, Home, End, Page Up or Down (also with ⌥ or ⌘), or ⌘A: the selection changes;
+    /// the button stays and shows at the new end.
+    case extendSelection
     /// Typing: the button hides and the key reaches the app.
     case other
 }
@@ -96,6 +99,8 @@ enum SelectionActionRules {
     }
 
     static func key(code: Int64, command: Bool, shift: Bool) -> SelectionKey {
+        if shift, [123, 124, 125, 126, 115, 119, 116, 121].contains(code) { return .extendSelection }
+        if command, !shift, code == 0 { return .extendSelection }
         switch code {
         case 36, 76: return .returnKey
         case 126: return .up
