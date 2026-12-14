@@ -539,9 +539,11 @@ final class RecordingQueueService {
             for: error,
             provider: provider,
             allowsLocalFallback: item.localFallbackOnUsageLimit,
-            hasLocalModel: localModelIsAvailable(SettingsStorage.shared.selectedWhisperModel)
+            hasLocalModel: usageLimitStandIn() != nil
         ) == .local {
-            // Cloud ran out at Stop time: the meeting is transcribed on this Mac instead.
+            // Cloud ran out at Stop time: the meeting is transcribed on this Mac instead (Whisper as before; without a
+            // Whisper model, Parakeet or Apple Speech).
+            let standIn = usageLimitStandIn()
             let localItem = QueueItem(
                 id: item.id,
                 action: item.action,
@@ -549,7 +551,7 @@ final class RecordingQueueService {
                 whisperModelOverride: item.whisperModelOverride,
                 targetLanguage: item.targetLanguage,
                 // A named engine stays named, so the retry is Whisper through the same runner.
-                engineOverride: item.engineOverride == nil ? nil : .whisper,
+                engineOverride: standIn != .whisper ? standIn : item.engineOverride == nil ? nil : .whisper,
                 textIfItFails: item.textIfItFails
             )
             pendingItems.insert(localItem, at: 0)
@@ -752,6 +754,15 @@ final class RecordingQueueService {
 
     /// Cloud fallback to Local applies only to items queued with it, only for the usage limit,
     /// and only when a local model is ready.
+    private func usageLimitStandIn() -> EngineID? {
+        if localModelIsAvailable(SettingsStorage.shared.selectedWhisperModel) { return .whisper }
+        let whisper = WhisperModelManager.shared
+        return QuotaFallback.offlineEngine(
+            defaults: SettingsStorage.shared.modeDefaults, readiness: LiveEngineReadinessSource(),
+            whisper: .init(downloaded: whisper.downloadedModels, selected: whisper.selectedModel()?.name)
+        )
+    }
+
     nonisolated static func usageLimitFallbackProvider(
         for error: TranscriptionError,
         provider: TranscriptionProvider,

@@ -2876,3 +2876,8 @@
 "Translate, switch layout or add to Vocabulary from any app." = "Translate, switch layout or add to Vocabulary from any app.";
 "Apps where the button is off" = "Apps where the button is off";
 "The button works in every app." = "The button works in every app.";
+"Plans" = "Plans";
+"Download Parakeet" = "Download Parakeet";
+"Cloud limit used up — using the offline %@ model" = "Cloud limit used up — using the offline %@ model";
+"Cloud limit used up, and no offline model is on this Mac." = "Cloud limit used up, and no offline model is on this Mac.";
+"Cloud limit used up. Translation needs Diduny Cloud: see the plans in Account." = "Cloud limit used up. Translation needs Diduny Cloud: see the plans in Account.";

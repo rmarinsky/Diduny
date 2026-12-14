@@ -194,6 +194,19 @@ extension AppDelegate {
             return
         }
 
+        let target = requestedTarget ?? SettingsStorage.shared.effectiveDictationTranslationTargetLanguage
+        // Cloud limit known to be used up: Whisper translates into English itself; other targets need the Diduny
+        // quota, so Start says so now instead of after the person has spoken.
+        let cloudLimit = routeAroundUsedUpCloud(job: .dictationTranslation, translateInto: target)
+        if cloudLimit == .noOfflineEngine {
+            await MainActor.run {
+                appState.errorMessage = String(localized: "Cloud limit used up. Translation needs Diduny Cloud: see the plans in Account.")
+                appState.translationRecordingState = .error
+                handleTranslationStateChange(.error)
+            }
+            return
+        }
+
         if let message = onDeviceEngineStartError(for: .dictationTranslation) {
             await MainActor.run {
                 appState.errorMessage = message
@@ -203,7 +216,6 @@ extension AppDelegate {
             return
         }
 
-        let target = requestedTarget ?? SettingsStorage.shared.effectiveDictationTranslationTargetLanguage
         // The pair only adds its languages to the speech hints; it does not set the target.
         let pair = SettingsStorage.shared.resolveTranslationLanguagePair()
         switch translationStartDecision(target: target) {
@@ -363,6 +375,7 @@ extension AppDelegate {
                     provider: routedTranslationProvider
                 )
                 connectDictationEngineSwitchToPanel(job: .dictationTranslation)
+                showCloudLimitNotice(cloudLimit)
 
                 // Pipe audio level to the selected recording feedback surface.
                 let feedbackMode: RecordingMode = .translation(targetLanguage: translationPairLabel)

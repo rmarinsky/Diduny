@@ -401,6 +401,15 @@ final class DictationOverlayController {
         scheduleAutoHide(delay: duration)
     }
 
+    /// The Diduny Cloud limit line at the top of the panel; the notch has no room for it, so it shows once there.
+    func showCloudLimitNotice(_ notice: QuotaFallback.Notice) {
+        guard store.cloudLimitNotice != notice else { return }
+        store.cloudLimitNotice = notice
+        if usesNotch {
+            NotchManager.shared.showInfoDuringRecording(message: notice.message, mode: store.mode, duration: 4)
+        }
+    }
+
     func showInfoDuringRecording(message: String, mode: RecordingMode, duration: TimeInterval = 1.5) {
         if usesNotch {
             NotchManager.shared.showInfoDuringRecording(message: message, mode: mode, duration: duration)

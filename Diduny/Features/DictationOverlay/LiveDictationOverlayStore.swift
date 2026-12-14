@@ -34,6 +34,8 @@ final class LiveDictationOverlayStore {
     var backgroundHandoffDetail: String?
     /// Shown under the content while recording when the chosen mic failed and another one records.
     var micNotice: String?
+    /// The Diduny Cloud limit is used up: what runs instead, or the one action that helps.
+    var cloudLimitNotice: QuotaFallback.Notice?
     /// After a meeting's Stop on the floating panel: the header-only logo view; nil otherwise.
     var headerLanding: PasteMarkPlan.HeaderLanding?
     var finalText = ""
@@ -251,6 +253,7 @@ final class LiveDictationOverlayStore {
         endedAt = nil
         backgroundHandoffDetail = nil
         micNotice = nil
+        cloudLimitNotice = nil
         headerLanding = nil
         finalText = ""
         provisionalText = ""

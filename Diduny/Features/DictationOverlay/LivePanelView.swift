@@ -61,6 +61,18 @@ struct LivePanelView: View {
             } else {
                 header(state)
                     .reveal(store.contentRevealed, step: 0, reduceMotion: reduceMotion)
+                if let notice = store.cloudLimitNotice {
+                    WarningLine(
+                        message: notice.message, linkTitle: notice.linkTitle,
+                        action: {
+                            switch notice.link {
+                            case .plans: AppDelegate.current?.openMainWindow(section: .account)
+                            case .downloadParakeet: ParakeetModelController.shared.download()
+                            }
+                        },
+                        id: "livePanel.cloudLimit", linkID: "livePanel.cloudLimitAction"
+                    )
+                }
                 content
                     .reveal(store.contentRevealed, step: 1, reduceMotion: reduceMotion)
                 if store.phase == .recording, let notice = store.micNotice {

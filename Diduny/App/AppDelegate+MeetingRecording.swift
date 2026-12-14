@@ -23,12 +23,22 @@ extension AppDelegate {
 
     /// Starts in `route`'s segment with its engine; refuses an on-device engine that is not ready.
     func startMeeting(_ route: MeetingStartRoute, calendarMeeting: CalendarMeeting? = nil) {
+        var route = route
+        // Cloud limit known to be used up: this meeting runs on the engine on this Mac, said at the top of the panel.
+        let cloudLimit = QuotaFallback.decide(engine: route.engine, usedUp: cloudLimitUsedUp, offline: cloudLimitStandIn())
+        if case let .offline(engine) = cloudLimit {
+            route = meetingStartRoute(segment: route.segment == .cloud ? .thisMac : route.segment,
+                                      override: ModeEngineRules.selection(engine: engine, job: .meeting))
+            Log.app.notice("Cloud limit used up at Start: meeting runs on \(engine.rawValue, privacy: .public)")
+        }
         if let message = onDeviceEngineStartError(for: route) {
             DictationOverlayController.shared.showInfo(message: message, duration: 4)
             return
         }
         toggleMeetingRecording(provider: route.provider, calendarMeeting: calendarMeeting,
                                recordOnly: route.recordOnly, startRoute: route)
+        // After the Start reset of the panel, and only when the meeting really starts.
+        if appState.meetingRecordingState == .processing { showCloudLimitNotice(cloudLimit) }
     }
 
     func toggleMeetingRecording(
