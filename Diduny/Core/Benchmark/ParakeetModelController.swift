@@ -26,7 +26,13 @@ final class ParakeetModelController: ParakeetModelStoring {
     init(
         isSupportedHardware: Bool = ParakeetModelStore.isSupportedHardware,
         isDownloaded: @escaping () -> Bool = { ParakeetModelStore.isDownloaded },
-        load: @escaping Load = { progress in _ = try await ParakeetModelStore.shared.loaded(progress: progress) },
+        load: @escaping Load = { progress in
+            try await ParakeetVocabulary.downloadWithParakeet(
+                terms: ParakeetVocabulary.terms(), progress: progress,
+                parakeet: { _ = try await ParakeetModelStore.shared.loaded(progress: $0) },
+                vocabularyModel: ParakeetVocabulary.download
+            )
+        },
         remove: @escaping () async throws -> Void = { try await ParakeetModelStore.shared.delete() }
     ) {
         self.isSupportedHardware = isSupportedHardware

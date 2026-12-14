@@ -191,6 +191,9 @@ actor ParakeetModelStore {
     static var isDownloaded: Bool { AsrModels.modelsExist(at: directory, version: .v3) }
 
     private var manager: AsrManager?
+    private var ctcModels: CtcModels?
+    private var boosting: (terms: [String], session: VocabularyBoostingSession)?
+    private var vocabularyFetch: Task<Void, Never>?
 
     /// Loads (downloading on first use) and returns the manager plus the time it took.
     func loaded(progress: ((Double) -> Void)? = nil) async throws -> (AsrManager, TimeInterval) {
@@ -207,7 +210,58 @@ actor ParakeetModelStore {
 
     func delete() throws {
         manager = nil
+        ctcModels = nil
+        boosting = nil
+        // The vocabulary model belongs to Parakeet: it goes with it.
+        try? FileManager.default.removeItem(at: ParakeetVocabulary.directory)
         try FileManager.default.removeItem(at: Self.directory)
+    }
+
+    /// `ParakeetVocabulary.boosted` with FluidAudio's CTC rescoring; never throws.
+    func boostedText(_ result: ASRResult, samples: [Float], terms: [String]) async -> String {
+        let text = await ParakeetVocabulary.boosted(
+            result.text, terms: terms, isModelDownloaded: ParakeetVocabulary.isDownloaded,
+            fetchModel: fetchVocabularyModel,
+            rescore: { terms in
+                do {
+                    let session = try await boostingSession(terms)
+                    return await session.rescore(text: result.text, tokenTimings: result.tokenTimings ?? [], audioSamples: samples)?.text
+                } catch {
+                    Log.transcription.warning("Parakeet vocabulary off: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                    return nil
+                }
+            }
+        )
+        Log.transcription.info("Parakeet vocabulary: terms=\(terms.count, privacy: .public) changed=\(text != result.text, privacy: .public)")
+        return text
+    }
+
+    private func boostingSession(_ terms: [String]) async throws -> VocabularyBoostingSession {
+        if let boosting, boosting.terms == terms { return boosting.session }
+        let models: CtcModels
+        if let ctcModels { models = ctcModels } else {
+            models = try await CtcModels.load(from: ParakeetVocabulary.directory)
+            ctcModels = models
+        }
+        let vocabulary = CustomVocabularyContext(terms: terms.map { CustomVocabularyTerm(text: $0) })
+        let session = try await VocabularyBoostingSession(vocabulary: vocabulary, ctcModels: models)
+        boosting = (terms, session)
+        return session
+    }
+
+    /// A person who added words after Parakeet: the vocabulary model downloads in the background for the next transcript.
+    private func fetchVocabularyModel() {
+        guard vocabularyFetch == nil else { return }
+        vocabularyFetch = Task {
+            do { try await ParakeetVocabulary.download { _ in } } catch {
+                Log.transcription.warning("Parakeet vocabulary model not downloaded: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            }
+            self.vocabularyFetchEnded()
+        }
+    }
+
+    private func vocabularyFetchEnded() {
+        vocabularyFetch = nil
     }
 }
 
@@ -227,8 +281,12 @@ struct ParakeetBenchmarkEngine: BenchmarkEngine {
         let (manager, load) = try await ParakeetModelStore.shared.loaded()
         let hint = Language(rawValue: language)
         var state = TdtDecoderState.make()
-        let (result, seconds) = try await timed { try await manager.transcribe(samples, decoderState: &state, language: hint) }
-        return BenchmarkOutput(text: result.text, seconds: seconds, loadSeconds: load)
+        let terms = ParakeetVocabulary.terms()
+        let (text, seconds) = try await timed {
+            let result = try await manager.transcribe(samples, decoderState: &state, language: hint)
+            return await ParakeetModelStore.shared.boostedText(result, samples: samples, terms: terms)
+        }
+        return BenchmarkOutput(text: text, seconds: seconds, loadSeconds: load)
     }
 }
 
@@ -252,16 +310,17 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
         // Apple can't detect the language; in Auto it gets what Diduny heard (see the runner).
         let locale = Locale(identifier: language == BenchmarkRun.autoLanguage ? BenchmarkRunner.defaultLanguage : language)
+        let terms = AppleLiveTranscriptionService.contextualStrings()
         if #available(macOS 26, *) {
-            let (text, seconds) = try await timed { try await Self.transcribeWithAnalyzer(url, locale: locale) }
+            let (text, seconds) = try await timed { try await Self.transcribeWithAnalyzer(url, locale: locale, terms: terms) }
             return BenchmarkOutput(text: text, seconds: seconds, loadSeconds: 0)
         }
-        let (text, seconds) = try await timed { try await Self.transcribeWithRecognizer(url, locale: locale) }
+        let (text, seconds) = try await timed { try await Self.transcribeWithRecognizer(url, locale: locale, terms: terms) }
         return BenchmarkOutput(text: text, seconds: seconds, loadSeconds: 0)
     }
 
     @available(macOS 26, *)
-    private static func transcribeWithAnalyzer(_ url: URL, locale: Locale) async throws -> String {
+    private static func transcribeWithAnalyzer(_ url: URL, locale: Locale, terms: [String]) async throws -> String {
         guard let supported = await DictationTranscriber.supportedLocale(equivalentTo: locale) else {
             throw TranscriptionError.apiError(String(localized: "Apple speech recognition doesn't support this language."))
         }
@@ -270,6 +329,7 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
             try await request.downloadAndInstall()
         }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
+        await analyzer.setVocabulary(terms)
         let collector = Task {
             var parts: [String] = []
             for try await result in transcriber.results {
@@ -283,7 +343,7 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
         return text
     }
 
-    private static func transcribeWithRecognizer(_ url: URL, locale: Locale) async throws -> String {
+    private static func transcribeWithRecognizer(_ url: URL, locale: Locale, terms: [String]) async throws -> String {
         if SFSpeechRecognizer.authorizationStatus() == .notDetermined {
             _ = await withCheckedContinuation { cont in SFSpeechRecognizer.requestAuthorization { cont.resume(returning: $0) } }
         }
@@ -293,6 +353,7 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
         let request = SFSpeechURLRecognitionRequest(url: url)
         request.requiresOnDeviceRecognition = true
         request.addsPunctuation = true
+        request.contextualStrings = terms
         return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<String, Error>) in
             var done = false
             recognizer.recognitionTask(with: request) { result, error in

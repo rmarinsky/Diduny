@@ -7,7 +7,8 @@ struct OfflineModelsSettingsView: View {
         whisper: WhisperModelManagerStore(),
         parakeet: ParakeetModelController.shared,
         isAppleSpeechAvailable: AppleBenchmarkEngine().availability() == .ready,
-        yourLanguages: SettingsStorage.shared.yourLanguages
+        yourLanguages: SettingsStorage.shared.yourLanguages,
+        parakeetVocabulary: !ParakeetVocabulary.terms().isEmpty
     )
 
     var body: some View {

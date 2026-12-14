@@ -76,9 +76,9 @@ enum LocalModelCatalog {
     static let parakeetID = EngineID.parakeet.rawValue
     static let appleID = EngineID.appleSpeech.rawValue
 
-    static func rows(includeParakeet: Bool, registry: ProviderRegistry = .shared) -> [LocalModelRow] {
+    static func rows(includeParakeet: Bool, parakeetVocabulary: Bool = false, registry: ProviderRegistry = .shared) -> [LocalModelRow] {
         var rows: [LocalModelRow] = []
-        if includeParakeet, let row = parakeetRow(registry, index: 0) { rows.append(row) }
+        if includeParakeet, let row = parakeetRow(registry, vocabulary: parakeetVocabulary, index: 0) { rows.append(row) }
         if let row = appleRow(registry, index: 1) { rows.append(row) }
         for (offset, model) in WhisperModelManager.availableModels.enumerated() {
             if let row = whisperRow(model, registry, index: 2 + offset) { rows.append(row) }
@@ -112,13 +112,14 @@ enum LocalModelCatalog {
         return .list(title: "\(count)", list)
     }
 
-    private static func parakeetRow(_ registry: ProviderRegistry, index: Int) -> LocalModelRow? {
+    /// `vocabulary`: the person has Vocabulary words, so the vocabulary model downloads with Parakeet.
+    private static func parakeetRow(_ registry: ProviderRegistry, vocabulary: Bool, index: Int) -> LocalModelRow? {
         guard let caps = capabilities(.parakeet, registry) else { return nil }
         return LocalModelRow(
             id: parakeetID, kind: .parakeet, name: "Parakeet V3", isRecommended: true,
             live: live(caps), translation: translation(caps), translatesItself: caps.dictationTranslation != .byDiduny, languages: languages(caps.traits.languages),
             speedText: String(localized: "Fastest"), accuracyText: "",
-            sizeText: LocalModelSize.text(bytes: ParakeetProvider.downloadBytes),
+            sizeText: LocalModelSize.text(bytes: ParakeetVocabulary.parakeetDownloadBytes(hasWords: vocabulary)),
             speed: 10, accuracy: 0, help: nil, catalogueIndex: index
         )
     }
@@ -219,13 +220,13 @@ final class LocalModelsModel {
     @ObservationIgnored private let catalogue: [LocalModelRow]
 
     init(whisper: any WhisperModelStoring, parakeet: any ParakeetModelStoring,
-         isAppleSpeechAvailable: Bool, yourLanguages: [String]) {
+         isAppleSpeechAvailable: Bool, yourLanguages: [String], parakeetVocabulary: Bool = false) {
         self.whisper = whisper
         self.parakeet = parakeet
         self.isAppleSpeechAvailable = isAppleSpeechAvailable
         self.yourLanguages = yourLanguages
         // Parakeet row hidden on Intel (plan 2.2 default for 04 Q2).
-        catalogue = LocalModelCatalog.rows(includeParakeet: parakeet.isSupportedHardware)
+        catalogue = LocalModelCatalog.rows(includeParakeet: parakeet.isSupportedHardware, parakeetVocabulary: parakeetVocabulary)
     }
 
     /// Filtered, then sorted: recommended first (by the value among themselves, T4-SORT-02), then engines

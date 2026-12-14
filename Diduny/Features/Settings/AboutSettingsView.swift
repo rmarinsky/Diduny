@@ -26,6 +26,10 @@ struct AboutSettingsView: View {
                     .font(DS.Font.callout)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, DS.Space.xs)
+                Text("Parakeet models: [parakeet-tdt-0.6b-v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) and [parakeet-ctc-110m](https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml) by NVIDIA, Core ML by FluidInference, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)")
+                    .font(DS.Font.callout)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, DS.Space.xs)
             }
         }
         .task { MainWindowController.shared.checkForUpdateInformation() }

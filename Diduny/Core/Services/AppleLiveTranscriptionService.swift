@@ -22,6 +22,14 @@ final class AppleLiveTranscriptionService: RealtimeTranscriptionProtocol, @unche
         self.farField = farField
     }
 
+    /// Apple asks for no more than 100 contextual phrases (`SFSpeechRecognitionRequest.contextualStrings`).
+    static let contextualStringsLimit = 100
+
+    /// The person's Vocabulary words as Apple contextual strings, cut to Apple's limit.
+    static func contextualStrings(_ terms: [String] = SpeechUserContext.vocabularyTerms()) -> [String] {
+        Array(terms.prefix(contextualStringsLimit))
+    }
+
     func setConnectionHandlers(
         onError: ((Error) -> Void)?,
         onConnectionStatusChanged: ((RealtimeConnectionStatus) -> Void)?
@@ -43,11 +51,15 @@ final class AppleLiveTranscriptionService: RealtimeTranscriptionProtocol, @unche
             onTokensReceived?([RealtimeToken(text: isFinal ? text + " " : text, isFinal: isFinal)])
             if isFinal { onSegmentBoundary?(.endpoint) }
         }
+        let terms = Self.contextualStrings()
+        Log.transcription.info("Apple live: vocabulary terms=\(terms.count, privacy: .public)")
         let backend: Backend
         if #available(macOS 26, *) {
-            backend = try await AnalyzerBackend.start(locale: locale, farField: farField, emit: emit)
+            backend = try await AnalyzerBackend.start(locale: locale, farField: farField, terms: terms, emit: emit)
         } else {
-            backend = try await RecognizerBackend.start(locale: locale, emit: emit, onError: { [weak self] in self?.onError?($0) })
+            backend = try await RecognizerBackend.start(
+                locale: locale, terms: terms, emit: emit, onError: { [weak self] in self?.onError?($0) }
+            )
         }
         lock.lock()
         self.backend = backend
@@ -152,7 +164,9 @@ private final class AnalyzerBackend: Backend, @unchecked Sendable {
         self.results = results
     }
 
-    static func start(locale: Locale, farField: Bool, emit: @escaping @Sendable (String, Bool) -> Void) async throws -> AnalyzerBackend {
+    static func start(
+        locale: Locale, farField: Bool, terms: [String], emit: @escaping @Sendable (String, Bool) -> Void
+    ) async throws -> AnalyzerBackend {
         guard let supported = await DictationTranscriber.supportedLocale(equivalentTo: locale) else {
             throw TranscriptionError.apiError(String(localized: "Apple speech recognition doesn't support this language."))
         }
@@ -170,6 +184,7 @@ private final class AnalyzerBackend: Backend, @unchecked Sendable {
             throw TranscriptionError.apiError(String(localized: "Apple speech recognition doesn't support this language."))
         }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
+        await analyzer.setVocabulary(terms)
         try await analyzer.prepareToAnalyze(in: format)
         let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
         let results = Task {
@@ -204,6 +219,19 @@ private final class AnalyzerBackend: Backend, @unchecked Sendable {
     }
 }
 
+@available(macOS 26, *)
+extension SpeechAnalyzer {
+    /// Gives the analyzer the person's words (`AnalysisContext` contextual strings). A failure only loses the hint.
+    func setVocabulary(_ terms: [String]) async {
+        guard !terms.isEmpty else { return }
+        let context = AnalysisContext()
+        context.contextualStrings[.general] = terms
+        do { try await setContext(context) } catch {
+            Log.transcription.warning("Apple vocabulary not set: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+        }
+    }
+}
+
 // MARK: - macOS 14–25: SFSpeechRecognizer with rotation
 
 private final class RecognizerBackend: Backend, @unchecked Sendable {
@@ -211,6 +239,7 @@ private final class RecognizerBackend: Backend, @unchecked Sendable {
     private static let rotateAfterSamples = 16000 * 55
 
     private let recognizer: SFSpeechRecognizer
+    private let terms: [String]
     private let emit: @Sendable (String, Bool) -> Void
     private let onError: @Sendable (Error) -> Void
     private let lock = NSLock()
@@ -221,14 +250,19 @@ private final class RecognizerBackend: Backend, @unchecked Sendable {
     private var drained: CheckedContinuation<Void, Never>?
     private let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
 
-    private init(recognizer: SFSpeechRecognizer, emit: @escaping @Sendable (String, Bool) -> Void, onError: @escaping @Sendable (Error) -> Void) {
+    private init(
+        recognizer: SFSpeechRecognizer, terms: [String],
+        emit: @escaping @Sendable (String, Bool) -> Void, onError: @escaping @Sendable (Error) -> Void
+    ) {
         self.recognizer = recognizer
+        self.terms = terms
         self.emit = emit
         self.onError = onError
     }
 
     static func start(
         locale: Locale,
+        terms: [String],
         emit: @escaping @Sendable (String, Bool) -> Void,
         onError: @escaping @Sendable (Error) -> Void
     ) async throws -> RecognizerBackend {
@@ -241,7 +275,7 @@ private final class RecognizerBackend: Backend, @unchecked Sendable {
         guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition else {
             throw TranscriptionError.apiError(String(localized: "Apple speech recognition doesn't support this language."))
         }
-        let backend = RecognizerBackend(recognizer: recognizer, emit: emit, onError: onError)
+        let backend = RecognizerBackend(recognizer: recognizer, terms: terms, emit: emit, onError: onError)
         backend.lock.lock()
         backend.startRequest()
         backend.lock.unlock()
@@ -254,6 +288,7 @@ private final class RecognizerBackend: Backend, @unchecked Sendable {
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
+        request.contextualStrings = terms
         self.request = request
         samplesInRequest = 0
         openTasks += 1
