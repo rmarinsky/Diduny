@@ -166,7 +166,11 @@ final class PasteMarkController {
             backing: .buffered,
             defer: false
         )
-        panel.contentView = NSHostingView(rootView: PasteMarkView(model: model))
+        // The panel decides the size: a hosting view that resizes its window while the glide animates the
+        // frame re-enters AppKit's layout pass and stops the app (see `TypingHintPanel`).
+        let hosting = NSHostingView(rootView: PasteMarkView(model: model))
+        hosting.sizingOptions = []
+        panel.contentView = hosting
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false

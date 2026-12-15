@@ -26,6 +26,8 @@ final class SelectionActionsModel {
     var phrase: String?
     /// The words are open.
     var isOpen = false
+    /// The button's size: 1 is a 28 pt disc with 12.5 pt words (Settings > Mistyping > Button size).
+    var scale: CGFloat = 1
     /// A short confirmation that replaces the button.
     var note: String?
 
@@ -42,13 +44,12 @@ final class SelectionActionsModel {
     var menuOpensUp = false
 }
 
-/// The Diduny logo on a 42 pt disc (the prototype's 28 at 1.5×); the phrase opens to its right.
+/// The Diduny logo on a disc (28 pt at `model.scale` 1); the phrase opens to its right.
 struct SelectionChipView: View {
     let model: SelectionActionsModel
     var onTap: () -> Void
     var onHover: (Bool) -> Void
 
-    static let scale: CGFloat = 1.5
     /// Room around the button for its shadow and the hover growth.
     static let margin: CGFloat = 10
 
@@ -67,23 +68,24 @@ struct SelectionChipView: View {
     }
 
     private var chip: some View {
-        Button(action: onTap) {
-            HStack(spacing: 6 * Self.scale) {
+        let scale = model.scale
+        return Button(action: onTap) {
+            HStack(spacing: 6 * scale) {
                 Image(nsImage: .didunyLogo)
                     .resizable()
-                    .frame(width: 18 * Self.scale, height: 18 * Self.scale)
+                    .frame(width: 18 * scale, height: 18 * scale)
                 if model.isOpen, let phrase = model.phrase {
                     Text(verbatim: phrase)
-                        .font(.system(size: 12.5 * Self.scale, weight: .semibold))
+                        .font(.system(size: 12.5 * scale, weight: .semibold))
                         .foregroundStyle(DS.Palette.text)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.trailing, 7 * Self.scale)
+                        .padding(.trailing, 7 * scale)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -4)))
                 }
             }
-            .padding(.horizontal, 5 * Self.scale)
-            .frame(height: 28 * Self.scale)
+            .padding(.horizontal, 5 * scale)
+            .frame(height: 28 * scale)
             .background(Capsule().fill(DS.Palette.panel))
             .overlay(Capsule().strokeBorder(DS.Palette.tintBorder, lineWidth: 0.5))
             .shadow(color: .black.opacity(0.2), radius: 4, y: 2)

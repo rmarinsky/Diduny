@@ -120,7 +120,8 @@ actor RewriteEngine {
 
     /// Runs a tool to its end; nil when it could not start, failed or ran past `timeout`. Blocking.
     private static func output(
-        _ path: String, _ arguments: [String], input: String? = nil, environment: [String: String]?, timeout: TimeInterval
+        _ path: String, _ arguments: [String], input: String? = nil, environment: [String: String]?, timeout: TimeInterval,
+        started: (Process) -> Void = { _ in }
     ) -> String? {
         let process = Process()
         let pipe = Pipe()
@@ -133,6 +134,7 @@ actor RewriteEngine {
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
         guard (try? process.run()) != nil else { return nil }
+        started(process)
         let stop = DispatchWorkItem { process.terminate() }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: stop)
         if let input, let inputPipe {
@@ -149,8 +151,31 @@ actor RewriteEngine {
         return process.terminationStatus == 0 ? String(bytes: data, encoding: .utf8) : nil
     }
 
+    /// The tool of a request that is running, so a stopped request can stop it.
+    private final class Running: @unchecked Sendable {
+        private let lock = NSLock()
+        private var process: Process?
+        private var stopped = false
+
+        func started(_ process: Process) {
+            lock.withLock { self.process = process }
+            if lock.withLock({ stopped }) { process.terminate() }
+        }
+
+        func stop() {
+            lock.withLock { stopped = true; return process }?.terminate()
+        }
+    }
+
     private static func run(_ path: String, _ arguments: [String], input: String? = nil, timeout: TimeInterval) async -> String? {
-        await Task.detached { output(path, arguments, input: input, environment: environment, timeout: timeout) }.value
+        let running = Running()
+        return await withTaskCancellationHandler {
+            await Task.detached {
+                output(path, arguments, input: input, environment: environment, timeout: timeout, started: running.started)
+            }.value
+        } onCancel: {
+            running.stop()
+        }
     }
 
     func installed() async -> Set<RewriteProvider> {
@@ -263,13 +288,18 @@ actor RewriteEngine {
             session.process.terminate()
             if keepReady, claude == nil { claude = startClaude(model: model) }
         }
-        try session.send(["type": "user", "message": ["role": "user", "content": prompt]])
-        while let message = try await session.next() {
-            guard message["type"] as? String == "result" else { continue }
-            guard message["is_error"] as? Bool != true, let result = message["result"] as? String else { break }
-            return result
+        // A request that was stopped or ran out of time stops the tool, so the next request does not wait for it.
+        return try await withTaskCancellationHandler {
+            try session.send(["type": "user", "message": ["role": "user", "content": prompt]])
+            while let message = try await session.next() {
+                guard message["type"] as? String == "result" else { continue }
+                guard message["is_error"] as? Bool != true, let result = message["result"] as? String else { break }
+                return result
+            }
+            throw RewriteError.failed
+        } onCancel: {
+            session.process.terminate()
         }
-        throw RewriteError.failed
     }
 
     // MARK: - Codex
@@ -301,38 +331,46 @@ actor RewriteEngine {
     private func runCodex(_ prompt: String, model: String, keepReady: Bool) async throws -> String {
         let session = try await codexSession()
         do {
-            var thread: [String: Any] = [
-                "ephemeral": true, "sandbox": "read-only", "approvalPolicy": "never",
-                "cwd": Self.workingDirectory.path, "config": Self.codexNoTools,
-            ]
-            if !model.isEmpty { thread["model"] = model }
-            let started = try await session.call("thread/start", thread)
-            guard let threadID = (started["thread"] as? [String: Any])?["id"] as? String else { throw RewriteError.failed }
-            _ = try await session.call("turn/start", ["threadId": threadID, "input": [["type": "text", "text": prompt]]])
-            var answer: String?
-            while let message = try await session.next() {
-                let params = message["params"] as? [String: Any]
-                switch message["method"] as? String {
-                case "item/completed":
-                    if let item = params?["item"] as? [String: Any], item["type"] as? String == "agentMessage" {
-                        answer = item["text"] as? String
-                    }
-                case "turn/completed":
-                    guard (params?["turn"] as? [String: Any])?["status"] as? String == "completed", let answer else {
-                        throw RewriteError.failed
-                    }
-                    if !keepReady { stop(&codex) }
-                    return answer
-                default:
-                    break
-                }
+            return try await withTaskCancellationHandler {
+                try await self.codexTurn(prompt, model: model, keepReady: keepReady, session: session)
+            } onCancel: {
+                session.process.terminate()
             }
-            throw RewriteError.failed
         } catch {
             // A stopped turn leaves its messages in the pipe; the next request starts a clean server.
             stop(&codex)
             throw error
         }
+    }
+
+    private func codexTurn(_ prompt: String, model: String, keepReady: Bool, session: Session) async throws -> String {
+        var thread: [String: Any] = [
+            "ephemeral": true, "sandbox": "read-only", "approvalPolicy": "never",
+            "cwd": Self.workingDirectory.path, "config": Self.codexNoTools,
+        ]
+        if !model.isEmpty { thread["model"] = model }
+        let started = try await session.call("thread/start", thread)
+        guard let threadID = (started["thread"] as? [String: Any])?["id"] as? String else { throw RewriteError.failed }
+        _ = try await session.call("turn/start", ["threadId": threadID, "input": [["type": "text", "text": prompt]]])
+        var answer: String?
+        while let message = try await session.next() {
+            let params = message["params"] as? [String: Any]
+            switch message["method"] as? String {
+            case "item/completed":
+                if let item = params?["item"] as? [String: Any], item["type"] as? String == "agentMessage" {
+                    answer = item["text"] as? String
+                }
+            case "turn/completed":
+                guard (params?["turn"] as? [String: Any])?["status"] as? String == "completed", let answer else {
+                    throw RewriteError.failed
+                }
+                if !keepReady { stop(&codex) }
+                return answer
+            default:
+                break
+            }
+        }
+        throw RewriteError.failed
     }
 
     // MARK: - Gemini CLI

@@ -130,6 +130,16 @@ enum SelectionActionRules {
     }
 
     /// The words for this show; nil once `phraseLimit` phrases were shown, and then only the logo appears.
+    /// The pointer left the button, the menu and the styles: the menu closes, but not while the AI writes or
+    /// its result shows. A style is chosen in the list next to the menu, so the pointer is outside the menu then.
+    static func closesOnHoverOut(overButton: Bool, overMenu: Bool, overStyles: Bool, hasResult: Bool) -> Bool {
+        !overButton && !overMenu && !overStyles && !hasResult
+    }
+
+    /// The button's size in Settings: 1 is the 28 pt disc.
+    static let buttonScales: ClosedRange<Double> = 0.7 ... 1.5
+    static let defaultButtonScale = 1.0
+
     static func phrase(looksWrongLayout: Bool, shownCount: Int) -> SelectionPhrase? {
         guard shownCount < phraseLimit else { return nil }
         return looksWrongLayout ? .wrongLayout : .ideas

@@ -180,9 +180,9 @@ To ship a release:
    an animated GIF from `release-article/<name>.gif` (mark its scenes `section: "<name>"` in `scenario.js` and render it with
    `python3 scripts/render_release_gif.py --section <name> --out release-article/<name>.gif`). CI examines the format,
    the GIF files, and that `versions` ends with the next version. The release attaches the article as
-   `article.md` with its GIFs. In one hour or less, rmarinsky.com.ua shows it as a draft
-   (`/blog/drafts/<slug>/`, not indexed) and opens a "Publish" PR assigned to Roman. Roman merges that PR
-   to publish the article.
+   `article.md` with its GIFs and starts the build of rmarinsky.com.ua (secret `SITE_DEPLOY_TOKEN`; without it
+   the site's scheduled build picks the article up later). The article is public at `/blog/<slug>/` as soon
+   as the site builds: there is no draft step, so the release PR is where Roman reads it.
    Use `release:skip` only if Roman explicitly requests skipping that PR's release.
    Draft status and lack of merge authorization do not justify `release:skip`.
 3. Merge the PR.
