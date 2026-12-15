@@ -41,7 +41,7 @@ actor RewriteEngine {
             process.executableURL = URL(fileURLWithPath: path)
             process.arguments = arguments
             process.environment = RewriteEngine.environment
-            process.currentDirectoryURL = FileManager.default.temporaryDirectory
+            process.currentDirectoryURL = RewriteEngine.workingDirectory
             process.standardInput = input
             process.standardOutput = output
             process.standardError = FileHandle.nullDevice
@@ -85,6 +85,15 @@ actor RewriteEngine {
 
     // MARK: - Where the tools are
 
+    /// An empty folder the tools start in: the selected text can come from any page, and a tool that it
+    /// talks into reading "the project" finds nothing there.
+    fileprivate static let workingDirectory: URL = {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("diduny-rewrite", isDirectory: true)
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+
     /// The PATH of the person's login shell (where `claude`, `codex`, `gemini` and `node` live), then the usual folders.
     private static let searchPath: String = {
         let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
@@ -109,18 +118,23 @@ actor RewriteEngine {
 
     /// Runs a tool to its end; nil when it could not start, failed or ran past `timeout`. Blocking.
     private static func output(
-        _ path: String, _ arguments: [String], environment: [String: String]?, timeout: TimeInterval
+        _ path: String, _ arguments: [String], input: String? = nil, environment: [String: String]?, timeout: TimeInterval
     ) -> String? {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
         if let environment { process.environment = environment }
-        process.currentDirectoryURL = FileManager.default.temporaryDirectory
-        process.standardInput = FileHandle.nullDevice
+        process.currentDirectoryURL = RewriteEngine.workingDirectory
+        let inputPipe = input.map { _ in Pipe() }
+        process.standardInput = inputPipe ?? FileHandle.nullDevice
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
         guard (try? process.run()) != nil else { return nil }
+        if let input, let inputPipe {
+            try? inputPipe.fileHandleForWriting.write(contentsOf: Data(input.utf8))
+            try? inputPipe.fileHandleForWriting.close()
+        }
         let stop = DispatchWorkItem { process.terminate() }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: stop)
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
@@ -129,8 +143,8 @@ actor RewriteEngine {
         return process.terminationStatus == 0 ? String(bytes: data, encoding: .utf8) : nil
     }
 
-    private static func run(_ path: String, _ arguments: [String], timeout: TimeInterval) async -> String? {
-        await Task.detached { output(path, arguments, environment: environment, timeout: timeout) }.value
+    private static func run(_ path: String, _ arguments: [String], input: String? = nil, timeout: TimeInterval) async -> String? {
+        await Task.detached { output(path, arguments, input: input, environment: environment, timeout: timeout) }.value
     }
 
     func installed() async -> Set<RewriteProvider> {
@@ -270,13 +284,14 @@ actor RewriteEngine {
         return (result["data"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
     }
 
-    /// A new thread for each request (nothing kept between them); read-only, and it asks for no approvals.
+    /// A new thread for each request (nothing kept between them). The sandbox is read-only with no network and
+    /// web search is off, so text that talks the model into a command can change nothing and send nothing out.
     private func runCodex(_ prompt: String, model: String, keepReady: Bool) async throws -> String {
         let session = try await codexSession()
         do {
             var thread: [String: Any] = [
                 "ephemeral": true, "sandbox": "read-only", "approvalPolicy": "never",
-                "cwd": FileManager.default.temporaryDirectory.path,
+                "cwd": Self.workingDirectory.path, "config": ["web_search": "disabled"],
             ]
             if !model.isEmpty { thread["model"] = model }
             let started = try await session.call("thread/start", thread)
@@ -312,8 +327,11 @@ actor RewriteEngine {
 
     private func runGemini(_ prompt: String, model: String) async throws -> String {
         guard let path = Self.path(for: .gemini) else { throw RewriteError.notInstalled }
-        let arguments = ["--skip-trust", "-o", "json"] + (model.isEmpty ? [] : ["-m", model]) + ["-p", prompt]
-        guard let text = await Self.run(path, arguments, timeout: 120),
+        // The empty folder is not trusted, so Gemini keeps its default mode: without a person to approve them,
+        // commands, edits and web requests are refused. The text goes in on standard input, not in the arguments.
+        let arguments = ["--approval-mode", "default", "-o", "json"] + (model.isEmpty ? [] : ["-m", model])
+            + ["-p", "Do the task above. Use no tools."]
+        guard let text = await Self.run(path, arguments, input: prompt, timeout: 120),
               let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
               let response = object["response"] as? String
         else { throw RewriteError.failed }
