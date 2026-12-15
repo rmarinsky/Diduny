@@ -11,11 +11,12 @@
 // sample clipboard history). System Settings shows the Mac's Apple account, so that row is masked.
 // 2.30 frames come from window-ID captures only (`screencapture -o -l <id>` of the capture app's windows,
 // put together on a plain background or the desktop picture), so no other app is in them:
-// selection-actions, selection-word (demo "Notes" window with the Diduny button and its menu), edge-tab,
+// selection-actions, selection-word, selection-styles, selection-rewritten (demo "Notes" window with the Diduny
+// button and its menu; the last two on a 1000×712 canvas), styles (window 1500×1000, padded), edge-tab,
 // edge-home (tab and panel at top center), dictation-limit (--ui-testing-quota=used-up), models,
 // account, account-merge (--ui-testing-account-merge=sample, demo accounts at example.com).
 // `section` names the article GIF a scene belongs to (release-article/<section>.gif).
-// Preview: open release-demo/player.html. Render: python3 scripts/render_release_gif.py --fps 10 (42 s; 12 fps is over 6 MB),
+// Preview: open release-demo/player.html. Render: python3 scripts/render_release_gif.py --fps 9 (47 s; 10 fps is over 6 MB),
 // article GIFs: python3 scripts/render_release_gif.py --section <name> --out release-article/<name>.gif
 //
 // Rects are [x, y, w, h] in the 1000×712 window space of the frames. "full" = whole window.
@@ -27,6 +28,8 @@ const APPLE_ACCOUNT = [18, 122, 212, 88];
 const NOTES = [71, 85, 738, 395];
 const WRONG_TEXT = [71, 167, 548, 250];
 const WORD_TEXT = [333, 119, 643, 238];
+const STYLES_MENU = [300, 110, 640, 420];
+const STYLES_PAGE = [178, 20, 520, 370];
 const EDGE_PANEL = [175, 59, 650, 448];
 const LIMIT_PANEL = [175, 59, 650, 557];
 const ACCOUNT_TOP = [171, 40, 420, 290];
@@ -71,7 +74,7 @@ window.SCENARIO = {
     {
       frame: "sel-wrong-menu", duration: 2600, section: "selection-button",
       camera: [[0, WRONG_TEXT]],
-      highlight: { rect: [258, 225, 350, 72], at: 200 },
+      highlight: { rect: [280, 275, 306, 47], at: 200 },
       uk: "Набрали не в тій розкладці? Змінити розкладку",
       en: "Typed in the wrong layout? Switch layout",
     },
@@ -82,10 +85,30 @@ window.SCENARIO = {
       en: "One word: translate it or add it to Vocabulary",
     },
     {
-      frame: "sel-word-menu", duration: 2600, section: "selection-button", enter: "slide",
+      frame: "sel-word-menu", duration: 2600, section: "selection-button", enter: "slide", articleOnly: true,
       camera: [[0, WORD_TEXT]],
       uk: "Одне слово: переклад або у Словник",
       en: "One word: translate it or add it to Vocabulary",
+    },
+    {
+      frame: "sel-styles", duration: 2800, enter: "slide", section: "selection-button",
+      camera: [[0, STYLES_MENU]],
+      highlight: { rect: [625, 430, 254, 25], at: 600 },
+      uk: "«Перефразувати»: стилі відкриваються збоку, без кліку",
+      en: "Rewrite: the styles open at the side, no click",
+    },
+    {
+      frame: "sel-rewritten", duration: 2600, section: "selection-button",
+      camera: [[0, STYLES_MENU]],
+      highlight: { rect: [361, 226, 254, 25], at: 500 },
+      uk: "Спершу видно результат. «Замінити» ставить його замість виділеного",
+      en: "The result shows first. Replace puts it over the selection",
+    },
+    {
+      frame: "styles", duration: 2800, enter: "slide",
+      camera: [[0, "full"], [400, STYLES_PAGE]],
+      uk: "Сторінка «Стилі»: свої стилі, емодзі та вибір ШІ-провайдера",
+      en: "The Styles page: your own styles, emoji and the AI provider",
     },
     {
       frame: "edge-empty", duration: 1400, enter: "slide", section: "edge-tab", articleOnly: true,
