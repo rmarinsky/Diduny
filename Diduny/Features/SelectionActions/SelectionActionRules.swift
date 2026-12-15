@@ -136,6 +136,14 @@ enum SelectionActionRules {
         !overButton && !overMenu && !overStyles && !hasResult
     }
 
+    /// A result of more than `resultCardLength` characters, or of several paragraphs, shows as a wide card;
+    /// a short one stays in the menu.
+    static let resultCardLength = 200
+    static func showsResultCard(_ result: String?) -> Bool {
+        guard let result else { return false }
+        return result.count > resultCardLength || result.contains("\n\n")
+    }
+
     /// The button's size in Settings: 1 is the 28 pt disc.
     static let buttonScales: ClosedRange<Double> = 0.7 ... 1.5
     static let defaultButtonScale = 1.0

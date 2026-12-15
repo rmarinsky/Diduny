@@ -3,7 +3,7 @@
   "en": {
     "headline": "Rewrite stays open, and the selection button is smaller",
     "highlights": [
-      "Rewrite from the selection button now finishes: after you choose a style, the menu stays open while the AI writes and until you use the result. Before, it closed as soon as the style was chosen.",
+      "Rewrite from the selection button now finishes: after you choose a style, the menu stays open while the AI writes and until you use the result. Before, it closed as soon as the style was chosen. A long result shows as a wider card: paragraphs, a scroll inside, and Replace, Another style and Copy as buttons.",
       "The button on selected text is one third smaller. Mistyping → Button size makes the logo and the words bigger or smaller together.",
       "A rewrite or AI translation that was stopped or ran out of time no longer holds up the next one, with Claude Code, Codex and Gemini CLI."
     ]
@@ -11,7 +11,7 @@
   "uk": {
     "headline": "Перефразування не закривається, а кнопка на виділеному тексті менша",
     "highlights": [
-      "Перефразування з кнопки на виділеному тексті тепер доходить до кінця: після вибору стилю меню лишається відкритим, поки ШІ пише і поки ви не використаєте результат. Раніше воно закривалося одразу після вибору стилю.",
+      "Перефразування з кнопки на виділеному тексті тепер доходить до кінця: після вибору стилю меню лишається відкритим, поки ШІ пише і поки ви не використаєте результат. Раніше воно закривалося одразу після вибору стилю. Довгий результат показується ширшою карткою: абзаци, прокрутка всередині та кнопки «Замінити», «Інший стиль» і «Копіювати».",
       "Кнопка на виділеному тексті на третину менша. В Одруківки → Розмір кнопки логотип і слова можна збільшити чи зменшити разом.",
       "Перефразування чи переклад ШІ, які зупинили або які не вклалися в час, більше не затримують наступний запит до Claude Code, Codex і Gemini CLI."
     ]

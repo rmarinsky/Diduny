@@ -53,4 +53,24 @@ final class StylesRenderTests {
         model.highlighted = 1
         try write(SelectionMenuView(model: model, onMore: {}).fixedSize().background(DS.Palette.window), name: "styles-menu", appearance: appearance)
     }
+
+    @Test("a long rewrite shows as a card 440 pt wide that scrolls past 230 pt of text", arguments: ["light", "dark"])
+    func resultCard(_ appearance: String) throws {
+        let model = SelectionActionsModel()
+        model.showsMore = true
+        model.header = "🙂 Friendly · AI"
+        let paragraph = "Hi Olena! I wanted to check on the November report: we agreed on Friday, and I have not seen it yet. "
+        model.result = Array(repeating: paragraph + paragraph, count: 6).joined(separator: "\n\n")
+        model.rows = [
+            .init(id: 0, icon: "text.insert", title: "Replace") {},
+            .init(id: 1, icon: "pencil.line", title: "Another style") {},
+            .init(id: 2, icon: "doc.on.doc", title: "Copy") {},
+        ]
+        let view = SelectionMenuView(model: model, onMore: {}).fixedSize()
+        let size = NSHostingView(rootView: view).fittingSize
+        #expect(size.width == SelectionMenuView.cardWidth + 2 * SelectionMenuView.margin)
+        // Header, 230 pt of text, the line and the buttons; the rest of the text scrolls.
+        #expect(size.height > 230 + 2 * SelectionMenuView.margin && size.height < 340 + 2 * SelectionMenuView.margin)
+        try write(view.background(DS.Palette.window), name: "styles-result-card", appearance: appearance)
+    }
 }

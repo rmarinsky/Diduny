@@ -50,6 +50,15 @@ struct SelectionActionRulesTests {
         #expect(!SelectionActionRules.closesOnHoverOut(overButton: false, overMenu: false, overStyles: false, hasResult: true))
     }
 
+    @Test("a long result or one in paragraphs shows as a card; a short one and no result stay in the menu")
+    func resultCard() {
+        #expect(SelectionActionRules.showsResultCard(String(repeating: "a", count: 201)))
+        #expect(SelectionActionRules.showsResultCard("Hi Olena,\n\nThanks."))
+        #expect(!SelectionActionRules.showsResultCard(String(repeating: "a", count: 200)))
+        #expect(!SelectionActionRules.showsResultCard(""))
+        #expect(!SelectionActionRules.showsResultCard(nil))
+    }
+
     // MARK: - Rows
 
     @Test("wrong layout: Switch layout first, then Translate, Translate with AI, Rewrite, Add to vocabulary for one word, Copy")
