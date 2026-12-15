@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Settings > Local models (design-spec 7.10, changes/04): one table for Parakeet V3, Apple Speech and
-/// the 12 Whisper models, then the Whisper options.
+/// Settings > Local models (design-spec 7.10, changes/04): one table for the Parakeet models, Apple Speech
+/// and the 12 Whisper models, then the Whisper options.
 struct OfflineModelsSettingsView: View {
     @State private var model = LocalModelsModel(
         whisper: WhisperModelManagerStore(),
-        parakeet: ParakeetModelController.shared,
+        parakeet: ParakeetModelsStore(),
         isAppleSpeechAvailable: AppleBenchmarkEngine().availability() == .ready,
         yourLanguages: SettingsStorage.shared.yourLanguages,
         parakeetVocabulary: !ParakeetVocabulary.terms().isEmpty
@@ -19,7 +19,8 @@ struct OfflineModelsSettingsView: View {
                 compareAndTest
             }
         }
-        .onAppear { ParakeetModelController.shared.refresh() }
+        // The Benchmark can download a Parakeet model through `ParakeetModelStore` directly.
+        .onAppear { ParakeetModel.allCases.forEach { ParakeetModelController.of($0).refresh() } }
         // Escape and leaving the page count as Keep (design-spec 4.12).
         .onExitCommand { model.keep() }
         .onDisappear { model.keep() }

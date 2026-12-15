@@ -2585,7 +2585,7 @@
 
 /* About: attribution for the word frequency lists used by layout fixes */
 "Word frequency lists: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)" = "Частотні списки слів: [FrequencyWords](https://github.com/hermitdave/FrequencyWords), автор Hermit Dave, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)";
-"Parakeet models: [parakeet-tdt-0.6b-v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) and [parakeet-ctc-110m](https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml) by NVIDIA, Core ML by FluidInference, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)" = "Моделі Parakeet: [parakeet-tdt-0.6b-v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) і [parakeet-ctc-110m](https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml) від NVIDIA, Core ML від FluidInference, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)";
+"Parakeet models: [parakeet-tdt-0.6b-v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) and [parakeet-ctc-110m](https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml) by NVIDIA, [Parakeet Ultra](https://huggingface.co/FluidInference/parakeet-ultra-coreml) and [Parakeet Redux](https://huggingface.co/FluidInference/parakeet-redux-coreml) by moondream, [Phonon-2](https://huggingface.co/FluidInference/phonon-2-coreml) by Fermion Research, Core ML by FluidInference, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)" = "Моделі Parakeet: [parakeet-tdt-0.6b-v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) і [parakeet-ctc-110m](https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml) від NVIDIA, [Parakeet Ultra](https://huggingface.co/FluidInference/parakeet-ultra-coreml) і [Parakeet Redux](https://huggingface.co/FluidInference/parakeet-redux-coreml) від moondream, [Phonon-2](https://huggingface.co/FluidInference/phonon-2-coreml) від Fermion Research, Core ML від FluidInference, усі [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)";
 "Dictation, meetings" = "Диктування, зустрічі";
 "Auto-paste, layout fixes, Convert" = "Автовставка, виправлення розкладки, Convert";
 "Auto-paste, layout fixes, Convert. If the switch in System Settings is already on, turn it off and on again." = "Автовставка, виправлення розкладки, Convert. Якщо перемикач у System Settings уже ввімкнено, вимкніть і ввімкніть його знову.";
@@ -2912,3 +2912,10 @@
 "Free" = "Безкоштовний";
 "email code" = "код на пошту";
 "Advanced" = "Додатково";
+"25 languages · fast" = "25 мов · швидка";
+"25 languages · most accurate" = "25 мов · найточніша";
+"25 languages · smallest · first start takes minutes" = "25 мов · найменша · перший запуск триває кілька хвилин";
+"English only · accurate" = "Лише англійська · точна";
+"English only · fastest" = "Лише англійська · найшвидша";
+"English only · smallest" = "Лише англійська · найменша";
+"Needs macOS 15 or later." = "Потрібна macOS 15 або новіша.";

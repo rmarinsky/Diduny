@@ -152,6 +152,7 @@ final class SettingsStorage {
         case translateSelectedTextHotkeyPressCount
         case transcriptionProvider
         case selectedWhisperModel
+        case selectedParakeetModel
         case whisperLanguage
         case whisperPrompt
         case favoriteLanguages
@@ -713,6 +714,12 @@ final class SettingsStorage {
     var selectedWhisperModel: String {
         get { defaults.string(forKey: Key.selectedWhisperModel.rawValue) ?? "" }
         set { defaults.set(newValue, forKey: Key.selectedWhisperModel.rawValue) }
+    }
+
+    /// The Parakeet model the Parakeet engine uses (`ParakeetModel` raw value); V3 by default.
+    var selectedParakeetModel: ParakeetModel {
+        get { defaults.string(forKey: Key.selectedParakeetModel.rawValue).flatMap(ParakeetModel.init(rawValue:)) ?? .v3 }
+        set { defaults.set(newValue.rawValue, forKey: Key.selectedParakeetModel.rawValue) }
     }
 
     // MARK: - Whisper Local Settings

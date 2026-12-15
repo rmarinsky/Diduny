@@ -17,9 +17,9 @@ enum ParakeetVocabulary {
         Array(SpeechUserContext.vocabularyTerms(settings: settings).prefix(termsLimit))
     }
 
-    /// Parakeet's size in Local models: with the vocabulary model when the person has words.
-    static func parakeetDownloadBytes(hasWords: Bool) -> Int64 {
-        ParakeetProvider.downloadBytes + (hasWords ? downloadBytes : 0)
+    /// A Parakeet model's size in Local models: with the vocabulary model when the person has words.
+    static func parakeetDownloadBytes(hasWords: Bool, parakeetBytes: Int64 = ParakeetProvider.downloadBytes) -> Int64 {
+        parakeetBytes + (hasWords ? downloadBytes : 0)
     }
 
     static func download(progress: @escaping @Sendable (Double) -> Void) async throws {
@@ -35,11 +35,12 @@ enum ParakeetVocabulary {
     static func downloadWithParakeet(
         terms: [String],
         progress: @escaping @Sendable (Double) -> Void,
+        parakeetBytes: Int64 = ParakeetProvider.downloadBytes,
         parakeet: (@escaping @Sendable (Double) -> Void) async throws -> Void,
         vocabularyModel: (@escaping @Sendable (Double) -> Void) async throws -> Void
     ) async throws {
         guard !terms.isEmpty else { return try await parakeet(progress) }
-        let share = Double(ParakeetProvider.downloadBytes) / Double(parakeetDownloadBytes(hasWords: true))
+        let share = Double(parakeetBytes) / Double(parakeetDownloadBytes(hasWords: true, parakeetBytes: parakeetBytes))
         try await parakeet { progress($0 * share) }
         do {
             try await vocabularyModel { progress(share + $0 * (1 - share)) }

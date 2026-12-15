@@ -142,6 +142,9 @@ struct ModelTable: View {
             cell(DS.ModelTable.model) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: row.name).font(DS.ModelTable.modelFont)
+                    if let subtitle = row.subtitle {
+                        Text(verbatim: subtitle).font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
+                    }
                     if row.isRecommended {
                         Text("Recommended").font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
                     }

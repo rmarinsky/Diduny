@@ -26,6 +26,8 @@ struct ModelTableModelTests {
     private let turbo = "ggml-large-v3-turbo"
     private let multilingualNotTurbo = ["ggml-tiny", "ggml-base", "ggml-small", "ggml-medium", "ggml-large-v2", "ggml-large-v3"]
     private let englishOnly = ["ggml-tiny.en", "ggml-base.en", "ggml-small.en", "ggml-medium.en"]
+    private let parakeetMultilingual: Set = ["parakeet-v3", "parakeet-ultra", "parakeet-redux"]
+    private let parakeetEnglish: Set = ["parakeet-v2", "parakeet-phonon2", "parakeet-110m"]
 
     // MARK: Actions cell
 
@@ -66,7 +68,7 @@ struct ModelTableModelTests {
         parakeet.state = .downloading(0.4)
         #expect(model.action(for: r) == .downloading(percent: 40))
         parakeet.state = .downloaded
-        #expect(model.action(for: r) == .ready)
+        #expect(model.action(for: r) == .active)
         #expect(model.action(for: r).showsTrash)
         model.askToDelete(r)
         #expect(model.action(for: r) == .askingDelete(size: "480 MB"))
@@ -161,10 +163,55 @@ struct ModelTableModelTests {
         #expect(missing.action(for: try row(missing, "apple-speech")) == .notOnThisMac)
     }
 
+    @Test("Each Parakeet model is a row: download, use, delete; one is Active")
+    func parakeetModels() throws {
+        let parakeet = FakeParakeetModelStore(.downloaded)
+        let model = make(parakeet: parakeet)
+        let ultra = try row(model, "parakeet-ultra")
+        #expect(ultra.name == "Parakeet Ultra")
+        #expect(ultra.subtitle == "25 languages · most accurate")
+        #expect(ultra.sizeText == "630 MB")
+        #expect(!ultra.isRecommended)
+        #expect(model.action(for: ultra) == .download)
+        model.download(ultra)
+        #expect(model.action(for: ultra) == .downloading(percent: 0))
+        parakeet.states[.ultra] = .downloaded
+        #expect(model.action(for: ultra) == .use)
+        model.use(ultra)
+        #expect(parakeet.selectedModel == .ultra)
+        #expect(model.action(for: ultra) == .active)
+        #expect(model.action(for: try row(model, "parakeet-v3")) == .use)
+        model.askToDelete(ultra)
+        model.confirmDelete(ultra)
+        #expect(parakeet.selectedModel == .v3)
+        #expect(model.action(for: try row(model, "parakeet-v3")) == .active)
+    }
+
+    @Test("English-only Parakeet models say English; the others list 25 languages")
+    func parakeetLanguages() throws {
+        let model = make()
+        for id in parakeetEnglish { #expect(try row(model, id).languages == .englishOnly) }
+        for id in parakeetMultilingual {
+            if case let .list(title, _) = try row(model, id).languages { #expect(title == "25") } else { Issue.record("\(id) list") }
+        }
+        #expect(try row(model, "parakeet-110m").subtitle == "English only · smallest")
+    }
+
+    @Test("A Parakeet model this macOS can't run shows Not on this Mac")
+    func parakeetUnsupported() throws {
+        let parakeet = FakeParakeetModelStore(.downloaded)
+        parakeet.unsupported = [.redux, .phonon2]
+        let model = make(parakeet: parakeet)
+        #expect(model.action(for: try row(model, "parakeet-redux")) == .notOnThisMac)
+        #expect(model.action(for: try row(model, "parakeet-phonon2")) == .notOnThisMac)
+        #expect(try row(model, "parakeet-redux").help == "Needs macOS 15 or later.")
+        #expect(model.action(for: try row(model, "parakeet-ultra")) == .download)
+    }
+
     @Test("Parakeet row is hidden on Intel")
     func intel() {
         let model = make(parakeet: FakeParakeetModelStore(.notDownloaded, isSupportedHardware: false))
-        #expect(!model.rows.contains { $0.id == "parakeet-v3" })
+        #expect(!model.rows.contains { $0.id.hasPrefix("parakeet-") })
         #expect(model.rows.count == 13)
     }
 
@@ -185,9 +232,10 @@ struct ModelTableModelTests {
         let model = make()
         model.languageFilter = "uk"
         let multilingual = Set(WhisperModelManager.availableModels.filter { !$0.isEnglishOnly }.map(\.name))
-        #expect(Set(model.rows.map(\.id)) == multilingual.union(["parakeet-v3", "apple-speech"]))
+        #expect(Set(model.rows.map(\.id)) == multilingual.union(parakeetMultilingual).union(["apple-speech"]))
         model.languageFilter = "en"
-        #expect(Set(model.rows.map(\.id)) == multilingual.union(englishOnly).union(["parakeet-v3", "apple-speech"]))
+        #expect(Set(model.rows.map(\.id)) == multilingual.union(englishOnly).union(parakeetMultilingual).union(parakeetEnglish)
+            .union(["apple-speech"]))
         model.languageFilter = "ja"
         #expect(model.rows.contains { $0.id == "apple-speech" })
         #expect(!model.rows.contains { $0.id == "parakeet-v3" })
@@ -222,8 +270,9 @@ struct ModelTableModelTests {
     @Test("T4-SORT-01 sort by speed")
     func sortSpeed() {
         let ids = make().rows.map(\.id)
-        #expect(Array(ids.prefix(9)) == [
-            "parakeet-v3", turbo, "apple-speech", "ggml-tiny", "ggml-tiny.en", "ggml-base", "ggml-base.en",
+        #expect(Array(ids.prefix(14)) == [
+            "parakeet-v3", turbo, "apple-speech",
+            "parakeet-ultra", "parakeet-redux", "parakeet-v2", "parakeet-phonon2", "parakeet-110m", "ggml-tiny", "ggml-tiny.en", "ggml-base", "ggml-base.en",
             "ggml-large-v3-turbo-q5_0", "ggml-small"
         ])
     }
@@ -232,8 +281,10 @@ struct ModelTableModelTests {
     func sortAccuracy() {
         let model = make()
         model.sort = .accuracy
-        #expect(Array(model.rows.map(\.id).prefix(6)) == [
-            turbo, "parakeet-v3", "apple-speech", "ggml-large-v3", "ggml-large-v2", "ggml-large-v3-turbo-q5_0"
+        #expect(Array(model.rows.map(\.id).prefix(11)) == [
+            turbo, "parakeet-v3", "apple-speech",
+            "parakeet-ultra", "parakeet-redux", "parakeet-v2", "parakeet-phonon2", "parakeet-110m",
+            "ggml-large-v3", "ggml-large-v2", "ggml-large-v3-turbo-q5_0"
         ])
     }
 

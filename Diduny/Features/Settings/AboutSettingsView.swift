@@ -26,7 +26,7 @@ struct AboutSettingsView: View {
                     .font(DS.Font.callout)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, DS.Space.xs)
-                Text("Parakeet models: [parakeet-tdt-0.6b-v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) and [parakeet-ctc-110m](https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml) by NVIDIA, Core ML by FluidInference, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)")
+                Text("Parakeet models: [parakeet-tdt-0.6b-v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) and [parakeet-ctc-110m](https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml) by NVIDIA, [Parakeet Ultra](https://huggingface.co/FluidInference/parakeet-ultra-coreml) and [Parakeet Redux](https://huggingface.co/FluidInference/parakeet-redux-coreml) by moondream, [Phonon-2](https://huggingface.co/FluidInference/phonon-2-coreml) by Fermion Research, Core ML by FluidInference, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)")
                     .font(DS.Font.callout)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, DS.Space.xs)

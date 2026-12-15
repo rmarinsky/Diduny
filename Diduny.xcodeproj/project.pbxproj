@@ -60,6 +60,7 @@
 		1526F2FFB48A3B22A9C11699 /* EdgeCommandHomeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29AE6DD9E19E2AA853DE3C72 /* EdgeCommandHomeTests.swift */; };
 		154F9E85CEDA37FE7E88EE36 /* CloudTranscriptionServiceE2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2D4C4C36B3BB89D1A2E8BD /* CloudTranscriptionServiceE2ETests.swift */; };
 		15E1FEBDBF07D0B476F2C59E /* LiveOutputPreviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12327D2AC604EFEE747294 /* LiveOutputPreviewTests.swift */; };
+		15E29A69343F10D6EF5727EC /* ParakeetModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A261A6B32B08E454B9DDB9 /* ParakeetModel.swift */; };
 		168C15718E5F8057493D7D4E /* TranscribeChoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 427186C382E3A715A45C4E37 /* TranscribeChoiceTests.swift */; };
 		174D89A2708253AB4BBDC7C0 /* KeyboardFocusRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323994D05952C2AB0A25B85 /* KeyboardFocusRing.swift */; };
 		18CCC43AE26BEADDDDD61E02 /* VocabularyDecisionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA4BA8279102ED59E5FF0C37 /* VocabularyDecisionsView.swift */; };
@@ -729,6 +730,7 @@
 		102A9DA43CCD60D39228F644 /* PushToTalkNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushToTalkNotifications.swift; sourceTree = "<group>"; };
 		115D11D75B563AD54FA4609F /* DictationEngineSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationEngineSwitcher.swift; sourceTree = "<group>"; };
 		118CE8BCA0160E31FD916B10 /* AudioDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDevice.swift; sourceTree = "<group>"; };
+		11A261A6B32B08E454B9DDB9 /* ParakeetModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetModel.swift; sourceTree = "<group>"; };
 		11CA43BB5884401AFD6F3CB0 /* OfflineVocabularyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineVocabularyTests.swift; sourceTree = "<group>"; };
 		11D5082853C0D7ADC54C890F /* ModelTableModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTableModelTests.swift; sourceTree = "<group>"; };
 		11E17065C8B17057D68CD2F8 /* LivePanelState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePanelState.swift; sourceTree = "<group>"; };
@@ -2051,6 +2053,7 @@
 				26EB5CB0C15E2F11E1B556B1 /* BenchmarkEngines.swift */,
 				0452A6DF247C342955ED9597 /* BenchmarkRunner.swift */,
 				AD72478A6070FC0FA16CA272 /* OnDeviceLanguage.swift */,
+				11A261A6B32B08E454B9DDB9 /* ParakeetModel.swift */,
 				8CFE00C6C526FB8ABC10A5CE /* ParakeetModelController.swift */,
 				75B15E2948E6F9883F975167 /* ParakeetVocabulary.swift */,
 				FB93B3DC69D2A146AF853265 /* WordDiff.swift */,
@@ -2924,6 +2927,7 @@
 				98220A462B8E3D7930AE7A3D /* PanelBoxes.swift in Sources */,
 				76577D803C41F1F75371C47B /* PanelButtons.swift in Sources */,
 				C2166F8180638E5ADD7039F3 /* PanelHeader.swift in Sources */,
+				15E29A69343F10D6EF5727EC /* ParakeetModel.swift in Sources */,
 				B43DF5E9A6808BB10B28A69B /* ParakeetModelController.swift in Sources */,
 				508CBE565638EE0EC4A86F21 /* ParakeetProvider.swift in Sources */,
 				E5D584F087D536B297B85329 /* ParakeetVocabulary.swift in Sources */,

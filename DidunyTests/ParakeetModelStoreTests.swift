@@ -197,3 +197,47 @@ struct ParakeetModelStoreTests {
         #expect(!load.removedWhileWriting)
     }
 }
+
+@Suite("Parakeet models: support, selection, Benchmark ids, vocabulary model")
+struct ParakeetModelTests {
+    @Test("Intel runs none; macOS 14 runs all but Redux and Phonon-2; macOS 15 runs all")
+    func support() {
+        for model in ParakeetModel.allCases {
+            #expect(!model.isSupported(appleSilicon: false, macOSMajor: 26))
+            #expect(model.isSupported(appleSilicon: true, macOSMajor: 15))
+        }
+        let onSonoma = ParakeetModel.allCases.filter { $0.isSupported(appleSilicon: true, macOSMajor: 14) }
+        #expect(onSonoma == [.v3, .ultra, .v2, .tdtCtc110m])
+    }
+
+    @Test("V3 is selected by default and when the stored value is unknown; a choice is kept")
+    func selection() throws {
+        let suite = "ParakeetModelTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStorage(defaults: defaults)
+        #expect(settings.selectedParakeetModel == .v3)
+        settings.selectedParakeetModel = .ultra
+        #expect(settings.selectedParakeetModel == .ultra)
+        defaults.set("gone", forKey: "selectedParakeetModel")
+        #expect(settings.selectedParakeetModel == .v3)
+    }
+
+    @Test("Benchmark has one engine per model this Mac runs; V3 keeps parakeet-v3")
+    func benchmarkIDs() {
+        let all = BenchmarkEngineCatalog.parakeetEngines { _ in true }.map(\.id)
+        #expect(all == ["parakeet-v3", "parakeet-ultra", "parakeet-redux", "parakeet-v2", "parakeet-phonon2", "parakeet-110m"])
+        #expect(ParakeetModel.v3.engineID == STTProviderID.parakeet)
+        let names = BenchmarkEngineCatalog.parakeetEngines { $0 != .redux }.map(\.name)
+        #expect(names == ["Parakeet V3", "Parakeet Ultra", "Parakeet V2", "Phonon-2", "Parakeet 110M"])
+        #expect(BenchmarkEngineCatalog.parakeetEngines { _ in false }.isEmpty)
+    }
+
+    @Test("The vocabulary model stays while another Parakeet model is downloaded")
+    func vocabularyModel() {
+        let downloaded: Set<ParakeetModel> = [.v3, .ultra]
+        #expect(ParakeetModel.keepsVocabularyModel(afterDeleting: .v3) { downloaded.contains($0) })
+        #expect(!ParakeetModel.keepsVocabularyModel(afterDeleting: .v3) { $0 == .v3 })
+        #expect(!ParakeetModel.keepsVocabularyModel(afterDeleting: .v3) { _ in false })
+    }
+}
