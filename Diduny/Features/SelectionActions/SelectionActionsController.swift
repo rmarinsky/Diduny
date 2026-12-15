@@ -23,6 +23,8 @@ final class SelectionActionsController {
         let looksWrongLayout: Bool
         /// Diduny's own read-only text: nothing can be pasted over it.
         let isInDiduny: Bool
+        /// Not a selection: text Diduny has just pasted, which ends at the caret, and the styles offered for it.
+        var offer: [RewriteStyle]?
     }
 
     /// What a row marked AI asks the provider for.
@@ -36,6 +38,8 @@ final class SelectionActionsController {
         static let logoIn: Duration = .milliseconds(90)
         static let phraseIn: Duration = .milliseconds(110)
         static let phraseHold: Duration = .milliseconds(1500)
+        /// The offer after a paste stays this long, then leaves.
+        static let offerHold: Duration = .seconds(4)
         static let fold: Duration = .milliseconds(90)
         /// The pointer rests on the button this long and the menu opens.
         static let hoverOpen: Duration = .milliseconds(300)
@@ -263,6 +267,49 @@ final class SelectionActionsController {
         showChip(phrase: phrase?.text)
     }
 
+    /// After a dictation or a voice translation is pasted: the button at the caret with a question and a → key.
+    /// The right arrow, a click or the pointer opens the styles chosen for that mode in Settings > Styles; a
+    /// style replaces the pasted text. Any other key, a click elsewhere or four seconds remove it.
+    /// False when nothing is offered: no provider, no styles chosen, or a text too long.
+    func offerRewrite(of text: String, translation: Bool, at caret: CGRect) -> Bool {
+        let styles = SelectionActionRules.offeredStyles(ids: settings.rewriteOfferStyleIDs(translation: translation), from: settings.rewriteStyles)
+            .filter { RewriteService.provider(for: $0, settings: settings) != nil }
+        let app = NSWorkspace.shared.frontmostApplication
+        guard !styles.isEmpty, text.count <= SelectionActionRules.maxLength, app?.bundleIdentifier != Bundle.main.bundleIdentifier else { return false }
+        selection = Selection(text: text, bundleID: app?.bundleIdentifier, appName: app?.localizedName ?? "", end: caret,
+                              converted: nil, looksWrongLayout: false, isInDiduny: false, offer: styles)
+        Log.app.info("[SelectionActions] rewrite offered after a paste, chars=\(text.count, privacy: .public) translation=\(translation, privacy: .public)")
+        showChip(phrase: translation ? String(localized: "Fix or normalize?") : String(localized: "Rewrite?"))
+        return true
+    }
+
+    /// Selects `text` when it ends at the caret, so a paste goes over it. False when the app does not let the
+    /// selection be set, or other text is there. Blocking; call off the main thread.
+    nonisolated static func selectBeforeCaret(_ text: String) -> Bool {
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.25)
+        var focusedRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focusedRef) == .success,
+              let focusedRef, CFGetTypeID(focusedRef) == AXUIElementGetTypeID()
+        else { return false }
+        let element = focusedRef as! AXUIElement // swiftlint:disable:this force_cast
+        var caretRef: CFTypeRef?
+        var caret = CFRange()
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &caretRef) == .success,
+              let caretRef, CFGetTypeID(caretRef) == AXValueGetTypeID(),
+              AXValueGetValue(caretRef as! AXValue, .cfRange, &caret), // swiftlint:disable:this force_cast
+              caret.length == 0,
+              var range = SelectionActionRules.pastedRange(caret: caret.location, length: text.utf16.count),
+              let value = AXValueCreate(.cfRange, &range),
+              AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, value) == .success
+        else { return false }
+        var selectedRef: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &selectedRef)
+        if selectedRef as? String == text { return true }
+        AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, caretRef)
+        return false
+    }
+
     /// The focused element's selected text, whether it is a password field, and the selection end.
     /// Blocking; call off the main thread.
     nonisolated static func readSelection() -> (text: String?, isSecure: Bool, end: CGRect?) {
@@ -294,6 +341,7 @@ final class SelectionActionsController {
         model.note = nil
         model.phrase = phrase
         model.scale = settings.selectionActionsButtonScale
+        model.showsArrowKey = selection.offer != nil
         model.isOpen = false
         model.logoShown = false
         overButton = false
@@ -313,8 +361,9 @@ final class SelectionActionsController {
             try? await Task.sleep(for: Timing.logoIn)
             guard !Task.isCancelled, phrase != nil else { return fold() }
             model.isOpen = true
-            try? await Task.sleep(for: Timing.phraseIn + Timing.phraseHold)
+            try? await Task.sleep(for: selection.offer == nil ? Timing.phraseIn + Timing.phraseHold : Timing.offerHold)
             guard !Task.isCancelled else { return }
+            guard selection.offer == nil else { return hideAll() }
             model.isOpen = false
             try? await Task.sleep(for: Timing.fold)
             guard !Task.isCancelled else { return }
@@ -369,6 +418,7 @@ final class SelectionActionsController {
         probe.logoShown = true
         probe.phrase = model.phrase
         probe.scale = model.scale
+        probe.showsArrowKey = model.showsArrowKey
         probe.isOpen = open
         let fitting = NSHostingView(rootView: SelectionChipView(model: probe, onTap: {}, onHover: { _ in }).fixedSize()).fittingSize
         return NSSize(width: ceil(fitting.width), height: ceil(fitting.height))
@@ -390,10 +440,10 @@ final class SelectionActionsController {
         hoverTask?.cancel()
         model.isOpen = false
         fold()
-        model.showsMore = selection.isInDiduny
+        model.showsMore = selection.isInDiduny || selection.offer != nil
         model.result = nil
         model.header = "\"\(Self.short(selection.text, 34))\""
-        model.rows = mainRows(for: selection)
+        model.rows = selection.offer.map(offerRows) ?? mainRows(for: selection)
         model.highlighted = 0
         // A new hosting view each time replays the menu's open animation.
         let view = SelectionMenuView(model: model, onMore: { [weak self] in self?.showMore() },
@@ -478,6 +528,15 @@ final class SelectionActionsController {
             .init(id: index, icon: "", emoji: style.emoji, title: style.name, isAI: true) { [weak self] in self?.runAI(.style(style)) }
         } + [.init(id: styles.count, icon: "gearshape", title: String(localized: "Edit styles")) { [weak self] in
             self?.openStylesSettings()
+        }]
+    }
+
+    /// The styles chosen for the offer after a paste, then the way to all the others.
+    private func offerRows(_ styles: [RewriteStyle]) -> [SelectionActionsModel.Row] {
+        styles.enumerated().map { index, style in
+            .init(id: index, icon: "", emoji: style.emoji, title: style.name, isAI: true) { [weak self] in self?.runAI(.style(style)) }
+        } + [.init(id: styles.count, icon: "pencil.line", title: String(localized: "Another style")) { [weak self] in
+            self?.showStyles()
         }]
     }
 
@@ -619,7 +678,12 @@ final class SelectionActionsController {
                     if let style { try await RewriteService.rewrite(source, style: style) } else { try await RewriteService.translate(source) }
                 }
                 guard let self, !Task.isCancelled else { return }
-                showAIResult(output, style: style, isInDiduny: selection.isInDiduny)
+                // Pasted text is replaced at once; an app that does not let it be selected gets the result to copy.
+                if selection.offer != nil, await Task.detached(operation: { Self.selectBeforeCaret(source) }).value {
+                    replace(with: output, done: String(localized: "Rewritten · AI"))
+                } else {
+                    showAIResult(output, style: style, isInDiduny: selection.isInDiduny || selection.offer != nil)
+                }
                 Log.app.info("[SelectionActions] AI result shown (\(source.count, privacy: .public) chars)")
             } catch {
                 guard let self, !Task.isCancelled else { return }
@@ -773,6 +837,15 @@ final class SelectionActionsController {
                 DispatchQueue.main.async { self.hideAll() }
                 return false
             }
+            return true
+        }
+        // The offer after a paste takes only the right arrow: Return there sends the message.
+        if model.note == nil, selection?.offer != nil {
+            guard key == .right else {
+                DispatchQueue.main.async { self.hideAll() }
+                return false
+            }
+            DispatchQueue.main.async { self.openMenu() }
             return true
         }
         if model.note == nil, key == .returnKey, !flags.contains(.maskCommand) {

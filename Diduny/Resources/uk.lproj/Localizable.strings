@@ -2973,3 +2973,9 @@
 "Another style" = "Інший стиль";
 "Could not translate" = "Не вдалося перекласти";
 "Could not rewrite" = "Не вдалося перефразувати";
+"Rewrite?" = "Перефразувати?";
+"Fix or normalize?" = "Виправити чи нормалізувати?";
+"Offer after dictation" = "Пропонувати після диктовки";
+"After the text is pasted, Diduny offers these styles next to it. Press → to open them." = "Після вставлення тексту Diduny пропонує ці стилі поруч із ним. Натисни →, щоб відкрити їх.";
+"Offer after voice translation" = "Пропонувати після перекладу голосом";
+"The same offer after a voice translation is pasted." = "Така сама пропозиція після вставлення перекладу голосом.";

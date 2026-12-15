@@ -148,6 +148,22 @@ enum SelectionActionRules {
     static let buttonScales: ClosedRange<Double> = 0.7 ... 1.5
     static let defaultButtonScale = 1.0
 
+    // MARK: - Offer after a paste
+
+    static func defaultOffer(translation: Bool) -> [String] {
+        translation ? ["standard.fix", "standard.professional"] : ["standard.friendly", "standard.millennial"]
+    }
+
+    /// The chosen styles that still exist and have an instruction, in the order of Settings > Styles.
+    static func offeredStyles(ids: [String], from styles: [RewriteStyle]) -> [RewriteStyle] {
+        styles.filter { ids.contains($0.id) && $0.isUsable }
+    }
+
+    /// The pasted text ends at the caret: where it starts (UTF-16 units). Nil when it cannot be there.
+    static func pastedRange(caret: Int, length: Int) -> CFRange? {
+        length > 0 && caret >= length ? CFRange(location: caret - length, length: length) : nil
+    }
+
     static func phrase(looksWrongLayout: Bool, shownCount: Int) -> SelectionPhrase? {
         guard shownCount < phraseLimit else { return nil }
         return looksWrongLayout ? .wrongLayout : .ideas

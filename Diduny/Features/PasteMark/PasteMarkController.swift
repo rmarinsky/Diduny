@@ -55,8 +55,9 @@ final class PasteMarkController {
     }
 
     /// After the paste. `completion(true)` when the logo plays at the caret; false means the
-    /// panel header has to carry the signal.
-    func land(completion: @escaping @MainActor (Bool) -> Void) {
+    /// panel header has to carry the signal. `offer` gets the end of the pasted text when the logo arrives
+    /// there; true means another button took its place, and the logo leaves at once.
+    func land(offer: (@MainActor (CGRect) -> Bool)? = nil, completion: @escaping @MainActor (Bool) -> Void) {
         let generation = generation
         landTask = Task { [weak self] in
             await self?.locateTask?.value
@@ -68,7 +69,7 @@ final class PasteMarkController {
             }
             self.phase = PasteMarkPlan.next(self.phase, .pasted)
             completion(true)
-            await self.playLanding(from: start, generation: generation)
+            await self.playLanding(from: start, generation: generation, offer: offer)
         }
     }
 
@@ -94,7 +95,7 @@ final class PasteMarkController {
 
     // MARK: - Landing
 
-    private func playLanding(from start: CaretPosition, generation: Int) async {
+    private func playLanding(from start: CaretPosition, generation: Int, offer: (@MainActor (CGRect) -> Bool)?) async {
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let timeline = PasteMarkPlan.timeline(reduceMotion: reduceMotion)
         let began = ContinuousClock.now
@@ -108,10 +109,9 @@ final class PasteMarkController {
         let found = end.map { _ in (ContinuousClock.now - began).seconds }
         let landing = PasteMarkPlan.landing(endFoundAfter: found, reduceMotion: reduceMotion)
         if landing.glides, let end { glide(to: end.rect, duration: timeline.glide) }
-        if let pulseAt = landing.pulseAt {
-            guard await sleep(until: began + .seconds(pulseAt), generation: generation) else { return }
-            model.pulses += 1
-        }
+        guard await sleep(until: began + .seconds(landing.pulseAt ?? 0), generation: generation) else { return }
+        if offer?((end ?? start).rect) == true { return clear() }
+        if landing.pulseAt != nil { model.pulses += 1 }
         guard await sleep(until: began + .seconds(landing.fadeAt), generation: generation) else { return }
         model.isVisible = false
         guard await sleep(until: began + .seconds(landing.fadeAt + timeline.fade), generation: generation) else { return }

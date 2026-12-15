@@ -183,4 +183,37 @@ struct SelectionActionRulesTests {
         #expect(box.settings.selectionActionsHiddenApps.isEmpty)
         #expect(box.settings.selectionActionsPhraseCount == 3)
     }
+
+    // MARK: - Offer after a paste
+
+    @Test("the offer has the chosen styles that exist and have an instruction, in the Settings order")
+    func offeredStyles() {
+        var empty = RewriteStyle(id: "mine", emoji: "x", name: "Mine", instruction: " ")
+        let styles = RewriteStyle.standard(ukrainian: false) + [empty]
+        let ids = ["mine", "standard.millennial", "standard.fix", "deleted"]
+        #expect(SelectionActionRules.offeredStyles(ids: ids, from: styles).map(\.id) == ["standard.fix", "standard.millennial"])
+        empty.instruction = "Do it"
+        #expect(SelectionActionRules.offeredStyles(ids: ["mine"], from: [empty]).map(\.id) == ["mine"])
+        #expect(SelectionActionRules.offeredStyles(ids: [], from: styles).isEmpty)
+    }
+
+    @Test("the default offers are standard styles: friendly ones for a dictation, exact ones for a translation")
+    func defaultOffers() {
+        let standard = RewriteStyle.standard(ukrainian: true)
+        for translation in [false, true] {
+            let ids = SelectionActionRules.defaultOffer(translation: translation)
+            #expect(SelectionActionRules.offeredStyles(ids: ids, from: standard).count == ids.count)
+        }
+        #expect(SelectionActionRules.defaultOffer(translation: false) == ["standard.friendly", "standard.millennial"])
+        #expect(SelectionActionRules.defaultOffer(translation: true) == ["standard.fix", "standard.professional"])
+    }
+
+    @Test("the pasted text is the characters before the caret; nil when fewer are there")
+    func pastedRange() {
+        let range = SelectionActionRules.pastedRange(caret: 30, length: 12)
+        #expect(range?.location == 18)
+        #expect(range?.length == 12)
+        #expect(SelectionActionRules.pastedRange(caret: 5, length: 12) == nil)
+        #expect(SelectionActionRules.pastedRange(caret: 5, length: 0) == nil)
+    }
 }
