@@ -33,6 +33,8 @@ enum SelectionSkipReason: String, Equatable {
 /// What a key pressed while the button or its menu shows does.
 enum SelectionKey: Equatable {
     case returnKey, up, down, escape
+    /// Into the Rewrite styles and back.
+    case left, right
     /// ⌘⇧3, ⌘⇧4, ⌘⇧5 (also with ⌃): the button stays so it can be in the screenshot.
     case screenshot
     /// A modifier alone (⌘ ⇧ ⌥ ⌃ fn, Caps Lock): the button stays.
@@ -109,6 +111,8 @@ enum SelectionActionRules {
         case 36, 76: return .returnKey
         case 126: return .up
         case 125: return .down
+        case 123: return .left
+        case 124: return .right
         case 53: return .escape
         case 54 ... 63: return .modifier
         case 20, 21, 23: return command && shift ? .screenshot : .other

@@ -86,7 +86,8 @@ struct SelectionActionRulesTests {
         #expect(SelectionActionRules.key(code: 53, command: false, shift: false) == .escape)
         #expect(SelectionActionRules.key(code: 125, command: false, shift: false) == .down)
         #expect(SelectionActionRules.key(code: 126, command: false, shift: false) == .up)
-        #expect(SelectionActionRules.key(code: 123, command: false, shift: false) == .other, "a plain arrow moves the caret")
+        #expect(SelectionActionRules.key(code: 123, command: false, shift: false) == .left, "into the styles and back; with no menu it moves the caret")
+        #expect(SelectionActionRules.key(code: 124, command: false, shift: false) == .right)
     }
 
     @Test("Shift with an arrow, Home, End, Page Up or Down (with or without ⌘ or ⌥), and ⌘A select")

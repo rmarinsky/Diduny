@@ -41,6 +41,8 @@ final class SelectionActionsController {
         static let hoverOpen: Duration = .milliseconds(300)
         /// The pointer left the button and the menu this long ago, and the menu closes.
         static let hoverClose: Duration = .milliseconds(300)
+        /// Another row is highlighted this long, and the styles close; the pointer has time to cross to them.
+        static let stylesClose: Duration = .milliseconds(200)
         /// No further selecting key this long, and the keyboard selection is done.
         static let keyboardSelection: Duration = .milliseconds(300)
         static let note: Duration = .milliseconds(1500)
@@ -61,6 +63,13 @@ final class SelectionActionsController {
     private var selection: Selection?
     private var chipPanel: Panel?
     private var menuPanel: Panel?
+    /// The Rewrite styles, next to the menu while its Rewrite row is highlighted.
+    private let stylesModel = SelectionActionsModel()
+    private var stylesPanel: Panel?
+    private var stylesTask: Task<Void, Never>?
+    private var overStyles = false
+    /// Up, Down and Return go to the styles.
+    private var stylesFocused = false
     /// The pending show, the reveal, the translation or the note; one at a time.
     private var task: Task<Void, Never>?
     /// The hover dwell that opens the menu, or the delay that closes it.
@@ -76,6 +85,8 @@ final class SelectionActionsController {
     private var keyboardTask: Task<Void, Never>?
     private var keyTap: CFMachPort?
     private var keyTapSource: CFRunLoopSource?
+    /// The UI-test demo shows: the mouse, the keys and other apps do not hide it, so a capture is the same each time.
+    private var pinnedForUITesting = false
     /// Each show and hide takes a new number, so a finished fade-out of an old button drops itself.
     private var generation = 0
 
@@ -109,7 +120,7 @@ final class SelectionActionsController {
                 MainActor.assumeIsolated {
                     // The screenshot tool may come forward; the button must stay for the shot. A late notice
                     // that the selection's own app came forward is not a change either.
-                    guard let self, !self.takingScreenshot, bundleID == nil || bundleID != self.selection?.bundleID else { return }
+                    guard let self, !self.takingScreenshot, !self.pinnedForUITesting, bundleID == nil || bundleID != self.selection?.bundleID else { return }
                     self.hideAll()
                 }
             })
@@ -122,7 +133,7 @@ final class SelectionActionsController {
     /// A selection made with the keyboard (Shift with an arrow, Home, End, Page Up or Down, or ⌘A) shows the
     /// button when Shift is released, or 300 ms after the last such key.
     private func handleKeyForSelection(_ event: NSEvent) {
-        guard settings.selectionActionsEnabled, !takingScreenshot else { return }
+        guard settings.selectionActionsEnabled, !takingScreenshot, !pinnedForUITesting else { return }
         if event.type == .flagsChanged {
             if keyboardSelecting, !event.modifierFlags.contains(.shift) { showAfterKeyboardSelection(delay: .zero) }
             return
@@ -152,6 +163,7 @@ final class SelectionActionsController {
     }
 
     private func handleMouse(_ event: NSEvent, inDiduny: Bool = false) {
+        guard !pinnedForUITesting else { return }
         if takingScreenshot {
             if event.type == .leftMouseUp { takingScreenshot = false }
             return
@@ -318,9 +330,13 @@ final class SelectionActionsController {
     }
 
     /// Resting on the button opens the menu; leaving the button and the menu closes it.
-    private func hoverChanged(button: Bool? = nil, menu: Bool? = nil) {
+    private func hoverChanged(button: Bool? = nil, menu: Bool? = nil, styles: Bool? = nil) {
         if let button { overButton = button }
         if let menu { overMenu = menu }
+        if let styles {
+            overStyles = styles
+            if styles { stylesTask?.cancel() }
+        }
         guard model.note == nil else { return }
         hoverTask?.cancel()
         let menuShown = menuPanel?.isVisible == true
@@ -330,7 +346,7 @@ final class SelectionActionsController {
                 guard !Task.isCancelled else { return }
                 self?.openMenu()
             }
-        } else if menuShown, !overButton, !overMenu {
+        } else if menuShown, !overButton, !overMenu, !overStyles {
             hoverTask = Task { [weak self] in
                 try? await Task.sleep(for: Timing.hoverClose)
                 guard !Task.isCancelled else { return }
@@ -341,6 +357,7 @@ final class SelectionActionsController {
 
     private func closeMenu() {
         menuPanel?.orderOut(nil)
+        hideStyles()
         if model.result != nil { task?.cancel() }
     }
 
@@ -376,7 +393,8 @@ final class SelectionActionsController {
         model.highlighted = 0
         // A new hosting view each time replays the menu's open animation.
         let view = SelectionMenuView(model: model, onMore: { [weak self] in self?.showMore() },
-                                     onHover: { [weak self] in self?.hoverChanged(menu: $0) })
+                                     onHover: { [weak self] in self?.hoverChanged(menu: $0) },
+                                     onHighlight: { [weak self] in self?.highlightChanged() })
         let panel = menuPanel ?? makePanel(view)
         menuPanel = panel
         panel.contentView = Self.hosting(view)
@@ -412,7 +430,7 @@ final class SelectionActionsController {
                     .init(id: index, icon: "keyboard", title: String(localized: "Switch layout"),
                           subtitle: selection.converted.map { Self.short($0, 34) }) { [weak self] in self?.switchLayout() }
                 case .translate:
-                    .init(id: index, icon: "translate", title: String(localized: "Translate"),
+                    .init(id: index, icon: "translate", title: String(localized: "Instant Translate"),
                           subtitle: String(localized: "fast, word for word")) { [weak self] in self?.translate() }
                 case .translateWithAI:
                     .init(id: index, icon: "translate", title: String(localized: "Translate"),
@@ -420,8 +438,8 @@ final class SelectionActionsController {
                               : String(localized: "natural, with your vocabulary"),
                           isAI: true) { [weak self] in self?.runAI(.translation) }
                 case .rewrite:
-                    .init(id: index, icon: "pencil.line", title: String(localized: "Rewrite"), isAI: true) { [weak self] in
-                        self?.showStyles()
+                    .init(id: index, icon: "pencil.line", title: String(localized: "Rewrite"), isAI: true, opensSubmenu: true) { [weak self] in
+                        self?.focusStyles()
                     }
                 case .addToVocabulary:
                     .init(id: index, icon: "text.badge.plus", title: String(localized: "Add to vocabulary")) { [weak self] in
@@ -449,19 +467,78 @@ final class SelectionActionsController {
         layoutMenu()
     }
 
-    /// The Rewrite row turns the menu into the styles that Settings > Styles shows in the menu.
-    private func showStyles() {
+    /// The styles that Settings > Styles shows in the menu, then "Edit styles".
+    private func styleRows() -> [SelectionActionsModel.Row] {
         let styles = settings.rewriteStyles.filter { $0.showsInMenu && $0.isUsable }
-        model.showsMore = true
-        model.result = nil
-        model.header = String(localized: "Rewrite")
-        model.rows = styles.enumerated().map { index, style in
+        return styles.enumerated().map { index, style in
             .init(id: index, icon: "", emoji: style.emoji, title: style.name, isAI: true) { [weak self] in self?.runAI(.style(style)) }
         } + [.init(id: styles.count, icon: "gearshape", title: String(localized: "Edit styles")) { [weak self] in
             self?.openStylesSettings()
         }]
+    }
+
+    /// "Another style" under a result: the menu itself turns into the styles.
+    private func showStyles() {
+        hideStyles()
+        model.showsMore = true
+        model.result = nil
+        model.header = String(localized: "Rewrite")
+        model.rows = styleRows()
         model.highlighted = 0
         layoutMenu()
+    }
+
+    /// The pointer or the arrows moved to a row: the styles show next to the Rewrite row with no click, and
+    /// close a moment after another row takes the highlight.
+    private func highlightChanged() {
+        stylesTask?.cancel()
+        let opens = model.rows.first { $0.id == model.highlighted }?.opensSubmenu == true
+        if opens { return openStyles() }
+        guard stylesPanel?.isVisible == true else { return }
+        stylesTask = Task { [weak self] in
+            try? await Task.sleep(for: Timing.stylesClose)
+            guard let self, !Task.isCancelled, !overStyles else { return }
+            hideStyles()
+        }
+    }
+
+    /// To the right of the menu, its first row level with the Rewrite row; to the left when the screen ends.
+    private func openStyles() {
+        guard let menuPanel, let selection, stylesPanel?.isVisible != true else { return }
+        stylesModel.showsMore = true
+        stylesModel.rows = styleRows()
+        stylesModel.highlighted = -1
+        let view = SelectionMenuView(model: stylesModel, onMore: {}, onHover: { [weak self] in self?.hoverChanged(styles: $0) })
+        let panel = stylesPanel ?? makePanel(view)
+        stylesPanel = panel
+        panel.contentView = Self.hosting(view)
+        let margin = SelectionMenuView.margin
+        let measured = NSHostingView(rootView: SelectionMenuView(model: stylesModel, onMore: {}).fixedSize()).fittingSize
+        let size = NSSize(width: ceil(measured.width), height: ceil(measured.height))
+        let menu = menuPanel.frame.insetBy(dx: margin, dy: margin)
+        let visible = Self.visibleFrame(near: selection.end)
+        let width = size.width - 2 * margin
+        let x = menu.maxX + 2 + width <= visible.maxX ? menu.maxX + 2 : menu.minX - 2 - width
+        // The panel's own padding is above the first row, as it is above the anchor row's menu.
+        let top = menuPanel.frame.maxY - model.submenuAnchor.minY + DS.Space.xs
+        let y = max(visible.minY, top - (size.height - 2 * margin))
+        panel.setFrame(NSRect(x: x - margin, y: y - margin, width: size.width, height: size.height), display: true)
+        panel.alphaValue = 1
+        panel.orderFrontRegardless()
+    }
+
+    private func hideStyles() {
+        stylesTask?.cancel()
+        stylesPanel?.orderOut(nil)
+        stylesFocused = false
+        overStyles = false
+    }
+
+    /// Return or the right arrow on Rewrite: the keys now move in the styles.
+    private func focusStyles() {
+        openStyles()
+        stylesFocused = true
+        stylesModel.highlighted = 0
     }
 
     private func openStylesSettings() {
@@ -525,6 +602,7 @@ final class SelectionActionsController {
         let source = selection.text
         let style: RewriteStyle? = if case let .style(style) = request { style } else { nil }
         guard RewriteService.provider(for: style, settings: settings) != nil else { return openStylesSettings() }
+        hideStyles()
         model.showsMore = true
         model.header = style == nil ? String(localized: "Translating…") : String(localized: "Rewriting…")
         model.result = ""
@@ -537,25 +615,7 @@ final class SelectionActionsController {
                     if let style { try await RewriteService.rewrite(source, style: style) } else { try await RewriteService.translate(source) }
                 }
                 guard let self, !Task.isCancelled else { return }
-                let title = style.map { "\($0.emoji) \($0.name)" } ?? String(localized: "Translation")
-                model.header = String(format: String(localized: "%@ · AI"), title)
-                model.result = output
-                var rows: [SelectionActionsModel.Row] = []
-                if !selection.isInDiduny {
-                    let done = style == nil ? String(localized: "Translated · AI") : String(localized: "Rewritten · AI")
-                    rows.append(.init(id: 0, icon: "text.insert", title: String(localized: "Replace")) { [weak self] in
-                        self?.replace(with: output, done: done)
-                    })
-                }
-                if style != nil {
-                    rows.append(.init(id: rows.count, icon: "pencil.line", title: String(localized: "Another style")) { [weak self] in
-                        self?.showStyles()
-                    })
-                }
-                rows.append(.init(id: rows.count, icon: "doc.on.doc", title: String(localized: "Copy")) { [weak self] in self?.copy(output) })
-                model.rows = rows
-                model.highlighted = 0
-                layoutMenu()
+                showAIResult(output, style: style, isInDiduny: selection.isInDiduny)
                 Log.app.info("[SelectionActions] AI result shown (\(source.count, privacy: .public) chars)")
             } catch {
                 guard let self, !Task.isCancelled else { return }
@@ -563,6 +623,29 @@ final class SelectionActionsController {
                 showNote(style == nil ? String(localized: "Could not translate") : String(localized: "Could not rewrite"))
             }
         }
+    }
+
+    private func showAIResult(_ output: String, style: RewriteStyle?, isInDiduny: Bool) {
+        let title = style.map { "\($0.emoji) \($0.name)" } ?? String(localized: "Translation")
+        model.showsMore = true
+        model.header = String(format: String(localized: "%@ · AI"), title)
+        model.result = output
+        var rows: [SelectionActionsModel.Row] = []
+        if !isInDiduny {
+            let done = style == nil ? String(localized: "Translated · AI") : String(localized: "Rewritten · AI")
+            rows.append(.init(id: 0, icon: "text.insert", title: String(localized: "Replace")) { [weak self] in
+                self?.replace(with: output, done: done)
+            })
+        }
+        if style != nil {
+            rows.append(.init(id: rows.count, icon: "pencil.line", title: String(localized: "Another style")) { [weak self] in
+                self?.showStyles()
+            })
+        }
+        rows.append(.init(id: rows.count, icon: "doc.on.doc", title: String(localized: "Copy")) { [weak self] in self?.copy(output) })
+        model.rows = rows
+        model.highlighted = 0
+        layoutMenu()
     }
 
     /// Pastes `text` over the selection, which the app still holds: the panels never took focus. The clipboard
@@ -622,6 +705,7 @@ final class SelectionActionsController {
     /// The menu closes and the button turns into a short confirmation.
     private func showNote(_ text: String) {
         menuPanel?.orderOut(nil)
+        hideStyles()
         stopKeyTap()
         task?.cancel()
         model.note = text
@@ -643,6 +727,7 @@ final class SelectionActionsController {
     /// Return opens the menu; in the menu the arrows move, Return runs the row and Esc closes. Any other key
     /// hides everything and still reaches the app.
     private func handleKey(code: Int64, flags: CGEventFlags) -> Bool {
+        guard !pinnedForUITesting else { return false }
         let key = SelectionActionRules.key(code: code, command: flags.contains(.maskCommand), shift: flags.contains(.maskShift))
         switch key {
         case .modifier, .extendSelection:
@@ -663,13 +748,22 @@ final class SelectionActionsController {
         if menuPanel?.isVisible == true {
             switch key {
             case .up, .down:
-                guard !model.rows.isEmpty else { return true }
-                let step = key == .down ? 1 : model.rows.count - 1
-                model.highlighted = (model.highlighted + step) % model.rows.count
+                let list = stylesFocused ? stylesModel : model
+                guard !list.rows.isEmpty else { return true }
+                let step = key == .down ? 1 : list.rows.count - 1
+                list.highlighted = (list.highlighted + step) % list.rows.count
+                if !stylesFocused { DispatchQueue.main.async { self.highlightChanged() } }
+            case .right:
+                guard !stylesFocused, model.rows.first(where: { $0.id == model.highlighted })?.opensSubmenu == true else { return true }
+                DispatchQueue.main.async { self.focusStyles() }
+            case .left:
+                stylesFocused = false
+                stylesModel.highlighted = -1
             case .escape:
                 DispatchQueue.main.async { self.hideAll() }
             case .returnKey:
-                let row = model.rows.first { $0.id == model.highlighted }
+                let list = stylesFocused ? stylesModel : model
+                let row = list.rows.first { $0.id == list.highlighted }
                 DispatchQueue.main.async { row?.run() }
             default:
                 DispatchQueue.main.async { self.hideAll() }
@@ -735,6 +829,7 @@ final class SelectionActionsController {
         hoverTask?.cancel()
         stopKeyTap()
         menuPanel?.orderOut(nil)
+        hideStyles()
         generation += 1
         guard let chipPanel, chipPanel.isVisible else { return }
         guard animated else { return chipPanel.orderOut(nil) }
@@ -806,12 +901,25 @@ final class SelectionActionsController {
     extension SelectionActionsController {
         /// `--ui-testing-open=selectionActions`: the button over demo text, then its menu, as a selection and
         /// a hover would show them. No Accessibility read: the text and its end come from the demo window.
-        func showForUITesting(text: String, converted: String?, end: CGRect, appName: String, openMenuAfter delay: Duration) {
+        /// `rewritten`: empty opens the Rewrite styles; a text shows it as the last standard style's result.
+        /// No provider runs.
+        func showForUITesting(
+            text: String, converted: String?, end: CGRect, appName: String, openMenuAfter delay: Duration, rewritten: String? = nil
+        ) {
+            pinnedForUITesting = true
             present(Selection(text: text, bundleID: nil, appName: appName, end: end, converted: converted,
                               looksWrongLayout: converted != nil, isInDiduny: false))
             Task { [weak self] in
                 try? await Task.sleep(for: delay)
-                self?.openMenu()
+                guard let self else { return }
+                openMenu()
+                guard let rewritten else { return }
+                guard rewritten.isEmpty else { return showAIResult(rewritten, style: settings.rewriteStyles.last, isInDiduny: false) }
+                model.highlighted = model.rows.first { $0.opensSubmenu }?.id ?? 0
+                // The menu lays out first, so the Rewrite row's place is known.
+                try? await Task.sleep(for: .milliseconds(300))
+                openStyles()
+                stylesModel.highlighted = max(0, stylesModel.rows.count - 2)
             }
         }
     }

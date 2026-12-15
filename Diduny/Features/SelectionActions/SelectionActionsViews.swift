@@ -15,6 +15,8 @@ final class SelectionActionsModel {
         var subtitle: String?
         /// "AI" at the row's trailing edge: the row sends the text to a language model.
         var isAI = false
+        /// The row opens a second menu next to it (Rewrite: its styles) while it is highlighted.
+        var opensSubmenu = false
         let run: () -> Void
     }
 
@@ -34,6 +36,8 @@ final class SelectionActionsModel {
     var showsMore = false
     /// The translation of Diduny's own text, shown in the menu; empty while it is on its way.
     var result: String?
+    /// Where the row that opens the second menu is, in the menu's hosting view (y down).
+    var submenuAnchor: CGRect = .zero
     /// The menu sits above the button (no room below), so it grows upward out of it.
     var menuOpensUp = false
 }
@@ -108,6 +112,8 @@ struct SelectionMenuView: View {
     let model: SelectionActionsModel
     var onMore: () -> Void
     var onHover: (Bool) -> Void = { _ in }
+    /// The pointer moved onto a row.
+    var onHighlight: () -> Void = {}
 
     static let margin: CGFloat = 16
 
@@ -116,28 +122,7 @@ struct SelectionMenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: DS.Space.sm) {
-                Text(verbatim: model.header)
-                    .font(DS.Font.caption)
-                    .foregroundStyle(DS.Palette.secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if !model.showsMore {
-                    Button(action: onMore) {
-                        Text(verbatim: "…")
-                            .font(DS.Font.caption)
-                            .foregroundStyle(DS.Palette.secondary)
-                            .frame(width: 26, height: 19)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("More options")
-                    .accessibilityIdentifier("selectionActions.more")
-                }
-            }
-            .padding(.leading, DS.Space.sm)
-            .padding(.trailing, DS.Space.xs)
-            .frame(height: 23)
+            if !model.header.isEmpty { header }
             if let result = model.result, !result.isEmpty {
                 Text(verbatim: result)
                     .font(DS.Font.content)
@@ -160,9 +145,35 @@ struct SelectionMenuView: View {
         .scaleEffect(appeared || reduceMotion ? 1 : 0.6, anchor: model.menuOpensUp ? .bottomLeading : .topLeading)
         .opacity(appeared ? 1 : 0)
         .padding(Self.margin)
+        .coordinateSpace(name: "selectionMenu")
         .onAppear { withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : DS.Motion.easeOut(0.12)) { appeared = true } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selectionActions.menu")
+    }
+
+    private var header: some View {
+            HStack(spacing: DS.Space.sm) {
+                Text(verbatim: model.header)
+                    .font(DS.Font.caption)
+                    .foregroundStyle(DS.Palette.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if !model.showsMore {
+                    Button(action: onMore) {
+                        Text(verbatim: "…")
+                            .font(DS.Font.caption)
+                            .foregroundStyle(DS.Palette.secondary)
+                            .frame(width: 26, height: 19)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("More options")
+                    .accessibilityIdentifier("selectionActions.more")
+                }
+            }
+            .padding(.leading, DS.Space.sm)
+            .padding(.trailing, DS.Space.xs)
+            .frame(height: 23)
     }
 
     private func row(for row: SelectionActionsModel.Row) -> some View {
@@ -195,6 +206,12 @@ struct SelectionMenuView: View {
                         .font(DS.Font.caption)
                         .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
                 }
+                if row.opensSubmenu {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .frame(height: 15)
+                        .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                }
             }
             .padding(.horizontal, DS.Space.sm)
             .padding(.vertical, DS.Space.xs)
@@ -206,7 +223,21 @@ struct SelectionMenuView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { if $0 { model.highlighted = row.id } }
+        .onHover {
+            guard $0 else { return }
+            model.highlighted = row.id
+            onHighlight()
+        }
+        .background {
+            if row.opensSubmenu {
+                GeometryReader { proxy in
+                    let frame = proxy.frame(in: .named("selectionMenu"))
+                    Color.clear
+                        .onAppear { model.submenuAnchor = frame }
+                        .onChange(of: frame) { _, new in model.submenuAnchor = new }
+                }
+            }
+        }
         .accessibilityLabel(row.isAI ? "\(row.title), \(String(localized: "AI"))" : row.title)
     }
 }

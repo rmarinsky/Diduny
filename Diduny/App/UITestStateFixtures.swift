@@ -33,6 +33,9 @@
             return UITestStateFixture(flags: standardFlags + extra + ["--ui-testing-open=\(open)"], seed: merged)
         }
 
+        /// A provider is chosen, so the AI rows are on. No fixture sends text to it.
+        private static let aiProvider: [String: Any] = ["defaults": ["rewrite.provider": "claude"]]
+
         /// One per data-reachable row of implementation-plan 7.2. Menu and popup states open from these
         /// with one click in `RedesignCaptureTests`.
         static let all: [String: UITestStateFixture] = [
@@ -61,8 +64,11 @@
             "permission-navigator": std("permissionNavigator"),
             "busy-blocks": std("settings.meetings.busyBlocks", ["--ui-testing-calendar=sample"]),
             "calendar-week": std("settings.calendar", ["--ui-testing-calendar=sample"]),
-            "selection-actions": std("selectionActions"),
-            "selection-word": std("selectionActions", ["--ui-testing-selection=word"]),
+            "selection-actions": std("selectionActions", seed: aiProvider),
+            "selection-word": std("selectionActions", ["--ui-testing-selection=word"], seed: aiProvider),
+            "selection-styles": std("selectionActions", ["--ui-testing-selection=styles"], seed: aiProvider),
+            "selection-rewritten": std("selectionActions", ["--ui-testing-selection=rewritten"], seed: aiProvider),
+            "styles": std("settings.styles", seed: aiProvider),
             "edge-tab": std("commandPanel.tab", seed: ["defaults": ["edgePanelDockMovedToTopCenter": false]]),
             "edge-home": std("commandPanel.home", seed: ["defaults": ["edgePanelDockMovedToTopCenter": false]]),
             "dictation-limit": std("livePanel.dictation", ["--ui-testing-quota=used-up"]),
@@ -188,17 +194,21 @@
     // MARK: - Selection button demo (`selectionActions`)
 
     /// A window with demo text and a selection in it; the Diduny button shows at the selection's end.
-    /// `--ui-testing-selection=word` selects one word (Add to vocabulary), else a phrase typed in the wrong layout.
+    /// `--ui-testing-selection=word` selects one word (Add to vocabulary), `styles` a sentence with the Rewrite
+    /// styles open, `rewritten` the same sentence with a sample result; else a phrase typed in the wrong layout.
     @MainActor
     enum SelectionActionsUITestDemo {
         private static var window: NSWindow?
 
         static func show() {
-            let word = UITestHarness.value(of: "--ui-testing-selection") == "word"
+            let mode = UITestHarness.value(of: "--ui-testing-selection")
+            let word = mode == "word"
+            let sentence = "Call Alex about the venue at 14:00."
+            let rewrite = mode == "styles" || mode == "rewritten"
             let typed = "Ghbdsn, zr cghfdb?"
             let text = "Notes for Friday\n\nCall Alex about the venue at 14:00. Ask about the projector and the Wi-Fi.\n\n"
                 + "\(typed) Send the draft of the agenda to the team before the call.\n"
-            let selected = word ? "projector" : typed
+            let selected = word ? "projector" : rewrite ? sentence : typed
             let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 620, height: 300))
             view.string = text
             view.font = .systemFont(ofSize: 17)
@@ -219,8 +229,9 @@
                 try? await Task.sleep(for: .seconds(1.5))
                 let end = view.firstRect(forCharacterRange: NSRange(location: NSMaxRange(range) - 1, length: 1), actualRange: nil)
                 SelectionActionsController.shared.showForUITesting(
-                    text: selected, converted: word ? nil : "Привіт, як справи?", end: end, appName: "Notes",
-                    openMenuAfter: .seconds(4)
+                    text: selected, converted: word || rewrite ? nil : "Привіт, як справи?", end: end, appName: "Notes",
+                    openMenuAfter: rewrite ? .seconds(1) : .seconds(4),
+                    rewritten: mode == "styles" ? "" : mode == "rewritten" ? "call alex about the venue at 14:00 🙏" : nil
                 )
             }
         }

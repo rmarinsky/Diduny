@@ -44,7 +44,7 @@ final class StylesRenderTests {
         let model = SelectionActionsModel()
         model.header = "\"The release goes out on Friday\""
         model.rows = [
-            .init(id: 0, icon: "translate", title: "Translate", subtitle: "fast, word for word") {},
+            .init(id: 0, icon: "translate", title: "Instant Translate", subtitle: "fast, word for word") {},
             .init(id: 1, icon: "translate", title: "Translate", subtitle: "natural, with your vocabulary", isAI: true) {},
             .init(id: 2, icon: "pencil.line", title: "Rewrite", isAI: true) {},
             .init(id: 3, icon: "", emoji: "💼", title: "Professional", isAI: true) {},
