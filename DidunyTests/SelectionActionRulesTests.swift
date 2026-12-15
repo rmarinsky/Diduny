@@ -38,23 +38,23 @@ struct SelectionActionRulesTests {
 
     // MARK: - Rows
 
-    @Test("wrong layout: Switch layout first, then Translate, Add to vocabulary for one word, Copy")
+    @Test("wrong layout: Switch layout first, then Translate, Translate with AI, Rewrite, Add to vocabulary for one word, Copy")
     func rowsForWrongLayout() {
         #expect(SelectionActionRules.actions(for: "ghbdsn", looksWrongLayout: true)
-            == [.switchLayout, .translate, .addToVocabulary, .copy])
+            == [.switchLayout, .translate, .translateWithAI, .rewrite, .addToVocabulary, .copy])
     }
 
-    @Test("one word: Translate, Add to vocabulary, Copy")
+    @Test("one word: Translate, Translate with AI, Rewrite, Add to vocabulary, Copy")
     func rowsForOneWord() {
-        #expect(SelectionActionRules.actions(for: "  Diduny ", looksWrongLayout: false) == [.translate, .addToVocabulary, .copy])
+        #expect(SelectionActionRules.actions(for: "  Diduny ", looksWrongLayout: false) == [.translate, .translateWithAI, .rewrite, .addToVocabulary, .copy])
     }
 
-    @Test("two or more words: Translate and Copy only")
+    @Test("two or more words: no Add to vocabulary")
     func rowsForLongSelection() {
-        #expect(SelectionActionRules.actions(for: "Diduny Co", looksWrongLayout: false) == [.translate, .copy])
-        #expect(SelectionActionRules.actions(for: "The release goes out", looksWrongLayout: false) == [.translate, .copy])
+        #expect(SelectionActionRules.actions(for: "Diduny Co", looksWrongLayout: false) == [.translate, .translateWithAI, .rewrite, .copy])
+        #expect(SelectionActionRules.actions(for: "The release goes out", looksWrongLayout: false) == [.translate, .translateWithAI, .rewrite, .copy])
         #expect(SelectionActionRules.actions(for: "ghbdsn ghbdsn ghbdsn ghbdsn", looksWrongLayout: true)
-            == [.switchLayout, .translate, .copy])
+            == [.switchLayout, .translate, .translateWithAI, .rewrite, .copy])
     }
 
     // MARK: - Phrase

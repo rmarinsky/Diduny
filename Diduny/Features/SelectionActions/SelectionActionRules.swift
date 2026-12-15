@@ -4,6 +4,10 @@ import Foundation
 enum SelectionAction: Equatable {
     case switchLayout
     case translate
+    /// "Translate" by the chosen AI provider.
+    case translateWithAI
+    /// Opens the list of rewrite styles.
+    case rewrite
     case addToVocabulary
     case copy
 }
@@ -92,7 +96,7 @@ enum SelectionActionRules {
 
     static func actions(for text: String, looksWrongLayout: Bool) -> [SelectionAction] {
         var actions: [SelectionAction] = looksWrongLayout ? [.switchLayout] : []
-        actions.append(.translate)
+        actions += [.translate, .translateWithAI, .rewrite]
         if (1 ... maxVocabularyWords).contains(words(text).count) { actions.append(.addToVocabulary) }
         actions.append(.copy)
         return actions

@@ -12,14 +12,14 @@ struct MainSectionSidebarTests {
     }
 
     @Test func settingsItemsInOrder() {
-        #expect(MainSection.settingsItems == [.general, .modes, .languages, .typing, .meetings, .models, .account, .about])
+        #expect(MainSection.settingsItems == [.general, .modes, .languages, .styles, .typing, .meetings, .models, .account, .about])
     }
 
     @Test func sidebarLabels() {
         let labels = (MainSection.mainItems + MainSection.settingsItems).map(\.sidebarLabel)
         #expect(labels == [
             "Overview", "Calendar", "Recordings", "Notes", "Clipboard", "Vocabulary",
-            "General", "Modes & shortcuts", "Languages", "Mistyping", "Meetings", "Engines", "Account", "About Diduny",
+            "General", "Modes & shortcuts", "Languages", "Styles", "Mistyping", "Meetings", "Engines", "Account", "About Diduny",
         ])
     }
 

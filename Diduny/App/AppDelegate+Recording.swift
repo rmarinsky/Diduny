@@ -647,10 +647,12 @@ extension AppDelegate {
             // Soniox v6 leaves spoken punctuation ("period", «новий рядок») to the app: Diduny Cloud dictation only.
             let commandedText = producedOutput == .original && !ownEngine && voiceTranscriptionProvider == .cloud
                 ? SpokenCommandProcessor.apply(cleanedRawText) : cleanedRawText
-            let text = try requireNonemptyVoiceDictation(
+            let dictated = try requireNonemptyVoiceDictation(
                 ClipboardService.preparedMessageText(commandedText)
             )
-            Log.app.info("stopRecording: Transcription received (\(text.count) chars)")
+            Log.app.info("stopRecording: Transcription received (\(dictated.count) chars)")
+            // Settings > Styles > Style after dictation; the dictated text itself when no style is set.
+            let text = await RewriteService.applyDictationStyle(to: dictated)
 
             guard await deliverVoiceTranscript(
                 text,

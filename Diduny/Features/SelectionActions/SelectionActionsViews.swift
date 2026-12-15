@@ -9,8 +9,12 @@ final class SelectionActionsModel {
     struct Row: Identifiable {
         let id: Int
         let icon: String
+        /// Drawn in place of the icon: a rewrite style's emoji.
+        var emoji: String?
         let title: String
         var subtitle: String?
+        /// "AI" at the row's trailing edge: the row sends the text to a language model.
+        var isAI = false
         let run: () -> Void
     }
 
@@ -165,10 +169,15 @@ struct SelectionMenuView: View {
         let isHighlighted = row.id == model.highlighted
         return Button(action: row.run) {
             HStack(alignment: .top, spacing: DS.Space.sm) {
-                Image(systemName: row.icon)
-                    .font(.system(size: 12))
-                    .frame(width: 15, height: 15)
-                    .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                Group {
+                    if let emoji = row.emoji {
+                        Text(verbatim: emoji).font(.system(size: 12))
+                    } else {
+                        Image(systemName: row.icon).font(.system(size: 12))
+                    }
+                }
+                .frame(width: 15, height: 15)
+                .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: row.title)
                         .font(DS.Font.content)
@@ -181,6 +190,11 @@ struct SelectionMenuView: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
+                if row.isAI {
+                    Text("AI")
+                        .font(DS.Font.caption)
+                        .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                }
             }
             .padding(.horizontal, DS.Space.sm)
             .padding(.vertical, DS.Space.xs)
@@ -193,6 +207,6 @@ struct SelectionMenuView: View {
         }
         .buttonStyle(.plain)
         .onHover { if $0 { model.highlighted = row.id } }
-        .accessibilityLabel(row.title)
+        .accessibilityLabel(row.isAI ? "\(row.title), \(String(localized: "AI"))" : row.title)
     }
 }

@@ -505,6 +505,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             typingEngineHost.activate(clipboard: clipboardService)
             // The button after a mouse selection, also during a dictation or a meeting.
             SelectionActionsController.shared.start()
+            // Settings > Styles > Keep the provider ready: Rewrite does not wait for the tool to start.
+            RewriteService.warm()
             // The clipboard history; it also must not watch the pasteboard under unit tests.
             ClipboardHistoryService.shared.start()
         }

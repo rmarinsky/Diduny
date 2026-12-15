@@ -128,6 +128,8 @@ struct MainWindowView: View {
             ModesSettingsView()
         case .languages:
             LanguagesSettingsView()
+        case .styles:
+            StylesSettingsView()
         case .vocabulary:
             VocabularySettingsView()
         case .typing:

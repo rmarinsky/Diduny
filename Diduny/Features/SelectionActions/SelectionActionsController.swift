@@ -5,7 +5,7 @@ import PapugaKit
 import SwiftUI
 
 /// The button that shows after text is selected with the mouse in another app, and its menu: Switch layout,
-/// Translate, Add to vocabulary, Copy. Both panels never take focus, so the app keeps its selection and the
+/// Translate, Translate and Rewrite by the AI provider (the result shows in the menu first), Add to vocabulary, Copy. Both panels never take focus, so the app keeps its selection and the
 /// actions work on it. While they show, a key tap takes Return, the arrows and Esc; any other key hides them.
 /// It also works on the read-only live transcript in Diduny's own live panel, during a dictation or a meeting:
 /// there Translate shows the translation in the menu instead of replacing the text. Never logs the selected text.
@@ -23,6 +23,12 @@ final class SelectionActionsController {
         let looksWrongLayout: Bool
         /// Diduny's own read-only text: nothing can be pasted over it.
         let isInDiduny: Bool
+    }
+
+    /// What a row marked AI asks the provider for.
+    private enum AIRequest {
+        case translation
+        case style(RewriteStyle)
     }
 
     private enum Timing {
@@ -406,7 +412,17 @@ final class SelectionActionsController {
                     .init(id: index, icon: "keyboard", title: String(localized: "Switch layout"),
                           subtitle: selection.converted.map { Self.short($0, 34) }) { [weak self] in self?.switchLayout() }
                 case .translate:
-                    .init(id: index, icon: "translate", title: String(localized: "Translate")) { [weak self] in self?.translate() }
+                    .init(id: index, icon: "translate", title: String(localized: "Translate"),
+                          subtitle: String(localized: "fast, word for word")) { [weak self] in self?.translate() }
+                case .translateWithAI:
+                    .init(id: index, icon: "translate", title: String(localized: "Translate"),
+                          subtitle: settings.rewriteProvider == nil ? String(localized: "Choose an AI provider first")
+                              : String(localized: "natural, with your vocabulary"),
+                          isAI: true) { [weak self] in self?.runAI(.translation) }
+                case .rewrite:
+                    .init(id: index, icon: "pencil.line", title: String(localized: "Rewrite"), isAI: true) { [weak self] in
+                        self?.showStyles()
+                    }
                 case .addToVocabulary:
                     .init(id: index, icon: "text.badge.plus", title: String(localized: "Add to vocabulary")) { [weak self] in
                         self?.addToVocabulary()
@@ -431,6 +447,26 @@ final class SelectionActionsController {
         ]
         model.highlighted = 0
         layoutMenu()
+    }
+
+    /// The Rewrite row turns the menu into the styles that Settings > Styles shows in the menu.
+    private func showStyles() {
+        let styles = settings.rewriteStyles.filter { $0.showsInMenu && $0.isUsable }
+        model.showsMore = true
+        model.result = nil
+        model.header = String(localized: "Rewrite")
+        model.rows = styles.enumerated().map { index, style in
+            .init(id: index, icon: "", emoji: style.emoji, title: style.name, isAI: true) { [weak self] in self?.runAI(.style(style)) }
+        } + [.init(id: styles.count, icon: "gearshape", title: String(localized: "Edit styles")) { [weak self] in
+            self?.openStylesSettings()
+        }]
+        model.highlighted = 0
+        layoutMenu()
+    }
+
+    private func openStylesSettings() {
+        hideAll()
+        MainWindowController.shared.showWindow(section: .styles)
     }
 
     // MARK: - Actions
@@ -479,6 +515,80 @@ final class SelectionActionsController {
                 Log.app.error("[SelectionActions] translation failed: \(String(describing: type(of: error)), privacy: .public)")
                 showNote(InplaceTranslationService.toast(for: error).text)
             }
+        }
+    }
+
+    /// The provider's translation or rewrite shows in the menu first; Replace pastes it over the selection.
+    /// With no provider chosen, the row opens Settings > Styles.
+    private func runAI(_ request: AIRequest) {
+        guard let selection else { return }
+        let source = selection.text
+        let style: RewriteStyle? = if case let .style(style) = request { style } else { nil }
+        guard RewriteService.provider(for: style, settings: settings) != nil else { return openStylesSettings() }
+        model.showsMore = true
+        model.header = style == nil ? String(localized: "Translating…") : String(localized: "Rewriting…")
+        model.result = ""
+        model.rows = []
+        layoutMenu()
+        task?.cancel()
+        task = Task { [weak self] in
+            do {
+                let output = try await InplaceTranslationService.withTimeout(seconds: RewriteService.timeoutSeconds) {
+                    if let style { try await RewriteService.rewrite(source, style: style) } else { try await RewriteService.translate(source) }
+                }
+                guard let self, !Task.isCancelled else { return }
+                let title = style.map { "\($0.emoji) \($0.name)" } ?? String(localized: "Translation")
+                model.header = String(format: String(localized: "%@ · AI"), title)
+                model.result = output
+                var rows: [SelectionActionsModel.Row] = []
+                if !selection.isInDiduny {
+                    let done = style == nil ? String(localized: "Translated · AI") : String(localized: "Rewritten · AI")
+                    rows.append(.init(id: 0, icon: "text.insert", title: String(localized: "Replace")) { [weak self] in
+                        self?.replace(with: output, done: done)
+                    })
+                }
+                if style != nil {
+                    rows.append(.init(id: rows.count, icon: "pencil.line", title: String(localized: "Another style")) { [weak self] in
+                        self?.showStyles()
+                    })
+                }
+                rows.append(.init(id: rows.count, icon: "doc.on.doc", title: String(localized: "Copy")) { [weak self] in self?.copy(output) })
+                model.rows = rows
+                model.highlighted = 0
+                layoutMenu()
+                Log.app.info("[SelectionActions] AI result shown (\(source.count, privacy: .public) chars)")
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                Log.app.error("[SelectionActions] AI request failed: \(String(describing: type(of: error)), privacy: .public)")
+                showNote(style == nil ? String(localized: "Could not translate") : String(localized: "Could not rewrite"))
+            }
+        }
+    }
+
+    /// Pastes `text` over the selection, which the app still holds: the panels never took focus. The clipboard
+    /// is put back, as after "Translate".
+    private func replace(with text: String, done: String) {
+        guard let selection, !selection.isInDiduny else { return }
+        let app = NSWorkspace.shared.frontmostApplication
+        guard app?.bundleIdentifier == selection.bundleID else { return hideAll() }
+        let history = ClipboardHistoryService.shared
+        history.suspend()
+        let snapshot = PasteboardSnapshot.capture()
+        ClipboardService.shared.copy(text: text, behavior: .raw, transient: true)
+        let changeCount = NSPasteboard.general.changeCount
+        Task { [weak self] in
+            defer { history.resume() }
+            do {
+                try await ClipboardService.shared.paste(expectedProcessIdentifier: app?.processIdentifier)
+                Log.app.info("[SelectionActions] replaced the selection with the AI result")
+                self?.showNote(done)
+            } catch {
+                Log.app.error("[SelectionActions] replace failed: \(String(describing: type(of: error)), privacy: .public)")
+                self?.hideAll()
+            }
+            // Give the app time to read the pasteboard before it is put back.
+            try? await Task.sleep(for: .milliseconds(400))
+            if NSPasteboard.general.changeCount == changeCount { snapshot.restore() }
         }
     }
 
