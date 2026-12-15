@@ -40,17 +40,33 @@ summary: Зустріч в одному акаунті робить час за�
 Спершу він каже «Ідеї?», а для тексту, набраного не в тій розкладці, «Ой, не та розкладка». Після 20 показів лишається тільки логотип. Наведіть на нього курсор: кнопка більшає, і відкривається меню.
 
 - «Змінити розкладку»: лише для тексту не в тій розкладці. Під назвою видно, що вийде.
-- «Перекласти»: переклад стає на місце виділеного тексту.
+- «Миттєвий переклад»: швидкий, дослівний. Переклад стає на місце виділеного тексту.
+- «Перекласти» з позначкою «ШІ»: природніший, з вашим словником.
+- «Перефразувати» з позначкою «ШІ»: стилі, про них наступний розділ.
 - «Додати у словник»: коли виділене одне слово.
 - «Копіювати».
 
 Під «…» є «Сховати в <програма>» і «Налаштування…».
 
-Виділяти можна мишею або Shift зі стрілками. Кнопка працює і під час диктування чи зустрічі, і в живому транскрипті зустрічі. Там текст не замінити, тож «Перекласти» показує переклад у картці з кнопкою «Копіювати».
+Виділяти можна мишею або Shift зі стрілками. Кнопка працює і під час диктування чи зустрічі, і в живому транскрипті зустрічі. Там текст не замінити, тож «Миттєвий переклад» показує переклад у картці з кнопкою «Копіювати».
 
 Вимкнути кнопку можна в Одруківки → «Показувати кнопку, коли я виділяю текст». Там же список програм, де її немає. Від початку це Terminal, iTerm2, 1Password і Keychain Access. У полях паролів кнопка не з'являється.
 
-<!-- media: gif | selection-button.gif | Виділити фразу, набрану не в тій розкладці, побачити «Ой, не та розкладка», відкрити меню зі «Змінити розкладку»; виділити одне слово, побачити «Ідеї?» і меню з «Перекласти» і «Додати у словник» -->
+<!-- media: gif | selection-button.gif | Виділити фразу, набрану не в тій розкладці, побачити «Ой, не та розкладка», відкрити меню зі «Змінити розкладку»; виділити одне слово, побачити «Ідеї?» і меню з «Миттєвий переклад» і «Додати у словник» -->
+
+## Стилі: перефразувати виділене
+
+Лист вийшов різким, а повідомлення в чат задовгим. Раніше це означало копіювати текст у чат зі ШІ й назад. Тепер у меню кнопки є «Перефразувати».
+
+Наведіть курсор на «Перефразувати», і збоку відкриється список стилів, клікати не треба. Стандартних сім, серед них «Діловий», «Мʼякше», «Коротше», «Міленіал» і «Зумер». Оберіть стиль: спершу результат видно в меню. «Замінити» ставить його замість виділеного, «Інший стиль» повертає до списку, «Копіювати» лишає оригінал на місці.
+
+Стилі живуть на новій сторінці «Стилі» в налаштуваннях. Кожен стиль має емодзі, назву й інструкцію. Стандартні можна змінити, продублювати, сховати з меню або видалити, а «Новий стиль» додає свій. «Відновити стандартні стилі» повертає сім стандартних, ваші власні лишаються.
+
+Пункти з позначкою «ШІ» надсилають текст мовній моделі. Її запускає програма на вашому Mac: Claude Code, Codex, Gemini CLI або Ollama. Оберіть провайдера й модель на сторінці «Стилі». Окремому стилю можна дати свого провайдера. «Тримати провайдера напоготові» запускає його разом із Diduny, тож перший запит не чекає старту.
+
+Диктуєте багато? «Стиль після диктовки» перефразовує розпізнаний текст перед вставленням.
+
+<!-- media: gif | styles.gif | Виділити речення, навести на «Перефразувати», побачити список стилів збоку, обрати «Зумер», побачити результат і «Замінити»; відкрити сторінку «Стилі» зі стандартними стилями й вибором провайдера ШІ -->
 
 ## Вкладка панелі вгорі по центру
 
@@ -144,17 +160,33 @@ You typed a sentence in the wrong keyboard layout, and now it's manual work: sel
 At first it says "Ideas?", or "Oops, wrong keyboard" for text typed in the wrong layout. After 20 times only the logo stays. Move the pointer onto it: the button grows and a menu opens.
 
 - "Switch layout": only for text in the wrong layout. The line under it shows the result.
-- "Translate": the translation replaces the selected text.
+- "Instant Translate": fast, word for word. The translation replaces the selected text.
+- "Translate" marked "AI": more natural, and it uses your vocabulary.
+- "Rewrite" marked "AI": the styles, see the next section.
 - "Add to vocabulary": when you selected one word.
 - "Copy".
 
 "…" has "Hide in <app>" and "Settings…".
 
-Select with the mouse or with Shift and the arrow keys. The button also works during a dictation or a meeting, and in the live meeting transcript. That text can't be replaced, so "Translate" shows the translation in a card with "Copy".
+Select with the mouse or with Shift and the arrow keys. The button also works during a dictation or a meeting, and in the live meeting transcript. That text can't be replaced, so "Instant Translate" shows the translation in a card with "Copy".
 
 Turn the button off in Mistyping → "Show a button when I select text". The same page lists the apps where it stays off. Out of the box these are Terminal, iTerm2, 1Password and Keychain Access. It never shows in password fields.
 
-<!-- media: gif | selection-button.gif | Select a sentence typed in the wrong layout, see "Oops, wrong keyboard", open the menu with "Switch layout"; select one word, see "Ideas?" and the menu with "Translate" and "Add to vocabulary" -->
+<!-- media: gif | selection-button.gif | Select a sentence typed in the wrong layout, see "Oops, wrong keyboard", open the menu with "Switch layout"; select one word, see "Ideas?" and the menu with "Instant Translate" and "Add to vocabulary" -->
+
+## Styles: rewrite what you selected
+
+The email came out harsh, or the chat message is too long. Before, that meant copying the text into an AI chat and back. Now the button's menu has "Rewrite".
+
+Move the pointer onto "Rewrite" and the list of styles opens at the side, no click needed. There are seven standard ones, among them "Professional", "Softer", "Shorter", "Millennial" and "Gen Z". Pick a style: the result shows in the menu first. "Replace" puts it over the selection, "Another style" goes back to the list, "Copy" leaves the original in place.
+
+The styles live on the new Styles page in the settings. Each style has an emoji, a name and an instruction. You can change, duplicate, hide or delete the standard ones, and "New style" adds your own. "Restore standard styles" brings back the seven standard ones; your own styles stay.
+
+Items marked "AI" send the text to a language model. An app on your Mac runs it: Claude Code, Codex, Gemini CLI or Ollama. Choose the provider and the model on the Styles page. One style can have its own provider. "Keep the provider ready" starts it together with Diduny, so the first request does not wait for the start.
+
+Dictate a lot? "Style after dictation" rewrites the recognized text before it is pasted.
+
+<!-- media: gif | styles.gif | Select a sentence, move the pointer onto "Rewrite", see the list of styles at the side, pick "Gen Z", see the result and "Replace"; open the Styles page with the standard styles and the AI provider -->
 
 ## The panel tab at the top center
 
