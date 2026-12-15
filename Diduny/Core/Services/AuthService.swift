@@ -363,6 +363,9 @@ final class AuthService {
 
     /// A join the Telegram bot confirmed for this account; nil when there is none (404) or the call fails.
     func pendingAccountMerge() async -> AccountMergeTicket? {
+        #if DEBUG
+            if let sample = Self.uiTestingMergeSample { return sample.ticket }
+        #endif
         guard isLoggedIn, let url = URL(string: "\(proxyBaseURL)/api/v1/auth/merge/pending"),
               let (data, response) = try? await performWithAuth(URLRequest(url: url), session: session),
               response.statusCode == 200
@@ -372,6 +375,9 @@ final class AuthService {
 
     /// Both accounts of a ticket, and the one the server suggests to keep.
     func accountMergePreview(_ ticket: AccountMergeTicket) async throws -> AccountMergePreview {
+        #if DEBUG
+            if let sample = Self.uiTestingMergeSample { return sample.preview }
+        #endif
         guard let token = ticket.ticket.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "\(proxyBaseURL)/api/v1/auth/merge/\(token)") else { throw AuthError.invalidURL }
         let (data, response) = try await performWithAuth(URLRequest(url: url), session: session)
@@ -833,6 +839,22 @@ enum AuthError: LocalizedError {
                 return nil
             }
             return AuthService(tokenStore: store, migrateLegacySession: false)
+        }
+
+        /// `--ui-testing-account-merge=sample`: a join confirmed in the Telegram bot, between the signed-in demo
+        /// account and a Telegram-only one. No network.
+        static var uiTestingMergeSample: (ticket: AccountMergeTicket, preview: AccountMergePreview)? {
+            guard UITestHarness.value(of: "--ui-testing-account-merge") == "sample" else { return nil }
+            let current = AccountMergeSummary(
+                id: "demo-current", displayName: "Olena Kovalenko", email: "tester@example.com", plan: "pro",
+                isUnlimited: false, usageMsThisPeriod: 312 * 60000, methods: ["email", "google"], createdAt: 1_756_684_800_000
+            )
+            let other = AccountMergeSummary(
+                id: "demo-telegram", displayName: "Olena K.", email: nil, plan: "free",
+                isUnlimited: false, usageMsThisPeriod: 18 * 60000, methods: ["telegram"], createdAt: 1_762_041_600_000
+            )
+            return (AccountMergeTicket(ticket: "ui-test-merge", expiresAt: 4_102_444_800_000),
+                    AccountMergePreview(current: current, other: other, suggestedKeep: .current, blocker: nil))
         }
 
         /// Writes the session flag at seed time: `hasStoredSession` is read at launch, long before

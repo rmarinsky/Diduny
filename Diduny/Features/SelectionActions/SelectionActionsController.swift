@@ -691,3 +691,18 @@ final class SelectionActionsController {
         return line.count > limit ? String(line.prefix(limit - 1)) + "…" : line
     }
 }
+
+#if DEBUG
+    extension SelectionActionsController {
+        /// `--ui-testing-open=selectionActions`: the button over demo text, then its menu, as a selection and
+        /// a hover would show them. No Accessibility read: the text and its end come from the demo window.
+        func showForUITesting(text: String, converted: String?, end: CGRect, appName: String, openMenuAfter delay: Duration) {
+            present(Selection(text: text, bundleID: nil, appName: appName, end: end, converted: converted,
+                              looksWrongLayout: converted != nil, isInDiduny: false))
+            Task { [weak self] in
+                try? await Task.sleep(for: delay)
+                self?.openMenu()
+            }
+        }
+    }
+#endif

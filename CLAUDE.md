@@ -177,8 +177,8 @@ To ship a release:
    features it covers (`features: dictation, layout-fix`, keys in `ARTICLE_FEATURES` in
    `scripts/release_highlights.py`) and may name `platforms: mac, windows`; the site lists the features at
    the top of the article and gives them to search engines. Each feature section shows
-   an animated GIF from `release-article/<name>.gif` (render it with
-   `python3 scripts/render_release_gif.py --out release-article/<name>.gif`). CI examines the format,
+   an animated GIF from `release-article/<name>.gif` (mark its scenes `section: "<name>"` in `scenario.js` and render it with
+   `python3 scripts/render_release_gif.py --section <name> --out release-article/<name>.gif`). CI examines the format,
    the GIF files, and that `versions` ends with the next version. The release attaches the article as
    `article.md` with its GIFs. In one hour or less, rmarinsky.com.ua shows it as a draft
    (`/blog/drafts/<slug>/`, not indexed) and opens a "Publish" PR assigned to Roman. Roman merges that PR

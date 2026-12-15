@@ -61,6 +61,13 @@
             "permission-navigator": std("permissionNavigator"),
             "busy-blocks": std("settings.meetings.busyBlocks", ["--ui-testing-calendar=sample"]),
             "calendar-week": std("settings.calendar", ["--ui-testing-calendar=sample"]),
+            "selection-actions": std("selectionActions"),
+            "selection-word": std("selectionActions", ["--ui-testing-selection=word"]),
+            "edge-tab": std("commandPanel.tab", seed: ["defaults": ["edgePanelDockMovedToTopCenter": false]]),
+            "edge-home": std("commandPanel.home", seed: ["defaults": ["edgePanelDockMovedToTopCenter": false]]),
+            "dictation-limit": std("livePanel.dictation", ["--ui-testing-quota=used-up"]),
+            "account": std("settings.account", ["--ui-testing-google-linked"]),
+            "account-merge": std("settings.account", ["--ui-testing-google-linked", "--ui-testing-account-merge=sample"]),
         ]
     }
 
@@ -102,7 +109,9 @@
                     }
                 }
             case "commandPanel":
-                if parts.count > 1, parts[1] == "prompt" {
+                if parts.count > 1, parts[1] == "tab" {
+                    // The tab alone, where launch placed it (`edge-tab`: the top-center default).
+                } else if parts.count > 1, parts[1] == "prompt" {
                     EdgeCommandPanelController.shared.showMeetingSuggestion(DetectedMeeting(id: UUID(), client: .zoom))
                 } else {
                     // Launch already showed the tab; expand once its placement has landed, as a hover would.
@@ -110,6 +119,8 @@
                 }
             case "onboarding":
                 OnboardingWindowController.shared.showOnboarding()
+            case "selectionActions":
+                SelectionActionsUITestDemo.show()
             case "historyPalette":
                 HistoryPaletteWindowController.shared.showWindow()
             case "permissionNavigator":
@@ -146,10 +157,13 @@
             case "meetingTranslation": mode = .meetingTranslation
             default: return
             }
+            // As at a real Start: a used-up cloud limit (`--ui-testing-quota=used-up`) moves the dictation offline.
+            let cloudLimit = mode == .voice ? appDelegate.routeAroundUsedUpCloud(job: .dictation) : .keep
             overlay.begin(mode: mode)
             switch mode {
             case .voice:
                 appDelegate.configureRecordingFeedbackOutput(native: .original, provider: appDelegate.routedProvider(for: .dictation))
+                appDelegate.showCloudLimitNotice(cloudLimit)
             case let .translation(target):
                 appDelegate.configureRecordingFeedbackOutput(
                     native: .translation(targetLanguage: target), provider: appDelegate.routedTranslationProvider
@@ -168,6 +182,47 @@
             installFakeDictationEngines(mode: mode, overlay: overlay)
             if UITestHarness.manualClock != nil { overlay.store.endedAt = overlay.store.startedAt }
             UITestScript.emit(count: UITestHarness.transcriptEmitCount ?? 2)
+        }
+    }
+
+    // MARK: - Selection button demo (`selectionActions`)
+
+    /// A window with demo text and a selection in it; the Diduny button shows at the selection's end.
+    /// `--ui-testing-selection=word` selects one word (Add to vocabulary), else a phrase typed in the wrong layout.
+    @MainActor
+    enum SelectionActionsUITestDemo {
+        private static var window: NSWindow?
+
+        static func show() {
+            let word = UITestHarness.value(of: "--ui-testing-selection") == "word"
+            let typed = "Ghbdsn, zr cghfdb?"
+            let text = "Notes for Friday\n\nCall Alex about the venue at 14:00. Ask about the projector and the Wi-Fi.\n\n"
+                + "\(typed) Send the draft of the agenda to the team before the call.\n"
+            let selected = word ? "projector" : typed
+            let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 620, height: 300))
+            view.string = text
+            view.font = .systemFont(ofSize: 17)
+            view.textContainerInset = NSSize(width: 24, height: 20)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 300),
+                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.title = "Notes"
+            window.contentView = view
+            window.isReleasedWhenClosed = false
+            window.center()
+            self.window = window
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            let range = (text as NSString).range(of: selected)
+            view.setSelectedRange(range)
+            window.makeFirstResponder(view)
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                let end = view.firstRect(forCharacterRange: NSRange(location: NSMaxRange(range) - 1, length: 1), actualRange: nil)
+                SelectionActionsController.shared.showForUITesting(
+                    text: selected, converted: word ? nil : "Привіт, як справи?", end: end, appName: "Notes",
+                    openMenuAfter: .seconds(4)
+                )
+            }
         }
     }
 

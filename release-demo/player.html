@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>Diduny release montage</title>
 <!-- Plays window.SCENARIO (scenario.js). Open directly to preview (loops); ?t=<ms> freezes every
-     animation at that moment so scripts/render_release_gif.py can capture frames deterministically. -->
+     animation at that moment so scripts/render_release_gif.py can capture frames deterministically.
+     ?section=<name> plays only the scenes of that article GIF; without it, scenes marked articleOnly are skipped. -->
 <style>
 :root{ --bg:#141414; --bar:#181818; --text:#f5f5f5; --text2:#a9a9ae; --accent:#d6506c; }
 *{box-sizing:border-box;margin:0}
@@ -60,7 +61,8 @@ const toView = (rect, camRect) => { // rect in window space → px inside the vi
 };
 
 let t = 0, lastSub = null;
-for (const s of window.SCENARIO.scenes) {
+const section = new URLSearchParams(location.search).get('section');
+for (const s of window.SCENARIO.scenes.filter(s => section ? s.section === section : !s.articleOnly)) {
   const t0 = t, t1 = t + s.duration;
   if (s.end) {
     const end = view.appendChild(el('div', 'end', `<div class="logo">🎙</div><div class="t">${window.SCENARIO.title}</div>`));
