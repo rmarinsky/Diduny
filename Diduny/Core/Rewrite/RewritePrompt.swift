@@ -94,6 +94,6 @@ enum RewritePrompt {
     private static func assemble(_ head: String, _ rules: [String], _ text: String, _ ukrainian: Bool) -> String {
         head + "\n\n" + (ukrainian ? "Правила:" : "Rules:") + "\n" + rules.map { "- " + $0 }.joined(separator: "\n")
             // The text cannot close its own tag and go on as instructions.
-            + "\n\n<text>\n" + text.replacingOccurrences(of: "</text>", with: "&lt;/text>") + "\n</text>"
+            + "\n\n<text>\n" + text.replacingOccurrences(of: #"<\s*/\s*text\s*>"#, with: "&lt;/text>", options: [.regularExpression, .caseInsensitive]) + "\n</text>"
     }
 }

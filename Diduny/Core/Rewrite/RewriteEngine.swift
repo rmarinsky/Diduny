@@ -49,6 +49,8 @@ actor RewriteEngine {
             self.process = process
             self.model = model
             self.input = input.fileHandleForWriting
+            // A tool that quit leaves a closed pipe; the write then fails with an error and does not stop Diduny.
+            _ = fcntl(self.input.fileDescriptor, F_SETNOSIGPIPE, 1)
             lines = output.fileHandleForReading.bytes.lines.makeAsyncIterator()
         }
 
@@ -131,12 +133,16 @@ actor RewriteEngine {
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
         guard (try? process.run()) != nil else { return nil }
-        if let input, let inputPipe {
-            try? inputPipe.fileHandleForWriting.write(contentsOf: Data(input.utf8))
-            try? inputPipe.fileHandleForWriting.close()
-        }
         let stop = DispatchWorkItem { process.terminate() }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: stop)
+        if let input, let inputPipe {
+            // Off this thread: a tool that does not read its input cannot hold the read below past the timeout.
+            _ = fcntl(inputPipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+            DispatchQueue.global().async {
+                try? inputPipe.fileHandleForWriting.write(contentsOf: Data(input.utf8))
+                try? inputPipe.fileHandleForWriting.close()
+            }
+        }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         stop.cancel()
@@ -279,19 +285,25 @@ actor RewriteEngine {
         return session
     }
 
+    /// No commands, no apps, no images, no web search: the model only writes text.
+    private static let codexNoTools: [String: Any] = [
+        "web_search": "disabled",
+        "features": ["shell_tool": false, "unified_exec": false, "apps": false, "view_image": false],
+    ]
+
     private func codexModels() async throws -> [String] {
         let result = try await codexSession().call("model/list", [:])
         return (result["data"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
     }
 
-    /// A new thread for each request (nothing kept between them). The sandbox is read-only with no network and
-    /// web search is off, so text that talks the model into a command can change nothing and send nothing out.
+    /// A new thread for each request (nothing kept between them), with the tools off (`codexNoTools`). The
+    /// read-only sandbox with no network stays as the second line.
     private func runCodex(_ prompt: String, model: String, keepReady: Bool) async throws -> String {
         let session = try await codexSession()
         do {
             var thread: [String: Any] = [
                 "ephemeral": true, "sandbox": "read-only", "approvalPolicy": "never",
-                "cwd": Self.workingDirectory.path, "config": ["web_search": "disabled"],
+                "cwd": Self.workingDirectory.path, "config": Self.codexNoTools,
             ]
             if !model.isEmpty { thread["model"] = model }
             let started = try await session.call("thread/start", thread)
