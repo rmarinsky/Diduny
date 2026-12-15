@@ -71,6 +71,9 @@ enum ParakeetModel: String, CaseIterable, Sendable {
         }
     }
 
+    /// What the engine comparison lists for this model.
+    var languages: EngineLanguageList { isEnglishOnly ? EngineLanguages.english : EngineLanguages.parakeet }
+
     /// Redux and Phonon-2 use Core ML ops of macOS 15; FluidAudio refuses them on macOS 14.
     var needsMacOS15: Bool { self == .redux || self == .phonon2 }
 

@@ -157,9 +157,9 @@ struct ProviderTableModel: Equatable, Sendable {
         }
     }
 
-    /// "60 languages", or "Set in macOS" when the OS decides.
+    /// "60 languages", "English only", or "Set in macOS" when the OS decides.
     static func languagesLabel(_ caps: EngineCapabilities) -> String {
-        caps.traits.languages.count.map { String(localized: "\($0) languages") } ?? String(localized: "Set in macOS")
+        caps.traits.languages.countText ?? String(localized: "Set in macOS")
     }
 
     /// Needs row text, from `traits.needs`.

@@ -240,4 +240,17 @@ struct ParakeetModelTests {
         #expect(!ParakeetModel.keepsVocabularyModel(afterDeleting: .v3) { $0 == .v3 })
         #expect(!ParakeetModel.keepsVocabularyModel(afterDeleting: .v3) { _ in false })
     }
+
+    @Test("Engine comparison lists the selected model's languages")
+    func languages() {
+        #expect(ParakeetProvider.traits(for: .v3).languages.count == 25)
+        #expect(ParakeetProvider.traits(for: .ultra).languages == EngineLanguages.parakeet)
+        #expect(ParakeetProvider.traits(for: .redux).languages == EngineLanguages.parakeet)
+        for model in [ParakeetModel.v2, .phonon2, .tdtCtc110m] {
+            #expect(ParakeetProvider.traits(for: model).languages.languages.map(\.code) == ["en"])
+        }
+        #expect(ParakeetModel.v2.languages.countText == String(localized: "English only"))
+        #expect(ParakeetModel.v3.languages.countText == String(localized: "\(25) languages"))
+        #expect(EngineLanguageList.system.countText == nil)
+    }
 }
