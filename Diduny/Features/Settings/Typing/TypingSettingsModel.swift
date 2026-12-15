@@ -45,6 +45,7 @@ final class TypingSettingsModel {
     /// Bundle IDs, in the order they were added.
     private(set) var disabledApps: [String] = []
     private(set) var selectionButtonEnabled = true
+    var selectionButtonScale = SelectionActionRules.defaultButtonScale
     /// Bundle IDs of the apps where the selection button never shows.
     private(set) var selectionHiddenApps: [String] = []
     private(set) var typingSpeedWordsPerMinute: Double = 0
@@ -75,6 +76,7 @@ final class TypingSettingsModel {
         learnVocabulary = store.typingLearnVocabulary
         disabledApps = store.typingDisabledApps
         selectionButtonEnabled = store.selectionActionsEnabled
+        selectionButtonScale = store.selectionActionsButtonScale
         selectionHiddenApps = store.selectionActionsHiddenApps
         typingSpeedWordsPerMinute = store.typingSpeedWordsPerMinute
         accessibilityGranted = isAccessibilityGranted()
@@ -131,6 +133,10 @@ final class TypingSettingsModel {
     func setSelectionButtonEnabled(_ value: Bool) {
         store.selectionActionsEnabled = value
         selectionButtonEnabled = value
+    }
+
+    func saveSelectionButtonScale() {
+        store.selectionActionsButtonScale = selectionButtonScale
     }
 
     func removeSelectionHiddenApp(_ bundleID: String) {

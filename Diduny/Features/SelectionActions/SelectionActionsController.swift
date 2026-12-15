@@ -293,6 +293,7 @@ final class SelectionActionsController {
         generation += 1
         model.note = nil
         model.phrase = phrase
+        model.scale = settings.selectionActionsButtonScale
         model.isOpen = false
         model.logoShown = false
         overButton = false
@@ -340,13 +341,16 @@ final class SelectionActionsController {
         guard model.note == nil else { return }
         hoverTask?.cancel()
         let menuShown = menuPanel?.isVisible == true
+        let closes = SelectionActionRules.closesOnHoverOut(
+            overButton: overButton, overMenu: overMenu, overStyles: overStyles, hasResult: model.result != nil
+        )
         if overButton, !menuShown {
             hoverTask = Task { [weak self] in
                 try? await Task.sleep(for: Timing.hoverOpen)
                 guard !Task.isCancelled else { return }
                 self?.openMenu()
             }
-        } else if menuShown, !overButton, !overMenu, !overStyles {
+        } else if menuShown, closes {
             hoverTask = Task { [weak self] in
                 try? await Task.sleep(for: Timing.hoverClose)
                 guard !Task.isCancelled else { return }
@@ -358,13 +362,13 @@ final class SelectionActionsController {
     private func closeMenu() {
         menuPanel?.orderOut(nil)
         hideStyles()
-        if model.result != nil { task?.cancel() }
     }
 
     private func chipSize(open: Bool) -> NSSize {
         let probe = SelectionActionsModel()
         probe.logoShown = true
         probe.phrase = model.phrase
+        probe.scale = model.scale
         probe.isOpen = open
         let fitting = NSHostingView(rootView: SelectionChipView(model: probe, onTap: {}, onHover: { _ in }).fixedSize()).fittingSize
         return NSSize(width: ceil(fitting.width), height: ceil(fitting.height))

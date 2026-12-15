@@ -277,7 +277,7 @@ jobs:
           VERSION=${GITHUB_REF_NAME#v}
           DELTA_ASSETS=()
           if [ -n "${DELTA_PATH:-}" ]; then DELTA_ASSETS=("$DELTA_PATH"); fi
-          # The blog on rmarinsky.com.ua reads article.md and the GIFs it names from the release (hourly build).
+          # The blog on rmarinsky.com.ua reads article.md and the GIFs it names from the release ("Start the site build" below).
           ARTICLE_ASSETS=()
           if [ -f build/article.md ]; then
             ARTICLE_ASSETS=(build/article.md)
@@ -360,3 +360,12 @@ jobs:
         run: |
           security delete-keychain "$KEYCHAIN_NAME" || true
           rm -f certificate.p12 "build/${APP_NAME}-notary.zip"
+
+      # The article is public as soon as the site builds. Without the token the site's hourly build picks it up.
+      - name: Start the site build
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "SITE_DEPLOY_TOKEN is not set; the site builds on its schedule"; exit 0; fi
+          gh workflow run deploy.yml --repo rmarinsky/rmarinsky.com.ua --ref main

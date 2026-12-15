@@ -136,6 +136,23 @@ struct TypingSettingsView: View {
             ))
             .accessibilityIdentifier("typing.selectionButton")
         }
+        SettingsLineRow(title: "Button size", caption: "The logo and the words change together.", kind: .button) {
+            GapSlider(value: Binding(
+                get: { model.selectionButtonScale }, set: { model.selectionButtonScale = $0 }
+            ), in: SelectionActionRules.buttonScales, step: 0.1) { editing in
+                if !editing { model.saveSelectionButtonScale() }
+            }
+            .controlSize(.small)
+            .frame(width: 129)
+            .accessibilityLabel(Text("Button size"))
+            .accessibilityIdentifier("typing.selectionButtonScale")
+            Text(verbatim: "\(Int((model.selectionButtonScale * 100).rounded()))%")
+                .font(DS.Font.meta)
+                .foregroundStyle(DS.Palette.secondary)
+                .monospacedDigit()
+                .frame(minWidth: 36, alignment: .trailing)
+        }
+        .disabled(!model.selectionButtonEnabled)
         SettingsLineRow(
             title: "Apps where the button is off",
             caption: model.selectionHiddenApps.isEmpty ? "The button works in every app." : nil

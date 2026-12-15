@@ -26,6 +26,8 @@ final class SelectionActionsModel {
     var phrase: String?
     /// The words are open.
     var isOpen = false
+    /// The button's size: 1 is a 28 pt disc with 12.5 pt words (Settings > Mistyping > Button size).
+    var scale: CGFloat = 1
     /// A short confirmation that replaces the button.
     var note: String?
 
@@ -42,13 +44,12 @@ final class SelectionActionsModel {
     var menuOpensUp = false
 }
 
-/// The Diduny logo on a 42 pt disc (the prototype's 28 at 1.5×); the phrase opens to its right.
+/// The Diduny logo on a disc (28 pt at `model.scale` 1); the phrase opens to its right.
 struct SelectionChipView: View {
     let model: SelectionActionsModel
     var onTap: () -> Void
     var onHover: (Bool) -> Void
 
-    static let scale: CGFloat = 1.5
     /// Room around the button for its shadow and the hover growth.
     static let margin: CGFloat = 10
 
@@ -67,23 +68,24 @@ struct SelectionChipView: View {
     }
 
     private var chip: some View {
-        Button(action: onTap) {
-            HStack(spacing: 6 * Self.scale) {
+        let scale = model.scale
+        return Button(action: onTap) {
+            HStack(spacing: 6 * scale) {
                 Image(nsImage: .didunyLogo)
                     .resizable()
-                    .frame(width: 18 * Self.scale, height: 18 * Self.scale)
+                    .frame(width: 18 * scale, height: 18 * scale)
                 if model.isOpen, let phrase = model.phrase {
                     Text(verbatim: phrase)
-                        .font(.system(size: 12.5 * Self.scale, weight: .semibold))
+                        .font(.system(size: 12.5 * scale, weight: .semibold))
                         .foregroundStyle(DS.Palette.text)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.trailing, 7 * Self.scale)
+                        .padding(.trailing, 7 * scale)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -4)))
                 }
             }
-            .padding(.horizontal, 5 * Self.scale)
-            .frame(height: 28 * Self.scale)
+            .padding(.horizontal, 5 * scale)
+            .frame(height: 28 * scale)
             .background(Capsule().fill(DS.Palette.panel))
             .overlay(Capsule().strokeBorder(DS.Palette.tintBorder, lineWidth: 0.5))
             .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
@@ -121,9 +123,12 @@ struct SelectionMenuView: View {
     @State private var appeared = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !model.header.isEmpty { header }
-            if let result = model.result, !result.isEmpty {
+        let isCard = SelectionActionRules.showsResultCard(model.result)
+        return VStack(alignment: .leading, spacing: 0) {
+            if !model.header.isEmpty { header.padding(.horizontal, isCard ? DS.Space.sm : 0).padding(.top, isCard ? DS.Space.xs : 0) }
+            if isCard, let result = model.result {
+                card(result)
+            } else if let result = model.result, !result.isEmpty {
                 Text(verbatim: result)
                     .font(DS.Font.content)
                     .foregroundStyle(DS.Palette.text)
@@ -133,12 +138,13 @@ struct SelectionMenuView: View {
                     .padding(.horizontal, DS.Space.sm)
                     .padding(.bottom, DS.Space.xs)
             }
-            ForEach(model.rows) { row(for: $0) }
+            if !isCard { ForEach(model.rows) { row(for: $0) } }
         }
-        .padding(DS.Space.xs)
-        .frame(width: 262)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.menu, style: .continuous).fill(DS.Palette.panel))
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.menu, style: .continuous).strokeBorder(DS.Palette.line, lineWidth: 1))
+        .padding(isCard ? 0 : DS.Space.xs)
+        .frame(width: isCard ? Self.cardWidth : 262)
+        .background(RoundedRectangle(cornerRadius: isCard ? DS.Radius.panel : DS.Radius.menu, style: .continuous).fill(DS.Palette.panel))
+        .overlay(RoundedRectangle(cornerRadius: isCard ? DS.Radius.panel : DS.Radius.menu, style: .continuous)
+            .strokeBorder(DS.Palette.line, lineWidth: 1))
         .shadow(color: .black.opacity(0.22), radius: 15, y: 10)
         .onHover(perform: onHover)
         // Grows out of the button, which is at the menu's leading corner.
@@ -149,6 +155,45 @@ struct SelectionMenuView: View {
         .onAppear { withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : DS.Motion.easeOut(0.12)) { appeared = true } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selectionActions.menu")
+    }
+
+    /// A long result: a wider card with the text in paragraphs, a scroll inside, and the rows as buttons below.
+    static let cardWidth: CGFloat = 440
+
+    @ViewBuilder private func card(_ result: String) -> some View {
+        ScrollView {
+            Text(verbatim: result)
+                .font(DS.Font.body)
+                .lineSpacing(4)
+                .foregroundStyle(DS.Palette.text)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, DS.Space.lg)
+                .padding(.bottom, DS.Space.md)
+        }
+        .frame(maxHeight: 230)
+        .fixedSize(horizontal: false, vertical: true)
+        Rectangle().fill(DS.Palette.line).frame(height: 1)
+        HStack(spacing: DS.Space.sm) {
+            ForEach(model.rows) { row in
+                let isHighlighted = row.id == model.highlighted
+                Button(action: row.run) {
+                    Text(verbatim: row.title)
+                        .font(DS.Font.contentStrong)
+                        .foregroundStyle(isHighlighted ? Color.white : DS.Palette.text)
+                        .padding(.horizontal, DS.Space.md)
+                        .frame(height: 28)
+                        .background(RoundedRectangle(cornerRadius: DS.Radius.segment, style: .continuous)
+                            .fill(isHighlighted ? DS.Palette.accentFill : DS.Palette.chip))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onHover { if $0 { model.highlighted = row.id } }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, DS.Space.lg)
+        .padding(.vertical, DS.Space.md)
     }
 
     private var header: some View {

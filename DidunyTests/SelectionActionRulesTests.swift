@@ -36,6 +36,29 @@ struct SelectionActionRulesTests {
         #expect(!SelectionActionRules.looksWrongLayout(original: "qwzx", converted: "йцчя", isKnownWord: isKnown))
     }
 
+    // MARK: - Hover
+
+    @Test("the pointer outside the button, the menu and the styles closes the menu")
+    func hoverOutCloses() {
+        #expect(SelectionActionRules.closesOnHoverOut(overButton: false, overMenu: false, overStyles: false, hasResult: false))
+        #expect(!SelectionActionRules.closesOnHoverOut(overButton: false, overMenu: true, overStyles: false, hasResult: false))
+        #expect(!SelectionActionRules.closesOnHoverOut(overButton: false, overMenu: false, overStyles: true, hasResult: false))
+    }
+
+    @Test("a style is chosen next to the menu: the menu stays while the AI writes and while its result shows")
+    func hoverOutKeepsAIResult() {
+        #expect(!SelectionActionRules.closesOnHoverOut(overButton: false, overMenu: false, overStyles: false, hasResult: true))
+    }
+
+    @Test("a long result or one in paragraphs shows as a card; a short one and no result stay in the menu")
+    func resultCard() {
+        #expect(SelectionActionRules.showsResultCard(String(repeating: "a", count: 201)))
+        #expect(SelectionActionRules.showsResultCard("Hi Olena,\n\nThanks."))
+        #expect(!SelectionActionRules.showsResultCard(String(repeating: "a", count: 200)))
+        #expect(!SelectionActionRules.showsResultCard(""))
+        #expect(!SelectionActionRules.showsResultCard(nil))
+    }
+
     // MARK: - Rows
 
     @Test("wrong layout: Switch layout first, then Translate, Translate with AI, Rewrite, Add to vocabulary for one word, Copy")

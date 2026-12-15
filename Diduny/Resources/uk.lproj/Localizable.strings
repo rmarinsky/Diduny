@@ -2875,6 +2875,8 @@
 "Selected text" = "Виділений текст";
 "Show a button when I select text" = "Показувати кнопку, коли я виділяю текст";
 "Translate, switch layout or add to Vocabulary from any app." = "Переклад, зміна розкладки або додавання у Словник у будь-якій програмі.";
+"Button size" = "Розмір кнопки";
+"The logo and the words change together." = "Логотип і слова змінюються разом.";
 "Apps where the button is off" = "Програми, де кнопку вимкнено";
 "The button works in every app." = "Кнопка працює в усіх програмах.";
 "Plans" = "Плани";
