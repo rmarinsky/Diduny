@@ -6,7 +6,8 @@ every Web Animation), then ffmpeg builds a palette-optimised looping GIF:
 Diduny/Resources/ReleaseDemo.gif — shown in the app's What's New card, attached to the GitHub
 Release as whats-new.gif, and embedded at the top of the release PR.
 
-  python3 scripts/render_release_gif.py [--out path.gif] [--fps 15]
+  python3 scripts/render_release_gif.py [--out path.gif] [--fps 15] [--section name]
+--section renders only the scenes with that `section` (an article GIF, release-article/<name>.gif).
 Needs node, ffmpeg and Google Chrome (override with CHROME=/path/to/chrome).
 """
 
@@ -24,12 +25,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=ROOT / "Diduny/Resources/ReleaseDemo.gif")
     parser.add_argument("--fps", type=int, default=12)
+    parser.add_argument("--section")
     args = parser.parse_args()
+    player = f"file://{ROOT / 'release-demo/player.html'}" + (f"?section={args.section}" if args.section else "")
 
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(
             ["node", str(ROOT / "scripts/render_release_frames.mjs"),
-             f"file://{ROOT / 'release-demo/player.html'}", tmp, str(args.fps), CHROME],
+             player, tmp, str(args.fps), CHROME],
             check=True,
         )
         frames = f"{tmp}/f%05d.png"

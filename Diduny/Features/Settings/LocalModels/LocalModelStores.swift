@@ -22,14 +22,20 @@ protocol WhisperModelStoring: AnyObject {
     func delete(_ model: WhisperModelManager.WhisperModel)
 }
 
-/// Parakeet V3 on this Mac (test-plan 2.5).
+/// The Parakeet models on this Mac and the one the Parakeet engine uses (test-plan 2.5).
 @MainActor
 protocol ParakeetModelStoring: AnyObject {
+    /// Apple silicon; on Intel no Parakeet row shows.
     var isSupportedHardware: Bool { get }
-    var state: ModelDownloadState { get }
-    func download()
-    func cancel()
-    func delete()
+    /// This Mac runs the model (Redux, Phonon-2: macOS 15).
+    func isSupported(_ model: ParakeetModel) -> Bool
+    func state(of model: ParakeetModel) -> ModelDownloadState
+    /// `SettingsStorage.selectedParakeetModel`.
+    var selectedModel: ParakeetModel { get set }
+    func download(_ model: ParakeetModel)
+    func cancel(_ model: ParakeetModel)
+    /// Deleting the model in use makes V3 the one in use again.
+    func delete(_ model: ParakeetModel)
 }
 
 /// Production Whisper store: `WhisperModelManager` plus the selection in `SettingsStorage`.
@@ -79,5 +85,46 @@ final class WhisperModelManagerStore: WhisperModelStoring {
         manager.deleteModel(model)
         if selectedModelName == model.name { selectedModelName = "" }
         selectionRevision += 1
+    }
+}
+
+/// Production Parakeet store: one `ParakeetModelController` per model plus the selection in `SettingsStorage`.
+@MainActor
+@Observable
+final class ParakeetModelsStore: ParakeetModelStoring {
+    @ObservationIgnored private let settings: SettingsStorage
+    /// `UserDefaults` is not observable; bumped on every write so the table redraws.
+    private var selectionRevision = 0
+
+    init(settings: SettingsStorage = .shared) {
+        self.settings = settings
+    }
+
+    var isSupportedHardware: Bool { ParakeetModelStore.isSupportedHardware }
+
+    func isSupported(_ model: ParakeetModel) -> Bool { model.isSupported() }
+
+    func state(of model: ParakeetModel) -> ModelDownloadState { ParakeetModelController.of(model).state }
+
+    var selectedModel: ParakeetModel {
+        get {
+            _ = selectionRevision
+            return settings.selectedParakeetModel
+        }
+        set {
+            settings.selectedParakeetModel = newValue
+            selectionRevision += 1
+            Log.transcription.info("Parakeet model selected: \(newValue.engineID, privacy: .public)")
+            Task { await ParakeetModelStore.shared.unload(keeping: newValue) }
+        }
+    }
+
+    func download(_ model: ParakeetModel) { ParakeetModelController.of(model).download() }
+
+    func cancel(_ model: ParakeetModel) { ParakeetModelController.of(model).cancel() }
+
+    func delete(_ model: ParakeetModel) {
+        ParakeetModelController.of(model).delete()
+        if selectedModel == model, model != .v3 { selectedModel = .v3 }
     }
 }

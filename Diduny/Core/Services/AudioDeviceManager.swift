@@ -30,7 +30,7 @@ final class AudioDeviceManager {
     // MARK: - Public Methods
 
     func refreshDevices() {
-        #if TEST_BUILD
+        #if DEBUG
             if let fake = UITestHarness.fakeInputDevices() {
                 availableDevices = fake
                 defaultDevice = fake.first

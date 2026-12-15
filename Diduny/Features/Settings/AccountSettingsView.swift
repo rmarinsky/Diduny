@@ -6,6 +6,9 @@ struct AccountSettingsView: View {
     @State private var isTestingProxy = false
     @State private var proxyTestResult: ProxyTestResult?
     @State private var isRefreshingConfig = false
+    @State private var mergeRequest: AccountMergeRequest?
+    @State private var isCheckingPendingMerge = false
+    @State private var accountsJoined = false
 
     private var authService: AuthService {
         AuthService.shared
@@ -22,8 +25,95 @@ struct AccountSettingsView: View {
 
     private var formContent: some View {
         VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                AccountSignInView(signedInDetail: planAndMinutes)
+                if accountsJoined {
+                    Label("Accounts joined.", systemImage: "checkmark.circle")
+                        .font(DS.Font.meta).foregroundStyle(DS.Palette.ok)
+                        .padding(.bottom, 9)
+                        .accessibilityIdentifier("account.joined")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onboardingCard()
+            .padding(.top, 18)
+
+            if authService.isLoggedIn { SignInMethodsSection(authService: authService) } else { WithoutAccountSection() }
+
+            if authService.isLoggedIn { NotificationsSettingsSection(authService: authService) }
+
+            BillingSettingsSection(isLoggedIn: authService.isLoggedIn)
+
+            cloudUsageSection
+
+            usageSection
+
+            if authService.isLoggedIn { AnalyticsSettingsSection() }
+
+            #if DEV_BUILD
+                advancedSection
+            #endif
+        }
+        .environment(\.settingsGroupsAsCards, true)
+        .task(id: accountsJoined) {
+            guard accountsJoined else { return }
+            try? await Task.sleep(for: .seconds(5))
+            accountsJoined = false
+        }
+        .task(id: authService.accountID) {
+            if authService.isLoggedIn { await AnalyticsService.shared.refreshIfStale() }
+            else { AnalyticsService.shared.reset() }
+        }
+        .onAppear {
+            proxyBaseURL = SettingsStorage.shared.proxyBaseURL
+            if authService.isLoggedIn {
+                Task { await UsageService.shared.refreshIfStale() }
+            }
+            checkPendingMerge()
+        }
+        .onDisappear { accountsJoined = false }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            checkPendingMerge()
+        }
+        .environment(\.joinAccounts) { mergeRequest = $0 }
+        .sheet(item: $mergeRequest) { request in
+            AccountMergeSheet(request: request, authService: authService) {
+                accountsJoined = true
+                Task {
+                    await UsageService.shared.refresh()
+                    await BillingService.shared.refresh()
+                    await AnalyticsService.shared.refresh()
+                }
+            }
+        }
+    }
+
+    /// A join confirmed in the Telegram bot opens the sheet. One call per appearance or return
+    /// to the front; never while the sheet is open, since each call replaces the ticket.
+    private func checkPendingMerge() {
+        guard authService.isLoggedIn, mergeRequest == nil, !isCheckingPendingMerge else { return }
+        isCheckingPendingMerge = true
+        Task {
+            defer { isCheckingPendingMerge = false }
+            if let ticket = await authService.pendingAccountMerge(), mergeRequest == nil {
+                mergeRequest = AccountMergeRequest(ticket: ticket, origin: .telegram)
+            }
+        }
+    }
+
+    /// "Pro. 42 min this month." under the name; nil until the plan and the usage are read.
+    private var planAndMinutes: String? {
+        guard authService.isLoggedIn, let usage = UsageService.shared.cachedUsage,
+              let plan = BillingService.shared.state?.plan else { return nil }
+        let name = AccountPlanText.name(plan, unlimited: usage.hasUnlimitedAccess)
+        return String(localized: "\(name). \(AccountPlanText.minutes(Int64(usage.usedMs))) min this month.")
+    }
+
+    #if DEV_BUILD
+        /// DEV only: the proxy URL and its checks, folded at the bottom.
+        private var advancedSection: some View {
             GeneralGroup(heading: nil) {
-                #if DEV_BUILD
+                DisclosureGroup("Advanced") {
                     SettingsLineRow(title: "Proxy URL") {
                         TextField("Proxy URL", text: $proxyBaseURL)
                             .textFieldStyle(.roundedBorder)
@@ -32,12 +122,7 @@ struct AccountSettingsView: View {
                                 SettingsStorage.shared.proxyBaseURL = newValue
                             }
                     }
-                #endif
-
-                AccountSignInView()
-
-                #if DEV_BUILD
-                    SettingsLineRow(title: "Test Connection", kind: .button) {
+                    SettingsLineRow(title: "Test Connection", kind: .button, showsHairline: proxyTestResult != nil) {
                         if isTestingProxy || isRefreshingConfig {
                             ProgressView()
                                 .controlSize(.small)
@@ -54,38 +139,14 @@ struct AccountSettingsView: View {
                         .buttonStyle(.bordered)
                         .disabled(isRefreshingConfig)
                     }
-
                     if let result = proxyTestResult {
-                        testResultView(result)
+                        testResultView(result).padding(.top, 9)
                     }
-                #endif
-            }
-
-            if authService.isLoggedIn { SignInMethodsSection(authService: authService) } else { WithoutAccountSection() }
-
-            if authService.isLoggedIn { TelegramSettingsSection(authService: authService) }
-
-            if authService.isLoggedIn { NotificationsSettingsSection(authService: authService) }
-
-            BillingSettingsSection(isLoggedIn: authService.isLoggedIn)
-
-            cloudUsageSection
-
-            usageSection
-
-            if authService.isLoggedIn { AnalyticsSettingsSection() }
-        }
-        .task(id: authService.accountID) {
-            if authService.isLoggedIn { await AnalyticsService.shared.refreshIfStale() }
-            else { AnalyticsService.shared.reset() }
-        }
-        .onAppear {
-            proxyBaseURL = SettingsStorage.shared.proxyBaseURL
-            if authService.isLoggedIn {
-                Task { await UsageService.shared.refreshIfStale() }
+                }
+                .font(DS.Font.body)
             }
         }
-    }
+    #endif
 
     // MARK: - Cloud Usage Section
 

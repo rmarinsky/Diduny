@@ -1,0 +1,243 @@
+import AppKit
+import Observation
+import SwiftUI
+
+/// What the selection button and its menu draw; `SelectionActionsController` changes it.
+@MainActor
+@Observable
+final class SelectionActionsModel {
+    struct Row: Identifiable {
+        let id: Int
+        let icon: String
+        /// Drawn in place of the icon: a rewrite style's emoji.
+        var emoji: String?
+        let title: String
+        var subtitle: String?
+        /// "AI" at the row's trailing edge: the row sends the text to a language model.
+        var isAI = false
+        /// The row opens a second menu next to it (Rewrite: its styles) while it is highlighted.
+        var opensSubmenu = false
+        let run: () -> Void
+    }
+
+    /// The logo has popped in.
+    var logoShown = false
+    /// The words next to the logo; nil after the phrase limit.
+    var phrase: String?
+    /// The words are open.
+    var isOpen = false
+    /// A short confirmation that replaces the button.
+    var note: String?
+
+    var header = ""
+    var rows: [Row] = []
+    var highlighted = 0
+    /// No "…" button: its page (Hide in <App>, Settings…) is open, or the text is Diduny's own.
+    var showsMore = false
+    /// The translation of Diduny's own text, shown in the menu; empty while it is on its way.
+    var result: String?
+    /// Where the row that opens the second menu is, in the menu's hosting view (y down).
+    var submenuAnchor: CGRect = .zero
+    /// The menu sits above the button (no room below), so it grows upward out of it.
+    var menuOpensUp = false
+}
+
+/// The Diduny logo on a 42 pt disc (the prototype's 28 at 1.5×); the phrase opens to its right.
+struct SelectionChipView: View {
+    let model: SelectionActionsModel
+    var onTap: () -> Void
+    var onHover: (Bool) -> Void
+
+    static let scale: CGFloat = 1.5
+    /// Room around the button for its shadow and the hover growth.
+    static let margin: CGFloat = 10
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
+
+    var body: some View {
+        Group {
+            if let note = model.note {
+                LogoPill(phase: .done, title: note, isOpen: true, isVisible: true)
+            } else {
+                chip.padding(Self.margin)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    }
+
+    private var chip: some View {
+        Button(action: onTap) {
+            HStack(spacing: 6 * Self.scale) {
+                Image(nsImage: .didunyLogo)
+                    .resizable()
+                    .frame(width: 18 * Self.scale, height: 18 * Self.scale)
+                if model.isOpen, let phrase = model.phrase {
+                    Text(verbatim: phrase)
+                        .font(.system(size: 12.5 * Self.scale, weight: .semibold))
+                        .foregroundStyle(DS.Palette.text)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.trailing, 7 * Self.scale)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -4)))
+                }
+            }
+            .padding(.horizontal, 5 * Self.scale)
+            .frame(height: 28 * Self.scale)
+            .background(Capsule().fill(DS.Palette.panel))
+            .overlay(Capsule().strokeBorder(DS.Palette.tintBorder, lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { inside in
+            isHovered = inside
+            onHover(inside)
+        }
+        // LogoBadge's 1.15 spring; no growth under Reduce Motion.
+        .scaleEffect(isHovered && !reduceMotion ? 1.15 : 1, anchor: .leading)
+        .animation(.bouncy(duration: 0.3, extraBounce: 0.15), value: isHovered)
+        .scaleEffect(model.logoShown || reduceMotion ? 1 : 0.5)
+        .opacity(model.logoShown ? 1 : 0)
+        // LogoBadge's spring, shortened to the prototype's 90 ms pop.
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .bouncy(duration: 0.09, extraBounce: 0.2), value: model.logoShown)
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : DS.Motion.easeOut(model.isOpen ? 0.11 : 0.09), value: model.isOpen)
+        .accessibilityLabel(model.phrase ?? "Diduny")
+        .accessibilityIdentifier("selectionActions.button")
+    }
+}
+
+/// The menu under the selection (DS.Menu: 262 wide, padding 4, rows 25, radius 8, row radius 5).
+struct SelectionMenuView: View {
+    let model: SelectionActionsModel
+    var onMore: () -> Void
+    var onHover: (Bool) -> Void = { _ in }
+    /// The pointer moved onto a row.
+    var onHighlight: () -> Void = {}
+
+    static let margin: CGFloat = 16
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !model.header.isEmpty { header }
+            if let result = model.result, !result.isEmpty {
+                Text(verbatim: result)
+                    .font(DS.Font.content)
+                    .foregroundStyle(DS.Palette.text)
+                    .lineLimit(12)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, DS.Space.sm)
+                    .padding(.bottom, DS.Space.xs)
+            }
+            ForEach(model.rows) { row(for: $0) }
+        }
+        .padding(DS.Space.xs)
+        .frame(width: 262)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.menu, style: .continuous).fill(DS.Palette.panel))
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.menu, style: .continuous).strokeBorder(DS.Palette.line, lineWidth: 1))
+        .shadow(color: .black.opacity(0.22), radius: 15, y: 10)
+        .onHover(perform: onHover)
+        // Grows out of the button, which is at the menu's leading corner.
+        .scaleEffect(appeared || reduceMotion ? 1 : 0.6, anchor: model.menuOpensUp ? .bottomLeading : .topLeading)
+        .opacity(appeared ? 1 : 0)
+        .padding(Self.margin)
+        .coordinateSpace(name: "selectionMenu")
+        .onAppear { withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : DS.Motion.easeOut(0.12)) { appeared = true } }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("selectionActions.menu")
+    }
+
+    private var header: some View {
+            HStack(spacing: DS.Space.sm) {
+                Text(verbatim: model.header)
+                    .font(DS.Font.caption)
+                    .foregroundStyle(DS.Palette.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if !model.showsMore {
+                    Button(action: onMore) {
+                        Text(verbatim: "…")
+                            .font(DS.Font.caption)
+                            .foregroundStyle(DS.Palette.secondary)
+                            .frame(width: 26, height: 19)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("More options")
+                    .accessibilityIdentifier("selectionActions.more")
+                }
+            }
+            .padding(.leading, DS.Space.sm)
+            .padding(.trailing, DS.Space.xs)
+            .frame(height: 23)
+    }
+
+    private func row(for row: SelectionActionsModel.Row) -> some View {
+        let isHighlighted = row.id == model.highlighted
+        return Button(action: row.run) {
+            HStack(alignment: .top, spacing: DS.Space.sm) {
+                Group {
+                    if let emoji = row.emoji {
+                        Text(verbatim: emoji).font(.system(size: 12))
+                    } else {
+                        Image(systemName: row.icon).font(.system(size: 12))
+                    }
+                }
+                .frame(width: 15, height: 15)
+                .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: row.title)
+                        .font(DS.Font.content)
+                        .foregroundStyle(isHighlighted ? Color.white : DS.Palette.text)
+                    if let subtitle = row.subtitle {
+                        Text(verbatim: subtitle)
+                            .font(DS.Font.caption)
+                            .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                    }
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                if row.isAI {
+                    Text("AI")
+                        .font(DS.Font.caption)
+                        .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                }
+                if row.opensSubmenu {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .frame(height: 15)
+                        .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                }
+            }
+            .padding(.horizontal, DS.Space.sm)
+            .padding(.vertical, DS.Space.xs)
+            // At least one row high; a row with a subtitle is as tall as its two lines.
+            .frame(minHeight: DS.Size.menuRow)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(RoundedRectangle(cornerRadius: DS.Radius.menuRow, style: .continuous)
+                .fill(isHighlighted ? DS.Palette.accentFill : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover {
+            guard $0 else { return }
+            model.highlighted = row.id
+            onHighlight()
+        }
+        .background {
+            if row.opensSubmenu {
+                GeometryReader { proxy in
+                    let frame = proxy.frame(in: .named("selectionMenu"))
+                    Color.clear
+                        .onAppear { model.submenuAnchor = frame }
+                        .onChange(of: frame) { _, new in model.submenuAnchor = new }
+                }
+            }
+        }
+        .accessibilityLabel(row.isAI ? "\(row.title), \(String(localized: "AI"))" : row.title)
+    }
+}

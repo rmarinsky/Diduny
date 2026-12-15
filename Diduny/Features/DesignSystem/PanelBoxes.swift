@@ -5,18 +5,22 @@ import SwiftUI
 /// scrolls so the newest line stays visible.
 struct TranscriptBox<Content: View>: View {
     let height: CGFloat
+    /// Changing value that keeps the box pinned to the newest line while the user stays near the bottom.
+    var autoScrollKey: AnyHashable? = nil
     @ViewBuilder var content: () -> Content
 
+    @State private var isPinnedToBottom = true
+    private static var bottomAnchorID: String { "livePanel.transcript.bottom" }
+
     var body: some View {
-        ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 6) { content() }
-                .font(DS.Font.content)
-                .foregroundStyle(DS.Palette.text)
-                .lineSpacing(DS.Font.LineSpacing.content)
-                .frame(maxWidth: .infinity, minHeight: height - DS.Size.boxPadding * 2, alignment: .topLeading)
-                .padding(DS.Size.boxPadding)
+        ScrollViewReader { proxy in
+            scrollView
+                .onChange(of: autoScrollKey) { _, _ in
+                    // macOS 14 cannot tell whether the user scrolled up; there the default bottom anchor follows the text.
+                    guard #available(macOS 15.0, *), isPinnedToBottom else { return }
+                    proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+                }
         }
-        .defaultScrollAnchor(.bottom)
         // Shrinks to half when a notice needs the room, so the controls stay inside the fixed panel.
         .frame(minHeight: height / 2, idealHeight: height, maxHeight: height)
         .mask {
@@ -28,6 +32,33 @@ struct TranscriptBox<Content: View>: View {
         }
         .floatingGlassWell(cornerRadius: DS.Radius.box)
         .accessibilityIdentifier("livePanel.transcript")
+    }
+
+    @ViewBuilder
+    private var scrollView: some View {
+        let base = ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 6) {
+                content()
+                Color.clear.frame(height: 1).id(Self.bottomAnchorID)
+            }
+            .font(DS.Font.content)
+            .foregroundStyle(DS.Palette.text)
+            .lineSpacing(DS.Font.LineSpacing.content)
+            .frame(maxWidth: .infinity, minHeight: height - DS.Size.boxPadding * 2, alignment: .topLeading)
+            .padding(DS.Size.boxPadding)
+        }
+        .defaultScrollAnchor(.bottom)
+
+        if #available(macOS 15.0, *) {
+            base.onScrollGeometryChange(for: Bool.self) { geometry in
+                let maxOffset = max(0, geometry.contentSize.height - geometry.containerSize.height)
+                return geometry.contentOffset.y >= maxOffset - 24
+            } action: { _, nearBottom in
+                isPinnedToBottom = nearBottom
+            }
+        } else {
+            base
+        }
     }
 }
 

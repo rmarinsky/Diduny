@@ -9,7 +9,7 @@ protocol MonotonicClock {
 
 struct SystemClock: MonotonicClock {
     var now: TimeInterval {
-        #if TEST_BUILD
+        #if DEBUG
             if let manual = UITestHarness.manualClock { return manual.now }
         #endif
         return ProcessInfo.processInfo.systemUptime

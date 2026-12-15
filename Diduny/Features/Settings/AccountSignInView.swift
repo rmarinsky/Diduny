@@ -18,10 +18,13 @@ struct AccountSignInView: View {
     @FocusState private var focusedField: Field?
 
     private let authService: AuthService
+    /// Signed in: the last line under the name; the Keychain note when nil (onboarding).
+    private let signedInDetail: String?
 
     @MainActor
-    init(authService: AuthService = .shared) {
+    init(authService: AuthService = .shared, signedInDetail: String? = nil) {
         self.authService = authService
+        self.signedInDetail = signedInDetail
     }
 
     var body: some View {
@@ -108,22 +111,16 @@ struct AccountSignInView: View {
                 .padding(.vertical, 9)
 
             case .loggedIn:
-                HStack(spacing: DS.Space.md) {
-                    AccountAvatar(account: authService.googleAccount, email: authService.userEmail)
-                    VStack(alignment: .leading, spacing: 2) {
-                        if let name = authService.googleAccount?.name {
-                            Text(name).font(DS.Font.body).foregroundStyle(DS.Palette.text)
-                        }
-                        Text(authService.userEmail
-                            ?? authService.telegramLink?.username.map { "@\($0)" }
-                            ?? String(localized: "Signed in with Telegram"))
-                            .font(authService.googleAccount?.name == nil ? DS.Font.body : DS.Font.meta)
-                            .foregroundStyle(authService.googleAccount?.name == nil ? DS.Palette.text : DS.Palette.secondary)
-                        Text("Credentials are stored in the macOS Keychain.")
-                            .font(DS.Font.meta)
-                            .foregroundStyle(DS.Palette.secondary)
-                    }
-                    Spacer(minLength: 0)
+                let name = authService.googleAccount?.name
+                let account = authService.userEmail
+                    ?? authService.telegramLink?.username.map { "@\($0)" }
+                    ?? String(localized: "Signed in with Telegram")
+                AccountIdentityRow(
+                    avatar: AccountAvatar(account: authService.googleAccount, email: authService.userEmail),
+                    title: name ?? account,
+                    details: (name == nil ? [] : [account])
+                        + [signedInDetail ?? String(localized: "Credentials are stored in the macOS Keychain.")]
+                ) {
                     Button("Sign Out", role: .destructive) {
                         Task { await authService.logout() }
                     }

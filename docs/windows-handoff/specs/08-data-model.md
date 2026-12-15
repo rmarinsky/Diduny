@@ -14,13 +14,12 @@ Example files: `shared/fixtures/recordings_metadata.example.json`, `shared/fixtu
 |---|---|
 | release | `ua.com.rmarinsky.diduny` |
 | DEV | `ua.com.rmarinsky.diduny.dev` |
-| TEST | `ua.com.rmarinsky.diduny.test` |
 
 A few files use a fixed `Diduny/` folder instead (Whisper models, the remote delete queue). The DEV build can read the release library as read-only.
 
 ### 1.2 Windows (recommendation)
 
-Use **`%LOCALAPPDATA%\Diduny\`** for the release channel, `%LOCALAPPDATA%\Diduny DEV\` and `%LOCALAPPDATA%\Diduny TEST\` for the others.
+Use **`%LOCALAPPDATA%\Diduny\`** for the release channel and `%LOCALAPPDATA%\Diduny DEV\` for DEV.
 
 Why `%LOCALAPPDATA%` and not `%APPDATA%` (Roaming):
 

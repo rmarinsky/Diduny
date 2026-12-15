@@ -7,7 +7,7 @@
       <key>CFBundleURLSchemes</key><array><string>diduny</string></array>
     </dict></array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Diduny reads the calendars you choose to show upcoming meetings, remind you, and link recordings. Calendar data is processed on this Mac.</string>
+	<string>Diduny reads the calendars you choose to show upcoming meetings, remind you, and link recordings. It also adds Busy events to your other accounts so the same time is not booked twice. Calendar data is processed on this Mac.</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>

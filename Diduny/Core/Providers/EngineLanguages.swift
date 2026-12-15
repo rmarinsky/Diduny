@@ -32,6 +32,12 @@ enum EngineLanguageList: Equatable, Sendable {
         }
     }
 
+    /// "25 languages", or "English only" for a one-language English list; nil for `.system`.
+    var countText: String? {
+        guard let count else { return nil }
+        return languages.map(\.code) == ["en"] ? String(localized: "English only") : String(localized: "\(count) languages")
+    }
+
     /// nil for `.system`.
     var count: Int? {
         switch self {
@@ -119,6 +125,9 @@ enum EngineLanguages {
             "pt", "ro", "ru", "sk", "sl", "es", "sv", "uk"
         ].map { EngineLanguage($0) })
     ])
+
+    /// English-only models (Parakeet V2, Phonon-2, 110M).
+    static let english = EngineLanguageList.groups([EngineLanguageGroup(title: nil, languages: [EngineLanguage("en")])])
 
     /// English names for listed codes outside the 60 app languages, used when the OS has no name.
     /// `SupportedLanguage` cannot name them (`normalizedCode` returns nil outside the 60).

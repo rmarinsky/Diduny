@@ -1,4 +1,4 @@
-#if TEST_BUILD
+#if DEBUG
     import AppKit
 
     /// `-uiStateFixture <name>` (implementation-plan WP-90, section 7.2): a named launch profile, that is
@@ -33,6 +33,9 @@
             return UITestStateFixture(flags: standardFlags + extra + ["--ui-testing-open=\(open)"], seed: merged)
         }
 
+        /// A provider is chosen, so the AI rows are on. No fixture sends text to it.
+        private static let aiProvider: [String: Any] = ["defaults": ["rewrite.provider": "claude"]]
+
         /// One per data-reachable row of implementation-plan 7.2. Menu and popup states open from these
         /// with one click in `RedesignCaptureTests`.
         static let all: [String: UITestStateFixture] = [
@@ -57,6 +60,20 @@
             "shortcuts": std("settings.modes"),
             "clipboard": std("settings.clipboard", ["--ui-testing-clipboard=sample"]),
             "clipboard-empty": std("settings.clipboard", ["--ui-testing-clipboard=empty"]),
+            "history-palette": std("historyPalette", ["--ui-testing-clipboard=sample"]),
+            "permission-navigator": std("permissionNavigator"),
+            "busy-blocks": std("settings.meetings.busyBlocks", ["--ui-testing-calendar=sample"]),
+            "calendar-week": std("settings.calendar", ["--ui-testing-calendar=sample"]),
+            "selection-actions": std("selectionActions", seed: aiProvider),
+            "selection-word": std("selectionActions", ["--ui-testing-selection=word"], seed: aiProvider),
+            "selection-styles": std("selectionActions", ["--ui-testing-selection=styles"], seed: aiProvider),
+            "selection-rewritten": std("selectionActions", ["--ui-testing-selection=rewritten"], seed: aiProvider),
+            "styles": std("settings.styles", seed: aiProvider),
+            "edge-tab": std("commandPanel.tab", seed: ["defaults": ["edgePanelDockMovedToTopCenter": false]]),
+            "edge-home": std("commandPanel.home", seed: ["defaults": ["edgePanelDockMovedToTopCenter": false]]),
+            "dictation-limit": std("livePanel.dictation", ["--ui-testing-quota=used-up"]),
+            "account": std("settings.account", ["--ui-testing-google-linked"]),
+            "account-merge": std("settings.account", ["--ui-testing-google-linked", "--ui-testing-account-merge=sample"]),
         ]
     }
 
@@ -85,9 +102,22 @@
             switch parts.first {
             case "settings":
                 let section = parts.count > 1 ? MainSection(rawValue: parts[1]) : nil
+                if section == .meetings, parts.count > 2, parts[2] == "busyBlocks" {
+                    MainWindowController.shared.requestedMeetingsTab = .busyBlocks
+                }
                 appDelegate.openMainWindow(section: section ?? .general)
+                // `--ui-testing-window-size=1440x900`: a larger main window for screenshots.
+                if let size = UITestHarness.value(of: "--ui-testing-window-size")?.split(separator: "x").compactMap({ Double($0) }),
+                   size.count == 2 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        NSApp.windows.first { $0.isVisible && $0.title == "Diduny" }?
+                            .setContentSize(NSSize(width: size[0], height: size[1]))
+                    }
+                }
             case "commandPanel":
-                if parts.count > 1, parts[1] == "prompt" {
+                if parts.count > 1, parts[1] == "tab" {
+                    // The tab alone, where launch placed it (`edge-tab`: the top-center default).
+                } else if parts.count > 1, parts[1] == "prompt" {
                     EdgeCommandPanelController.shared.showMeetingSuggestion(DetectedMeeting(id: UUID(), client: .zoom))
                 } else {
                     // Launch already showed the tab; expand once its placement has landed, as a hover would.
@@ -95,6 +125,13 @@
                 }
             case "onboarding":
                 OnboardingWindowController.shared.showOnboarding()
+            case "selectionActions":
+                SelectionActionsUITestDemo.show()
+            case "historyPalette":
+                HistoryPaletteWindowController.shared.showWindow()
+            case "permissionNavigator":
+                NSWorkspace.shared.open(URL(string: PermissionType.microphone.settingsURLString)!)
+                PermissionNavigatorController.shared.show(for: .microphone)
             case "livePanel":
                 guard parts.count > 1 else { return }
                 let segment = parts.count > 2 ? segment(parts[2]) : nil
@@ -126,10 +163,13 @@
             case "meetingTranslation": mode = .meetingTranslation
             default: return
             }
+            // As at a real Start: a used-up cloud limit (`--ui-testing-quota=used-up`) moves the dictation offline.
+            let cloudLimit = mode == .voice ? appDelegate.routeAroundUsedUpCloud(job: .dictation) : .keep
             overlay.begin(mode: mode)
             switch mode {
             case .voice:
                 appDelegate.configureRecordingFeedbackOutput(native: .original, provider: appDelegate.routedProvider(for: .dictation))
+                appDelegate.showCloudLimitNotice(cloudLimit)
             case let .translation(target):
                 appDelegate.configureRecordingFeedbackOutput(
                     native: .translation(targetLanguage: target), provider: appDelegate.routedTranslationProvider
@@ -148,6 +188,52 @@
             installFakeDictationEngines(mode: mode, overlay: overlay)
             if UITestHarness.manualClock != nil { overlay.store.endedAt = overlay.store.startedAt }
             UITestScript.emit(count: UITestHarness.transcriptEmitCount ?? 2)
+        }
+    }
+
+    // MARK: - Selection button demo (`selectionActions`)
+
+    /// A window with demo text and a selection in it; the Diduny button shows at the selection's end.
+    /// `--ui-testing-selection=word` selects one word (Add to vocabulary), `styles` a sentence with the Rewrite
+    /// styles open, `rewritten` the same sentence with a sample result; else a phrase typed in the wrong layout.
+    @MainActor
+    enum SelectionActionsUITestDemo {
+        private static var window: NSWindow?
+
+        static func show() {
+            let mode = UITestHarness.value(of: "--ui-testing-selection")
+            let word = mode == "word"
+            let sentence = "Call Alex about the venue at 14:00."
+            let rewrite = mode == "styles" || mode == "rewritten"
+            let typed = "Ghbdsn, zr cghfdb?"
+            let text = "Notes for Friday\n\nCall Alex about the venue at 14:00. Ask about the projector and the Wi-Fi.\n\n"
+                + "\(typed) Send the draft of the agenda to the team before the call.\n"
+            let selected = word ? "projector" : rewrite ? sentence : typed
+            let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 620, height: 300))
+            view.string = text
+            view.font = .systemFont(ofSize: 17)
+            view.textContainerInset = NSSize(width: 24, height: 20)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 300),
+                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.title = "Notes"
+            window.contentView = view
+            window.isReleasedWhenClosed = false
+            window.center()
+            self.window = window
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            let range = (text as NSString).range(of: selected)
+            view.setSelectedRange(range)
+            window.makeFirstResponder(view)
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                let end = view.firstRect(forCharacterRange: NSRange(location: NSMaxRange(range) - 1, length: 1), actualRange: nil)
+                SelectionActionsController.shared.showForUITesting(
+                    text: selected, converted: word || rewrite ? nil : "Привіт, як справи?", end: end, appName: "Notes",
+                    openMenuAfter: rewrite ? .seconds(1) : .seconds(4),
+                    rewritten: mode == "styles" ? "" : mode == "rewritten" ? "call alex about the venue at 14:00 🙏" : nil
+                )
+            }
         }
     }
 

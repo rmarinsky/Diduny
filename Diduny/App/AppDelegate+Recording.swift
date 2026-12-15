@@ -334,6 +334,9 @@ extension AppDelegate {
             return
         }
 
+        // Cloud limit known to be used up: this recording runs on the engine on this Mac (shown at the top).
+        let cloudLimit = routeAroundUsedUpCloud(job: .dictation)
+
         if let message = onDeviceEngineStartError(for: .dictation) {
             await MainActor.run {
                 appState.errorMessage = message
@@ -441,6 +444,7 @@ extension AppDelegate {
                 handleRecordingStateChange(.recording)
                 configureRecordingFeedbackOutput(native: .original, provider: voiceTranscriptionProvider)
                 connectDictationEngineSwitchToPanel(job: .dictation)
+                showCloudLimitNotice(cloudLimit)
 
                 // Pipe audio level to the selected recording feedback surface.
                 audioLevelCancellable = audioRecorder.$audioLevel
@@ -643,10 +647,12 @@ extension AppDelegate {
             // Soniox v6 leaves spoken punctuation ("period", «новий рядок») to the app: Diduny Cloud dictation only.
             let commandedText = producedOutput == .original && !ownEngine && voiceTranscriptionProvider == .cloud
                 ? SpokenCommandProcessor.apply(cleanedRawText) : cleanedRawText
-            let text = try requireNonemptyVoiceDictation(
+            let dictated = try requireNonemptyVoiceDictation(
                 ClipboardService.preparedMessageText(commandedText)
             )
-            Log.app.info("stopRecording: Transcription received (\(text.count) chars)")
+            Log.app.info("stopRecording: Transcription received (\(dictated.count) chars)")
+            // Settings > Styles > Style after dictation; the dictated text itself when no style is set.
+            let text = await RewriteService.applyDictationStyle(to: dictated)
 
             guard await deliverVoiceTranscript(
                 text,
@@ -751,16 +757,19 @@ extension AppDelegate {
             Log.app.warning("stopRecording: Usage limit exceeded, attempting Whisper fallback")
 
             // Try falling back to local Whisper model using the original capture bytes
-            if let wavData = originalWAVData, WhisperModelManager.shared.selectedModel() != nil {
+            if let wavData = originalWAVData, let standIn = cloudLimitStandIn() {
                 showRecordingFeedbackInfo(
                     message: "Cloud limit reached. Switching to local model.",
                     mode: .voice,
                     duration: 2.0
                 )
                 do {
-                    let transcript = try await whisperTranscriptionService.transcribeDetailed(audioData: wavData)
+                    // Whisper keeps its timed segments; Parakeet and Apple give the text.
+                    let transcript = standIn == .whisper
+                        ? try await whisperTranscriptionService.transcribeDetailed(audioData: wavData)
+                        : GeneratedTranscript(text: try await transcribeSwitchPart(standIn, audio: wavData, translating: false))
                     let text = try requireNonemptyVoiceDictation(ClipboardService.preparedMessageText(transcript.text))
-                    Log.app.info("stopRecording: Whisper fallback succeeded (\(text.count) chars)")
+                    Log.app.info("stopRecording: \(standIn.rawValue, privacy: .public) fallback succeeded (\(text.count) chars)")
                     let history = ClipboardHistoryService.shared
                     history.withoutCapture { clipboardService.copy(text: text, behavior: .cleaned, transient: true) }
                     var pasted = false
@@ -1027,6 +1036,7 @@ extension AppDelegate {
             Log.transcription.error("Dictation RT error: \(error.localizedDescription)")
             Task { @MainActor in
                 self?.updateRecordingFeedbackConnectionStatus(.failed(error.localizedDescription), mode: .voice)
+                if case .usageLimitExceeded = error as? RealtimeTranscriptionError { self?.switchDictationAwayFromUsedUpCloud() }
             }
         }
         rtService.setConnectionHandlers(
@@ -1070,6 +1080,7 @@ extension AppDelegate {
                     self.voiceRealtimeAccumulator = nil
                     self.voiceRealtimeConnectionError = error.localizedDescription
                     self.updateRecordingFeedbackConnectionStatus(.failed(error.localizedDescription), mode: .voice)
+                    if case .usageLimitExceeded = error as? RealtimeTranscriptionError { self.switchDictationAwayFromUsedUpCloud() }
                 }
                 Log.transcription.warning(
                     "Dictation RT connection failed: \(error.localizedDescription)"

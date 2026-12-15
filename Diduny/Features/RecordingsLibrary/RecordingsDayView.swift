@@ -232,6 +232,7 @@ struct RecordingsDayView<FileRow: View>: View {
         let nowMinute = now.map { RecordingsDayScroll.minuteOfDay($0, calendar: calendar) }
         let placement = RecordingsDayPlacement.place(day.items, hourHeight: zoom.hourHeight, width: railWidth, nowMinute: nowMinute)
         let byID = Dictionary(uniqueKeysWithValues: day.items.map { ($0.id, $0) })
+        let openHeights = day.items.reduce(into: [String: Double]()) { result, item in result[item.id] = expandedHeight(item) }
         return ZStack(alignment: .topLeading) {
             ForEach(placement.hours, id: \.hour) { line in
                 Rectangle().fill(DS.Palette.line).frame(width: railWidth, height: 1)
@@ -288,7 +289,7 @@ struct RecordingsDayView<FileRow: View>: View {
                     .zIndex(2)
             }
         }
-        .frame(width: width, height: placement.height, alignment: .topLeading)
+        .frame(width: width, height: placement.height(opening: openHeights), alignment: .topLeading)
         .contentShape(Rectangle())
         // Outside every event: a recording dragged out of its own event detaches; anything else springs back.
         .dropDestination(for: String.self) { ids, _ in

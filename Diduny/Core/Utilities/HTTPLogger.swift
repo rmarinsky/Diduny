@@ -17,8 +17,6 @@ enum ClientIdentity {
     static var channel: String {
         #if DEV_BUILD
             "dev"
-        #elseif TEST_BUILD
-            "test"
         #else
             "release"
         #endif

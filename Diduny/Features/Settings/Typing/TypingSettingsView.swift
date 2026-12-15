@@ -18,6 +18,8 @@ struct TypingSettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 statusRow
                 fixRows
+                group("Selected text")
+                selectionRows
                 group("Apps")
                 SettingsLineRow(
                     title: "Apps where fixes are off",
@@ -120,6 +122,38 @@ struct TypingSettingsView: View {
             .accessibilityIdentifier("typing.status.papugaRunning")
         case nil:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder private var selectionRows: some View {
+        SettingsLineRow(
+            title: "Show a button when I select text",
+            caption: "Translate, switch layout or add to Vocabulary from any app.",
+            kind: .toggle
+        ) {
+            SettingsSwitch(title: "Show a button when I select text", isOn: Binding(
+                get: { model.selectionButtonEnabled }, set: { model.setSelectionButtonEnabled($0) }
+            ))
+            .accessibilityIdentifier("typing.selectionButton")
+        }
+        SettingsLineRow(
+            title: "Apps where the button is off",
+            caption: model.selectionHiddenApps.isEmpty ? "The button works in every app." : nil
+        ) {
+            EmptyView()
+        }
+        ForEach(model.selectionHiddenApps, id: \.self) { bundleID in
+            HStack(spacing: DS.Space.lg) {
+                Text(verbatim: model.selectionAppName(bundleID))
+                    .font(DS.Font.content)
+                    .foregroundStyle(DS.Palette.text)
+                Spacer(minLength: 0)
+                Button("Remove") { model.removeSelectionHiddenApp(bundleID) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("typing.selectionHiddenApps.remove.\(bundleID)")
+            }
+            .padding(.leading, DS.Space.md)
+            .frame(minHeight: 32)
         }
     }
 

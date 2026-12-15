@@ -175,7 +175,7 @@ struct WhisperBenchmarkEngine: BenchmarkEngine {
     }
 }
 
-// MARK: - Parakeet V3 (local, Neural Engine via FluidAudio)
+// MARK: - Parakeet (local, Neural Engine via FluidAudio)
 
 actor ParakeetModelStore {
     static let shared = ParakeetModelStore()
@@ -187,48 +187,122 @@ actor ParakeetModelStore {
         #endif
     }
 
-    static var directory: URL { AsrModels.defaultCacheDirectory(for: .v3) }
-    static var isDownloaded: Bool { AsrModels.modelsExist(at: directory, version: .v3) }
+    /// The selected Parakeet model's folder and download state.
+    static var directory: URL { ParakeetModel.selected.directory }
+    static var isDownloaded: Bool { ParakeetModel.selected.isDownloaded }
 
-    private var manager: AsrManager?
+    /// One model in memory at a time: loading another one unloads it.
+    private var loadedModel: (model: ParakeetModel, manager: AsrManager)?
+    private var ctcModels: CtcModels?
+    private var boosting: (terms: [String], session: VocabularyBoostingSession)?
+    private var vocabularyFetch: Task<Void, Never>?
 
     /// Loads (downloading on first use) and returns the manager plus the time it took.
-    func loaded(progress: ((Double) -> Void)? = nil) async throws -> (AsrManager, TimeInterval) {
-        if let manager { return (manager, 0) }
+    func loaded(_ model: ParakeetModel = .selected, progress: ((Double) -> Void)? = nil) async throws -> (AsrManager, TimeInterval) {
+        if let loadedModel, loadedModel.model == model { return (loadedModel.manager, 0) }
+        unload(keeping: model)
         let start = Date()
-        let models = try await AsrModels.downloadAndLoad(version: .v3, progressHandler: progress.map { handler in
+        let models = try await AsrModels.downloadAndLoad(version: model.version, progressHandler: progress.map { handler in
             { handler($0.fractionCompleted) }
         })
         let manager = AsrManager(config: .default)
         try await manager.loadModels(models)
-        self.manager = manager
+        loadedModel = (model, manager)
+        Log.transcription.info("Parakeet model loaded: \(model.engineID, privacy: .public)")
         return (manager, Date().timeIntervalSince(start))
     }
 
-    func delete() throws {
-        manager = nil
-        try FileManager.default.removeItem(at: Self.directory)
+    /// Frees the model in memory unless it is `model` (the selection changed).
+    func unload(keeping model: ParakeetModel) {
+        guard let loadedModel, loadedModel.model != model else { return }
+        self.loadedModel = nil
+        Log.transcription.info("Parakeet model unloaded: \(loadedModel.model.engineID, privacy: .public)")
+    }
+
+    func delete(_ model: ParakeetModel = .selected) throws {
+        if loadedModel?.model == model { loadedModel = nil }
+        // The vocabulary model serves every Parakeet model: it goes with the last one.
+        if !ParakeetModel.keepsVocabularyModel(afterDeleting: model, isDownloaded: { $0.isDownloaded }) {
+            ctcModels = nil
+            boosting = nil
+            try? FileManager.default.removeItem(at: ParakeetVocabulary.directory)
+        }
+        try FileManager.default.removeItem(at: model.directory)
+    }
+
+    /// `ParakeetVocabulary.boosted` with FluidAudio's CTC rescoring; never throws.
+    func boostedText(_ result: ASRResult, samples: [Float], terms: [String]) async -> String {
+        let text = await ParakeetVocabulary.boosted(
+            result.text, terms: terms, isModelDownloaded: ParakeetVocabulary.isDownloaded,
+            fetchModel: fetchVocabularyModel,
+            rescore: { terms in
+                do {
+                    let session = try await boostingSession(terms)
+                    return await session.rescore(text: result.text, tokenTimings: result.tokenTimings ?? [], audioSamples: samples)?.text
+                } catch {
+                    Log.transcription.warning("Parakeet vocabulary off: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                    return nil
+                }
+            }
+        )
+        Log.transcription.info("Parakeet vocabulary: terms=\(terms.count, privacy: .public) changed=\(text != result.text, privacy: .public)")
+        return text
+    }
+
+    private func boostingSession(_ terms: [String]) async throws -> VocabularyBoostingSession {
+        if let boosting, boosting.terms == terms { return boosting.session }
+        let models: CtcModels
+        if let ctcModels { models = ctcModels } else {
+            models = try await CtcModels.load(from: ParakeetVocabulary.directory)
+            ctcModels = models
+        }
+        let vocabulary = CustomVocabularyContext(terms: terms.map { CustomVocabularyTerm(text: $0) })
+        let session = try await VocabularyBoostingSession(vocabulary: vocabulary, ctcModels: models)
+        boosting = (terms, session)
+        return session
+    }
+
+    /// A person who added words after Parakeet: the vocabulary model downloads in the background for the next transcript.
+    private func fetchVocabularyModel() {
+        guard vocabularyFetch == nil else { return }
+        vocabularyFetch = Task {
+            do { try await ParakeetVocabulary.download { _ in } } catch {
+                Log.transcription.warning("Parakeet vocabulary model not downloaded: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            }
+            self.vocabularyFetchEnded()
+        }
+    }
+
+    private func vocabularyFetchEnded() {
+        vocabularyFetch = nil
     }
 }
 
+/// One Parakeet model; the default is the selected one (the Parakeet engine of the modes).
 struct ParakeetBenchmarkEngine: BenchmarkEngine {
-    let id = "parakeet-v3"
-    let name = "Parakeet V3"
+    var model: ParakeetModel = .selected
+    var id: String { model.engineID }
+    var name: String { model.displayName }
     let kind = BenchmarkEngineKind.local
     let defaultSelection: JobProviderSelection? = nil
 
     @MainActor func availability() -> BenchmarkAvailability {
         guard ParakeetModelStore.isSupportedHardware else { return .appleSiliconOnly }
-        return ParakeetModelStore.isDownloaded ? .ready : .notDownloaded
+        guard model.isSupported() else { return .notOnThisMac }
+        return model.isDownloaded ? .ready : .notDownloaded
     }
 
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
         let samples = try AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url, options: .mappedIfSafe))
-        let (manager, load) = try await ParakeetModelStore.shared.loaded()
+        let (manager, load) = try await ParakeetModelStore.shared.loaded(model)
         let hint = Language(rawValue: language)
         var state = TdtDecoderState.make()
-        let (result, seconds) = try await timed { try await manager.transcribe(samples, decoderState: &state, language: hint) }
-        return BenchmarkOutput(text: result.text, seconds: seconds, loadSeconds: load)
+        let terms = ParakeetVocabulary.terms()
+        let (text, seconds) = try await timed {
+            let result = try await manager.transcribe(samples, decoderState: &state, language: hint)
+            return await ParakeetModelStore.shared.boostedText(result, samples: samples, terms: terms)
+        }
+        return BenchmarkOutput(text: text, seconds: seconds, loadSeconds: load)
     }
 }
 
@@ -252,16 +326,17 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
         // Apple can't detect the language; in Auto it gets what Diduny heard (see the runner).
         let locale = Locale(identifier: language == BenchmarkRun.autoLanguage ? BenchmarkRunner.defaultLanguage : language)
+        let terms = AppleLiveTranscriptionService.contextualStrings()
         if #available(macOS 26, *) {
-            let (text, seconds) = try await timed { try await Self.transcribeWithAnalyzer(url, locale: locale) }
+            let (text, seconds) = try await timed { try await Self.transcribeWithAnalyzer(url, locale: locale, terms: terms) }
             return BenchmarkOutput(text: text, seconds: seconds, loadSeconds: 0)
         }
-        let (text, seconds) = try await timed { try await Self.transcribeWithRecognizer(url, locale: locale) }
+        let (text, seconds) = try await timed { try await Self.transcribeWithRecognizer(url, locale: locale, terms: terms) }
         return BenchmarkOutput(text: text, seconds: seconds, loadSeconds: 0)
     }
 
     @available(macOS 26, *)
-    private static func transcribeWithAnalyzer(_ url: URL, locale: Locale) async throws -> String {
+    private static func transcribeWithAnalyzer(_ url: URL, locale: Locale, terms: [String]) async throws -> String {
         guard let supported = await DictationTranscriber.supportedLocale(equivalentTo: locale) else {
             throw TranscriptionError.apiError(String(localized: "Apple speech recognition doesn't support this language."))
         }
@@ -270,6 +345,7 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
             try await request.downloadAndInstall()
         }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
+        await analyzer.setVocabulary(terms)
         let collector = Task {
             var parts: [String] = []
             for try await result in transcriber.results {
@@ -283,7 +359,7 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
         return text
     }
 
-    private static func transcribeWithRecognizer(_ url: URL, locale: Locale) async throws -> String {
+    private static func transcribeWithRecognizer(_ url: URL, locale: Locale, terms: [String]) async throws -> String {
         if SFSpeechRecognizer.authorizationStatus() == .notDetermined {
             _ = await withCheckedContinuation { cont in SFSpeechRecognizer.requestAuthorization { cont.resume(returning: $0) } }
         }
@@ -293,6 +369,7 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
         let request = SFSpeechURLRecognitionRequest(url: url)
         request.requiresOnDeviceRecognition = true
         request.addsPunctuation = true
+        request.contextualStrings = terms
         return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<String, Error>) in
             var done = false
             recognizer.recognitionTask(with: request) { result, error in
@@ -310,17 +387,22 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
 }
 
 enum BenchmarkEngineCatalog {
-    /// Every engine, ready or not. Parakeet is omitted on Intel (spec AC).
+    /// Every engine, ready or not. Parakeet is omitted on Intel (spec AC), a Parakeet model this macOS can't run too.
     static func all() -> [any BenchmarkEngine] {
         var engines: [any BenchmarkEngine] = [DidunyBenchmarkEngine(), ElevenLabsBenchmarkEngine()]
-        if ParakeetModelStore.isSupportedHardware { engines.append(ParakeetBenchmarkEngine()) }
+        engines += parakeetEngines()
         engines += WhisperModelManager.availableModels.map { WhisperBenchmarkEngine(model: $0) }
         engines.append(AppleBenchmarkEngine())
         return engines
     }
+
+    /// One engine per Parakeet model this Mac can run.
+    static func parakeetEngines(isSupported: (ParakeetModel) -> Bool = { $0.isSupported() }) -> [ParakeetBenchmarkEngine] {
+        ParakeetModel.allCases.filter(isSupported).map { ParakeetBenchmarkEngine(model: $0) }
+    }
 }
 
-/// On-device engines usable as a mode's engine (Parakeet V3, Apple).
+/// On-device engines usable as a mode's engine (the selected Parakeet model, Apple).
 enum OnDeviceEngines {
     static func make(id: String?) -> (any BenchmarkEngine)? {
         switch id {

@@ -115,7 +115,11 @@ enum OnboardingTheme {
     static let accent = Color(red: 1, green: 0.36, blue: 0.49)
     static let card = Color(nsColor: .controlBackgroundColor)
     static let background = Color(nsColor: .windowBackgroundColor)
-    static let border = Color.white.opacity(0.09)
+    /// White 9% in dark (onboarding is always dark); black 9% in light Settings.
+    static let border = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor.white.withAlphaComponent(0.09) : NSColor.black.withAlphaComponent(0.09)
+    })
 }
 
 private struct OnboardingFlowView: View {
@@ -134,7 +138,7 @@ private struct OnboardingFlowView: View {
 
     /// `--ui-testing-open=onboarding.ready` or `onboarding.signIn` (Test build) opens that screen.
     private static var initialScreen: OnboardingScreen {
-        #if TEST_BUILD
+        #if DEBUG
             if UITestHarness.openTarget == "onboarding.ready" { return .ready }
             if UITestHarness.openTarget == "onboarding.signIn" { return .signIn }
         #endif
@@ -304,12 +308,7 @@ private struct OnboardingFlowView: View {
                 subtitle: "An account turns on Diduny Cloud: live text, translation and 2 free cloud hours each month. Local models work without an account and have no limit."
             )
             AccountSignInView()
-                .padding(18)
-                .background(OnboardingTheme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(OnboardingTheme.border, lineWidth: 1)
-                }
+                .onboardingCard()
             if !auth.isLoggedIn {
                 Button("Use local models without an account") { move(to: screen.next) }
                     .buttonStyle(.link)
@@ -523,7 +522,19 @@ private struct OnboardingFlowView: View {
     }
 }
 
-private struct OnboardingHeading: View {
+extension View {
+    /// The rounded card of onboarding; Settings > Account and the join sheet use it too.
+    func onboardingCard() -> some View {
+        padding(18)
+            .background(OnboardingTheme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(OnboardingTheme.border, lineWidth: 1)
+            }
+    }
+}
+
+struct OnboardingHeading: View {
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
 

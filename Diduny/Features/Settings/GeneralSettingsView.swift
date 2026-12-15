@@ -368,9 +368,11 @@ private struct GeneralMicrophoneGroup: View {
 }
 
 /// Group on a Settings page (spec 4.10): 18 above, heading 15 semibold, 2 below it, then rows.
+/// Under `settingsGroupsAsCards` (Account page) the rows sit in the onboarding card.
 struct GeneralGroup<Rows: View>: View {
     let heading: LocalizedStringKey?
     @ViewBuilder var rows: () -> Rows
+    @Environment(\.settingsGroupsAsCards) private var asCard
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -379,12 +381,22 @@ struct GeneralGroup<Rows: View>: View {
                     .font(DS.Font.groupHeading)
                     .foregroundStyle(DS.Palette.text)
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.bottom, 2)
+                    .padding(.bottom, asCard ? 8 : 2)
             }
-            rows()
+            if asCard {
+                VStack(alignment: .leading, spacing: 0) { rows() }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onboardingCard()
+            } else {
+                rows()
+            }
         }
         .padding(.top, 18)
     }
+}
+
+extension EnvironmentValues {
+    @Entry var settingsGroupsAsCards = false
 }
 
 /// Testable parts of the General page.

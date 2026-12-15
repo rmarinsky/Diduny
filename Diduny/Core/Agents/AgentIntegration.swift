@@ -5,11 +5,10 @@ private let agentLog = Logger(subsystem: "ua.com.rmarinsky.diduny", category: "A
 
 /// The `diduny` tool inside the app bundle, and its link in the user's PATH.
 enum AgentCommandLineTool {
-    /// `diduny` for the release build, `diduny-dev` and `diduny-test` for the others, so links
-    /// for two builds never replace each other.
+    /// `diduny` for the release build, `diduny-dev` for DEV, `diduny-<last part>` for any other build,
+    /// so links for two builds never replace each other.
     static var commandName: String {
-        let id = Bundle.main.bundleIdentifier ?? ""
-        return id.hasSuffix(".dev") ? "diduny-dev" : id.hasSuffix(".test") ? "diduny-test" : "diduny"
+        "diduny" + AgentSettings.buildSuffix(Bundle.main.bundleIdentifier ?? "").replacingOccurrences(of: ".", with: "-")
     }
 
     static var bundledURL: URL {

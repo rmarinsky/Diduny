@@ -98,10 +98,9 @@ public sealed class SettingsStoreTests : IDisposable
     {
         Assert.Equal("Diduny", AppChannel.Release.DataFolderName());
         Assert.Equal("Diduny DEV", AppChannel.Dev.DataFolderName());
-        Assert.Equal("Diduny TEST", AppChannel.Test.DataFolderName());
         Assert.Equal(new Uri("https://diduny-ears-proxy.fly.dev"), AppChannel.Release.DefaultProxyBaseUrl());
         Assert.False(AppChannel.Release.AllowsEndpointOverride());
-        Assert.True(AppChannel.Test.AllowsEndpointOverride());
+        Assert.True(AppChannel.Dev.AllowsEndpointOverride());
     }
 
     [Fact]
@@ -158,16 +157,15 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void Proxy_url_override_applies_only_to_dev_and_test_builds()
+    public void Proxy_url_override_applies_only_to_dev_builds()
     {
         var settings = SettingsStore.Load(FilePath);
-        Assert.Equal(AppChannel.Test.DefaultProxyBaseUrl(), settings.ProxyBaseUrl(AppChannel.Test));
+        Assert.Equal(AppChannel.Dev.DefaultProxyBaseUrl(), settings.ProxyBaseUrl(AppChannel.Dev));
         settings.ProxyBaseUrlOverride = " http://127.0.0.1:9/ ";
-        Assert.Equal("http://127.0.0.1:9/", settings.ProxyBaseUrl(AppChannel.Test).ToString());
         Assert.Equal("http://127.0.0.1:9/", settings.ProxyBaseUrl(AppChannel.Dev).ToString());
         Assert.Equal(AppChannel.Release.DefaultProxyBaseUrl(), settings.ProxyBaseUrl(AppChannel.Release));
         settings.ProxyBaseUrlOverride = "not a url";
-        Assert.Equal(AppChannel.Test.DefaultProxyBaseUrl(), settings.ProxyBaseUrl(AppChannel.Test));
+        Assert.Equal(AppChannel.Dev.DefaultProxyBaseUrl(), settings.ProxyBaseUrl(AppChannel.Dev));
         settings.ProxyBaseUrlOverride = "  ";
         Assert.Null(settings.ProxyBaseUrlOverride);
     }

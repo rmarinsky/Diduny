@@ -90,7 +90,7 @@ struct LogoBadge: View {
         let orbit = t.truncatingRemainder(dividingBy: 0.9) / 0.9 // one orbit per 0.9 s
         let pulse = animate ? (sin(t * 2 * .pi / 0.9) + 1) / 2 : 0
         return ZStack {
-            Image(nsImage: NSApp.applicationIconImage)
+            Image(nsImage: .didunyLogo)
                 .resizable()
                 .frame(width: 18 * unit, height: 18 * unit)
                 .scaleEffect(1 + 0.08 * pulse)
@@ -227,4 +227,9 @@ struct LogoPill: View {
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .easeIn(duration: 0.15), value: isVisible)
         .padding(Self.margin)
     }
+}
+
+extension NSImage {
+    /// The Diduny robot alone. `NSApp.applicationIconImage` comes back inside the system's rounded-square icon frame.
+    static let didunyLogo = NSImage(named: "DidunyLogo") ?? NSImage()
 }

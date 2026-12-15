@@ -8,7 +8,7 @@ enum ProviderKeyStoreError: Error, Equatable {
 /// BYOK API keys, one Keychain item per provider. Keys are never logged and never put in error values.
 final class ProviderKeyStore: @unchecked Sendable {
     static let shared: ProviderKeyStore = {
-        #if DEBUG || TEST_BUILD
+        #if DEBUG
             if let backend = ProviderUITesting.keyBackend { return ProviderKeyStore(backend: backend) }
         #endif
         return ProviderKeyStore()

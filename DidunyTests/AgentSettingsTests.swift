@@ -44,6 +44,8 @@ struct AgentSettingsTests {
         #expect(AgentSettings.readSettings(at: url)?["whisperPrompt"] as? String == "Diduny, Soniox")
         #expect(AgentSettings.fileURL(bundleIdentifier: "ua.com.rmarinsky.diduny").lastPathComponent == "settings.json")
         #expect(AgentSettings.fileURL(bundleIdentifier: "ua.com.rmarinsky.diduny.dev").lastPathComponent == "settings.dev.json")
+        // A capture or test build never takes the release names.
+        #expect(AgentSettings.fileURL(bundleIdentifier: "ua.com.rmarinsky.diduny.dev.capture").lastPathComponent == "settings.capture.json")
     }
 
     @Test func skillPointsAtTheGuideAndIsMarked() {

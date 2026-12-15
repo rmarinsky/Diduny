@@ -1,20 +1,18 @@
 namespace Diduny.Win.Core.Settings;
 
-/// <summary>Build channel (spec 07 section 1, spec 08 section 1.2). The Mac has DEV, TEST and release builds.</summary>
+/// <summary>Build channel (spec 07 section 1, spec 08 section 1.2). The Mac has DEV and release builds.</summary>
 public enum AppChannel
 {
     Dev,
-    Test,
     Release,
 }
 
 public static class AppChannelExtensions
 {
-    /// <summary>The <c>X-App-Channel</c> value: dev, test or release.</summary>
+    /// <summary>The <c>X-App-Channel</c> value: dev or release.</summary>
     public static string HeaderValue(this AppChannel channel) => channel switch
     {
         AppChannel.Dev => "dev",
-        AppChannel.Test => "test",
         _ => "release",
     };
 
@@ -22,7 +20,6 @@ public static class AppChannelExtensions
     public static string DataFolderName(this AppChannel channel) => channel switch
     {
         AppChannel.Dev => "Diduny DEV",
-        AppChannel.Test => "Diduny TEST",
         _ => "Diduny",
     };
 
@@ -31,8 +28,8 @@ public static class AppChannelExtensions
         ? new Uri("http://localhost:3000")
         : new Uri("https://diduny-ears-proxy.fly.dev");
 
-    /// <summary>Only dev and test builds accept a proxy URL override (spec 07 section 1).</summary>
-    public static bool AllowsEndpointOverride(this AppChannel channel) => channel != AppChannel.Release;
+    /// <summary>Only DEV builds accept a proxy URL override (spec 07 section 1).</summary>
+    public static bool AllowsEndpointOverride(this AppChannel channel) => channel == AppChannel.Dev;
 }
 
 /// <summary>Where the library, settings and logs live. Never inside the Velopack install folder (spec 08 section 1.2).</summary>

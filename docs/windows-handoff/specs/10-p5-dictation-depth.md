@@ -402,7 +402,7 @@ Dictation already writes a 16 kHz mono s16 WAV (`Pcm16WavWriter`). Read its PCM 
 
 ### 9.4 Model files, download and lifetime
 
-- Folder: `%LOCALAPPDATA%\Diduny\models\`, fixed for every channel (spec 08 §1.1, §2: DEV and TEST share it, as on the Mac).
+- Folder: `%LOCALAPPDATA%\Diduny\models\`, fixed for every channel (spec 08 §1.1, §2: DEV and release share it, as on the Mac).
 - Download: `HttpClient`, `HttpCompletionOption.ResponseHeadersRead`, to `<name>.bin.partial`; hash with `IncrementalHash` (SHA-256) while writing; progress = bytes / Content-Length. Non-2xx → error. At the end: hash mismatch → delete the partial, error "The downloaded model is damaged. Try again." / «Завантажена модель пошкоджена. Спробуйте ще раз.»; match → `File.Move(partial, final, overwrite: true)`. No resume (Mac has none). One download per model; several models can download at once.
 - Cancel: cancel the token, delete the partial, no error shown.
 - First downloaded model becomes selected when none is. Delete removes the file; if it was selected, `selectedWhisperModel` = "".

@@ -1,4 +1,4 @@
-#if TEST_BUILD
+#if DEBUG
     import AppKit
 
     /// `--ui-testing-clipboard=sample` or `=empty`: a fixed history in a temporary folder, for the Clipboard page.

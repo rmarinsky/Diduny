@@ -39,15 +39,17 @@ enum ModelLanguagesCell: Equatable {
 /// One row of the Local models table (changes/04 §2).
 struct LocalModelRow: Identifiable, Equatable {
     enum Kind: Equatable {
-        case parakeet
+        case parakeet(ParakeetModel)
         case appleSpeech
         case whisper(WhisperModelManager.WhisperModel)
     }
 
-    /// Accessibility qualifier: `WhisperModel.name`, `parakeet-v3`, `apple-speech` (test-plan 2.1).
+    /// Accessibility qualifier: `WhisperModel.name`, `ParakeetModel.engineID` (`parakeet-v3`), `apple-speech` (test-plan 2.1).
     let id: String
     let kind: Kind
     let name: String
+    /// What the model is for, under its name (Parakeet models).
+    var subtitle: String? = nil
     let isRecommended: Bool
     let live: ModelCellMark
     let translation: [ModelCellMark]
@@ -76,12 +78,17 @@ enum LocalModelCatalog {
     static let parakeetID = EngineID.parakeet.rawValue
     static let appleID = EngineID.appleSpeech.rawValue
 
-    static func rows(includeParakeet: Bool, registry: ProviderRegistry = .shared) -> [LocalModelRow] {
+    static func rows(includeParakeet: Bool, parakeetVocabulary: Bool = false, registry: ProviderRegistry = .shared) -> [LocalModelRow] {
         var rows: [LocalModelRow] = []
-        if includeParakeet, let row = parakeetRow(registry, index: 0) { rows.append(row) }
+        let parakeets = includeParakeet ? ParakeetModel.allCases : []
+        if let v3 = parakeets.first, let row = parakeetRow(v3, registry, vocabulary: parakeetVocabulary, index: 0) { rows.append(row) }
         if let row = appleRow(registry, index: 1) { rows.append(row) }
+        for (offset, model) in parakeets.dropFirst().enumerated() {
+            if let row = parakeetRow(model, registry, vocabulary: parakeetVocabulary, index: 2 + offset) { rows.append(row) }
+        }
+        let whisperStart = 1 + parakeets.count
         for (offset, model) in WhisperModelManager.availableModels.enumerated() {
-            if let row = whisperRow(model, registry, index: 2 + offset) { rows.append(row) }
+            if let row = whisperRow(model, registry, index: whisperStart + offset) { rows.append(row) }
         }
         return rows
     }
@@ -112,14 +119,19 @@ enum LocalModelCatalog {
         return .list(title: "\(count)", list)
     }
 
-    private static func parakeetRow(_ registry: ProviderRegistry, index: Int) -> LocalModelRow? {
+    /// `vocabulary`: the person has Vocabulary words, so the vocabulary model downloads with Parakeet.
+    /// V3 keeps its place and marks; the other Parakeet models sort with Apple Speech.
+    private static func parakeetRow(_ model: ParakeetModel, _ registry: ProviderRegistry, vocabulary: Bool, index: Int) -> LocalModelRow? {
         guard let caps = capabilities(.parakeet, registry) else { return nil }
+        let isV3 = model == .v3
         return LocalModelRow(
-            id: parakeetID, kind: .parakeet, name: "Parakeet V3", isRecommended: true,
-            live: live(caps), translation: translation(caps), translatesItself: caps.dictationTranslation != .byDiduny, languages: languages(caps.traits.languages),
-            speedText: String(localized: "Fastest"), accuracyText: "",
-            sizeText: LocalModelSize.text(bytes: ParakeetProvider.downloadBytes),
-            speed: 10, accuracy: 0, help: nil, catalogueIndex: index
+            id: model.engineID, kind: .parakeet(model), name: model.displayName, subtitle: model.subtitle, isRecommended: isV3,
+            live: live(caps), translation: translation(caps), translatesItself: caps.dictationTranslation != .byDiduny,
+            languages: model.isEnglishOnly ? .englishOnly : languages(caps.traits.languages),
+            speedText: isV3 ? String(localized: "Fastest") : "", accuracyText: "",
+            sizeText: LocalModelSize.text(bytes: ParakeetVocabulary.parakeetDownloadBytes(hasWords: vocabulary, parakeetBytes: model.downloadBytes)),
+            speed: isV3 ? 10 : 0, accuracy: 0,
+            help: model.needsMacOS15 ? String(localized: "Needs macOS 15 or later.") : nil, catalogueIndex: index
         )
     }
 
@@ -219,13 +231,13 @@ final class LocalModelsModel {
     @ObservationIgnored private let catalogue: [LocalModelRow]
 
     init(whisper: any WhisperModelStoring, parakeet: any ParakeetModelStoring,
-         isAppleSpeechAvailable: Bool, yourLanguages: [String]) {
+         isAppleSpeechAvailable: Bool, yourLanguages: [String], parakeetVocabulary: Bool = false) {
         self.whisper = whisper
         self.parakeet = parakeet
         self.isAppleSpeechAvailable = isAppleSpeechAvailable
         self.yourLanguages = yourLanguages
         // Parakeet row hidden on Intel (plan 2.2 default for 04 Q2).
-        catalogue = LocalModelCatalog.rows(includeParakeet: parakeet.isSupportedHardware)
+        catalogue = LocalModelCatalog.rows(includeParakeet: parakeet.isSupportedHardware, parakeetVocabulary: parakeetVocabulary)
     }
 
     /// Filtered, then sorted: recommended first (by the value among themselves, T4-SORT-02), then engines
@@ -278,6 +290,7 @@ final class LocalModelsModel {
     /// The cell without the delete question: what stays visible beside the popover (option A).
     func settledAction(for row: LocalModelRow) -> ModelActionState {
         if case .appleSpeech = row.kind { return isAppleSpeechAvailable ? .builtIn : .notOnThisMac }
+        if case let .parakeet(model) = row.kind, !parakeet.isSupported(model) { return .notOnThisMac }
         let state = downloadState(row)
         switch state {
         case .notDownloaded: return .download
@@ -285,13 +298,14 @@ final class LocalModelsModel {
         case let .failed(message): return .failed(message: message)
         case .downloaded:
             if case let .whisper(model) = row.kind { return whisper.selectedModelName == model.name ? .active : .use }
+            if case let .parakeet(model) = row.kind { return parakeet.selectedModel == model ? .active : .use }
             return .ready
         }
     }
 
     private func downloadState(_ row: LocalModelRow) -> ModelDownloadState {
         switch row.kind {
-        case .parakeet: parakeet.state
+        case let .parakeet(model): parakeet.state(of: model)
         case let .whisper(model): whisper.state(of: model)
         case .appleSpeech: .downloaded
         }
@@ -301,7 +315,7 @@ final class LocalModelsModel {
 
     func download(_ row: LocalModelRow) {
         switch row.kind {
-        case .parakeet: parakeet.download()
+        case let .parakeet(model): parakeet.download(model)
         case let .whisper(model): whisper.download(model)
         case .appleSpeech: break
         }
@@ -309,16 +323,19 @@ final class LocalModelsModel {
 
     func cancel(_ row: LocalModelRow) {
         switch row.kind {
-        case .parakeet: parakeet.cancel()
+        case let .parakeet(model): parakeet.cancel(model)
         case let .whisper(model): whisper.cancel(model)
         case .appleSpeech: break
         }
     }
 
-    /// Only one Whisper model is Active.
+    /// Only one Whisper model and one Parakeet model are Active.
     func use(_ row: LocalModelRow) {
-        guard case let .whisper(model) = row.kind else { return }
-        whisper.selectedModelName = model.name
+        switch row.kind {
+        case let .whisper(model): whisper.selectedModelName = model.name
+        case let .parakeet(model): parakeet.selectedModel = model
+        case .appleSpeech: break
+        }
     }
 
     /// Step 1: asking moves here from any other row.
@@ -337,7 +354,7 @@ final class LocalModelsModel {
         guard askingDeleteID == row.id else { return }
         askingDeleteID = nil
         switch row.kind {
-        case .parakeet: parakeet.delete()
+        case let .parakeet(model): parakeet.delete(model)
         case let .whisper(model): whisper.delete(model)
         case .appleSpeech: break
         }

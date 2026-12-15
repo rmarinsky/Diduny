@@ -39,27 +39,38 @@ final class FakeWhisperModelStore: WhisperModelStoring {
     }
 }
 
-/// In-memory Parakeet store for the table model; `ParakeetModelControllerTests` covers the real one.
+/// In-memory Parakeet store for the table model; `ParakeetModelStoreTests` covers the real controller.
+/// `state` is V3's; `states` holds the other models.
 @MainActor
 final class FakeParakeetModelStore: ParakeetModelStoring {
     var isSupportedHardware: Bool
-    var state: ModelDownloadState
+    var unsupported: Set<ParakeetModel> = []
+    var states: [ParakeetModel: ModelDownloadState] = [:]
+    var selectedModel: ParakeetModel = .v3
     private(set) var cancelCount = 0
     private(set) var deleteCount = 0
 
+    var state: ModelDownloadState {
+        get { states[.v3] ?? .notDownloaded }
+        set { states[.v3] = newValue }
+    }
+
     init(_ state: ModelDownloadState = .downloaded, isSupportedHardware: Bool = true) {
-        self.state = state
         self.isSupportedHardware = isSupportedHardware
+        states[.v3] = state
     }
 
-    func download() { state = .downloading(0) }
-    func cancel() {
+    func isSupported(_ model: ParakeetModel) -> Bool { isSupportedHardware && !unsupported.contains(model) }
+    func state(of model: ParakeetModel) -> ModelDownloadState { states[model] ?? .notDownloaded }
+    func download(_ model: ParakeetModel) { states[model] = .downloading(0) }
+    func cancel(_ model: ParakeetModel) {
         cancelCount += 1
-        state = .notDownloaded
+        states[model] = .notDownloaded
     }
 
-    func delete() {
+    func delete(_ model: ParakeetModel) {
         deleteCount += 1
-        state = .notDownloaded
+        states[model] = .notDownloaded
+        if selectedModel == model { selectedModel = .v3 }
     }
 }

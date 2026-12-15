@@ -1,18 +1,33 @@
 import Foundation
 
-/// Observable download state of Parakeet V3 with percent and cancel (changes/04 §3, §10), shared
+/// Observable download state of one Parakeet model with percent and cancel (changes/04 §3, §10), shared
 /// outside the Local models view. Wraps `ParakeetModelStore`; the operations are injected for tests.
 @MainActor
 @Observable
-final class ParakeetModelController: ParakeetModelStoring {
+final class ParakeetModelController {
     typealias Load = (@escaping @Sendable (Double) -> Void) async throws -> Void
 
-    static let shared: ParakeetModelController = {
-        #if TEST_BUILD
-            if let fake = UITestFakeParakeetDownload.makeController() { return fake }
+    /// The selected Parakeet model's controller.
+    static var shared: ParakeetModelController { of(.selected) }
+
+    private static var controllers: [ParakeetModel: ParakeetModelController] = [:]
+
+    /// One controller per model, so a download keeps its state while the page is closed.
+    static func of(_ model: ParakeetModel) -> ParakeetModelController {
+        if let controller = controllers[model] { return controller }
+        let controller: ParakeetModelController
+        #if DEBUG
+            if model == .v3, let fake = UITestFakeParakeetDownload.makeController() {
+                controller = fake
+            } else {
+                controller = ParakeetModelController(model: model)
+            }
+        #else
+            controller = ParakeetModelController(model: model)
         #endif
-        return ParakeetModelController()
-    }()
+        controllers[model] = controller
+        return controller
+    }
 
     let isSupportedHardware: Bool
     private(set) var state: ModelDownloadState
@@ -23,11 +38,33 @@ final class ParakeetModelController: ParakeetModelStoring {
     @ObservationIgnored private var activeDownload: (id: UUID, task: Task<Void, Never>)?
     @ObservationIgnored private(set) var pendingWork: Task<Void, Never>?
 
+    /// The defaults work on `model`; `isSupportedHardware` also covers its macOS (Redux, Phonon-2: macOS 15).
+    convenience init(model: ParakeetModel = .v3) {
+        self.init(
+            isSupportedHardware: model.isSupported(),
+            isDownloaded: { model.isDownloaded },
+            load: { progress in
+                try await ParakeetVocabulary.downloadWithParakeet(
+                    terms: ParakeetVocabulary.terms(), progress: progress, parakeetBytes: model.downloadBytes,
+                    parakeet: { _ = try await ParakeetModelStore.shared.loaded(model, progress: $0) },
+                    vocabularyModel: ParakeetVocabulary.download
+                )
+                // The first model downloaded while the selected one is missing becomes the one in use.
+                let settings = SettingsStorage.shared
+                if settings.selectedParakeetModel != model, !settings.selectedParakeetModel.isDownloaded {
+                    settings.selectedParakeetModel = model
+                    Log.transcription.info("Parakeet model selected after download: \(model.engineID, privacy: .public)")
+                }
+            },
+            remove: { try await ParakeetModelStore.shared.delete(model) }
+        )
+    }
+
     init(
-        isSupportedHardware: Bool = ParakeetModelStore.isSupportedHardware,
-        isDownloaded: @escaping () -> Bool = { ParakeetModelStore.isDownloaded },
-        load: @escaping Load = { progress in _ = try await ParakeetModelStore.shared.loaded(progress: progress) },
-        remove: @escaping () async throws -> Void = { try await ParakeetModelStore.shared.delete() }
+        isSupportedHardware: Bool,
+        isDownloaded: @escaping () -> Bool,
+        load: @escaping Load,
+        remove: @escaping () async throws -> Void
     ) {
         self.isSupportedHardware = isSupportedHardware
         self.isDownloaded = isDownloaded

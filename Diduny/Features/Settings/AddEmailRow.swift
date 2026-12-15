@@ -14,6 +14,9 @@ struct AddEmailRow: View {
     @State private var codeSent = false
     @State private var isWorking = false
     @State private var errorMessage: String?
+    /// The email opens another account the person proved owning: they can join the two.
+    @State private var mergeTicket: AccountMergeTicket?
+    @Environment(\.joinAccounts) private var joinAccounts
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -21,7 +24,8 @@ struct AddEmailRow: View {
                 SettingsLineRow(
                     title: "Enter the code sent to \(email).",
                     caption: "Diduny checks the code when you type the sixth digit.",
-                    kind: .button
+                    kind: .button,
+                    showsHairline: false
                 ) {
                     TextField("6-digit code", text: $code)
                         .textFieldStyle(.roundedBorder)
@@ -43,7 +47,7 @@ struct AddEmailRow: View {
                     .accessibilityIdentifier("\(identifierPrefix).addEmailChange")
                 }
             } else {
-                SettingsLineRow(title: "Add an email", caption: reason, kind: .button) {
+                SettingsLineRow(title: "Add an email", caption: reason, kind: .button, showsHairline: false) {
                     TextField("Your email address", text: $email)
                         .textFieldStyle(.roundedBorder)
                         .textContentType(.emailAddress)
@@ -59,12 +63,38 @@ struct AddEmailRow: View {
                 }
             }
             if isWorking {
-                ProgressView().controlSize(.small).padding(.vertical, 9)
+                ProgressView().controlSize(.small).padding(.bottom, 9)
                     .accessibilityLabel(codeSent ? "Checking the code" : "Sending the code")
             }
             if let errorMessage {
-                Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.vertical, 9)
+                Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.bottom, 9)
             }
+            if let mergeTicket, let joinAccounts {
+                HStack(spacing: DS.Space.sm) {
+                    Button("Join accounts…") {
+                        joinAccounts(AccountMergeRequest(ticket: mergeTicket, origin: .email, retry: send))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(DS.Palette.accent)
+                    .accessibilityIdentifier("\(identifierPrefix).joinAccounts")
+                    Button("Use another email") {
+                        codeSent = false
+                        email = ""
+                        code = ""
+                        errorMessage = nil
+                        self.mergeTicket = nil
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding(.bottom, 9)
+            }
+            // Under the message and the join offer: they belong to this row.
+            Rectangle().fill(DS.Palette.line).frame(height: 1)
+        }
+        // A message about the old account goes after a join.
+        .onChange(of: authService.accountID) { _, _ in
+            errorMessage = nil
+            mergeTicket = nil
         }
         .onChange(of: code) { _, value in
             let digits = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
@@ -94,9 +124,18 @@ struct AddEmailRow: View {
     private func run(_ action: @escaping () async throws -> Void, onError: @escaping () -> Void = {}) {
         isWorking = true
         errorMessage = nil
+        mergeTicket = nil
         Task {
             defer { isWorking = false }
-            do { try await action() } catch {
+            do { try await action() } catch let offer as AccountMergeOffered where joinAccounts != nil {
+                errorMessage = offer.message
+                mergeTicket = offer.ticket
+                onError()
+            } catch is AccountMergeOffered {
+                // No page here can show the join (onboarding).
+                errorMessage = String(localized: "This email belongs to another Diduny account.")
+                onError()
+            } catch {
                 errorMessage = error.localizedDescription
                 onError()
             }

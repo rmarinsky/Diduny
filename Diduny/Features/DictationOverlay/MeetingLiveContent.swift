@@ -330,6 +330,8 @@ struct MeetingLiveContent<Waveform: View>: View {
             } else {
                 TranscriptBox(height: DS.Size.transcriptMeeting) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in lineView(line) }
+                        // Selected text gets the selection button (Translate, Copy, Add to vocabulary).
+                        .textSelection(.enabled)
                 }
             }
         }

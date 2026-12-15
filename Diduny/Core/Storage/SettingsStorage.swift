@@ -152,6 +152,7 @@ final class SettingsStorage {
         case translateSelectedTextHotkeyPressCount
         case transcriptionProvider
         case selectedWhisperModel
+        case selectedParakeetModel
         case whisperLanguage
         case whisperPrompt
         case favoriteLanguages
@@ -196,6 +197,7 @@ final class SettingsStorage {
         case selectedChromeProfileID
         case edgePanelDockEdge
         case edgePanelDockOffset
+        case edgePanelDockMovedToTopCenter
         case remoteMediaRightsAcknowledged
     }
 
@@ -360,6 +362,12 @@ final class SettingsStorage {
                 defaults.removeObject(forKey: Key.edgePanelDockOffset.rawValue)
             }
         }
+    }
+
+    /// One-time move of the tab to the top-center default (`EdgeCommandPanelDockMigration`).
+    var edgePanelDockMovedToTopCenter: Bool {
+        get { defaults.bool(forKey: Key.edgePanelDockMovedToTopCenter.rawValue) }
+        set { defaults.set(newValue, forKey: Key.edgePanelDockMovedToTopCenter.rawValue) }
     }
 
     var selectedBrowserSessionID: String? {
@@ -706,6 +714,12 @@ final class SettingsStorage {
     var selectedWhisperModel: String {
         get { defaults.string(forKey: Key.selectedWhisperModel.rawValue) ?? "" }
         set { defaults.set(newValue, forKey: Key.selectedWhisperModel.rawValue) }
+    }
+
+    /// The Parakeet model the Parakeet engine uses (`ParakeetModel` raw value); V3 by default.
+    var selectedParakeetModel: ParakeetModel {
+        get { defaults.string(forKey: Key.selectedParakeetModel.rawValue).flatMap(ParakeetModel.init(rawValue:)) ?? .v3 }
+        set { defaults.set(newValue.rawValue, forKey: Key.selectedParakeetModel.rawValue) }
     }
 
     // MARK: - Whisper Local Settings
@@ -1327,14 +1341,14 @@ final class SettingsStorage {
         private static let defaultProxyBaseURL = "https://diduny-ears-proxy.fly.dev"
     #endif
 
-    #if DEV_BUILD || TEST_BUILD
+    #if DEV_BUILD
         static let allowsEndpointOverride = true
     #else
         static let allowsEndpointOverride = false
     #endif
 
     /// A stored proxy or config URL the app may use: none in Release builds (they always talk to
-    /// production), and in DEV/TEST builds only https, or http to this Mac.
+    /// production), and in DEV builds only https, or http to this Mac.
     static func acceptedEndpointOverride(_ stored: String?, allowsOverride: Bool = allowsEndpointOverride) -> String? {
         guard allowsOverride, let stored, let url = URL(string: stored), let host = url.host?.lowercased() else {
             return nil

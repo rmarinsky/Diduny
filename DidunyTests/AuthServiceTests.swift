@@ -794,6 +794,188 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertLessThan(host.fittingSize.height, 200)
     }
 
+    // MARK: - Joining two accounts
+
+    private static let signedInValues = [
+        "auth_access_token": "access", "auth_refresh_token": "refresh",
+        "auth_access_token_expires_at": "4102444800000", "auth_user_id": "user-tg",
+    ]
+
+    private static let previewJSON = #"""
+    {"current":{"id":"user-tg","displayName":"newromka","email":null,"plan":"free","isUnlimited":false,
+    "usageMsThisPeriod":3600000,"methods":["telegram"],"createdAt":1796000000000},
+    "other":{"id":"user-old","displayName":"Roman","email":"roman@example.com","plan":"pro","isUnlimited":true,
+    "usageMsThisPeriod":74400000,"methods":["email","google"],"createdAt":1740000000000},
+    "suggestedKeep":"other","blocker":null}
+    """#
+
+    func test_aTakenConflictCarriesAMergeTicketOnlyWhenTheServerGivesOne() {
+        let ticket = AccountMergeTicket.fromConflict(Data(
+            #"{"error":"email_taken","merge":{"ticket":"T-1","expiresAt":4102444800000}}"#.utf8))
+        XCTAssertEqual(ticket, AccountMergeTicket(ticket: "T-1", expiresAt: 4_102_444_800_000))
+        XCTAssertNil(AccountMergeTicket.fromConflict(Data(#"{"error":"email_taken"}"#.utf8)))
+        XCTAssertNil(AccountMergeTicket.fromConflict(Data("not json".utf8)))
+    }
+
+    @MainActor
+    func test_addingAnEmailOfAnotherOwnAccountOffersTheJoin() async {
+        let service = makeService(store: MemoryAuthTokenStore(values: Self.signedInValues)) { request in
+            Self.response(for: request, status: 409,
+                          body: #"{"error":"email_taken","merge":{"ticket":"T-1","expiresAt":4102444800000}}"#)
+        }
+        do {
+            try await service.addEmailVerify(email: "roman@example.com", code: "123456")
+            XCTFail("Expected the join offer")
+        } catch let offer as AccountMergeOffered {
+            XCTAssertEqual(offer.ticket.ticket, "T-1")
+        } catch {
+            XCTFail("Unexpected \(error)")
+        }
+        XCTAssertNil(service.userEmail)
+    }
+
+    @MainActor
+    func test_linkingAGoogleAccountOfAnotherOwnAccountOffersTheJoin() async {
+        let service = makeService(store: MemoryAuthTokenStore(values: Self.signedInValues), google: FakeGoogleSession()) { request in
+            request.url?.path == "/api/v1/auth/google/config"
+                ? Self.response(for: request, body: #"{"clientId":"app-client"}"#)
+                : Self.response(for: request, status: 409, body:
+                    #"{"error":"This Google account is used by another Diduny account","merge":{"ticket":"G-1","expiresAt":4102444800000}}"#)
+        }
+        do {
+            try await service.linkGoogle(browser: nil)
+            XCTFail("Expected the join offer")
+        } catch let offer as AccountMergeOffered {
+            XCTAssertEqual(offer.ticket.ticket, "G-1")
+        } catch {
+            XCTFail("Unexpected \(error)")
+        }
+    }
+
+    func test_mergePreviewDecodesBothAccountsAndPreselectsTheSuggestedOne() throws {
+        let preview = try JSONDecoder().decode(AccountMergePreview.self, from: Data(Self.previewJSON.utf8))
+        XCTAssertNil(preview.current.email)
+        XCTAssertEqual(preview.current.methods, ["telegram"])
+        XCTAssertEqual(preview.other.usageMsThisPeriod, 74_400_000)
+        XCTAssertTrue(preview.other.isUnlimited)
+        XCTAssertEqual(preview.other.createdAt, 1_740_000_000_000)
+
+        var choice = AccountMergeChoice(preview)
+        XCTAssertEqual(choice.keep, .other)
+        XCTAssertTrue(choice.canPick)
+        XCTAssertFalse(choice.isBlocked)
+        XCTAssertEqual(choice.kept.id, "user-old")
+        XCTAssertEqual(choice.closing.id, "user-tg")
+        choice.keep = .current
+        XCTAssertEqual(choice.kept.id, "user-tg")
+        XCTAssertEqual(choice.closing.id, "user-old")
+    }
+
+    func test_bothPaidBlocksTheJoinAndABotTicketKeepsOnlyThisMacsAccount() throws {
+        let blocked = try JSONDecoder().decode(AccountMergePreview.self, from: Data(
+            Self.previewJSON.replacingOccurrences(of: #""blocker":null"#, with: #""blocker":"both_paid""#).utf8))
+        XCTAssertTrue(AccountMergeChoice(blocked).isBlocked)
+
+        let preview = try JSONDecoder().decode(AccountMergePreview.self, from: Data(Self.previewJSON.utf8))
+        let bot = AccountMergeChoice(preview, keepsCurrentOnly: true)
+        XCTAssertEqual(bot.keep, .current, "The server refuses keep=other for a Telegram ticket")
+        XCTAssertFalse(bot.canPick)
+    }
+
+    @MainActor
+    func test_noPendingMergeIsNothing() async {
+        var calls: [String] = []
+        let service = makeService(store: MemoryAuthTokenStore(values: Self.signedInValues)) { request in
+            calls.append(request.url?.path ?? "")
+            return Self.response(for: request, status: 404, body: #"{"error":"no_pending_merge"}"#)
+        }
+        let ticket = await service.pendingAccountMerge()
+        XCTAssertNil(ticket)
+        XCTAssertEqual(calls, ["/api/v1/auth/merge/pending"])
+        XCTAssertTrue(service.isLoggedIn)
+    }
+
+    @MainActor
+    func test_aPendingMergeFromTheBotGivesItsTicket() async {
+        let service = makeService(store: MemoryAuthTokenStore(values: Self.signedInValues)) { request in
+            Self.response(for: request, body: #"{"ticket":"B-1","expiresAt":4102444800000}"#)
+        }
+        let ticket = await service.pendingAccountMerge()
+        XCTAssertEqual(ticket?.ticket, "B-1")
+    }
+
+    @MainActor
+    func test_noPendingMergeCallWhenSignedOut() async {
+        let service = makeService { request in
+            XCTFail("Unexpected request to \(request.url?.path ?? "")")
+            return Self.response(for: request, body: "{}")
+        }
+        let ticket = await service.pendingAccountMerge()
+        XCTAssertNil(ticket)
+    }
+
+    @MainActor
+    func test_joiningStoresTheKeptAccountsSessionLikeASignIn() async throws {
+        let store = MemoryAuthTokenStore(values: Self.signedInValues)
+        let ticket = AccountMergeTicket(ticket: "T-1", expiresAt: 4_102_444_800_000)
+        let service = makeService(store: store) { request in
+            switch request.url?.path {
+            case "/api/v1/auth/merge/T-1":
+                return Self.response(for: request, body: Self.previewJSON)
+            case "/api/v1/auth/merge":
+                XCTAssertEqual(request.httpMethod, "POST")
+                XCTAssertEqual(
+                    try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: String],
+                    ["ticket": "T-1", "keep": "other"]
+                )
+                return Self.response(for: request, body:
+                    #"{"accessToken":"kept-access","accessTokenExpiresAt":4102444800000,"refreshToken":"kept-refresh","user":{"id":"user-old","email":"roman@example.com","googleEmail":"roman@example.com","name":"Roman"}}"#)
+            case "/api/v1/auth/me":
+                return Self.response(for: request, body: #"{"user":{"id":"user-old","email":"roman@example.com","googleEmail":"roman@example.com"}}"#)
+            default:
+                return Self.response(for: request, status: 404, body: "{}")
+            }
+        }
+
+        let preview = try await service.accountMergePreview(ticket)
+        try await service.mergeAccounts(ticket, keep: AccountMergeChoice(preview).keep)
+
+        XCTAssertEqual(store.read(key: "auth_access_token"), "kept-access")
+        XCTAssertEqual(store.read(key: "auth_refresh_token"), "kept-refresh")
+        XCTAssertEqual(service.userId, "user-old")
+        XCTAssertEqual(service.userEmail, "roman@example.com")
+        XCTAssertEqual(service.googleAccount?.email, "roman@example.com")
+        XCTAssertTrue(service.isLoggedIn)
+    }
+
+    @MainActor
+    func test_joinErrorsMapToExpiredBothPaidAndFailedAndKeepTheSession() async {
+        let store = MemoryAuthTokenStore(values: Self.signedInValues)
+        var status = 410
+        let service = makeService(store: store) { request in
+            Self.response(for: request, status: status, body: #"{"error":"x"}"#)
+        }
+        let ticket = AccountMergeTicket(ticket: "T-1", expiresAt: 0)
+        for (code, expected) in [(410, AccountMergeError.expired), (409, .bothPaid), (500, .failed), (403, .failed)] {
+            status = code
+            do {
+                try await service.mergeAccounts(ticket, keep: .current)
+                XCTFail("Expected \(expected)")
+            } catch {
+                XCTAssertEqual(error as? AccountMergeError, expected, "status \(code)")
+            }
+        }
+        status = 410
+        do {
+            _ = try await service.accountMergePreview(ticket)
+            XCTFail("Expected expiry")
+        } catch {
+            XCTAssertEqual(error as? AccountMergeError, .expired)
+        }
+        XCTAssertEqual(store.read(key: "auth_access_token"), "access")
+        XCTAssertEqual(service.userId, "user-tg")
+    }
+
     @MainActor
     private func makeService(
         store: MemoryAuthTokenStore = MemoryAuthTokenStore(),
@@ -915,7 +1097,7 @@ final class ClientIdentityTests: XCTestCase {
             "X-OS-Version": "15.3.1",
             "X-App-Arch": "arm64",
         ])
-        XCTAssertTrue(["release", "test", "dev"].contains(ClientIdentity.channel))
+        XCTAssertTrue(["release", "dev"].contains(ClientIdentity.channel))
         let allowed = try! NSRegularExpression(pattern: "^[0-9A-Za-z.+_-]{1,32}$")
         for (field, value) in ClientIdentity.headers {
             let range = NSRange(value.startIndex..., in: value)

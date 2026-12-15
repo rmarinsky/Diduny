@@ -300,8 +300,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startRemoteDeletionQueue()
         NotesService.shared.start()
         // Local agents: the Diduny skill for Claude Code and Codex, and the settings file they may edit.
-        // Not while unit tests run: the test host would write skills for the test build.
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+        // Not while unit tests run, and not in a UI-test, E2E or capture build: they would write skills
+        // and settings for a build that is gone tomorrow.
+        #if DEBUG
+            let isolated = UITestHarness.isIsolated
+        #else
+            let isolated = false
+        #endif
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil, !isolated {
             AgentSkillInstaller.sync()
             AgentSettingsSync.shared.start()
             AgentCommandCenter.shared.start()
@@ -475,7 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             showMainWindowAfterLaunch()
         }
-        #if TEST_BUILD
+        #if DEBUG
             UITestOpenTarget.didFinishLaunching(self)
         #endif
     }
@@ -497,6 +503,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // DEV build with its real settings, and it must not tap the keyboard.
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             typingEngineHost.activate(clipboard: clipboardService)
+            // The button after a mouse selection, also during a dictation or a meeting.
+            SelectionActionsController.shared.start()
+            // Settings > Styles > Keep the provider ready: Rewrite does not wait for the tool to start.
+            RewriteService.warm()
             // The clipboard history; it also must not watch the pasteboard under unit tests.
             ClipboardHistoryService.shared.start()
         }
@@ -1556,7 +1566,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-#if DEBUG || TEST_BUILD
+#if DEBUG
     /// Lets UI tests start from a fresh install. Never compiled into Release.
     enum UITestLaunchState {
         /// Wipes this build's settings, sign-in and library before launch.
@@ -1564,9 +1574,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         private nonisolated(unsafe) static var didApply = false
 
         /// Runs from AppState.init, before settings are first read.
-        static func applyIfRequested(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        static func applyIfRequested(arguments: [String] = UITestHarness.arguments) {
             guard !didApply else { return }
             didApply = true
+            // `UITestHarness.arguments` is empty in "Diduny DEV": a reset never wipes its real data.
             let didReset = arguments.contains(resetArgument)
             if didReset, let bundleID = Bundle.main.bundleIdentifier {
                 Log.app.info("UI testing: resetting state for \(bundleID, privacy: .public)")
@@ -1576,9 +1587,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     try? FileManager.default.removeItem(at: appSupport.appendingPathComponent(bundleID))
                 }
             }
-            #if TEST_BUILD
-                UITestHarness.applySeed(didReset: didReset)
-            #endif
+            UITestHarness.applySeed(didReset: didReset)
         }
     }
 #endif

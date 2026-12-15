@@ -23,7 +23,7 @@ extension DidunyUITestCase {
         payload["seq"] = bridgeSequence
         let data = (try? JSONSerialization.data(withJSONObject: payload)) ?? Data()
         DistributedNotificationCenter.default().postNotificationName(
-            Notification.Name("ua.com.rmarinsky.diduny.test.bridge"),
+            Notification.Name("ua.com.rmarinsky.diduny.dev.bridge"),
             object: String(data: data, encoding: .utf8),
             userInfo: nil,
             deliverImmediately: true

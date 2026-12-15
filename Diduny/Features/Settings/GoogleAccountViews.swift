@@ -22,6 +22,30 @@ struct AccountAvatar: View {
     }
 }
 
+/// Avatar, a title over detail lines, actions on the right: the signed-in row of onboarding and
+/// Settings > Account, and the account rows of the join sheet.
+struct AccountIdentityRow<Trailing: View>: View {
+    let avatar: AccountAvatar
+    let title: String
+    var details: [String] = []
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: DS.Space.md) {
+            avatar
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).font(DS.Font.body).foregroundStyle(DS.Palette.text)
+                ForEach(details, id: \.self) { line in
+                    Text(verbatim: line).font(DS.Font.meta).foregroundStyle(DS.Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+            trailing()
+        }
+    }
+}
+
 /// A neutral button with Google's "G", as Google's sign-in branding asks.
 struct GoogleButton: View {
     let title: LocalizedStringKey
@@ -83,12 +107,14 @@ struct BrowserMenu: View {
 struct GoogleWaitingRow: View {
     let authService: AuthService
     @Binding var browser: BrowserApp?
+    var showsHairline = true
 
     var body: some View {
         SettingsLineRow(
             title: browser.map { "Finish in \($0.name)" } ?? "Finish in your browser",
             caption: "Google is open in a new tab. Diduny comes back to the front when you finish.",
-            kind: .button
+            kind: .button,
+            showsHairline: showsHairline
         ) {
             ProgressView().controlSize(.small).accessibilityLabel("Waiting for Google")
             BrowserMenu(
@@ -104,11 +130,14 @@ struct GoogleWaitingRow: View {
     }
 }
 
-/// Account > Sign-in methods: the email code always works; Google can be linked and unlinked.
+/// Account > Sign-in methods: one row each for the email code, Google and Telegram.
 struct SignInMethodsSection: View {
     let authService: AuthService
     @State private var browser = BrowserApp.preferred
     @State private var errorMessage: String?
+    /// The Google account opens another account the person proved owning: they can join the two.
+    @State private var mergeTicket: AccountMergeTicket?
+    @Environment(\.joinAccounts) private var joinAccounts
 
     var body: some View {
         GeneralGroup(heading: "Sign-in methods") {
@@ -127,7 +156,7 @@ struct SignInMethodsSection: View {
                         .accessibilityIdentifier("account.unlinkGoogle")
                 }
             } else if authService.isWaitingForGoogle {
-                GoogleWaitingRow(authService: authService, browser: $browser)
+                GoogleWaitingRow(authService: authService, browser: $browser, showsHairline: false)
             } else {
                 SettingsLineRow(
                     title: "Google",
@@ -136,21 +165,49 @@ struct SignInMethodsSection: View {
                     showsHairline: false
                 ) {
                     BrowserMenu(title: "Change browser", browser: $browser, showsChoice: true)
-                    GoogleButton(title: "Link Google") { run { try await authService.linkGoogle(browser: browser) } }
+                    GoogleButton(title: "Link Google", action: linkGoogle)
                         .accessibilityIdentifier("account.linkGoogle")
                 }
             }
             if let errorMessage {
-                Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.vertical, 9)
+                Text(errorMessage).font(DS.Font.meta).foregroundStyle(DS.Palette.no).padding(.bottom, 9)
             }
+            if let mergeTicket, let joinAccounts {
+                Button("Join accounts…") {
+                    joinAccounts(AccountMergeRequest(ticket: mergeTicket, origin: .google, retry: linkGoogle))
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(DS.Palette.accent)
+                .padding(.bottom, 9)
+                .accessibilityIdentifier("account.joinAccounts")
+            }
+            if authService.telegramLink != nil {
+                Rectangle().fill(DS.Palette.line).frame(height: 1)
+            }
+            TelegramSettingsSection(authService: authService)
         }
         .task { await authService.refreshAccount() }
+        // A message about the old state goes once Google or the account changes (after a join).
+        .onChange(of: authService.googleAccount) { _, _ in clearError() }
+        .onChange(of: authService.accountID) { _, _ in clearError() }
+    }
+
+    private func clearError() {
+        errorMessage = nil
+        mergeTicket = nil
+    }
+
+    private func linkGoogle() {
+        run { try await authService.linkGoogle(browser: browser) }
     }
 
     private func run(_ action: @escaping () async throws -> Void) {
-        errorMessage = nil
+        clearError()
         Task {
-            do { try await action() } catch GoogleSignInError.cancelled {} catch {
+            do { try await action() } catch GoogleSignInError.cancelled {} catch let offer as AccountMergeOffered {
+                errorMessage = offer.message
+                mergeTicket = offer.ticket
+            } catch {
                 errorMessage = error.localizedDescription
             }
         }

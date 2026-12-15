@@ -321,6 +321,14 @@ struct RecordingsDayPlacement: Equatable {
     let hours: [HourLine]
     let height: Double
 
+    /// The rail's height when some blocks are open taller than their frames (`openHeights` by frame id):
+    /// an open list then ends inside the rail, so its last row can be scrolled to.
+    func height(opening openHeights: [String: Double]) -> Double {
+        frames.reduce(height) { result, frame in
+            openHeights[frame.id].map { max(result, frame.top + $0 + 8) } ?? result
+        }
+    }
+
     static func y(_ minute: Double, startHour: Int, hourHeight: Double) -> Double {
         (minute - Double(startHour * 60)) / 60 * hourHeight
     }

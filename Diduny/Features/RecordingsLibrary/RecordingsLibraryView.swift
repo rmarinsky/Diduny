@@ -188,7 +188,7 @@ struct RecordingsLibraryView: View {
             let compact = RecordingsPageLayout.isCompact(
                 columnWidth: RecordingsPageLayout.columnWidth(windowWidth: windowWidth, inspectorOpen: inspectorSelection != nil))
             HStack(spacing: 0) {
-                PageScaffold(title: "Recordings", scrolls: false, columnMaxWidth: DS.Layout.wideColumnMaxWidth) {
+                PageScaffold(title: "Recordings", scrolls: false) {
                     headerActions(compact: compact)
                 } content: {
                     VStack(alignment: .leading, spacing: DS.Space.md) {

@@ -4,6 +4,15 @@ import XCTest
 @testable import Diduny
 
 final class CloudTranscriptionServiceE2ETests: XCTestCase {
+    /// These tests save settings and sign in through `AuthService.shared`. In "Diduny DEV" that would be
+    /// the real settings and session, so they run only in a host with its own bundle ID (docs/e2e-tests.md).
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        if UITestHarness.realBundleIDs.contains(Bundle.main.bundleIdentifier ?? "") {
+            throw XCTSkip("Run E2E tests with DEV_BUNDLE_ID set (docs/e2e-tests.md), not in Diduny DEV.")
+        }
+    }
+
     private struct MailpitMessage: Decodable {
         struct Recipient: Decodable {
             let Address: String

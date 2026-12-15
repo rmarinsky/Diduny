@@ -268,7 +268,7 @@ private struct SuccessExpandedView: View {
 
             Spacer()
 
-            Image(nsImage: NSApp.applicationIconImage)
+            Image(nsImage: .didunyLogo)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 18, height: 18)
@@ -311,7 +311,7 @@ private struct ErrorExpandedView: View {
 
             Spacer()
 
-            Image(nsImage: NSApp.applicationIconImage)
+            Image(nsImage: .didunyLogo)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 18, height: 18)
@@ -363,7 +363,7 @@ private struct InfoExpandedView: View {
 
             Spacer()
 
-            Image(nsImage: NSApp.applicationIconImage)
+            Image(nsImage: .didunyLogo)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 18, height: 18)

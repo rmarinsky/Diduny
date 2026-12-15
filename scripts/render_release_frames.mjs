@@ -34,7 +34,7 @@ const evaluate = async expr => (await send('Runtime.evaluate', { expression: exp
 
 await send('Emulation.setDeviceMetricsOverride', { width: 960, height: 800, deviceScaleFactor: 1, mobile: false });
 await send('Page.enable');
-await send('Page.navigate', { url: `${player}?t=0` });
+await send('Page.navigate', { url: `${player}${player.includes('?') ? '&' : '?'}t=0` });
 await sleep(800);
 await evaluate('document.fonts.ready.then(() => true)');
 const total = await evaluate('window.TOTAL_MS');

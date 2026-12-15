@@ -83,7 +83,6 @@ public sealed class AgentSettingsTests : IDisposable
         Assert.Equal("Diduny, Soniox", AgentJson.Text(AgentSettings.ReadSettings(path)?["whisperPrompt"]));
         Assert.Equal("settings.json", Path.GetFileName(AgentSettings.FilePath(folder, AppChannel.Release)));
         Assert.Equal("settings.dev.json", Path.GetFileName(AgentSettings.FilePath(folder, AppChannel.Dev)));
-        Assert.Equal("settings.test.json", Path.GetFileName(AgentSettings.FilePath(folder, AppChannel.Test)));
         Assert.Equal(Path.Combine(folder, ".config", "diduny"), Path.GetDirectoryName(AgentSettings.FilePath(folder, AppChannel.Release)));
     }
 

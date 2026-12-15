@@ -174,8 +174,9 @@ extension AppDelegate {
         return switcher.engines.contains { $0 != .didunyCloud }
     }
 
-    /// One part with exactly this engine. Never falls back to another engine, so a local pick stays local.
-    private func transcribeSwitchPart(_ engine: EngineID, audio: Data, translating: Bool) async throws -> String {
+    /// One part with exactly this engine. Never falls back to a cloud engine, so a local pick stays local; only a used-up
+    /// Diduny Cloud hands its part to the engine on this Mac.
+    func transcribeSwitchPart(_ engine: EngineID, audio: Data, translating: Bool) async throws -> String {
         do {
             switch engine {
             case .parakeet, .appleSpeech:
@@ -193,7 +194,13 @@ extension AppDelegate {
             case .elevenLabs:
                 return try await transcribeWithElevenLabsBatch(audioData: audio)
             case .didunyCloud:
-                return try await transcriptionService.transcribe(audioData: audio)
+                do {
+                    return try await transcriptionService.transcribe(audioData: audio)
+                } catch let error as TranscriptionError where error.isUsageLimitExceeded {
+                    // Never block a finished recording: the engine on this Mac transcribes the part instead.
+                    guard !translating, let standIn = cloudLimitStandIn() else { throw error }
+                    return try await transcribeSwitchPart(standIn, audio: audio, translating: false)
+                }
             }
         } catch TranscriptionError.emptyTranscription {
             return "" // Silence after the cut: the other parts still count.

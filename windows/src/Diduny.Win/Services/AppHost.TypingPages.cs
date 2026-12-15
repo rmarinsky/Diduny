@@ -79,7 +79,7 @@ public sealed partial class AppHost
             OpenVocabulary = () => ShowSection(MainSection.Vocabulary),
         }));
 
-        // DEV and TEST builds: --ui-testing-typing-hints=x,y shows every hint at that point for parity captures.
+        // DEV builds: --ui-testing-typing-hints=x,y shows every hint at that point for parity captures.
         if (AppInfo.Channel.AllowsEndpointOverride())
         {
             TypingHintsPreview.ShowIfRequested(args, dispatcher, strings);

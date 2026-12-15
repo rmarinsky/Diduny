@@ -155,8 +155,8 @@ enum EngineCaptions {
         case .none: [String(localized: "After Stop")]
         }
         if caps.speakerLabelsLive { parts.append(String(localized: "speaker labels")) }
-        if let count = caps.traits.languages.count {
-            parts.append(String(localized: "\(count) languages"))
+        if let text = caps.traits.languages.countText {
+            parts.append(text)
         } else {
             parts.append(String(localized: "macOS languages"))
         }

@@ -25,7 +25,10 @@ final class EdgeCommandPanelController: NSObject {
     private var edgeRevealGlobalMonitor: Any?
     private var edgeRevealLocalMonitor: Any?
     private var isTabHidden = false
-    private var hiddenTabScreenFrame: NSRect?
+    /// The display of the hidden tab; its docked edge is the hot zone.
+    var hiddenTabScreen: NSScreen?
+    private var revealDwell = EdgeRevealDwell()
+    private var revealDwellTask: Task<Void, Never>?
     /// After the user click-restores a minimized live panel, keep it open for
     /// the rest of the session even if "show modal on start" is off.
     private var liveFeedbackRestoredByUser = false
@@ -47,6 +50,7 @@ final class EdgeCommandPanelController: NSObject {
 
     func configure(appDelegate: AppDelegate) {
         self.appDelegate = appDelegate
+        EdgeCommandPanelDockMigration.runIfNeeded(SettingsStorage.shared)
         refreshModel()
         applySurfacePreference()
     }
@@ -129,7 +133,7 @@ final class EdgeCommandPanelController: NSObject {
         }
     }
 
-    func showCollapsed() {
+    func showCollapsed(autoHideAfter autoHideDelay: TimeInterval = EdgeCommandPanelAutoHidePolicy.delay) {
         // Minimized live owns the edge tab until click-restore or recording end.
         // Idle collapse must not wipe it into the ribbon command tab.
         if model?.isLiveFeedbackMinimized == true {
@@ -151,7 +155,7 @@ final class EdgeCommandPanelController: NSObject {
         refreshTabRootView()
         revealPanelIfConcealed()
         panel.orderFrontRegardless()
-        scheduleTabAutoHide()
+        scheduleTabAutoHide(after: autoHideDelay)
     }
 
     private func showExpanded() {
@@ -325,21 +329,39 @@ final class EdgeCommandPanelController: NSObject {
 
     private func cancelTabAutoHide() {
         tabAutoHideTask?.cancel()
+        revealDwellTask?.cancel()
+        revealDwell = EdgeRevealDwell()
         removeEdgeRevealMonitors()
         isTabHidden = false
     }
 
-    private func scheduleTabAutoHide() {
-        #if TEST_BUILD
+    private func sharedEdges(of screen: NSScreen) -> Set<EdgeCommandPanelDockEdge> {
+        EdgeCommandPanelPlacement.sharedEdges(of: screen.frame, among: NSScreen.screens.map(\.frame))
+    }
+
+    private func isPointerInEdgeZone(_ location: NSPoint, on screen: NSScreen?) -> Bool {
+        guard let screen, let dock else { return false }
+        return EdgeCommandPanelPlacement.edgeHotZoneContains(
+            location,
+            screenFrame: screen.frame,
+            edge: dock.edge,
+            sharedEdges: sharedEdges(of: screen)
+        )
+    }
+
+    private func scheduleTabAutoHide(after delay: TimeInterval = EdgeCommandPanelAutoHidePolicy.delay) {
+        #if DEBUG
             // `--ui-testing-command-panel-pinned`: the tab stays on screen (test-plan 2.2).
             guard !UITestHarness.isCommandPanelPinned else { return }
         #endif
         guard EdgeCommandPanelAutoHidePolicy.shouldSchedule(
             isLiveFeedbackMinimized: model?.isLiveFeedbackMinimized == true
         ) else { return }
+        // On an edge shared with another display no hot zone could bring the tab back, so it stays.
+        if let dock, let screen = panel?.screen, sharedEdges(of: screen).contains(dock.edge) { return }
         tabAutoHideTask?.cancel()
         tabAutoHideTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(EdgeCommandPanelAutoHidePolicy.delay))
+            try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let self, let panel else { return }
             // Re-check after sleep — minimize may have started while we waited.
             guard EdgeCommandPanelAutoHidePolicy.shouldSchedule(
@@ -352,10 +374,11 @@ final class EdgeCommandPanelController: NSObject {
                 isExpanded: model?.isExpanded == true,
                 isShowingLiveFeedback: model?.isShowingLiveFeedback == true,
                 isLiveFeedbackMinimized: model?.isLiveFeedbackMinimized == true,
-                openSurfaceFrame: FloatingSurfacePresenter.shared.openSurfaceFrame
+                openSurfaceFrame: FloatingSurfacePresenter.shared.openSurfaceFrame,
+                isPointerInEdgeZone: isPointerInEdgeZone(NSEvent.mouseLocation, on: panel.screen)
             ) else {
                 // Busy or hovered — try again after another idle interval.
-                scheduleTabAutoHide()
+                scheduleTabAutoHide(after: delay)
                 return
             }
             hideTab()
@@ -365,33 +388,51 @@ final class EdgeCommandPanelController: NSObject {
     private func hideTab() {
         guard let panel else { return }
         isTabHidden = true
-        hiddenTabScreenFrame = panel.screen?.frame
-        concealPanel()
+        hiddenTabScreen = panel.screen
+        slideTabOut(panel)
         installEdgeRevealMonitors()
     }
 
+    /// Step one of two: the pointer rests on the docked edge for the dwell → the tab slides out. A held mouse
+    /// button (a window drag, a selection) never reveals it.
     private func revealTabIfPointerAtEdge(_ location: NSPoint) {
         guard isTabHidden else { return }
-        let screenFrame = hiddenTabScreenFrame
-            ?? NSScreen.screens.first(where: { NSMouseInRect(location, $0.frame, false) })?.frame
-        guard let screenFrame else { return }
-        guard EdgeCommandPanelPlacement.edgeHotZoneContains(
-            location,
-            screenFrame: screenFrame,
-            edge: dock?.edge ?? .right
-        ) else { return }
+        let screen = hiddenTabScreen
+            ?? NSScreen.screens.first(where: { NSMouseInRect(location, $0.frame, false) })
+        let now = ProcessInfo.processInfo.systemUptime
+        let started = revealDwell.track(
+            isInZone: isPointerInEdgeZone(location, on: screen),
+            isMouseButtonHeld: NSEvent.pressedMouseButtons != 0,
+            now: now
+        )
+        if revealDwell.startedAt == nil { revealDwellTask?.cancel() }
+        guard started, let screen else { return }
+        let dwell = EdgeCommandPanelRevealPolicy.dwell(screenFrame: screen.frame, visibleFrame: screen.visibleFrame)
+        revealDwellTask?.cancel()
+        revealDwellTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(dwell))
+            guard !Task.isCancelled, let self, isTabHidden else { return }
+            _ = revealDwell.track(
+                isInZone: isPointerInEdgeZone(NSEvent.mouseLocation, on: screen),
+                isMouseButtonHeld: NSEvent.pressedMouseButtons != 0,
+                now: ProcessInfo.processInfo.systemUptime
+            )
+            guard revealDwell.isDue(now: ProcessInfo.processInfo.systemUptime, delay: dwell) else { return }
+            revealHiddenTab(on: screen)
+        }
+    }
+
+    private func revealHiddenTab(on screen: NSScreen) {
+        guard let panel else { return }
+        revealDwell = EdgeRevealDwell()
+        isTabHidden = false
+        removeEdgeRevealMonitors()
         // A minimized live tab must come back as the red-dot tab — never via
         // showCollapsed(), which would reset it to the idle command tab.
-        if model?.isLiveFeedbackMinimized == true {
-            isTabHidden = false
-            removeEdgeRevealMonitors()
-            refreshTabRootView()
-            revealPanelIfConcealed()
-            panel?.orderFrontRegardless()
-            scheduleTabAutoHide()
-            return
-        }
-        showCollapsed()
+        refreshTabRootView()
+        slideTabIn(panel, on: screen.visibleFrame)
+        panel.orderFrontRegardless()
+        scheduleTabAutoHide(after: EdgeCommandPanelRevealPolicy.retreatDelay)
     }
 
     private func installEdgeRevealMonitors() {
@@ -447,7 +488,7 @@ final class EdgeCommandPanelController: NSObject {
 
     private var dismissTask: Task<Void, Never>?
 
-    #if TEST_BUILD
+    #if DEBUG
         /// `--ui-testing-open=commandPanel.home`: the home, as a hover on the tab opens it.
         func expandForUITesting() {
             showExpanded()
@@ -466,9 +507,14 @@ final class EdgeCommandPanelController: NSObject {
         ) else { return }
         guard model?.isShowingLiveFeedback != true, model?.meetingSuggestion == nil else { return }
         if hovering {
+            guard model?.isExpanded != true else {
+                collapseTask?.cancel()
+                return
+            }
+            // Step two of two: the tab opens the panel once the pointer leaves the edge strip and is on the tab.
+            guard !isPointerInEdgeZone(NSEvent.mouseLocation, on: panel?.screen) else { return }
             collapseTask?.cancel()
             tabAutoHideTask?.cancel()
-            guard model?.isExpanded != true else { return }
             showExpanded()
         } else {
             guard model?.isExpanded == true else { return }
@@ -482,7 +528,7 @@ final class EdgeCommandPanelController: NSObject {
                     isDragging: dragCursorOffset != nil,
                     openSurfaceFrame: FloatingSurfacePresenter.shared.openSurfaceFrame
                 ) else { return }
-                showCollapsed()
+                showCollapsed(autoHideAfter: EdgeCommandPanelRevealPolicy.retreatDelay)
             }
         }
     }
@@ -515,7 +561,11 @@ final class EdgeCommandPanelController: NSObject {
         dragCursorOffset = nil
         let screen = activeScreen() ?? panel.screen ?? NSScreen.main
         let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let newDock = EdgeCommandPanelPlacement.nearestDock(to: panel.frame, in: visibleFrame)
+        let newDock = EdgeCommandPanelPlacement.nearestDock(
+            to: panel.frame,
+            in: visibleFrame,
+            excluding: screen.map(sharedEdges(of:)) ?? []
+        )
         dock = newDock
         model?.dockEdge = newDock.edge
         SettingsStorage.shared.edgePanelDockEdge = newDock.edge.rawValue
@@ -555,7 +605,7 @@ final class EdgeCommandPanelController: NSObject {
             tabView: makeTabView(),
             expandedView: makeExpandedView(),
             onHoverChange: { [weak self] hovering in
-                #if TEST_BUILD
+                #if DEBUG
                     // Pinned: no 450 ms collapse on mouse exit. Closing a menu outside still collapses.
                     if !hovering, UITestHarness.isCommandPanelPinned { return }
                 #endif

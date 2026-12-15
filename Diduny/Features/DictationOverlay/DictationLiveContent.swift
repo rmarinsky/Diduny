@@ -19,7 +19,7 @@ struct DictationLiveContent: View {
             }
             switch state.body {
             case .transcript:
-                TranscriptBox(height: DS.Size.transcriptDictationCompact) {
+                TranscriptBox(height: DS.Size.transcriptDictationCompact, autoScrollKey: store.displayText + (store.untranslatedTail ?? "")) {
                     LiveTranscriptContent(store: store)
                 }
             case let .calm(title, detail):

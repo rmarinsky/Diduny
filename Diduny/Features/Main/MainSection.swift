@@ -2,6 +2,7 @@ import SwiftUI
 
 enum MainSection: String, CaseIterable, Hashable {
     case overview
+    case calendar
     case recordings
     case notes
     case clipboard
@@ -11,6 +12,7 @@ enum MainSection: String, CaseIterable, Hashable {
     case general
     case modes
     case languages
+    case styles
     case vocabulary
     /// Label "Layout fixes"; the sidebar row reads "Mistyping".
     case typing
@@ -23,8 +25,8 @@ enum MainSection: String, CaseIterable, Hashable {
     case about
 
     /// Sidebar rows.
-    static let mainItems: [MainSection] = [.overview, .recordings, .notes, .clipboard, .vocabulary]
-    static let settingsItems: [MainSection] = [.general, .modes, .languages, .typing, .meetings, .models, .account, .about]
+    static let mainItems: [MainSection] = [.overview, .calendar, .recordings, .notes, .clipboard, .vocabulary]
+    static let settingsItems: [MainSection] = [.general, .modes, .languages, .styles, .typing, .meetings, .models, .account, .about]
 
     /// The page a sub-page goes back to; the sidebar shows that row selected. Nil for a sidebar row.
     var parent: MainSection? {
@@ -53,6 +55,7 @@ enum MainSection: String, CaseIterable, Hashable {
     var label: String {
         switch self {
         case .overview: String(localized: "Overview")
+        case .calendar: String(localized: "Calendar")
         case .recordings: String(localized: "Recordings")
         case .notes: String(localized: "Notes")
         case .clipboard: String(localized: "Clipboard")
@@ -62,6 +65,7 @@ enum MainSection: String, CaseIterable, Hashable {
         case .general: String(localized: "General")
         case .modes: String(localized: "Modes & shortcuts")
         case .languages: String(localized: "Languages")
+        case .styles: String(localized: "Styles")
         case .vocabulary: String(localized: "Vocabulary")
         case .typing: String(localized: "Layout fixes")
         case .audioDictation: String(localized: "Audio")
@@ -75,6 +79,7 @@ enum MainSection: String, CaseIterable, Hashable {
     var iconName: String {
         switch self {
         case .overview: "square.grid.2x2"
+        case .calendar: "calendar.day.timeline.left"
         case .recordings: "waveform"
         case .notes: "doc.text"
         case .clipboard: "doc.on.clipboard"
@@ -84,6 +89,7 @@ enum MainSection: String, CaseIterable, Hashable {
         case .general: "gearshape"
         case .modes: "slider.horizontal.3"
         case .languages: "globe"
+        case .styles: "pencil.line"
         case .vocabulary: "text.book.closed"
         case .typing: "keyboard"
         case .audioDictation: "waveform.and.mic"

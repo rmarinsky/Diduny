@@ -8,14 +8,14 @@ struct MotionPreference: Equatable {
     static let standard = MotionPreference(reduceMotion: false)
     static let reduced = MotionPreference(reduceMotion: true)
 
-    #if DEBUG || TEST_BUILD
+    #if DEBUG
         /// UI tests force Reduce Motion with this launch argument.
         static let reduceMotionArgument = "--ui-testing-reduce-motion"
     #endif
 
     static var current: MotionPreference {
-        #if DEBUG || TEST_BUILD
-            if ProcessInfo.processInfo.arguments.contains(reduceMotionArgument) { return .reduced }
+        #if DEBUG
+            if UITestHarness.has(reduceMotionArgument) { return .reduced }
         #endif
         return MotionPreference(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
