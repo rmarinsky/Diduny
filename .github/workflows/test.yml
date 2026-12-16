@@ -132,7 +132,9 @@ jobs:
   ui-tests:
     needs: changes
     if: needs.changes.outputs.mac == 'true'
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mbp"]') || 'macos-26' }}
+    # Stays on GitHub-hosted: the self-hosted Mac has no Apple Development identity, so the ad-hoc signed
+    # UI-test bundle fails library validation there (different Team IDs).
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
