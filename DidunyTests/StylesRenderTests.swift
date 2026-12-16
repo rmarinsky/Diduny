@@ -73,4 +73,25 @@ final class StylesRenderTests {
         #expect(size.height > 230 + 2 * SelectionMenuView.margin && size.height < 340 + 2 * SelectionMenuView.margin)
         try write(view.background(DS.Palette.window), name: "styles-result-card", appearance: appearance)
     }
+
+    @Test("the offer after a paste shows its question and a → key", arguments: ["light", "dark"])
+    func offer(_ appearance: String) throws {
+        func width(arrow: Bool) -> CGFloat {
+            let model = SelectionActionsModel()
+            model.logoShown = true
+            model.phrase = "Rewrite?"
+            model.isOpen = true
+            model.showsArrowKey = arrow
+            return NSHostingView(rootView: SelectionChipView(model: model, onTap: {}, onHover: { _ in }).fixedSize()).fittingSize.width
+        }
+        // The key is 18 pt wide, after the words.
+        #expect(width(arrow: true) > width(arrow: false) + 10)
+        let model = SelectionActionsModel()
+        model.logoShown = true
+        model.phrase = "Rewrite?"
+        model.isOpen = true
+        model.showsArrowKey = true
+        let view = SelectionChipView(model: model, onTap: {}, onHover: { _ in }).fixedSize()
+        try write(view.background(DS.Palette.window), name: "styles-offer", appearance: appearance)
+    }
 }
