@@ -26,7 +26,7 @@ summary: Після вставлення надиктованого тексту
 
 Якщо програма не дає замінити текст, результат показується в меню з кнопкою «Копіювати».
 
-<!-- media: gif | rewrite-offer.gif | Після вставлення надиктованого тексту показати кнопку «Перефразувати?» зі стрілкою, натиснути →, обрати стиль цифрою 1, побачити замінений текст -->
+<!-- media: gif | rewrite-offer.gif | Після вставлення надиктованого тексту показати кнопку «Перефразувати?» зі стрілкою, натиснути →, обрати стиль «Зумер» цифрою 3, побачити замінений текст -->
 
 ## Виправлення
 
@@ -67,7 +67,7 @@ You choose the styles in Styles → "Offer after dictation" and "Offer after voi
 
 When an app does not let the text be replaced, the result shows in the menu with Copy.
 
-<!-- media: gif | rewrite-offer.gif | After a dictation is pasted, show the "Rewrite?" button with the arrow, press →, choose a style with the digit 1, see the replaced text -->
+<!-- media: gif | rewrite-offer.gif | After a dictation is pasted, show the "Rewrite?" button with the arrow, press →, choose the Gen Z style with the digit 3, see the replaced text -->
 
 ## Fixes
 

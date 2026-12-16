@@ -211,7 +211,7 @@
             let rewrite = mode == "styles" || mode == "rewritten"
             let typed = "Ghbdsn, zr cghfdb?"
             let offer = mode?.hasPrefix("offer") == true ? mode : nil
-            let dictated = offer == "offer-done" ? "Hey Alex! Could you send me the agenda before the call?"
+            let dictated = offer == "offer-done" ? "alex pls send the agenda before the call fr 🙏"
                 : "Alex, send me the agenda before the call."
             let text = "Notes for Friday\n\nCall Alex about the venue at 14:00. Ask about the projector and the Wi-Fi.\n\n"
                 + (offer == nil ? "\(typed) Send the draft of the agenda to the team before the call.\n" : dictated)

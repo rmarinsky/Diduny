@@ -43,15 +43,15 @@ window.SCENARIO = {
     {
       frame: "offer-styles", duration: 3400, section: "rewrite-offer",
       camera: [[0, OFFER]],
-      keys: { keys: ["1"], at: 1400 },
+      keys: { keys: ["3"], at: 1400 },
       uk: "Ваші стилі для диктовки. Оберіть цифрою або стрілками",
       en: "Your styles for dictation. Choose with a digit or the arrows",
     },
     {
       frame: "offer-done", duration: 3200, section: "rewrite-offer",
       camera: [[0, OFFER], [500, NOTES]],
-      uk: "Вставлений текст замінено",
-      en: "The pasted text is replaced",
+      uk: "Вставлений текст переписано у стилі зумера",
+      en: "The pasted text is rewritten the Gen Z way",
     },
     { end: true, duration: 2000, uk: "Онови Diduny → Check for Updates…", en: "Update: Diduny → Check for Updates…" },
   ],

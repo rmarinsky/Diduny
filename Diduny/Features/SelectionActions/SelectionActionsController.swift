@@ -1040,16 +1040,21 @@ final class SelectionActionsController {
         }
 
         /// `--ui-testing-selection=offer`: the offer after a paste at the end of demo text. `styles` opens its
-        /// styles, `done` shows the note after the replace. No provider runs.
+        /// styles with Gen Z chosen, `done` shows the note after the replace. No provider runs.
         func showOfferForUITesting(text: String, end: CGRect, appName: String, stage: String) {
             pinnedForUITesting = true
-            let styles = SelectionActionRules.offeredStyles(ids: SelectionActionRules.defaultOffer(translation: false), from: settings.rewriteStyles)
+            let styles = SelectionActionRules.offeredStyles(
+                ids: SelectionActionRules.defaultOffer(translation: false) + ["standard.genz"], from: settings.rewriteStyles
+            )
             selection = Selection(text: text, bundleID: nil, appName: appName, end: end, converted: nil,
                                   looksWrongLayout: false, isInDiduny: false, offer: styles)
             showChip(phrase: String(localized: "Rewrite?"))
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(1))
-                if stage == "styles" { self?.openMenu() }
+                if stage == "styles" {
+                    self?.openMenu()
+                    self?.model.highlighted = styles.count - 1
+                }
                 if stage == "done" { self?.showNote(String(localized: "Rewritten · AI")) }
             }
         }
