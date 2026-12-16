@@ -87,6 +87,8 @@ final class SelectionActionsController {
     /// Shift with a selecting key is down; the button shows when Shift is released.
     private var keyboardSelecting = false
     private var keyboardTask: Task<Void, Never>?
+    /// Diduny itself selects the pasted text with Shift and the left arrow: not a selection by the person.
+    private var selectingPasted = false
     private var keyTap: CFMachPort?
     private var keyTapSource: CFRunLoopSource?
     /// The UI-test demo shows: the mouse, the keys and other apps do not hide it, so a capture is the same each time.
@@ -137,7 +139,7 @@ final class SelectionActionsController {
     /// A selection made with the keyboard (Shift with an arrow, Home, End, Page Up or Down, or ⌘A) shows the
     /// button when Shift is released, or 300 ms after the last such key.
     private func handleKeyForSelection(_ event: NSEvent) {
-        guard settings.selectionActionsEnabled, !takingScreenshot, !pinnedForUITesting else { return }
+        guard settings.selectionActionsEnabled, !takingScreenshot, !pinnedForUITesting, !selectingPasted else { return }
         if event.type == .flagsChanged {
             if keyboardSelecting, !event.modifierFlags.contains(.shift) { showAfterKeyboardSelection(delay: .zero) }
             return
@@ -307,6 +309,25 @@ final class SelectionActionsController {
         AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &selectedRef)
         if selectedRef as? String == text { return true }
         AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, caretRef)
+        return false
+    }
+
+    /// For an app that does not let the selection be set (Telegram): Shift with the left arrow, once for each
+    /// character of `text`. False when the app then reports other selected text; the selection is dropped.
+    /// Blocking; call off the main thread.
+    nonisolated static func selectBeforeCaretWithKeys(_ text: String) -> Bool {
+        func press(_ key: CGKeyCode, flags: CGEventFlags) {
+            for isDown in [true, false] {
+                let event = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: isDown)
+                event?.flags = flags
+                event?.post(tap: .cgAnnotatedSessionEventTap)
+            }
+            usleep(800)
+        }
+        for _ in 0 ..< text.count { press(123, flags: .maskShift) }
+        usleep(80000)
+        guard let selected = readSelection().text, !selected.isEmpty, selected != text else { return true }
+        press(124, flags: [])
         return false
     }
 
@@ -679,10 +700,15 @@ final class SelectionActionsController {
                 }
                 guard let self, !Task.isCancelled else { return }
                 // Pasted text is replaced at once; an app that does not let it be selected gets the result to copy.
-                if selection.offer != nil, await Task.detached(operation: { Self.selectBeforeCaret(source) }).value {
-                    replace(with: output, done: String(localized: "Rewritten · AI"))
+                if selection.offer != nil {
+                    selectingPasted = true
+                    let selected = await Task.detached { Self.selectBeforeCaret(source) || Self.selectBeforeCaretWithKeys(source) }.value
+                    selectingPasted = false
+                    guard !Task.isCancelled else { return }
+                    if selected { return replace(with: output, done: String(localized: "Rewritten · AI")) }
+                    showAIResult(output, style: style, isInDiduny: true)
                 } else {
-                    showAIResult(output, style: style, isInDiduny: selection.isInDiduny || selection.offer != nil)
+                    showAIResult(output, style: style, isInDiduny: selection.isInDiduny)
                 }
                 Log.app.info("[SelectionActions] AI result shown (\(source.count, privacy: .public) chars)")
             } catch {
