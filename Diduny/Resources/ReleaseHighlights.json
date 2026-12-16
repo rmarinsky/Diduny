@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Rewrite stays open, and the selection button is smaller",
+    "headline": "Rewrite what you just dictated, with one key",
     "highlights": [
-      "Rewrite from the selection button now finishes: after you choose a style, the menu stays open while the AI writes and until you use the result. Before, it closed as soon as the style was chosen. A long result shows as a wider card: paragraphs, a scroll inside, and Replace, Another style and Copy as buttons.",
-      "The button on selected text is one third smaller. Mistyping → Button size makes the logo and the words bigger or smaller together.",
-      "A rewrite or AI translation that was stopped or ran out of time no longer holds up the next one, with Claude Code, Codex and Gemini CLI."
+      "After a dictation is pasted, the Diduny button shows next to the text and asks “Rewrite?”. Press → to open your styles, choose one with a digit or the arrows, and the pasted text is replaced. Typing or four seconds without an answer removes it.",
+      "After a voice translation the same button offers other styles: Fix mistakes and Professional at the start.",
+      "Styles → Offer after dictation and Offer after voice translation set which styles each one offers. With no style chosen, the button does not show."
     ]
   },
   "uk": {
-    "headline": "Перефразування не закривається, а кнопка на виділеному тексті менша",
+    "headline": "Перефразуйте щойно надиктоване однією клавішею",
     "highlights": [
-      "Перефразування з кнопки на виділеному тексті тепер доходить до кінця: після вибору стилю меню лишається відкритим, поки ШІ пише і поки ви не використаєте результат. Раніше воно закривалося одразу після вибору стилю. Довгий результат показується ширшою карткою: абзаци, прокрутка всередині та кнопки «Замінити», «Інший стиль» і «Копіювати».",
-      "Кнопка на виділеному тексті на третину менша. В Одруківки → Розмір кнопки логотип і слова можна збільшити чи зменшити разом.",
-      "Перефразування чи переклад ШІ, які зупинили або які не вклалися в час, більше не затримують наступний запит до Claude Code, Codex і Gemini CLI."
+      "Після вставлення надиктованого тексту кнопка Diduny зʼявляється поруч і питає «Перефразувати?». Натисніть →, щоб відкрити свої стилі, оберіть один цифрою або стрілками, і вставлений текст буде замінено. Якщо почати друкувати або не відповісти чотири секунди, вона зникне.",
+      "Після перекладу голосом та сама кнопка пропонує інші стилі: спершу «Виправити помилки» і «Діловий».",
+      "У Стилі → «Пропонувати після диктовки» та «Пропонувати після перекладу голосом» можна обрати, які стилі пропонуються. Якщо не обрано жодного, кнопка не зʼявляється."
     ]
   }
 }

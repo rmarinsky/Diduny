@@ -8,6 +8,7 @@ extension SettingsStorage {
         static let model = "rewrite.model."
         static let keepsReady = "rewrite.keepsProviderReady"
         static let dictationStyle = "rewrite.dictationStyle"
+        static let offer = "rewrite.offer."
     }
 
     /// The standard styles in the interface language until the person changes the list.
@@ -46,5 +47,15 @@ extension SettingsStorage {
     var rewriteDictationStyleID: String? {
         get { defaults.string(forKey: RewriteKey.dictationStyle) }
         set { defaults.set(newValue, forKey: RewriteKey.dictationStyle) }
+    }
+
+    /// The styles Diduny offers after a dictation or a voice translation is pasted; none turns the offer off.
+    func rewriteOfferStyleIDs(translation: Bool) -> [String] {
+        defaults.stringArray(forKey: RewriteKey.offer + (translation ? "translation" : "dictation"))
+            ?? SelectionActionRules.defaultOffer(translation: translation)
+    }
+
+    func setRewriteOfferStyleIDs(_ ids: [String], translation: Bool) {
+        defaults.set(ids, forKey: RewriteKey.offer + (translation ? "translation" : "dictation"))
     }
 }

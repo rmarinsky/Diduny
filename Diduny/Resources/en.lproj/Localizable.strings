@@ -2973,3 +2973,9 @@
 "Another style" = "Another style";
 "Could not translate" = "Could not translate";
 "Could not rewrite" = "Could not rewrite";
+"Rewrite?" = "Rewrite?";
+"Fix or normalize?" = "Fix or normalize?";
+"Offer after dictation" = "Offer after dictation";
+"After the text is pasted, Diduny offers these styles next to it. Press → to open them." = "After the text is pasted, Diduny offers these styles next to it. Press → to open them.";
+"Offer after voice translation" = "Offer after voice translation";
+"The same offer after a voice translation is pasted." = "The same offer after a voice translation is pasted.";

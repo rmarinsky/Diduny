@@ -216,7 +216,10 @@ final class DictationOverlayController {
         PasteMarkTrace.note("dictationSuccess autoPaste=\(autoPaste) pasted=\(pasted) lastPaste=\(String(describing: ClipboardService.shared.lastPaste)) stoppedAt=\(String(describing: stoppedAt)) notch=\(usesNotch) minimized=\(EdgeCommandPanelController.shared.isLiveFeedbackMinimized)")
         if pasted {
             let stop = stoppedAt
-            PasteMarkController.shared.land { [weak self] caretKnown in
+            let translation = if case .translation = store.mode { true } else { false }
+            PasteMarkController.shared.land(offer: { caret in
+                SelectionActionsController.shared.offerRewrite(of: resultText, translation: translation, at: caret)
+            }) { [weak self] caretKnown in
                 guard let self, self.stoppedAt == stop, self.store.phase == .pasted else { return }
                 self.finishDictation(
                     PasteMarkPlan.dictationEnd(autoPaste: autoPaste, pasted: true, caretKnown: caretKnown),

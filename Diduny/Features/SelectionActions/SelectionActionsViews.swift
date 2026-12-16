@@ -17,6 +17,8 @@ final class SelectionActionsModel {
         var isAI = false
         /// The row opens a second menu next to it (Rewrite: its styles) while it is highlighted.
         var opensSubmenu = false
+        /// The digit key that runs the row (the offer after a paste), drawn after "AI".
+        var digit: Int?
         let run: () -> Void
     }
 
@@ -28,6 +30,8 @@ final class SelectionActionsModel {
     var isOpen = false
     /// The button's size: 1 is a 28 pt disc with 12.5 pt words (Settings > Mistyping > Button size).
     var scale: CGFloat = 1
+    /// A → key after the words: the right arrow opens the styles (the offer after a paste).
+    var showsArrowKey = false
     /// A short confirmation that replaces the button.
     var note: String?
 
@@ -80,8 +84,11 @@ struct SelectionChipView: View {
                         .foregroundStyle(DS.Palette.text)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.trailing, 7 * scale)
+                        .padding(.trailing, model.showsArrowKey ? 0 : 7 * scale)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -4)))
+                    if model.showsArrowKey {
+                        ArrowKey(scale: scale).padding(.trailing, 5 * scale).transition(.opacity)
+                    }
                 }
             }
             .padding(.horizontal, 5 * scale)
@@ -106,6 +113,31 @@ struct SelectionChipView: View {
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : DS.Motion.easeOut(model.isOpen ? 0.11 : 0.09), value: model.isOpen)
         .accessibilityLabel(model.phrase ?? "Diduny")
         .accessibilityIdentifier("selectionActions.button")
+    }
+}
+
+/// The → key in the offer after a paste. It pulses twice when it shows (motion register M21), then rests.
+private struct ArrowKey: View {
+    let scale: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isLarge = false
+
+    var body: some View {
+        Text(verbatim: "→")
+            .font(.system(size: 11 * scale, weight: .semibold))
+            .foregroundStyle(DS.Palette.secondary)
+            .frame(width: 18 * scale, height: 18 * scale)
+            .background(RoundedRectangle(cornerRadius: 4 * scale, style: .continuous).fill(DS.Palette.chip))
+            .scaleEffect(isLarge ? 1.15 : 1)
+            .accessibilityHidden(true)
+            .task {
+                guard !reduceMotion else { return }
+                for _ in 0 ..< 4 {
+                    withAnimation(DS.Motion.easeOut(0.2)) { isLarge.toggle() }
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+            }
     }
 }
 
@@ -250,6 +282,14 @@ struct SelectionMenuView: View {
                     Text("AI")
                         .font(DS.Font.caption)
                         .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                }
+                if let digit = row.digit {
+                    Text(verbatim: "\(digit)")
+                        .font(DS.Font.caption.monospacedDigit())
+                        .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                        .frame(width: 15, height: 15)
+                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(isHighlighted ? Color.white.opacity(0.2) : DS.Palette.chip))
                 }
                 if row.opensSubmenu {
                     Image(systemName: "chevron.right")

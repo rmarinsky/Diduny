@@ -14,6 +14,8 @@ struct StylesSettingsView: View {
     @State private var model = ""
     @State private var keepsReady: Bool
     @State private var dictationStyle: String
+    @State private var offerDictation: [String]
+    @State private var offerTranslation: [String]
 
     init(settings: SettingsStorage = .shared) {
         self.settings = settings
@@ -22,6 +24,8 @@ struct StylesSettingsView: View {
         _model = State(initialValue: settings.rewriteProvider.map(settings.rewriteModel) ?? "")
         _keepsReady = State(initialValue: settings.rewriteKeepsProviderReady)
         _dictationStyle = State(initialValue: settings.rewriteDictationStyleID ?? "")
+        _offerDictation = State(initialValue: settings.rewriteOfferStyleIDs(translation: false))
+        _offerTranslation = State(initialValue: settings.rewriteOfferStyleIDs(translation: true))
     }
 
     var body: some View {
@@ -66,6 +70,16 @@ struct StylesSettingsView: View {
                     .labelsHidden().fixedSize()
                     .accessibilityIdentifier("styles.dictationStyle")
                 }
+                SettingsLineRow(
+                    title: "Offer after dictation",
+                    caption: "After the text is pasted, Diduny offers these styles next to it. Press → to open them.",
+                    kind: .popUp
+                ) { offerMenu($offerDictation, id: "styles.offerDictation") }
+                SettingsLineRow(
+                    title: "Offer after voice translation",
+                    caption: "The same offer after a voice translation is pasted.",
+                    kind: .popUp
+                ) { offerMenu($offerTranslation, id: "styles.offerTranslation") }
                 group("Standard styles")
                 SettingsLineRow(
                     title: "Restore standard styles",
@@ -86,6 +100,8 @@ struct StylesSettingsView: View {
             if new != settings.rewriteStyles { settings.rewriteStyles = new }
         }
         .onChange(of: dictationStyle) { _, new in settings.rewriteDictationStyleID = new.isEmpty ? nil : new }
+        .onChange(of: offerDictation) { _, new in settings.setRewriteOfferStyleIDs(new, translation: false) }
+        .onChange(of: offerTranslation) { _, new in settings.setRewriteOfferStyleIDs(new, translation: true) }
         .onChange(of: provider) { _, new in
             settings.rewriteProvider = new
             providerChanged()
@@ -103,6 +119,23 @@ struct StylesSettingsView: View {
             installed = await RewriteEngine.shared.installed()
             await loadModels()
         }
+    }
+
+    /// The styles offered after a paste: any number of them, none turns the offer off.
+    private func offerMenu(_ ids: Binding<[String]>, id: String) -> some View {
+        let chosen = SelectionActionRules.offeredStyles(ids: ids.wrappedValue, from: styles)
+        return Menu {
+            ForEach(styles.filter(\.isUsable)) { style in
+                Toggle(isOn: Binding(
+                    get: { ids.wrappedValue.contains(style.id) },
+                    set: { isOn in ids.wrappedValue = ids.wrappedValue.filter { $0 != style.id } + (isOn ? [style.id] : []) }
+                )) { Text(verbatim: "\(style.emoji) \(style.name)") }
+            }
+        } label: {
+            if chosen.isEmpty { Text("No style") } else { Text(verbatim: chosen.map { "\($0.emoji) \($0.name)" }.joined(separator: ", ")) }
+        }
+        .fixedSize()
+        .accessibilityIdentifier(id)
     }
 
     /// Group heading (spec 4.10), as on General.

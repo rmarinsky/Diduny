@@ -33,4 +33,5 @@ Source of truth for SwiftUI and AppKit motion tokens in `Diduny/Features/DesignS
 | M18 | Table / key row state | Async state change | Instant | Instant |
 | M19 | Floating 5-min reminder & Permission Navigator entrance | Reminder due / System Settings opened | Scale `0.95 -> 1.0` + fade (+ 6 pt slide for top-right reminder), 220 ms `easeOut` | 120 ms opacity fade |
 | M20 | Edge tab reveal / retreat (`slideTabIn` / `slideTabOut`) | Pointer rests 150 ms on the docked screen edge (300 ms when the menu bar is hidden: full screen); pointer leaves tab and edge for 450 ms | In: slide out from the edge + fade, 220 ms `easeOut`; out: slide back + fade, 180 ms `easeOut`. No reveal while a mouse button is held | 120 ms opacity fade |
+| M21 | → key in the rewrite offer after a paste (`ArrowKey`) | The offer opens next to the pasted text | Two pulses `1.0 -> 1.15 -> 1.0`, 400 ms `easeOut` each, then rest (never loops) | Skip |
 | - | Clipboard History palette (`Shift+Cmd+V`) | Keyboard shortcut | Instant (0 ms; high-frequency keyboard task) | Instant |
