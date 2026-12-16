@@ -41,13 +41,15 @@ enum ChromiumAccessibility {
         "com.operasoftware.Opera"
     ]
 
-    /// Known bundle ids first, then the bundle's `Electron Framework.framework`.
-    static func kind(bundleID: String?, hasElectronFramework: Bool) -> Kind {
+    /// Known bundle ids first, then the bundle's `Electron Framework.framework`, then
+    /// `MSWebView2.framework` (Microsoft Teams), which answers only to the Chromium flag.
+    static func kind(bundleID: String?, hasElectronFramework: Bool, hasWebView2Framework: Bool = false) -> Kind {
         if let bundleID {
             if electronBundleIDs.contains(bundleID) { return .electron }
             if chromiumBundleIDs.contains(bundleID) { return .chromium }
         }
-        return hasElectronFramework ? .electron : .other
+        if hasElectronFramework { return .electron }
+        return hasWebView2Framework ? .chromium : .other
     }
 
     /// Which flag to try next: the manual switch first; the enhanced UI flag only for Chromium.
@@ -77,7 +79,11 @@ enum ChromiumAccessibility {
         lock.unlock()
         guard !alreadyOn else { return }
 
-        let kind = cached ?? kind(bundleID: bundleID, hasElectronFramework: hasElectronFramework(bundleURL))
+        let kind = cached ?? kind(
+            bundleID: bundleID,
+            hasElectronFramework: hasFramework("Electron Framework", in: bundleURL),
+            hasWebView2Framework: hasFramework("MSWebView2", in: bundleURL)
+        )
         lock.lock()
         kinds[key] = kind
         lock.unlock()
@@ -95,9 +101,9 @@ enum ChromiumAccessibility {
         }
     }
 
-    private static func hasElectronFramework(_ bundleURL: URL?) -> Bool {
+    private static func hasFramework(_ name: String, in bundleURL: URL?) -> Bool {
         guard let bundleURL else { return false }
-        let framework = bundleURL.appendingPathComponent("Contents/Frameworks/Electron Framework.framework")
+        let framework = bundleURL.appendingPathComponent("Contents/Frameworks/\(name).framework")
         return FileManager.default.fileExists(atPath: framework.path)
     }
 }

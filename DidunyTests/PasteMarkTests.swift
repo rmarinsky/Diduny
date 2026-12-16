@@ -161,6 +161,14 @@ struct ChromiumAccessibilityTests {
         #expect(ChromiumAccessibility.kind(bundleID: "company.thebrowser.Browser", hasElectronFramework: false) == .chromium)
     }
 
+    @Test func webView2AppsLikeTeamsAreChromium() {
+        #expect(
+            ChromiumAccessibility.kind(
+                bundleID: "com.microsoft.teams2", hasElectronFramework: false, hasWebView2Framework: true
+            ) == .chromium
+        )
+    }
+
     @Test func enhancedUserInterfaceOnlyAsAChromiumFallback() {
         #expect(ChromiumAccessibility.attributes(for: .electron) == ["AXManualAccessibility"])
         #expect(ChromiumAccessibility.attributes(for: .chromium) == ["AXManualAccessibility", "AXEnhancedUserInterface"])
