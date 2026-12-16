@@ -69,6 +69,7 @@ jobs:
             -derivedDataPath build/DerivedData \
             -scheme "Diduny DEV" \
             -destination "platform=macOS,arch=arm64" \
+            -testLanguage en -testRegion US \
             -resultBundlePath build/TestResults.xcresult \
             DEV_APP_NAME="Diduny Tests" \
             DEV_BUNDLE_ID=ua.com.rmarinsky.diduny.dev.testing \
@@ -160,6 +161,7 @@ jobs:
             -project Diduny.xcodeproj \
             -scheme "Diduny UI Tests" \
             -destination "platform=macOS,arch=arm64" \
+            -testLanguage en -testRegion US \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/UITestResults.xcresult \
             DEV_APP_NAME="Diduny Tests" \
