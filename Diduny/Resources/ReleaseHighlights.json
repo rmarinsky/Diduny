@@ -1,19 +1,17 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "Rewrite what you just dictated, with one key",
+    "headline": "The rewrite offer now works in Microsoft Teams",
     "highlights": [
-      "After a dictation is pasted, the Diduny button shows next to the text and asks “Rewrite?”. Press → to open your styles, choose one with a digit or the arrows, and the pasted text is replaced. Typing or four seconds without an answer removes it.",
-      "After a voice translation the same button offers other styles: Fix mistakes and Professional at the start.",
-      "Styles → Offer after dictation and Offer after voice translation set which styles each one offers. With no style chosen, the button does not show."
+      "In Microsoft Teams the Diduny button did not show after a dictation or on selected text, because Teams did not give Diduny the position of the text. Now it does: the “Rewrite?” offer, the selection button and the logo at the cursor work there.",
+      "The same fix applies to other apps built on Microsoft WebView2."
     ]
   },
   "uk": {
-    "headline": "Перефразуйте щойно надиктоване однією клавішею",
+    "headline": "Пропозиція перефразувати тепер працює в Microsoft Teams",
     "highlights": [
-      "Після вставлення надиктованого тексту кнопка Diduny зʼявляється поруч і питає «Перефразувати?». Натисніть →, щоб відкрити свої стилі, оберіть один цифрою або стрілками, і вставлений текст буде замінено. Якщо почати друкувати або не відповісти чотири секунди, вона зникне.",
-      "Після перекладу голосом та сама кнопка пропонує інші стилі: спершу «Виправити помилки» і «Діловий».",
-      "У Стилі → «Пропонувати після диктовки» та «Пропонувати після перекладу голосом» можна обрати, які стилі пропонуються. Якщо не обрано жодного, кнопка не зʼявляється."
+      "У Microsoft Teams кнопка Diduny не зʼявлялася після диктовки та на виділеному тексті, бо Teams не повідомляв Diduny, де розташований текст. Тепер повідомляє: пропозиція «Перефразувати?», кнопка на виділенні та логотип біля курсора там працюють.",
+      "Те саме виправлення діє для інших застосунків на Microsoft WebView2."
     ]
   }
 }
