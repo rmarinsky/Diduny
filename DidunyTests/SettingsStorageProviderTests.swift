@@ -45,7 +45,8 @@ final class SettingsStorageProviderTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: name) }
         XCTAssertEqual(AppLanguage.preference(in: defaults, domain: name), .system)
         AppLanguage.ukrainian.save(to: defaults)
-        XCTAssertEqual(defaults.stringArray(forKey: "AppleLanguages"), ["uk", "en"])
+        // Read the stored domain: a launch argument such as -testLanguage overrides AppleLanguages in lookups.
+        XCTAssertEqual(defaults.persistentDomain(forName: name)?["AppleLanguages"] as? [String], ["uk", "en"])
         XCTAssertEqual(AppLanguage.preference(in: defaults, domain: name), .ukrainian)
         AppLanguage.english.save(to: defaults)
         XCTAssertEqual(AppLanguage.preference(in: defaults, domain: name), .english)
