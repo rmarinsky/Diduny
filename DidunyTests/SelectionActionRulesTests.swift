@@ -216,4 +216,11 @@ struct SelectionActionRulesTests {
         #expect(SelectionActionRules.pastedRange(caret: 5, length: 12) == nil)
         #expect(SelectionActionRules.pastedRange(caret: 5, length: 0) == nil)
     }
+
+    @Test("the number row gives the digits 1 to 9; other keys give none")
+    func digits() {
+        #expect([18, 19, 20, 21, 23, 22, 26, 28, 25].map { SelectionActionRules.digit(code: $0) } == [1, 2, 3, 4, 5, 6, 7, 8, 9])
+        #expect(SelectionActionRules.digit(code: 29) == nil)
+        #expect(SelectionActionRules.digit(code: 124) == nil)
+    }
 }

@@ -17,6 +17,8 @@ final class SelectionActionsModel {
         var isAI = false
         /// The row opens a second menu next to it (Rewrite: its styles) while it is highlighted.
         var opensSubmenu = false
+        /// The digit key that runs the row (the offer after a paste), drawn after "AI".
+        var digit: Int?
         let run: () -> Void
     }
 
@@ -280,6 +282,14 @@ struct SelectionMenuView: View {
                     Text("AI")
                         .font(DS.Font.caption)
                         .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                }
+                if let digit = row.digit {
+                    Text(verbatim: "\(digit)")
+                        .font(DS.Font.caption.monospacedDigit())
+                        .foregroundStyle(isHighlighted ? Color.white : DS.Palette.secondary)
+                        .frame(width: 15, height: 15)
+                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(isHighlighted ? Color.white.opacity(0.2) : DS.Palette.chip))
                 }
                 if row.opensSubmenu {
                     Image(systemName: "chevron.right")

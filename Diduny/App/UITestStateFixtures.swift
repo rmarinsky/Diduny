@@ -68,6 +68,9 @@
             "selection-word": std("selectionActions", ["--ui-testing-selection=word"], seed: aiProvider),
             "selection-styles": std("selectionActions", ["--ui-testing-selection=styles"], seed: aiProvider),
             "selection-rewritten": std("selectionActions", ["--ui-testing-selection=rewritten"], seed: aiProvider),
+            "selection-offer": std("selectionActions", ["--ui-testing-selection=offer"], seed: aiProvider),
+            "selection-offer-styles": std("selectionActions", ["--ui-testing-selection=offer-styles"], seed: aiProvider),
+            "selection-offer-done": std("selectionActions", ["--ui-testing-selection=offer-done"], seed: aiProvider),
             "styles": std("settings.styles", seed: aiProvider),
             "edge-tab": std("commandPanel.tab", seed: ["defaults": ["edgePanelDockMovedToTopCenter": false]]),
             "edge-home": std("commandPanel.home", seed: ["defaults": ["edgePanelDockMovedToTopCenter": false]]),
@@ -195,7 +198,8 @@
 
     /// A window with demo text and a selection in it; the Diduny button shows at the selection's end.
     /// `--ui-testing-selection=word` selects one word (Add to vocabulary), `styles` a sentence with the Rewrite
-    /// styles open, `rewritten` the same sentence with a sample result; else a phrase typed in the wrong layout.
+    /// styles open, `rewritten` the same sentence with a sample result; `offer`, `offer-styles` and `offer-done`
+    /// show the offer after a dictation is pasted, its styles and the replaced text; else a phrase typed in the wrong layout.
     @MainActor
     enum SelectionActionsUITestDemo {
         private static var window: NSWindow?
@@ -206,9 +210,12 @@
             let sentence = "Call Alex about the venue at 14:00."
             let rewrite = mode == "styles" || mode == "rewritten"
             let typed = "Ghbdsn, zr cghfdb?"
+            let offer = mode?.hasPrefix("offer") == true ? mode : nil
+            let dictated = offer == "offer-done" ? "Hey Alex! Could you send me the agenda before the call?"
+                : "Alex, send me the agenda before the call."
             let text = "Notes for Friday\n\nCall Alex about the venue at 14:00. Ask about the projector and the Wi-Fi.\n\n"
-                + "\(typed) Send the draft of the agenda to the team before the call.\n"
-            let selected = word ? "projector" : rewrite ? sentence : typed
+                + (offer == nil ? "\(typed) Send the draft of the agenda to the team before the call.\n" : dictated)
+            let selected = offer != nil ? dictated : word ? "projector" : rewrite ? sentence : typed
             let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 620, height: 300))
             view.string = text
             view.font = .systemFont(ofSize: 17)
@@ -219,15 +226,25 @@
             window.contentView = view
             window.isReleasedWhenClosed = false
             window.center()
+            // On the sharpest screen, so a capture of the window has the most pixels.
+            if let screen = NSScreen.screens.max(by: { $0.backingScaleFactor < $1.backingScaleFactor }) {
+                let visible = screen.visibleFrame
+                window.setFrameOrigin(NSPoint(x: visible.midX - window.frame.width / 2, y: visible.midY - window.frame.height / 2))
+            }
             self.window = window
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
             let range = (text as NSString).range(of: selected)
-            view.setSelectedRange(range)
+            view.setSelectedRange(offer == nil ? range : NSRange(location: NSMaxRange(range), length: 0))
             window.makeFirstResponder(view)
             Task {
                 try? await Task.sleep(for: .seconds(1.5))
                 let end = view.firstRect(forCharacterRange: NSRange(location: NSMaxRange(range) - 1, length: 1), actualRange: nil)
+                if let offer {
+                    return SelectionActionsController.shared.showOfferForUITesting(
+                        text: selected, end: end, appName: "Notes", stage: String(offer.dropFirst("offer-".count))
+                    )
+                }
                 SelectionActionsController.shared.showForUITesting(
                     text: selected, converted: word || rewrite ? nil : "Привіт, як справи?", end: end, appName: "Notes",
                     openMenuAfter: rewrite ? .seconds(1) : .seconds(4),

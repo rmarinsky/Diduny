@@ -384,7 +384,7 @@ final class SelectionActionsController {
             model.isOpen = true
             try? await Task.sleep(for: selection.offer == nil ? Timing.phraseIn + Timing.phraseHold : Timing.offerHold)
             guard !Task.isCancelled else { return }
-            guard selection.offer == nil else { return hideAll() }
+            if selection.offer != nil { return pinnedForUITesting ? () : hideAll() }
             model.isOpen = false
             try? await Task.sleep(for: Timing.fold)
             guard !Task.isCancelled else { return }
@@ -445,9 +445,13 @@ final class SelectionActionsController {
         return NSSize(width: ceil(fitting.width), height: ceil(fitting.height))
     }
 
-    /// Above the end of the selection, so it covers neither the selection nor the rest of its line.
+    /// Above the end of the selection, so it covers neither the selection nor the rest of its line. The offer
+    /// after a paste sits after the caret, on its line: no text follows it there.
     private func chipFrame(size: NSSize, end: CGRect) -> NSRect {
         let margin = SelectionChipView.margin
+        if selection?.offer != nil {
+            return clamped(NSRect(origin: NSPoint(x: end.maxX + 4 - margin, y: end.midY - size.height / 2), size: size), near: end)
+        }
         let origin = NSPoint(x: end.maxX - 6 - margin, y: end.maxY + 2 - margin)
         return clamped(NSRect(origin: origin, size: size), near: end)
     }
@@ -545,8 +549,10 @@ final class SelectionActionsController {
     /// The styles that Settings > Styles shows in the menu, then "Edit styles".
     private func styleRows() -> [SelectionActionsModel.Row] {
         let styles = settings.rewriteStyles.filter { $0.showsInMenu && $0.isUsable }
+        let hasDigits = selection?.offer != nil
         return styles.enumerated().map { index, style in
-            .init(id: index, icon: "", emoji: style.emoji, title: style.name, isAI: true) { [weak self] in self?.runAI(.style(style)) }
+            .init(id: index, icon: "", emoji: style.emoji, title: style.name, isAI: true,
+                  digit: hasDigits && index < 9 ? index + 1 : nil) { [weak self] in self?.runAI(.style(style)) }
         } + [.init(id: styles.count, icon: "gearshape", title: String(localized: "Edit styles")) { [weak self] in
             self?.openStylesSettings()
         }]
@@ -555,7 +561,8 @@ final class SelectionActionsController {
     /// The styles chosen for the offer after a paste, then the way to all the others.
     private func offerRows(_ styles: [RewriteStyle]) -> [SelectionActionsModel.Row] {
         styles.enumerated().map { index, style in
-            .init(id: index, icon: "", emoji: style.emoji, title: style.name, isAI: true) { [weak self] in self?.runAI(.style(style)) }
+            .init(id: index, icon: "", emoji: style.emoji, title: style.name, isAI: true,
+                  digit: index < 9 ? index + 1 : nil) { [weak self] in self?.runAI(.style(style)) }
         } + [.init(id: styles.count, icon: "pencil.line", title: String(localized: "Another style")) { [weak self] in
             self?.showStyles()
         }]
@@ -811,8 +818,8 @@ final class SelectionActionsController {
         chipPanel.setFrame(clamped(NSRect(origin: origin, size: size), near: selection.end), display: true)
         task = Task { [weak self] in
             try? await Task.sleep(for: Timing.note)
-            guard !Task.isCancelled else { return }
-            self?.hideAll()
+            guard let self, !Task.isCancelled, !pinnedForUITesting else { return }
+            hideAll()
         }
     }
 
@@ -860,6 +867,12 @@ final class SelectionActionsController {
                 let row = list.rows.first { $0.id == list.highlighted }
                 DispatchQueue.main.async { row?.run() }
             default:
+                // A digit runs the style with that number (the offer after a paste).
+                if !flags.contains(.maskCommand), let digit = SelectionActionRules.digit(code: code),
+                   let row = model.rows.first(where: { $0.digit == digit }) {
+                    DispatchQueue.main.async { row.run() }
+                    return true
+                }
                 DispatchQueue.main.async { self.hideAll() }
                 return false
             }
@@ -1023,6 +1036,21 @@ final class SelectionActionsController {
                 try? await Task.sleep(for: .milliseconds(300))
                 openStyles()
                 stylesModel.highlighted = max(0, stylesModel.rows.count - 2)
+            }
+        }
+
+        /// `--ui-testing-selection=offer`: the offer after a paste at the end of demo text. `styles` opens its
+        /// styles, `done` shows the note after the replace. No provider runs.
+        func showOfferForUITesting(text: String, end: CGRect, appName: String, stage: String) {
+            pinnedForUITesting = true
+            let styles = SelectionActionRules.offeredStyles(ids: SelectionActionRules.defaultOffer(translation: false), from: settings.rewriteStyles)
+            selection = Selection(text: text, bundleID: nil, appName: appName, end: end, converted: nil,
+                                  looksWrongLayout: false, isInDiduny: false, offer: styles)
+            showChip(phrase: String(localized: "Rewrite?"))
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                if stage == "styles" { self?.openMenu() }
+                if stage == "done" { self?.showNote(String(localized: "Rewritten · AI")) }
             }
         }
     }
