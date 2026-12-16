@@ -40,14 +40,14 @@ jobs:
   unit-tests:
     needs: changes
     if: needs.changes.outputs.mac == 'true'
-    runs-on: macos-26
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mbp"]') || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
         run: |
-          sudo xcode-select -switch /Applications/Xcode.app/Contents/Developer
+          if [ "$RUNNER_ENVIRONMENT" = "github-hosted" ]; then sudo xcode-select -switch /Applications/Xcode.app/Contents/Developer; fi
           xcodebuild -version
 
       - name: Generate Xcode project (XcodeGen)
@@ -131,19 +131,19 @@ jobs:
   ui-tests:
     needs: changes
     if: needs.changes.outputs.mac == 'true'
-    runs-on: macos-26
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mbp"]') || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
         run: |
-          sudo xcode-select -switch /Applications/Xcode.app/Contents/Developer
+          if [ "$RUNNER_ENVIRONMENT" = "github-hosted" ]; then sudo xcode-select -switch /Applications/Xcode.app/Contents/Developer; fi
           xcodebuild -version
 
       # Lets the UI test runner drive the app without an authorization prompt.
       - name: Enable UI automation
-        run: sudo automationmodetool enable-automationmode-without-authentication || true
+        run: if [ "$RUNNER_ENVIRONMENT" = "github-hosted" ]; then sudo automationmodetool enable-automationmode-without-authentication || true; fi
 
       - name: Generate Xcode project (XcodeGen)
         run: |
