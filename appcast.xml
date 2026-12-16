@@ -707,5 +707,18 @@
         <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.31.0/Diduny-2.31.0-from-1080.delta" sparkle:version="1081" sparkle:deltaFrom="1080" sparkle:edSignature="E3rWKJ9adnpEIuAgaMc8facwgoyZktWf2z6k6WMFG0PKgvE61MaWFnlQJils+bdUzLM9OtpR7Jx/bzkPpiVWBw==" length="3232846" type="application/octet-stream" />
       </sparkle:deltas>
     </item>
+    <item>
+      <title>Version 2.31.1</title>
+      <pubDate>Wed, 16 Dec 2026 14:19:13 +0000</pubDate>
+      <sparkle:version>1082</sparkle:version>
+      <sparkle:shortVersionString>2.31.1</sparkle:shortVersionString>
+      <sparkle:releaseNotesLink>https://rmarinsky.github.io/Diduny/release-notes/2.31.1.md</sparkle:releaseNotesLink>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:criticalUpdate />
+      <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.31.1/Diduny-2.31.1.dmg" sparkle:edSignature="A7lq7DoA1H0v4l9sJOJH2zT5P058wbQyKusOsqmvq+Up9AYGAReyx2T+GK8CSsNa0VMNgivnPp1chvxHgRnaBw==" length="58110454" type="application/octet-stream" />
+      <sparkle:deltas>
+        <enclosure url="https://github.com/rmarinsky/Diduny/releases/download/v2.31.1/Diduny-2.31.1-from-1081.delta" sparkle:version="1082" sparkle:deltaFrom="1081" sparkle:edSignature="y/9ecf4Z+yqk24sZorId9aXBYrt0kKoVkv2L37i76GORe6id4UGWVmwd4j+raOVVzjN4+lJLH+g3986nI5FCBw==" length="1713218" type="application/octet-stream" />
+      </sparkle:deltas>
+    </item>
   </channel>
 </rss>
