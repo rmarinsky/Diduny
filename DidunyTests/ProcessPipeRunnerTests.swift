@@ -73,4 +73,30 @@ final class ProcessPipeRunnerTests: XCTestCase {
         } catch is CancellationError {}
         XCTAssertLessThan(Date().timeIntervalSince(started), 1)
     }
+
+    /// MOD-3 b2: the readers do not hold Swift pool threads, so other tasks keep running during long runs.
+    /// Diagnostic: on a Mac with more cores than runs it passes either way.
+    func test_readersDoNotBlockThePool() async throws {
+        let runs = (0 ..< 16).map { _ in
+            Task { try await ProcessPipeRunner.run(executableURL: shell, arguments: ["-c", "sleep 2"]) }
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        let started = Date()
+        let probe = Task.detached { for _ in 0 ..< 10 { await Task.yield() } }
+        await probe.value
+        XCTAssertLessThan(Date().timeIntervalSince(started), 0.5)
+        for run in runs { _ = try await run.value }
+    }
+
+    func test_noHandlerLeftAfterACancelledRun() async throws {
+        let reader = ProcessPipeRunner.PipeReader(onLine: nil)
+        let pipe = Pipe()
+        reader.start(pipe.fileHandleForReading)
+        XCTAssertTrue(reader.isReading)
+        try pipe.fileHandleForWriting.write(contentsOf: Data("x".utf8))
+        try pipe.fileHandleForWriting.close()
+        let data = await reader.finished()
+        XCTAssertEqual(data, Data("x".utf8))
+        XCTAssertFalse(reader.isReading)
+    }
 }

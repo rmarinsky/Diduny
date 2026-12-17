@@ -59,13 +59,13 @@ enum ProcessPipeRunner {
         process.standardError = errorPipe
         let cancellation = Cancellation()
 
+        // Readers run on dispatch queues (readabilityHandler), not on the Swift cooperative pool (MOD-3 b2).
+        let outputReader = PipeReader(onLine: onLine)
+        let errorReader = PipeReader(onLine: onLine)
+        outputReader.start(outputPipe.fileHandleForReading)
+        errorReader.start(errorPipe.fileHandleForReading)
+
         return try await withTaskCancellationHandler {
-            let outputTask = Task.detached(priority: .utility) {
-                readAll(from: outputPipe.fileHandleForReading, onLine: onLine)
-            }
-            let errorTask = Task.detached(priority: .utility) {
-                readAll(from: errorPipe.fileHandleForReading, onLine: onLine)
-            }
 
             let terminationStatus: Int32
             do {
@@ -86,13 +86,14 @@ enum ProcessPipeRunner {
                     }
                 }
             } catch {
-                outputTask.cancel()
-                errorTask.cancel()
+                outputReader.stop()
+                errorReader.stop()
                 throw error
             }
 
-            let output = await outputTask.value
-            let error = await errorTask.value
+            // Both streams reach EOF before the status is used: the output is complete.
+            let output = await outputReader.finished()
+            let error = await errorReader.finished()
             try Task.checkCancellation()
             return Output(status: terminationStatus, standardOutput: output, standardError: error)
         } onCancel: {
@@ -100,26 +101,76 @@ enum ProcessPipeRunner {
         }
     }
 
-    private static func readAll(from handle: FileHandle, onLine: (@Sendable (Data) -> Void)?) -> Data {
-        var result = Data()
-        var lineBuffer = Data()
+    /// Collects one pipe through `readabilityHandler`; empty data is EOF.
+    final class PipeReader: @unchecked Sendable {
+        private let lock = NSLock()
+        private let onLine: (@Sendable (Data) -> Void)?
+        private var data = Data()
+        private var lineBuffer = Data()
+        private var done = false
+        private var waiter: CheckedContinuation<Data, Never>?
+        private var handle: FileHandle?
 
-        while !Task.isCancelled,
-              let chunk = try? handle.read(upToCount: 64 * 1024),
-              !chunk.isEmpty
-        {
-            result.append(chunk)
-            guard let onLine else { continue }
-            lineBuffer.append(chunk)
-            while let newlineIndex = lineBuffer.firstIndex(of: 0x0A) {
-                onLine(Data(lineBuffer.prefix(upTo: newlineIndex)))
-                lineBuffer.removeSubrange(...newlineIndex)
+        init(onLine: (@Sendable (Data) -> Void)?) {
+            self.onLine = onLine
+        }
+
+        /// True while a handler is installed (tests check none is left).
+        var isReading: Bool { lock.withLock { handle != nil } }
+
+        func start(_ handle: FileHandle) {
+            lock.withLock { self.handle = handle }
+            handle.readabilityHandler = { [weak self] fileHandle in
+                let chunk = fileHandle.availableData
+                guard let self else {
+                    fileHandle.readabilityHandler = nil
+                    return
+                }
+                if chunk.isEmpty { self.stop() } else { self.append(chunk) }
             }
         }
 
-        if let onLine, !lineBuffer.isEmpty {
-            onLine(lineBuffer)
+        private func append(_ chunk: Data) {
+            let lines: [Data] = lock.withLock {
+                data.append(chunk)
+                guard onLine != nil else { return [] }
+                lineBuffer.append(chunk)
+                var complete: [Data] = []
+                while let newlineIndex = lineBuffer.firstIndex(of: 0x0A) {
+                    complete.append(Data(lineBuffer.prefix(upTo: newlineIndex)))
+                    lineBuffer.removeSubrange(...newlineIndex)
+                }
+                return complete
+            }
+            lines.forEach { onLine?($0) }
         }
-        return result
+
+        /// EOF (or a launch failure): removes the handler and wakes `finished()` once.
+        func stop() {
+            let (handle, tail, waiter, result): (FileHandle?, Data?, CheckedContinuation<Data, Never>?, Data) = lock.withLock {
+                guard !done else { return (nil, nil, nil, data) }
+                done = true
+                let handle = self.handle
+                self.handle = nil
+                let tail = lineBuffer.isEmpty ? nil : lineBuffer
+                lineBuffer = Data()
+                defer { self.waiter = nil }
+                return (handle, tail, self.waiter, data)
+            }
+            handle?.readabilityHandler = nil
+            if let tail { onLine?(tail) }
+            waiter?.resume(returning: result)
+        }
+
+        func finished() async -> Data {
+            await withCheckedContinuation { continuation in
+                let ready: Data? = lock.withLock {
+                    if done { return data }
+                    waiter = continuation
+                    return nil
+                }
+                if let ready { continuation.resume(returning: ready) }
+            }
+        }
     }
 }

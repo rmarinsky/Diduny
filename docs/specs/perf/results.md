@@ -633,6 +633,13 @@ against them.
   end). `ProcessPipeRunnerTests` (6: output, error and status; 1 MB read whole; lines in order; launch failure;
   cancel while running; cancel before start ends within 1 s) green on the unchanged readers. Tests: with every class
   that uses the changed files (10 classes: 172 tests, green).
+- b2. The two blocking readers per yt-dlp run (`Task.detached` in `FileHandle.read`, holding Swift pool threads for the
+  whole download) become `readabilityHandler` readers on dispatch queues; the runner awaits termination and both EOFs,
+  so output is complete before the status is used. The b1 tests stay green; new `test_readersDoNotBlockThePool`
+  (16 runs of `sleep 2`, a probe task must finish in 0.5 s; diagnostic only: measured 3 runs each on this 10-core Mac,
+  the probe took 0.2–1.1 ms with the old blocking readers too, because they ran at utility QoS, whose cooperative
+  queue is separate from the probe's; starvation stays unproven, as spec U6 says) and `test_noHandlerLeftAfterACancelledRun` (leak check: no handler left after EOF). `ProcessPipeRunnerTests`
+  ran 10 times: 80 of 80 green. Tests: the 10 classes of b1 (174 tests, green).
 - Guard: passes.
 - Measure: no `measure.sh` scenario. Stop → `pgrep yt-dlp` empty, and the temp folder sizes before and after a
   relaunch, are the owner's checks (spec 6 and 7).
