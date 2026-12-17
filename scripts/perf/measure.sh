@@ -91,7 +91,7 @@ rm -rf "$tmp"; mkdir -p "$tmp"
 notes=""
 add_note() { if [ -z "$notes" ]; then notes="$1"; else notes="$notes; $1"; fi; }
 kv() { printf '%s=%s\n' "$1" "$2" >> "$summary"; }
-log() { printf '[measure %s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
+note_log() { printf '[measure %s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 
 # ---------------------------------------------------------------- data safety (section 2.1)
 
@@ -111,7 +111,7 @@ backup_dev_metadata() {
     mkdir -p "$dest/$(dirname "$file")"
     cp -p "$src/$file" "$dest/$file"
   done
-  log "backed up DEV metadata to $dest"
+  note_note_log "backed up DEV metadata to $dest"
 }
 
 # ---------------------------------------------------------------- helpers
@@ -185,7 +185,7 @@ is_cloud_engine() {
 # ---------------------------------------------------------------- setup
 
 : > "$summary"
-log "scenario=$scenario seconds=$seconds app=$app base=$base"
+note_log "scenario=$scenario seconds=$seconds app=$app base=$base"
 on_ac=yes
 pmset -g batt | head -1 | grep -q "AC Power" || { on_ac=no; add_note "on battery"; }
 runner_busy=$(pgrep -f 'Runner.Worker' | wc -l | tr -d ' ')
@@ -208,7 +208,7 @@ if [ "$scenario" = "library-large" ]; then
   if [ "$reset_fixture" = 1 ] && [ -f "$marker" ]; then
     quit_app
     rm -rf "$app_support"
-    log "removed the Perf fixture folder"
+    note_note_log "removed the Perf fixture folder"
   fi
 fi
 
@@ -226,7 +226,7 @@ if [ "$launch" = 1 ]; then
   extra=""
   if [ "$scenario" = "library-large" ] && [ ! -f "$app_support/perf-fixture.marker" ]; then
     extra="--perf-library-fixture=3000"
-    log "the app writes the 3 000-row fixture at launch"
+    note_note_log "the app writes the 3 000-row fixture at launch"
   fi
   launch_app "$extra"
   case "$scenario" in
@@ -234,7 +234,7 @@ if [ "$launch" = 1 ]; then
       sleep 3
       bridge '{"cmd":"perf.windows.close"}' >/dev/null 2>&1 || add_note "could not close the launch window" ;;
   esac
-  log "settle ${settle}s"
+  note_log "settle ${settle}s"
   sleep "$settle"
 fi
 PID=$(app_pid)
@@ -320,7 +320,7 @@ disk_sizes() { # phase
 
 log_pid=""
 if [ -n "$log_text" ]; then
-  log stream --style compact --process "$PID" > "$tmp/log.txt" 2>/dev/null &
+  /usr/bin/log stream --style compact --process "$PID" > "$tmp/log.txt" 2>/dev/null &
   log_pid=$!
 fi
 fs_pid=""
@@ -556,6 +556,6 @@ if [ "$crashed" = 1 ]; then
 fi
 echo "notes=$notes" >> "$summary"
 rm -rf "$tmp"
-log "summary: $summary"
+note_log "summary: $summary"
 cat "$summary" | grep -E '^(cpu_avg_app|wakeups_per_s_app|footprint_end_mb|busy_main_samples|notes)=' >&2
 exit $exit_code
