@@ -600,6 +600,10 @@ against them.
   `test_timedOutGoogleSessionIsReleased` (leak check). Tests: `AuthServiceTests`, `GoogleAuthorizationSessionTests`
   and every class that uses `AuthService` (10 classes: 83 XCTest + 25 Swift Testing tests, green).
   User-visible: a Google sign-in left open for more than 10 minutes ends as cancelled (silently, like Cancel).
+- c. Apple analyzer (macOS 26): a failed `analyzer.start` finishes the input, cancels the results task and stops the
+  analyzer. No test is possible without a fake analyzer (spec 3c): code review only, stated in the PR. Tests:
+  `AppleLiveTranscriptionServiceTests` and every class that uses the changed file (5 classes: 6 XCTest + 22 Swift
+  Testing tests, green). Owner check: spec 6c on a macOS 26 Mac (unsupported language hint → error, no growing CPU).
 - Guard: passes.
 - Measure: correctness item; one wakeup per 30 s per leaked loop before, none after (spec 7: small). The idle
   checkpoint after item 19 is in NET-3.

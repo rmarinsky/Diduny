@@ -219,7 +219,15 @@ private final class AnalyzerBackend: Backend, @unchecked Sendable {
                 Log.transcription.warning("Apple live results ended: \(error.localizedDescription)")
             }
         }
-        try await analyzer.start(inputSequence: stream)
+        do {
+            try await analyzer.start(inputSequence: stream)
+        } catch {
+            // NET-4c: a failed start leaves no results task or open input behind.
+            continuation.finish()
+            results.cancel()
+            await analyzer.cancelAndFinishNow()
+            throw error
+        }
         return AnalyzerBackend(analyzer: analyzer, input: continuation, format: format, results: results)
     }
 
