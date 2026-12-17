@@ -1585,8 +1585,13 @@ audio and display state, not Diduny.
 
 Full suites (CI command): item 20 2 243 tests; item 30 2 312; after the merge of the parallel branches 2 464
 (1 038 XCTest, 12 skipped + 1 426 Swift Testing); after LIB-5 2 474 (1 048 XCTest, 12 skipped + 1 426 Swift
-Testing). Every run failed only the 6 known environment tests (app language override; the menu-key focus test;
-4 shortcut hit-testing tests that need the real screen). CI: the `unit-tests` and `ui-tests` jobs of the Tests
+Testing). Every run failed only the same 6 tests (app language override; the menu-key focus test;
+4 shortcut hit-testing tests). They were not environment failures after all: the 5 key-window tests pass on an
+unlocked Mac (the shortcut switch test also needed a wait for SwiftUI's `.disabled` on macOS 27, fixed in
+`ab252609`), and the language test failed only because the local runner passed `-testLanguage en`, which puts
+`AppleLanguages = (en)` in the argument domain above the test's suite (CI does not pass it; without the flag
+`SettingsStorageProviderTests` passes, 40 of 40). Final head after merging `8ca35263`, `ab252609`, `df48e97d`:
+1 048 XCTest (12 skipped) + 1 428 Swift Testing = 2 476 tests, only that runner-caused language failure. CI: the `unit-tests` and `ui-tests` jobs of the Tests
 workflow were never started on several pushes ("The job was not acquired by Runner of type hosted even after
 multiple attempts", hosted macOS capacity); the perf-rules job passed.
 
