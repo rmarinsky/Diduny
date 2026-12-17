@@ -125,6 +125,8 @@ final class MeetingEngineController {
         if !target.isLive { settleReconnect() }
         pendingPair = nil
         pendingTranslation = nil
+        // A switch decides on fresh readiness (MEET-2).
+        if target.isLive { EngineReadinessCache.shared.invalidate() }
         let failure = target.isLive ? env.readiness(target) : nil
         send(.click(target, failure: failure, at: cutPoint()))
     }

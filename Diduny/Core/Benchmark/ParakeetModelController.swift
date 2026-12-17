@@ -107,6 +107,8 @@ final class ParakeetModelController {
         pendingWork = Task { [weak self, remove] in
             _ = await running?.value
             try? await remove()
+            // Readiness shown elsewhere reads the model files (MEET-2).
+            EngineReadinessCache.shared.invalidate()
             guard let self else { return }
             state = isDownloaded() ? .downloaded : .notDownloaded
         }
@@ -125,6 +127,7 @@ final class ParakeetModelController {
             pendingWork = Task { [remove] in
                 _ = await task.value
                 try? await remove()
+                EngineReadinessCache.shared.invalidate()
             }
         }
         return task
@@ -133,7 +136,9 @@ final class ParakeetModelController {
     /// Re-reads the disk: the Benchmark tab can download Parakeet through `ParakeetModelStore` directly.
     func refresh() {
         guard activeDownload == nil else { return }
+        let before = state
         if isDownloaded() { state = .downloaded } else if state == .downloaded { state = .notDownloaded }
+        if state != before { EngineReadinessCache.shared.invalidate() }
     }
 
     private func progress(_ value: Double, id: UUID) {
@@ -149,5 +154,6 @@ final class ParakeetModelController {
         } else {
             state = isDownloaded() ? .downloaded : .notDownloaded
         }
+        EngineReadinessCache.shared.invalidate()
     }
 }

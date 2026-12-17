@@ -559,7 +559,7 @@ struct NewTranscriptionBatchPanel: View {
     @State private var whisper = WhisperModelManager.shared
     @State private var parakeet = ParakeetModelController.shared
     private let filesDefault = FileTranscriptionSettingsSnapshot.current()
-    private let appleSpeechReady = AppleBenchmarkEngine().availability() == .ready
+    private let appleSpeechReady = EngineReadinessCache.shared.readiness(of: .appleSpeech) == .ready
 
     init(
         recordings: [Recording],

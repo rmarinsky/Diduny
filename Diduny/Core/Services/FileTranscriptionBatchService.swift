@@ -80,7 +80,7 @@ struct FileTranscriptionSettingsSnapshot {
         let whisper = WhisperModelManager.shared
         return resolve(
             defaults: settings.modeDefaults,
-            readiness: LiveEngineReadinessSource(),
+            readiness: EngineReadinessCache.shared,
             whisper: .init(downloaded: whisper.downloadedModels, selected: whisper.selectedModel()?.name),
             languageHints: settings.speechLanguageHints,
             selectedWhisperModel: settings.selectedWhisperModel
@@ -404,7 +404,8 @@ final class FileTranscriptionBatchService {
             SettingsStorage.shared.remoteMediaRightsAcknowledged
         },
         batchPersistence: TranscriptionBatchStorage.shared,
-        settingsSnapshot: { .current() },
+        // A batch decides on fresh readiness (MEET-2).
+        settingsSnapshot: { EngineReadinessCache.shared.invalidate(); return .current() },
         playCompletionSound: {
             guard SettingsStorage.shared.playSoundOnCompletion else { return }
             CompletionSound.play()

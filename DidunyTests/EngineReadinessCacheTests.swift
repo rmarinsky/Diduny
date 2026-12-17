@@ -94,4 +94,19 @@ struct EngineReadinessCacheTests {
         store.delete(for: "elevenlabs")
         #expect(posts == 2)
     }
+
+    // MARK: Consumers (phase 7)
+
+    @Test func parakeetDownloadAndDeleteDropTheSharedAnswers() async {
+        let controller = ParakeetModelController(isSupportedHardware: true, isDownloaded: { false },
+                                                 load: { _ in }, remove: {})
+        let start = EngineReadinessCache.shared.revision
+        controller.download()
+        await controller.pendingWork?.value
+        #expect(EngineReadinessCache.shared.revision > start, "a finished download drops readiness")
+        let afterDownload = EngineReadinessCache.shared.revision
+        controller.delete()
+        await controller.pendingWork?.value
+        #expect(EngineReadinessCache.shared.revision > afterDownload, "a delete drops readiness")
+    }
 }

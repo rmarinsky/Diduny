@@ -104,6 +104,8 @@ extension AppDelegate {
     }
 
     @objc func toggleRecording() {
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         let recordingState = appState.recordingState
         Log.app.info("toggleRecording called, current state: \(recordingState)")
         voicePipelineTask?.cancel()
@@ -301,6 +303,8 @@ extension AppDelegate {
     }
 
     func startRecording() async {
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         voiceStopRequestedDuringStart = false
         isStartingVoiceRecording = true
         await beginVoiceRecording()

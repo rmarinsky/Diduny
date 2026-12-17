@@ -327,10 +327,8 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
     let defaultSelection: JobProviderSelection? = nil
 
     @MainActor func availability() -> BenchmarkAvailability {
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: BenchmarkRunner.defaultLanguage)), recognizer.supportsOnDeviceRecognition else {
-            return .notOnThisMac
-        }
-        return .ready
+        // One recognizer per language until the readiness cache is dropped (MEET-2).
+        SpeechRecognizerCache.supportsOnDevice(BenchmarkRunner.defaultLanguage) ? .ready : .notOnThisMac
     }
 
     /// macOS 26+: SpeechAnalyzer's DictationTranscriber (its newer SpeechTranscriber has no Ukrainian).

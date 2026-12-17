@@ -129,7 +129,7 @@ struct MeetingEngineReadiness: EngineReadinessSource {
 
     static func live(checksQuota: Bool = true) -> MeetingEngineReadiness {
         MeetingEngineReadiness(
-            base: LiveEngineReadinessSource(),
+            base: EngineReadinessCache.shared,
             hasWhisperModel: {
                 #if DEBUG
                     if UITestHarness.value(of: "--ui-testing-whisper-models") != nil { return true }

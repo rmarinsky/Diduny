@@ -187,6 +187,8 @@ extension AppDelegate {
 
     /// `targetLanguage`: the Translate tile's "Translate into" for this recording; nil reads Settings.
     func startTranslationRecording(targetLanguage requestedTarget: String? = nil) async {
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         Log.app.info("startTranslationRecording: BEGIN")
 
         guard canStartRecording(kind: .translation) else {

@@ -21,7 +21,7 @@ extension LiveDictationOverlayStore {
             engines: meetingEngines,
             isConnecting: meetingSwitch.isConnecting,
             runningIsLive: meetingSwitch.runningIsLive,
-            readiness: LiveEngineReadinessSource(),
+            readiness: EngineReadinessCache.shared,
             isOnBattery: powerSource.isOnBattery,
             connection: connectionStatus,
             segmentsEnabled: meetingSwitchHandler != nil
@@ -39,7 +39,7 @@ extension LiveDictationOverlayStore {
     }
 
     var translateMeetingPanelModel: TranslateMeetingPanelModel? {
-        let readiness = LiveEngineReadinessSource()
+        let readiness = EngineReadinessCache.shared
         // Meeting translation runs in the cloud only: engines on this Mac cannot translate a meeting.
         let options = EngineID.allCases.compactMap { id -> TranslateMeetingEngineOption? in
             MeetingPanelState.registryCapabilities(id).flatMap { $0.traits.runsOn == .cloud ? $0 : nil }.map {
@@ -117,8 +117,8 @@ extension LiveDictationOverlayStore {
     var meetingSwitchLine: MeetingSwitchText.Line? {
         MeetingSwitchText.line(
             meetingSwitch, translateMeeting: mode == .meetingTranslation,
-            canUseAppleSpeech: LiveEngineReadinessSource().readiness(of: .appleSpeech) == .ready,
-            canUseElevenLabs: LiveEngineReadinessSource().readiness(of: .elevenLabs) == .ready
+            canUseAppleSpeech: EngineReadinessCache.shared.readiness(of: .appleSpeech) == .ready,
+            canUseElevenLabs: EngineReadinessCache.shared.readiness(of: .elevenLabs) == .ready
         )
     }
 

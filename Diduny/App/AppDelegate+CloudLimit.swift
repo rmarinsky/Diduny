@@ -10,7 +10,7 @@ extension AppDelegate {
     func cloudLimitStandIn() -> EngineID? {
         let whisper = WhisperModelManager.shared
         return QuotaFallback.offlineEngine(
-            defaults: SettingsStorage.shared.modeDefaults, readiness: LiveEngineReadinessSource(),
+            defaults: SettingsStorage.shared.modeDefaults, readiness: EngineReadinessCache.shared,
             whisper: .init(downloaded: whisper.downloadedModels, selected: whisper.selectedModel()?.name)
         )
     }

@@ -147,6 +147,8 @@ extension AppDelegate {
     }
 
     func startMeetingTranslationRecording(languagePair requestedPair: TranslationLanguagePair? = nil) async {
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         Log.app.info("startMeetingTranslationRecording: BEGIN")
 
         guard canStartRecording(kind: .meetingTranslation) else {

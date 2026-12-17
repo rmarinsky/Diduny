@@ -24,7 +24,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | CAL-3 | Busy block rewrite loop when a provider drops the URL | high | CAL-2 | calendar | 8 | todo |
 | CAL-4 | Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory | medium | — | idle (browser calendar) | 7 | todo |
 | MEET-1 | Live meeting panel cost stays flat over a 3-hour meeting | medium | LiveTranscriptStore cache, T2 | live-replay | 7 | todo |
-| MEET-2 | EngineReadinessCache: no Keychain or Speech probe per view body | medium | — | meeting, settings-open | 6 | todo |
+| MEET-2 | EngineReadinessCache: no Keychain or Speech probe per view body | medium | — | meeting, settings-open | 6 | done |
 | MEET-3 | Meeting level meter: one threshold, nothing while minimized | low | — | meeting --minimized | 4 | done |
 | MEET-4 | Meeting capture releases everything when start or stop fails | medium | — | none (tests) | 5 | done |
 | MEET-5 | Coalesce live tokens in meeting translation without changing saved text | medium | MEET-1 | meeting (translate) | 7 | todo |
@@ -697,6 +697,30 @@ against them.
 - Measure: `library-large` (Perf identity, 3 000 rows, 1 run vs the baseline median): cpu_avg_app 1.09 → 0.55, busy_main samples 393 → 20 (baseline runs 25 / 393 / 685), footprint end 278.3 → 277.8 MB (equal, as expected), compare.sh verdict ok. Caution: idle CPU fell by about the same 0.5 points through items 1–23, and the baseline samples hold no `libraryRecordings` / `usageStatRows` / `isOtherBuildRecording` frames by name (their cost sits inline under the view bodies), so one run does not separate the LIB-0 share; the unit tests prove the builds-once behaviour.
 - Owner checks: spec 6 (rename in the inspector, Overview word count after a dictation, delete keeps totals, rows
   of the production build read-only in date order).
+
+## MEET-2 — `EngineReadinessCache`: no Keychain or Speech probe per view body
+
+- Assumptions: the spec's start-path line numbers were UNVERIFIED; the invalidations sit at the entry of
+  `toggleRecording`, `startRecording`, `startTranslationRecording`, `startMeetingRecording(from:)`, `startMeeting`,
+  `startMeetingRecording`, `startMeetingTranslationRecording`, `RecordingQueueService.enqueue`, the batch settings
+  snapshot and a live meeting engine switch.
+- Commits: safety net (`aa1884c5`), the type (`35ed7d4d`), the consumers.
+- Safety net: `EngineReadinessMatrixTests` (every engine in all 16 key / hardware / download / Apple speech states)
+  and `LiveEngineReadinessSourceTests`, green on the unchanged code.
+- Change: views, routing, quota fallback, the meeting panel and the Benchmark Apple check read
+  `EngineReadinessCache.shared` (one probe per engine until a key, model or language change, reactivation, a start,
+  or 60 s); Apple on-device support is asked once per language (`SpeechRecognizerCache`); Parakeet download and
+  delete drop the answers.
+- Tests: `EngineReadinessCacheTests` (probe once, invalidate, key-change notification, 60 s age without a revision
+  change, Apple language change, key store posts, Parakeet download and delete drop the shared answers),
+  `EngineReadinessMatrixTests` (the golden table through the cache) and every class that uses the changed files
+  (34 classes: 230 XCTest + 195 Swift Testing tests, green). `SpeechRecognizerCache` is not unit-tested with real
+  Speech (spec 5.8).
+- Guard: passes; `readiness-direct` holds; allowlist −18 lines (17 `readiness-direct`, 1 `view-init-work`).
+- Measure: `settings-open` (Perf identity, 60 s, 1 run each; before = LIB-0 build, after = this commit): Engines page `cpu_avg_app` 0.25 → 0.28, `busy_main_samples` 1718 → 0; Benchmark page 0.24 → 0.27, 9 → 6; footprint equal (278 MB); compare.sh `verdict=ok` both. Neither sample holds a Keychain, readiness or Speech frame before or after: an open page renders once and then sits idle, so this scenario cannot show the per-render probes the item removes. The 1718 busy samples before are the window opening, not readiness work. No regression; the gain needs an interactive run (owner, spec 7 `meeting`).
+- Owner checks: spec 6 (meeting panel readiness as before; ElevenLabs key add and remove shows at once; Parakeet
+  download and delete; an Apple-unsupported language after reopening the page); spec 7 `meeting` 600 s needs Screen
+  Recording.
 
 ## Summary per scenario
 

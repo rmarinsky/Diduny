@@ -46,26 +46,9 @@ poll-loop|Diduny/Core/Services/MeetingJoinMonitor.swift|while !Task.isCancelled 
 poll-loop|Diduny/Core/Services/RecordingQueueService.swift|while !Task.isCancelled, self?.running[itemID] != nil {
 poll-loop|Diduny/Core/Services/RecordingStorageCompactor.swift|while !Task.isCancelled,
 poll-loop|Diduny/Core/Services/RemoteMediaService.swift|while !Task.isCancelled,
-readiness-direct|Diduny/App/AppDelegate+CloudLimit.swift|defaults: SettingsStorage.shared.modeDefaults, readiness: LiveEngineReadinessSource(),
-readiness-direct|Diduny/App/AppDelegate+MeetingEngineSessions.swift|base: LiveEngineReadinessSource(),
-readiness-direct|Diduny/App/AppDelegate+ProviderRouting.swift|readiness: LiveEngineReadinessSource(),
-readiness-direct|Diduny/Core/Benchmark/BenchmarkEngines.swift|guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: BenchmarkRunner.defaultLanguage)), recognizer.supportsOnDeviceRecognition else {
 readiness-direct|Diduny/Core/Benchmark/BenchmarkEngines.swift|let recognizer = SFSpeechRecognizer(locale: locale)
 readiness-direct|Diduny/Core/Services/AppleLiveTranscriptionService.swift|guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition else {
-readiness-direct|Diduny/Core/Services/FileTranscriptionBatchService.swift|readiness: LiveEngineReadinessSource(),
-readiness-direct|Diduny/Core/Services/RecordingQueueService.swift|defaults: SettingsStorage.shared.modeDefaults, readiness: LiveEngineReadinessSource(),
-readiness-direct|Diduny/Features/DictationOverlay/LiveMeetingInputs.swift|canUseAppleSpeech: LiveEngineReadinessSource().readiness(of: .appleSpeech) == .ready,
-readiness-direct|Diduny/Features/DictationOverlay/LiveMeetingInputs.swift|canUseElevenLabs: LiveEngineReadinessSource().readiness(of: .elevenLabs) == .ready
-readiness-direct|Diduny/Features/DictationOverlay/LiveMeetingInputs.swift|let readiness = LiveEngineReadinessSource()
-readiness-direct|Diduny/Features/DictationOverlay/LiveMeetingInputs.swift|readiness: LiveEngineReadinessSource(),
-readiness-direct|Diduny/Features/EdgeCommandPanel/EdgeCommandMeetingSuggestionView.swift|readiness: LiveEngineReadinessSource(),
-readiness-direct|Diduny/Features/EdgeCommandPanel/EdgeCommandPanelController+Actions.swift|LiveEngineReadinessSource().readiness(of: id)
-readiness-direct|Diduny/Features/RecordingsLibrary/TranscribeChooserView.swift|appleSpeechReady: AppleBenchmarkEngine().availability() == .ready,
-readiness-direct|Diduny/Features/RecordingsLibrary/TranscribeChooserView.swift|elevenLabsKey: ProviderKeyStore.shared.key(for: STTProviderID.elevenLabs) != nil
-readiness-direct|Diduny/Features/Settings/ModesSettingsView.swift|readiness: LiveEngineReadinessSource(),
-readiness-direct|Diduny/Features/Settings/OfflineModelsSettingsView.swift|isAppleSpeechAvailable: AppleBenchmarkEngine().availability() == .ready,
 readiness-direct|Diduny/Features/Settings/ProvidersSettingsView.swift|init(hasKey: Bool = ProviderKeyStore.shared.hasKey(for: STTProviderID.elevenLabs)) {
-readiness-direct|Diduny/Features/Transcription/TranscriptionBatchesView.swift|private let appleSpeechReady = AppleBenchmarkEngine().availability() == .ready
 sc-content|Diduny/Core/Services/MeetingJoinMonitor.swift|let content = try await SCShareableContent.excludingDesktopWindows(
 sc-content|Diduny/Core/Services/SystemAudioCaptureService.swift|let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
 sc-content|Diduny/Core/Storage/PermissionManager.swift|// Calling SCShareableContent.excludingDesktopWindows triggers the permission dialog
@@ -101,7 +84,6 @@ view-init-work|Diduny/Features/Settings/ProvidersSettingsView.swift|private let 
 view-init-work|Diduny/Features/Settings/SpeakerLabelsSection.swift|@State private var profile = VoiceProfileStore.shared.load()
 view-init-work|Diduny/Features/Transcription/BatchTranscriptionProgressViews.swift|let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
 view-init-work|Diduny/Features/Transcription/TranscriptionBatchesView.swift|let sessions = BrowserSessionStore.discover()
-view-init-work|Diduny/Features/Transcription/TranscriptionBatchesView.swift|private let appleSpeechReady = AppleBenchmarkEngine().availability() == .ready
 view-timer|Diduny/Features/Settings/Typing/TypingSettingsView.swift|private let accessibilityTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 transcript-access|Diduny/App/LibraryFixture.swift|count=2
 transcript-access|Diduny/Core/Models/Recording.swift|count=1

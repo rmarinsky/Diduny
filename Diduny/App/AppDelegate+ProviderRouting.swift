@@ -17,7 +17,7 @@ extension AppDelegate {
             override: override,
             panelEngines: appState.panelEngines,
             defaults: SettingsStorage.shared.modeDefaults,
-            readiness: LiveEngineReadinessSource(),
+            readiness: EngineReadinessCache.shared,
             whisper: .init(downloaded: whisper.downloadedModels, selected: whisper.selectedModel()?.name),
             signedIn: AuthService.hasStoredSession
         )
@@ -37,7 +37,7 @@ extension AppDelegate {
     var providerRoutingContext: RoutingContext {
         RoutingContext(
             providersWithKey: Set(ProviderRegistry.shared.modules.filter {
-                $0.requiresKey && ProviderKeyStore.shared.hasKey(for: $0.id)
+                $0.requiresKey && EngineReadinessCache.shared.hasKey(for: $0.id)
             }.map(\.id)),
             didunyTranslationAvailable: AuthService.hasStoredSession
         )

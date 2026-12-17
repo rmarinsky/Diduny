@@ -138,6 +138,8 @@ final class RecordingQueueService {
         resumeCloudJobID: String? = nil
     ) -> Bool {
         guard !ids.isEmpty else { return false }
+        // The queue decides on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
 
         let newItems = ids.compactMap { id in
             makeQueueItem(
@@ -758,7 +760,7 @@ final class RecordingQueueService {
         if localModelIsAvailable(SettingsStorage.shared.selectedWhisperModel) { return .whisper }
         let whisper = WhisperModelManager.shared
         return QuotaFallback.offlineEngine(
-            defaults: SettingsStorage.shared.modeDefaults, readiness: LiveEngineReadinessSource(),
+            defaults: SettingsStorage.shared.modeDefaults, readiness: EngineReadinessCache.shared,
             whisper: .init(downloaded: whisper.downloadedModels, selected: whisper.selectedModel()?.name)
         )
     }
