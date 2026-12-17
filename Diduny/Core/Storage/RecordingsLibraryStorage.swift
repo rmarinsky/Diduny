@@ -33,6 +33,15 @@ struct RecordingDeletionRecovery: Codable, Equatable {
     }
 }
 
+/// The steps of a delete, for the crash-matrix tests (LIB-5). Test seam: the app passes no hook.
+enum DeletionStep: Equatable {
+    case recoveryWritten, fileStaged(Int), cleanupWritten, rowsSynced, batchesUpdated, commitWritten
+    case commitCleanupWritten, recoveryRemoved, stagedRemoved, commitRemoved
+}
+
+/// `crash` stops the delete at that step at once, with no rollback: a simulated process death (tests only).
+enum DeletionHookAction { case proceed, crash }
+
 @Observable
 @MainActor
 final class RecordingsLibraryStorage {
@@ -259,6 +268,8 @@ final class RecordingsLibraryStorage {
     private let deletionCommitURL: URL
     private let deletionRecoveryRemover: (URL) throws -> Void
     private let deletionCommitWriter: (RecordingDeletionRecovery, URL) -> Bool
+    /// Tests: may stop a delete at a step (LIB-5 crash matrix). Nil in the app.
+    private let deletionStepHook: ((DeletionStep) -> DeletionHookAction)?
     /// Tests: returns true to make the next synchronous index write fail.
     private let metadataWriteFails: () -> Bool
     private let usageStatsArchiveWriter: ([UsageStatRow], URL) -> Bool
@@ -285,7 +296,8 @@ final class RecordingsLibraryStorage {
         usageStatsArchiveWriter: (([UsageStatRow], URL) -> Bool)? = nil,
         audioCompressor: ((URL) async -> URL)? = nil,
         otherBuildDirectory: URL? = nil,
-        derivedStore: ((URL) -> LibraryDerivedStoring?)? = nil
+        derivedStore: ((URL) -> LibraryDerivedStoring?)? = nil,
+        deletionStepHook: ((DeletionStep) -> DeletionHookAction)? = nil
     ) {
         let fm = FileManager.default
         let appDir = baseDirectory ?? Self.defaultAppDirectory
@@ -294,6 +306,7 @@ final class RecordingsLibraryStorage {
         self.batchStorage = batchStorage ?? .shared
         self.deletionRecoveryRemover = deletionRecoveryRemover
         self.deletionCommitWriter = deletionCommitWriter ?? Self.writeDeletionRecovery
+        self.deletionStepHook = deletionStepHook
         self.metadataWriteFails = metadataWriteFails ?? { false }
         self.usageStatsArchiveWriter = usageStatsArchiveWriter ?? Self.writeUsageStatsArchive
         self.audioCompressor = audioCompressor ?? {
@@ -897,6 +910,7 @@ final class RecordingsLibraryStorage {
         guard Self.writeDeletionRecovery(recovery, to: deletionRecoveryURL) else {
             return false
         }
+        if stops(at: .recoveryWritten) { return false }
 
         func finishRollback(_ restored: Bool) {
             guard restored,
@@ -926,11 +940,12 @@ final class RecordingsLibraryStorage {
         }
 
         do {
-            for file in stagedFiles {
+            for (index, file) in stagedFiles.enumerated() {
                 try fileManager.moveItem(
                     at: URL(fileURLWithPath: file.originalPath),
                     to: URL(fileURLWithPath: file.stagedPath)
                 )
+                if stops(at: .fileStaged(index)) { return false }
             }
         } catch {
             finishRollback(restoreStagedFiles())
@@ -942,6 +957,7 @@ final class RecordingsLibraryStorage {
             finishRollback(restoreStagedFiles())
             return false
         }
+        if stops(at: .cleanupWritten) { return false }
 
         recordings.removeAll { ids.contains($0.id) }
         guard saveMetadataSynchronously() else {
@@ -951,6 +967,7 @@ final class RecordingsLibraryStorage {
             finishRollback(restoredMetadata && restoredFiles)
             return false
         }
+        if stops(at: .rowsSynced) { return false }
 
         let deferredBatchArtifacts: [BatchTranscriptionItem]
         do {
@@ -968,6 +985,7 @@ final class RecordingsLibraryStorage {
             Log.app.error("Failed to update transcription batches during deletion: \(error.localizedDescription)")
             return false
         }
+        if stops(at: .batchesUpdated) { return false }
 
         let committedRecovery = RecordingDeletionRecovery(
             recordings: recovery.recordings,
@@ -989,8 +1007,14 @@ final class RecordingsLibraryStorage {
             }
             return false
         }
-        _ = finishCommittedDeletion()
+        if stops(at: .commitWritten) { return false }
+        _ = finishCommittedDeletion(duringDelete: true)
         return true
+    }
+
+    /// Tests: true when the hook stops the delete at `step` (LIB-5 crash matrix); always false in the app.
+    private func stops(at step: DeletionStep) -> Bool {
+        deletionStepHook?(step) == .crash
     }
 
     func pruneExpiredRecordings(now: Date = Date()) {
@@ -1655,8 +1679,9 @@ final class RecordingsLibraryStorage {
         }
     }
 
+    /// - Parameter duringDelete: true when a delete calls it right after its commit (the test hook may stop it).
     @discardableResult
-    private func finishCommittedDeletion() -> Bool {
+    private func finishCommittedDeletion(duringDelete: Bool = false) -> Bool {
         guard fileManager.fileExists(atPath: deletionCommitURL.path) else { return false }
         guard let data = try? Data(contentsOf: deletionCommitURL),
               let commit = try? Self.decodeDeletionRecovery(data)
@@ -1674,6 +1699,7 @@ final class RecordingsLibraryStorage {
         }
 
         guard paths.isEmpty || writeDeletionCleanup(paths) else { return true }
+        if duringDelete, stops(at: .commitCleanupWritten) { return true }
         do {
             if fileManager.fileExists(atPath: deletionRecoveryURL.path) {
                 try deletionRecoveryRemover(deletionRecoveryURL)
@@ -1681,13 +1707,16 @@ final class RecordingsLibraryStorage {
         } catch {
             Log.app.warning("Failed to remove committed recording deletion journal: \(error.localizedDescription)")
         }
+        if duringDelete, stops(at: .recoveryRemoved) { return true }
         retryPendingDeletionCleanup()
+        if duringDelete, stops(at: .stagedRemoved) { return true }
         let removedBatchArtifacts = batchStorage.removeDownloadedArtifacts(at: batchArtifactPaths)
         if !fileManager.fileExists(atPath: deletionRecoveryURL.path),
            paths.allSatisfy({ !fileManager.fileExists(atPath: $0) }),
            removedBatchArtifacts
         {
             try? fileManager.removeItem(at: deletionCommitURL)
+            if duringDelete, stops(at: .commitRemoved) { return true }
         }
         return true
     }
