@@ -1,5 +1,7 @@
 # Performance baseline
 
+> Correction (item 30): `busy_main_samples` in the tables below came from a `reduce_sample.py` that counted a second run-loop wait branch as busy. Corrected values are in `results.md`, section "Measurement tool fix" (for example library-large runs 25 / 393 / 685 → 21 / 25 / 24). Other numbers are unaffected.
+
 Branch `fix/calendar-duplicate-invites` (PR #148) at **7370077b8d**: main plus the calendar dedup fix plus
 the DEBUG-only perf tooling (T1–T4). No app behaviour change yet: this is the "before" for every item.
 

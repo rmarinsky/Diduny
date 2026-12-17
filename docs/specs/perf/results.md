@@ -695,7 +695,7 @@ against them.
   every class that uses the changed files (59 classes: 305 XCTest + 319 Swift Testing tests, green).
 - Guard: passes; no allowlist line added. The `transcript-access` rule now skips `RecordingDerivedCache.swift`, the
   caching layer the rule sends readers to.
-- Measure: `library-large` (Perf identity, 3 000 rows, 1 run vs the baseline median): cpu_avg_app 1.09 → 0.55, busy_main samples 393 → 20 (baseline runs 25 / 393 / 685), footprint end 278.3 → 277.8 MB (equal, as expected), compare.sh verdict ok. Caution: idle CPU fell by about the same 0.5 points through items 1–23, and the baseline samples hold no `libraryRecordings` / `usageStatRows` / `isOtherBuildRecording` frames by name (their cost sits inline under the view bodies), so one run does not separate the LIB-0 share; the unit tests prove the builds-once behaviour.
+- Measure: `library-large` (Perf identity, 3 000 rows, 1 run vs the baseline median): cpu_avg_app 1.09 → 0.55, busy_main samples 393 → 20 as first printed, **corrected to 24 → 16** (baseline runs 21 / 25 / 24) after the `reduce_sample.py` fix (see Measurement tool fix: the 393 and 685 were run-loop waits), footprint end 278.3 → 277.8 MB (equal, as expected), compare.sh verdict ok. Caution: idle CPU fell by about the same 0.5 points through items 1–23, and the baseline samples hold no `libraryRecordings` / `usageStatRows` / `isOtherBuildRecording` frames by name (their cost sits inline under the view bodies), so one run does not separate the LIB-0 share; the unit tests prove the builds-once behaviour.
 - Owner checks: spec 6 (rename in the inspector, Overview word count after a dictation, delete keeps totals, rows
   of the production build read-only in date order).
 
@@ -718,7 +718,7 @@ against them.
   (34 classes: 230 XCTest + 195 Swift Testing tests, green). `SpeechRecognizerCache` is not unit-tested with real
   Speech (spec 5.8).
 - Guard: passes; `readiness-direct` holds; allowlist −18 lines (17 `readiness-direct`, 1 `view-init-work`).
-- Measure: `settings-open` (Perf identity, 60 s, 1 run each; before = LIB-0 build, after = this commit): Engines page `cpu_avg_app` 0.25 → 0.28, `busy_main_samples` 1718 → 0; Benchmark page 0.24 → 0.27, 9 → 6; footprint equal (278 MB); compare.sh `verdict=ok` both. Neither sample holds a Keychain, readiness or Speech frame before or after: an open page renders once and then sits idle, so this scenario cannot show the per-render probes the item removes. The 1718 busy samples before are the window opening, not readiness work. No regression; the gain needs an interactive run (owner, spec 7 `meeting`).
+- Measure: `settings-open` (Perf identity, 60 s, 1 run each; before = LIB-0 build, after = this commit): Engines page `cpu_avg_app` 0.25 → 0.28, `busy_main_samples` 1718 → 0 as first printed, corrected 6 → 0 (the 1718 were run-loop waits, see Measurement tool fix); Benchmark page 0.24 → 0.27, 9 → 6 (corrected 7 → 3); footprint equal (278 MB); compare.sh `verdict=ok` both. Neither sample holds a Keychain, readiness or Speech frame before or after: an open page renders once and then sits idle, so this scenario cannot show the per-render probes the item removes. The first-printed 1718 busy samples were a reducer error, not work. No regression; the gain needs an interactive run (owner, spec 7 `meeting`).
 - Owner checks: spec 6 (meeting panel readiness as before; ElevenLabs key add and remove shows at once; Parakeet
   download and delete; an Apple-unsupported language after reopening the page); spec 7 `meeting` 600 s needs Screen
   Recording.
@@ -746,7 +746,7 @@ against them.
   (40 classes: 244 XCTest + 226 Swift Testing tests, green); DidunyCLI builds.
 - Guard: passes; allowlist −2 stale lines (`formatter` CalendarMeeting detector, `calendar-fetchedAt-view`
   CalendarWeekView); `grep fetchedAt Diduny/Features` shows only the "Last read" caption.
-- Measure: idle checkpoint (DEV identity, 300 s, item 26, `idle-0310e69094-CAL-1.txt` vs baseline median): `cpu_avg_app` 0.62 → 0.07, wakeups 1.90 → 0.50/s, footprint 58 → 56.9 MB, `busy_main_samples` 6; compare.sh flags only `wakeups_per_s_coreaudiod` (the Mac's state, also in baseline run 2). The DEV identity has no Calendars permission, so this run reads no calendar; the `calendar` scenario (EventKit reads 10 → ≤ 3, block passes 10 → 1) waits for the owner.
+- Measure: idle checkpoint (DEV identity, 300 s, item 26, `idle-0310e69094-CAL-1.txt` vs baseline median): `cpu_avg_app` 0.62 → 0.07, wakeups 1.90 → 0.50/s, footprint 58 → 56.9 MB, `busy_main_samples` 3 (first printed 6); compare.sh flags only `wakeups_per_s_coreaudiod` (the Mac's state, also in baseline run 2). The DEV identity has no Calendars permission, so this run reads no calendar; the `calendar` scenario (EventKit reads 10 → ≤ 3, block passes 10 → 1) waits for the owner.
 - Owner checks: spec 6 steps 2–7 need Calendars permission and real Exchange / Google calendars (the DEV and
   Perf identities have no Calendars permission on this Mac, so the `calendar` scenario reads nothing; spec 7
   numbers wait for the owner).
@@ -789,7 +789,7 @@ against them.
   That is above the spec's 16 ms bar, so LIB-1b (FTS5 index) is needed; it is gated and listed under Waiting
   for owner.
 - Guard: passes.
-- Measure: `library-large` (Perf identity, 3 000 rows, 1 run, covers LIB-2 and LIB-1a; before = the LIB-0 run `bad559fe16`): `cpu_avg_app` 0.55 → 0.54, `busy_main_samples` 20 → 18, footprint 277.8 → 277.6 MB (the search keys are released when the page closes), compare.sh `verdict=ok`. Neither sample holds `TimedTranscriptRenderer`, search or `matchingRecordings` frames by name, so the scripted window does not isolate the typing cost; the unit tests prove one filter per query and one key build per changed row.
+- Measure: `library-large` (Perf identity, 3 000 rows, 1 run, covers LIB-2 and LIB-1a; before = the LIB-0 run `bad559fe16`): `cpu_avg_app` 0.55 → 0.54, `busy_main_samples` 16 → 14 (first printed 20 → 18, before the reducer fix), footprint 277.8 → 277.6 MB (the search keys are released when the page closes), compare.sh `verdict=ok`. Neither sample holds `TimedTranscriptRenderer`, search or `matchingRecordings` frames by name, so the scripted window does not isolate the typing cost; the unit tests prove one filter per query and one key build per changed row.
 - Owner checks: spec 6 (typing `зуст` updates once after typing stops; counts equal the old build; a word only
   in an older transcript version is found; clearing returns the day view at once).
 
@@ -836,6 +836,30 @@ against them.
 - Owner checks: spec 6 (type a query letter by letter on a few hundred entries; an app name finds its copies;
   sweep the pointer over 20 image rows in the palette → memory about flat; rest on a row → it selects and shows
   the image; arrow keys as before).
+
+## Measurement tool fix (`scripts/perf/reduce_sample.py`)
+
+- Found while reading the CLIP-1 run (busy 0 → 1863 with an idle main thread): the reducer subtracted only the
+  first run-loop wait branch of the main thread. A run loop waits at two call sites of `__CFRunLoopRun`, so the
+  second branch counted as busy. Fixed in its own commit: every outermost wait branch is subtracted.
+- All local summaries were reduced again from their saved `sample` files (the `build/perf/*.txt` lines were
+  rewritten; the CPU, wakeup and footprint numbers do not come from the reducer and are unchanged). Changed
+  `busy_main_samples`, old → new:
+
+| Run | Old | New |
+|---|---|---|
+| idle baseline r3 | 13 | 11 |
+| audio-playing baseline r1 / r3 | 17 / 55 | 12 / 7 |
+| calendar baseline | 14 | 11 |
+| library-large baseline r1 / r2 / r3 (median) | 25 / 393 / 685 (393) | 21 / 25 / 24 (24) |
+| idle IDLE-8 / IDLE-3 / DICT-1 / SET-3 / NET-3 / NET-1 / CAL-1 | 11 / 7 / 6 / 10 / 10 / 6 / 6 | 7 / 5 / 2 / 5 / 5 / 5 / 3 |
+| library-large LIB-0 / LIB-1a | 20 / 18 | 16 / 14 |
+| settings-open MEET-2 before Engines / Benchmark | 1718 / 9 | 6 / 7 |
+| settings-open MEET-2 after Benchmark | 6 | 3 |
+| clipboard CLIP-1 after | 1863 | 0 |
+
+- Consequence: the LIB-0 claim "busy_main 393 → 20" (commit `9b36cf5d`, already pushed) is corrected to 24 → 16;
+  its CPU number (1.09 → 0.55) stands. `baseline.md` keeps its tables and gets a note pointing here.
 
 ## Summary per scenario
 

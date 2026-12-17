@@ -30,7 +30,7 @@ def main():
     main_total = 0
     waiting = 0
     frames = {}
-    main_depth_seen = False
+    wait_indent = None  # indent of the wait frame being counted; deeper lines are inside it
     for line in lines:
         if line.startswith("Call graph:"):
             continue
@@ -42,7 +42,7 @@ def main():
                 head = re.match(r"\s*(\d+)\s+Thread_", line)
                 if head:
                     main_total = int(head.group(1))
-                main_depth_seen = False
+                wait_indent = None
             continue
         if not stripped or stripped.startswith(("Total number in stack", "Sort by top of stack", "Binary Images")):
             if stripped.startswith(("Total number in stack", "Binary Images")):
@@ -55,10 +55,13 @@ def main():
             continue
         count = int(match.group("count"))
         frame = match.group("frame")
-        if any(marker in frame for marker in WAIT_MARKERS) and not main_depth_seen:
-            # The outermost wait frame on each path; deeper ones are inside it.
+        indent = len(match.group("indent"))
+        if wait_indent is not None and indent <= wait_indent:
+            wait_indent = None  # left the counted wait frame: a sibling path starts
+        if wait_indent is None and any(marker in frame for marker in WAIT_MARKERS):
+            # The outermost wait frame on each path (a run loop can wait at two call sites); deeper ones are inside it.
             waiting += count
-            main_depth_seen = True
+            wait_indent = indent
         # Debug builds keep the app's code in "<name>.debug.dylib".
         if match.group("image") in (image, image + ".debug.dylib"):
             name = re.sub(r"\s+\+\s+\d+.*$", "", frame)
