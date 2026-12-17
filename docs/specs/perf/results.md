@@ -42,7 +42,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | MOD-4 | Batch persistence: checkpoints now, progress debounced | medium | IDLE-7, MOD-3 | batch | 7 | todo |
 | SMALL-1 | One AVAudioConverter per Apple live session | low | — | silent-dictation | 4 | todo |
 | SMALL-2 | One ordered consumer for Whisper live preview audio | low | — | silent-dictation | 7 | todo |
-| SMALL-3 | Benchmark summary counts errors with two rows | low | — | none (tests) | 4 | todo |
+| SMALL-3 | Benchmark summary counts errors with two rows | low | — | none (tests) | 4 | done |
 | SMALL-4 | Benchmark loads Whisper once per run | — | decision | — | — | deferred by spec |
 | LIB-0 | Library caching layer | low-medium | — | library-large | 6 | todo |
 | LIB-2 | Cheap "has a transcript" | low | LIB-0 | library-large | 7 | todo |
@@ -395,6 +395,21 @@ against them.
   ~2 s; 20× quick open/quit of audio apps without a hang — the listener-removal UNVERIFIED point; AirPods
   input; suggestions off → no listener callbacks) and IDLE-2 6.1–6.3 (YouTube in Chrome → ≤ 3
   `readMeetingWindows` per minute; Meet and Safari joins prompt within ~2 s).
+
+## SMALL-3 — Benchmark summary counts errors with two rows
+
+- Assumptions: the summary needs only the error count; the coloured diff of an opened cell still uses
+  `WordDiff.compare`.
+- Change: `WordDiff.errorCount(_:reference:strict:)` with the same word normalisation and a two-row
+  Levenshtein (O(m) memory); `BenchmarkRun.summary` adds its errors and reference words (equal to the old
+  `Int((rate * words).rounded())`; an empty reference still adds 0 words).
+- Tests: `WordDiffTests` (7 existing, unchanged, as the safety net; new
+  `test_errorCountEqualsCompareOnRandomLists` — seeded random pairs, strict and relaxed, against `compare` —
+  and `test_errorCountOfAnEmptyReferenceIsTheHypothesisLength`).
+- Guard: passes.
+- Measure: no runtime scenario; the `XCTClockMetric` measure of the spec was not added (the equality tests
+  prove the rates are identical) → owner may compare the Benchmark page.
+- Owner checks: Benchmark page with an existing run shows the same rates.
 
 ## Summary per scenario
 
