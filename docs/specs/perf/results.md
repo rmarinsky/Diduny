@@ -14,7 +14,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-5 | Selection button: monitors only when they can act | medium | SC4 | idle | 7 | todo |
 | IDLE-6 | One listen-only CGEventTap for keys | high | — | idle | — | deferred by spec |
 | IDLE-7 | Vocabulary evidence written at most every 30 s (SC1 DebouncedFileWriter) | low | SC1 | typing (owner) | 7 | todo |
-| IDLE-8 | agent_status.json only when the queue changes | low | — | idle | 4 | todo |
+| IDLE-8 | agent_status.json only when the queue changes | low | — | idle | 4 | done |
 | IDLE-9 | Browser-calendar timer only while enabled and connected | low | — | idle | 4 | todo |
 | IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | todo |
 | IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | todo |
@@ -145,6 +145,22 @@ against them.
   (see Pre-checks). The three C1 classes that needed their expectations fixed
   (`LibrarySearchCharacterizationTests`, `LiveTranscriptStoreGoldenTests`, `SpeechGateEquivalenceTests`)
   were run again alone: green.
+
+## IDLE-8 — `agent_status.json` only when the queue changes
+
+- Assumptions: the status inputs (`ProcessingBoard`, `RecordingQueueService.queueCount`,
+  `NotesService.queuedCount`, the library titles) are all `@Observable`, so one
+  `withObservationTracking` around `writeStatus()` sees every change. The CLI does not read `updatedAt`
+  (grep), so the file may stay untouched while nothing changes.
+- Change: the 2 s repeating timer is gone. `writeStatus()` runs once at start inside
+  `withObservationTracking`; a change schedules one write 1 s later (`DelayScheduler`), which writes
+  (only if the content changed, as before) and registers the tracking again. Freshness ≤ 1 s (was ≤ 2 s).
+- Tests: `AgentCommandsTests` (full suite: XCTest 820 + Swift Testing 1321; only the 6 known environment failures) — no change means no status work; a board change writes once within one
+  second; a queue count change is seen.
+- Guard: passes.
+- Measure: idle 300 s, 1 run (`idle-6ccee7c949-IDLE-8.txt`): cpu_avg_app 0.62 → 0.60; wakeups/s app 4.12 → 2.97 against baseline r2, the baseline run with the same coreaudiod state (342 wakeups/s; r1 and r3 had 1/s and app wakeups 1.90 and 0.41). Within the noise of the 3 baseline runs; the 2 s status timer no longer shows in the sample. busy_main 11 samples (baseline r3: 13), top frame `BrowserCalendarConnection.read` from the 2 s browser-calendar timer (IDLE-9).
+- Owner checks: spec 6.1–6.3 (file time does not move while idle; `diduny status` follows a
+  transcription and a notes queue).
 
 ## Summary per scenario
 

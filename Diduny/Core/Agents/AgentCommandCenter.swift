@@ -21,8 +21,13 @@ final class AgentCommandCenter {
     private let acceptWord: (String) -> (ok: Bool, message: String)
     private let acceptReplacement: (String, String) -> (ok: Bool, message: String)
     private let now: () -> Date
+    private let board: ProcessingBoard
+    private let queuedRecordings: () -> Int
+    private let queuedNotes: () -> Int
+    private let scheduler: DelayScheduler
     private var source: DispatchSourceFileSystemObject?
-    private var statusTimer: Timer?
+    /// The status write waiting after a change; one per second at most.
+    private var statusWork: (any ScheduledWork)?
     private var lastStatus: Data?
 
     init(
@@ -33,7 +38,11 @@ final class AgentCommandCenter {
         whisperModelReady: ((String?) -> Bool)? = nil,
         acceptWord: ((String) -> (ok: Bool, message: String))? = nil,
         acceptReplacement: ((String, String) -> (ok: Bool, message: String))? = nil,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        board: ProcessingBoard? = nil,
+        queuedRecordings: (() -> Int)? = nil,
+        queuedNotes: (() -> Int)? = nil,
+        scheduler: DelayScheduler = TaskDelayScheduler()
     ) {
         self.storage = storage ?? .shared
         self.notes = notes ?? .shared
@@ -51,6 +60,10 @@ final class AgentCommandCenter {
         self.acceptWord = acceptWord ?? { VocabularyStore.shared.acceptWord($0) }
         self.acceptReplacement = acceptReplacement ?? { VocabularyStore.shared.acceptReplacement(from: $0, to: $1) }
         self.now = now
+        self.board = board ?? .shared
+        self.queuedRecordings = queuedRecordings ?? { RecordingQueueService.shared.queueCount }
+        self.queuedNotes = queuedNotes ?? { NotesService.shared.queuedCount }
+        self.scheduler = scheduler
     }
 
     var inboxURL: URL { directory.appendingPathComponent(AgentCommandProtocol.inboxFolder) }
@@ -61,9 +74,30 @@ final class AgentCommandCenter {
         try? FileManager.default.createDirectory(at: resultsURL, withIntermediateDirectories: true)
         processInbox()
         watch()
-        writeStatus()
-        statusTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-            MainActor.assumeIsolated { AgentCommandCenter.shared.writeStatus() }
+        startStatusUpdates()
+    }
+
+    /// Writes `agent_status.json` now and again whenever what it shows changes: the processing board,
+    /// the recording queue or the notes queue. Nothing runs while nothing changes.
+    func startStatusUpdates() {
+        observeStatus()
+    }
+
+    private func observeStatus() {
+        withObservationTracking {
+            writeStatus()
+        } onChange: { [weak self] in
+            // Called before the change is applied and off the main actor in general: hop, then wait.
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.statusInputsChanged() } }
+        }
+    }
+
+    private func statusInputsChanged() {
+        guard statusWork == nil else { return }
+        statusWork = scheduler.schedule(after: 1) { [weak self] in
+            self?.statusWork = nil
+            // Writes if changed and registers the tracking again (it fires once per registration).
+            self?.observeStatus()
         }
     }
 
@@ -172,7 +206,6 @@ final class AgentCommandCenter {
 
     /// Writes the status file when what is running changed.
     func writeStatus() {
-        let board = ProcessingBoard.shared
         let items = board.ordered.map { entry in
             AgentCommandProtocol.Status.Item(
                 recordingID: entry.id,
@@ -183,8 +216,8 @@ final class AgentCommandCenter {
                 percent: entry.work.progress.flatMap(QueueProgressFormatter.percent)
             )
         }
-        let queued = RecordingQueueService.shared.queueCount
-        let queuedNotes = NotesService.shared.queuedCount
+        let queued = queuedRecordings()
+        let queuedNotes = queuedNotes()
         let fingerprint = try? AgentCommandProtocol.encoder.encode(
             AgentCommandProtocol.Status(updatedAt: .distantPast, working: items, queuedRecordings: queued, queuedNotes: queuedNotes))
         guard fingerprint != lastStatus else { return }

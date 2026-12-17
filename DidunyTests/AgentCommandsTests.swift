@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import Diduny
 
@@ -232,5 +233,96 @@ struct AgentCommandsTests {
         center.writeStatus()
         let after = try AgentCommandProtocol.decoder.decode(AgentCommandProtocol.Status.self, from: Data(contentsOf: statusURL))
         #expect(!after.working.map(\.recordingID).contains(f.id))
+    }
+
+    // MARK: - IDLE-8: the status is written on change, not on a timer
+
+    /// What the status reads, observable so the center can track it.
+    @Observable @MainActor
+    final class StatusInputs {
+        var queuedRecordings = 0
+        var queuedNotes = 0
+    }
+
+    private struct StatusRig {
+        let center: AgentCommandCenter
+        let board: ProcessingBoard
+        let inputs: StatusInputs
+        let scheduler: ManualScheduler
+        let statusURL: URL
+        let writes: () -> Int
+    }
+
+    private func statusRig(_ f: Fixture) -> StatusRig {
+        let board = ProcessingBoard()
+        let inputs = StatusInputs()
+        let scheduler = ManualScheduler()
+        final class Counter { var value = 0 }
+        let counter = Counter()
+        let center = AgentCommandCenter(
+            storage: f.storage, notes: f.notes, writeNotes: { _ in },
+            retranscribe: { _, _ in true }, whisperModelReady: { _ in true },
+            // `now` is read only when the file is written.
+            now: { counter.value += 1; return Date(timeIntervalSince1970: 100) },
+            board: board, queuedRecordings: { inputs.queuedRecordings }, queuedNotes: { inputs.queuedNotes },
+            scheduler: scheduler
+        )
+        return StatusRig(center: center, board: board, inputs: inputs, scheduler: scheduler,
+                         statusURL: f.folder.appendingPathComponent(AgentCommandProtocol.statusFile),
+                         writes: { counter.value })
+    }
+
+    /// The change callback hops to the main queue; let it run.
+    private func drainMain() async throws {
+        for _ in 0 ..< 5 { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    @Test func noChangeMeansNoStatusWork() async throws {
+        let rig = statusRig(try fixture())
+        rig.center.startStatusUpdates()
+        #expect(rig.writes() == 1)
+        try await drainMain()
+        rig.scheduler.advance(by: 60)
+        #expect(rig.writes() == 1)
+        #expect(rig.scheduler.pendingCount == 0)
+    }
+
+    @Test func aBoardChangeWritesOnceWithinOneSecond() async throws {
+        let f = try fixture()
+        let rig = statusRig(f)
+        rig.center.startStatusUpdates()
+        rig.board.start(f.id, kind: .transcription, lane: .cloud)
+        for stage in [QueueProgress.Stage.preparing, .uploading, .transcribing, .identifyingSpeakers, .finishing] {
+            rig.board.update(f.id, progress: QueueProgress(stage: stage, provider: .cloud, totalSeconds: 42))
+        }
+        try await drainMain()
+        #expect(rig.scheduler.pendingCount == 1)
+        #expect(rig.writes() == 1)
+        rig.scheduler.advance(by: 1)
+        #expect(rig.writes() == 2)
+        let status = try AgentCommandProtocol.decoder.decode(AgentCommandProtocol.Status.self, from: Data(contentsOf: rig.statusURL))
+        #expect(status.working.first { $0.recordingID == f.id }?.stage == QueueProgress.Stage.finishing.rawValue)
+
+        // Tracking is registered again after each write.
+        rig.board.finish(f.id, kind: .transcription)
+        try await drainMain()
+        rig.scheduler.advance(by: 1)
+        #expect(rig.writes() == 3)
+    }
+
+    @Test func queueCountChangeIsSeen() async throws {
+        let rig = statusRig(try fixture())
+        rig.center.startStatusUpdates()
+        rig.inputs.queuedRecordings = 2
+        try await drainMain()
+        rig.scheduler.advance(by: 1)
+        #expect(rig.writes() == 2)
+        let status = try AgentCommandProtocol.decoder.decode(AgentCommandProtocol.Status.self, from: Data(contentsOf: rig.statusURL))
+        #expect(status.queuedRecordings == 2)
+
+        rig.inputs.queuedNotes = 1
+        try await drainMain()
+        rig.scheduler.advance(by: 1)
+        #expect(rig.writes() == 3)
     }
 }
