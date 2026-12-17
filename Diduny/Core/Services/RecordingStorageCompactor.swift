@@ -19,15 +19,20 @@ final class RecordingStorageCompactor {
     /// Tried in this session and not finished; not retried until the next launch.
     private var gaveUp: Set<UUID> = []
     private var observer: NSObjectProtocol?
-    private var timer: Timer?
+    /// The 15-minute look, on the system's energy-aware scheduler instead of a timer.
+    private let periodic: BackgroundActivityScheduling
+    /// How often a pass was asked for (tests).
+    private(set) var scheduleCount = 0
 
     init(
         storage: RecordingsLibraryStorage = .shared,
         isIdle: @escaping @MainActor () -> Bool,
         thermalState: @escaping () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState },
         pause: Duration = .seconds(60),
-        gap: Duration = .seconds(2)
+        gap: Duration = .seconds(2),
+        periodic: BackgroundActivityScheduling = SystemBackgroundActivityScheduler()
     ) {
+        self.periodic = periodic
         self.storage = storage
         self.isIdle = isIdle
         self.thermalState = thermalState
@@ -42,8 +47,13 @@ final class RecordingStorageCompactor {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.schedule() }
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.schedule() }
+        // The pass waits for `mayWork` itself; the scheduler is only an energy-aware clock, so `done` at once.
+        periodic.start(
+            identifier: "\(Bundle.main.bundleIdentifier ?? "ua.com.rmarinsky.diduny").storageCompaction",
+            interval: 15 * 60, tolerance: 5 * 60, qos: .utility
+        ) { [weak self] done in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.schedule() } }
+            done()
         }
         schedule(after: .seconds(60))
     }
@@ -55,6 +65,7 @@ final class RecordingStorageCompactor {
 
     /// Starts a pass, or makes the running one look again when it ends.
     func schedule(after delay: Duration = .zero) {
+        scheduleCount += 1
         guard pass == nil else {
             passRequested = true
             return

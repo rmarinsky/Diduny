@@ -37,6 +37,12 @@ actor RemoteDeletionQueue {
     private(set) var pending: [PendingRemoteDelete]
     /// True while a delete still waits for its retry.
     var hasPending: Bool { !pending.isEmpty }
+    private var onPendingChange: (@Sendable (Bool) -> Void)?
+
+    /// Told `hasPending` after every change of the queue (enqueue, delete, retry).
+    func setPendingObserver(_ observer: (@Sendable (Bool) -> Void)?) {
+        onPendingChange = observer
+    }
 
     init(
         fileURL: URL,
@@ -70,6 +76,7 @@ actor RemoteDeletionQueue {
         guard !pending.contains(where: { $0.providerID == providerID && $0.remoteID == remoteID }) else { return }
         pending.append(PendingRemoteDelete(providerID: providerID, remoteID: remoteID, attempts: 0, nextAttemptAt: now()))
         persist()
+        onPendingChange?(hasPending)
     }
 
     /// Call after a new valid key is saved so the next auth failure notifies again.
@@ -102,6 +109,7 @@ actor RemoteDeletionQueue {
             pending[index].nextAttemptAt = now().addingTimeInterval(delay)
         }
         persist()
+        onPendingChange?(hasPending)
     }
 
     private func persist() {

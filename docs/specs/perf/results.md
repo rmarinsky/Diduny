@@ -18,7 +18,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-9 | Browser-calendar timer only while enabled and connected | low | — | idle | 4 | done |
 | IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | done |
 | IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | todo |
-| IDLE-12 | Compaction and remote-deletion retries on the system scheduler | low | SC5 | idle | 4 | todo |
+| IDLE-12 | Compaction and remote-deletion retries on the system scheduler | low | SC5 | idle | 4 | done |
 | CAL-1 | Calendar reads only when something can change; one block pass per change | medium | — | calendar | 7 | todo |
 | CAL-2 | Debounce calendar store notifications, no lost refresh, loop guard, linker scope | high | CAL-1 | calendar | 8 | todo |
 | CAL-3 | Busy block rewrite loop when a provider drops the URL | high | CAL-2 | calendar | 8 | todo |
@@ -229,6 +229,27 @@ against them.
 - Owner checks: spec 6.1–6.5 (idle wakeups lower after 40 s untouched; a copy is the first menu row at
   once; copy + dictation within 1 s keeps both rows and no row for Diduny's write; 1Password copy adds
   nothing; `pbcopy` after 40 s idle shows within ~2 s).
+
+## IDLE-12 — Compaction and remote-deletion retries on the system scheduler
+
+- Assumptions: every caller that adds a remote delete already calls `process()` at once, so the timer
+  only retries. `NSBackgroundActivityScheduler` needs no entitlement; it may run late on battery, which
+  both jobs accept. 300 s is below Apple's "10 minutes or more" guidance: UNVERIFIED how strictly the
+  system honours it (owner check 6.3).
+- Change: new `BackgroundActivityScheduling` (SC5) with `SystemBackgroundActivityScheduler`. The compactor's
+  15 min `Timer` is now the scheduler (interval 15 min, tolerance 5 min); a pass still waits for
+  `mayWork`. Remote deletes: `RemoteDeletionQueue.hasPending` and a pending observer;
+  `RemoteDeletionRetryController` runs the 300 s retry (tolerance 60 s) only while deletes wait, so an
+  empty queue has no timer. Launch still drains the queue once.
+- Tests: `RemoteDeletionQueueTests` — safety net `test_hasPendingReflectsTheQueue` (C1), new
+  `test_pendingObserverReportsEmptyAndNonEmpty`, `test_retryControllerRunsOnlyWhileDeletesWait`;
+  `RecordingCompactionTests.test_compactorUsesTheSystemSchedulerNotATimer` (in `RecordingsStorageOptimizationTests.swift`)
+  (`FakeBackgroundScheduler`).
+- Guard: passes.
+- Measure: idle, measured once for IDLE-12, IDLE-11 and SET-4 after SET-4 (3-item cadence; see SET-4).
+- Owner checks: spec 6.1–6.5 (no `RemoteDeletionQueue.process` while idle without a key; an ElevenLabs
+  remote transcript is deleted at once; a failed delete is retried within ~5–6 min; compaction after a
+  meeting and ~60 s after launch; scheduler identifiers in the system log).
 
 ## Summary per scenario
 

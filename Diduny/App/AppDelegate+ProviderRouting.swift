@@ -239,12 +239,11 @@ extension AppDelegate {
         return result.transcript.text
     }
 
-    /// Drains pending provider-side deletes at launch and every 5 minutes.
+    /// Drains pending provider-side deletes at launch, then about every 5 minutes while any wait.
     func startRemoteDeletionQueue() {
-        Task { await RemoteDeletionQueue.shared.process() }
-        remoteDeletionTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in
-            Task { await RemoteDeletionQueue.shared.process() }
-        }
+        let retry = RemoteDeletionRetryController(queue: .shared)
+        remoteDeletionRetry = retry
+        Task { await retry.start() }
     }
 }
 

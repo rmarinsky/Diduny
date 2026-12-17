@@ -247,7 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var activeMeetingTranslateTarget: String?
     /// The calendar event the current meeting started from; its title and attendees go to Diduny Cloud live.
     var activeMeetingCalendarMeeting: CalendarMeeting?
-    var remoteDeletionTimer: Timer?
+    var remoteDeletionRetry: RemoteDeletionRetryController?
     var localVoiceStreamingService: LocalWhisperStreamingService?
     var localMeetingStreamingService: LocalWhisperStreamingService?
     var voiceRealtimeAccumulator: RealtimeVoiceAccumulator?
