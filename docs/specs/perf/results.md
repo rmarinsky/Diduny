@@ -17,7 +17,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-8 | agent_status.json only when the queue changes | low | — | idle | 4 | done |
 | IDLE-9 | Browser-calendar timer only while enabled and connected | low | — | idle | 4 | done |
 | IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | done |
-| IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | todo |
+| IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | done |
 | IDLE-12 | Compaction and remote-deletion retries on the system scheduler | low | SC5 | idle | 4 | done |
 | CAL-1 | Calendar reads only when something can change; one block pass per change | medium | — | calendar | 7 | todo |
 | CAL-2 | Debounce calendar store notifications, no lost refresh, loop guard, linker scope | high | CAL-1 | calendar | 8 | todo |
@@ -250,6 +250,33 @@ against them.
 - Owner checks: spec 6.1–6.5 (no `RemoteDeletionQueue.process` while idle without a key; an ElevenLabs
   remote transcript is deleted at once; a failed delete is retried within ~5–6 min; compaction after a
   meeting and ~60 s after launch; scheduler identifiers in the system log).
+
+## IDLE-11 — Automatic notes on events instead of a 60 s scan
+
+- Assumptions: the four jobs of the old minute tick (new transcripts, prune, retries, blocked jobs) each
+  have an event now: transcript completed (at once), any change of `recordings` / load state (scan within
+  60 s; an in-place edit of one recording sets the whole array, proven by
+  `aLibraryChangeScansWithinSixtySeconds`), a notes setting change (2 s), and the earliest failure's
+  retry time. Blocked jobs keep `runNext`'s own 30 s re-check. UNVERIFIED in the spec: that every writer of
+  the writer/timing keys goes through `NotesSettings`' setters — grep found no other writer of `notes.*` keys in the app or the CLI. A `defaults write` of a notes
+  key from outside is now picked up at the next library change or launch (the old tick saw it within 60 s).
+- Change: the 60 s `Timer` is gone. `observeLibrary()` (`withObservationTracking`) arms one scan 60 s after
+  the first change, so a constantly changing library still scans at most once a minute (today's worst
+  case) and an unchanged one never. `scheduleRetry()` wakes at the earliest failure's due time (+1 s) and
+  after each new failure. `NotesSettings` posts `.notesAutomationSettingsChanged` when a writer, timing,
+  "since" date or power setting really changes. `AutomaticNotesFailures` is read once and written through.
+  `NotesService` gains `init(library:store:scheduler:failures:)` for tests; `shared` keeps the defaults.
+- `nextRetryDue` now returns only times after `now`: a retry already due is left to the scan that is
+  running at that moment.
+- Tests: safety net (C1) `NotesQueueTests.nextRetryDueIsTheEarliestFailurePlusItsDelay`,
+  `NotesQueueTests.tickCandidatesMatchToday`; new `NotesTriggerTests` — `noLibraryChangeMeansNoScan`,
+  `aLibraryChangeScansWithinSixtySeconds`, `manyChangesInAMinuteScanOnce`, `transcriptCompletedScansAtOnce`,
+  `aFailureSchedulesTheRetryAtItsDueTime`, `settingsChangeScansWithinTwoSeconds`.
+- Guard: passes.
+- Measure: idle, measured once for IDLE-12, IDLE-11 and SET-4 after SET-4 (3-item cadence; see SET-4).
+- Owner checks: spec 6.1–6.6 (notes right after a meeting transcript; within 60 s for the
+  `updateRecording` path; a failed note retried ~5 min later; a deleted recording's note disappears within
+  60 s; no `queueAutomaticNotes` in a 10 min idle `sample`).
 
 ## Summary per scenario
 

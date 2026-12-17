@@ -622,6 +622,7 @@
 		EB091C62779747D91E2C2BA3 /* SpokenCommandProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A909570C53B0446440DF6C /* SpokenCommandProcessor.swift */; };
 		EB4E1AD51157D22997EF8463 /* UITestBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF82FB57AD8E2495C1139671 /* UITestBridge.swift */; };
 		EB51DCC124F44336389F8A6A /* CalendarConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 670467EAB815DFE3C8734AC2 /* CalendarConnection.swift */; };
+		EBB86BDDF085E650E65E648C /* NotesTriggerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7164B6AC2CB82272C0389A /* NotesTriggerTests.swift */; };
 		EBD6CE2EED71E6F9BC63E53E /* MenuBarContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C864D23789DFC70C7FE0D3 /* MenuBarContentView.swift */; };
 		EC1659DEA63BF99AADAA3ABC /* LibraryCachingCharacterizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEF8007B26544634407D1B5F /* LibraryCachingCharacterizationTests.swift */; };
 		ECCE9A7EE42FF2C213B9E3A9 /* CalendarConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 670467EAB815DFE3C8734AC2 /* CalendarConnection.swift */; };
@@ -923,6 +924,7 @@
 		4A114AAF3A1A680B2F2BF389 /* AudioTrimEditorState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioTrimEditorState.swift; sourceTree = "<group>"; };
 		4B3844C40D10D1789CF6D466 /* ClipboardHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHistoryTests.swift; sourceTree = "<group>"; };
 		4C5A21F6255692712508A475 /* Diduny.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Diduny.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C7164B6AC2CB82272C0389A /* NotesTriggerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesTriggerTests.swift; sourceTree = "<group>"; };
 		4CDE81820CACD577C91281C9 /* PushToTalkService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushToTalkService.swift; sourceTree = "<group>"; };
 		4D565A9A8B4273D7EE639C5B /* BrowserCalendarConnectionTimerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserCalendarConnectionTimerTests.swift; sourceTree = "<group>"; };
 		4E2842216446CCAE9169506D /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -2361,6 +2363,7 @@
 				15E5289B27697670E50F8E3D /* NotesQueueTests.swift */,
 				06FF9AD2A92A54CB48E933D7 /* NotesStoreTests.swift */,
 				BC8761C97A4DCC9C644BE2D7 /* NotesTests.swift */,
+				4C7164B6AC2CB82272C0389A /* NotesTriggerTests.swift */,
 				16D8F525A5852C1E74554DF0 /* NotificationPrefsServiceTests.swift */,
 				11CA43BB5884401AFD6F3CB0 /* OfflineVocabularyTests.swift */,
 				8525EF6E0AFA546564852F32 /* OnboardingManagerTests.swift */,
@@ -3359,6 +3362,7 @@
 				14140398270356EDD46FDE25 /* NotesQueueTests.swift in Sources */,
 				C451E8FBB81B9954817ACE61 /* NotesStoreTests.swift in Sources */,
 				32425FAB91832B2111C37BBF /* NotesTests.swift in Sources */,
+				EBB86BDDF085E650E65E648C /* NotesTriggerTests.swift in Sources */,
 				368B48E2340F054503DBCCA5 /* NotificationPrefsServiceTests.swift in Sources */,
 				60375BCE098585FD866714EA /* OfflineVocabularyTests.swift in Sources */,
 				1902EA588B0CE9EDA00126BB /* OnDeviceLanguageTests.swift in Sources */,

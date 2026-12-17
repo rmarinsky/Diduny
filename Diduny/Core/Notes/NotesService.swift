@@ -150,14 +150,32 @@ final class NotesService {
     private var queue: [Job] = []
     private var running: Job?
     private var runningTask: Task<Void, Never>?
-    private var autoTimer: Timer?
+    /// The scan after a library change, at most one per minute (IDLE-11; was a 60 s timer).
+    @ObservationIgnored private var sweepWork: (any ScheduledWork)?
+    /// The scan when the earliest failed automatic note may be tried again.
+    @ObservationIgnored private var retryWork: (any ScheduledWork)?
+    @ObservationIgnored private var settingsObserver: NSObjectProtocol?
+    @ObservationIgnored private let scheduler: DelayScheduler
+    @ObservationIgnored private let injectedLibrary: RecordingsLibraryStorage?
+    @ObservationIgnored private let injectedStore: NotesStore?
+    /// How many automatic scans ran (tests).
+    @ObservationIgnored private(set) var scanCount = 0
     private var completionObserver: NSObjectProtocol?
     private var retryScheduled = false
-    private let failures = AutomaticNotesFailures()
+    @ObservationIgnored private let failures: AutomaticNotesFailures
     private let logger = Logger(subsystem: "ua.com.rmarinsky.diduny", category: "Notes")
 
-    private var store: NotesStore { .shared }
-    private var library: RecordingsLibraryStorage { .shared }
+    private var store: NotesStore { injectedStore ?? .shared }
+    private var library: RecordingsLibraryStorage { injectedLibrary ?? .shared }
+
+    /// `nil` library or store: the shared ones, resolved when first used.
+    init(library: RecordingsLibraryStorage? = nil, store: NotesStore? = nil, scheduler: DelayScheduler = TaskDelayScheduler(),
+         failures: AutomaticNotesFailures? = nil) {
+        injectedLibrary = library
+        injectedStore = store
+        self.scheduler = scheduler
+        self.failures = failures ?? AutomaticNotesFailures()
+    }
 
     /// Writes notes for one recording now. `template` overrides the default for this recording,
     /// `kind` runs a specific writer (the test on the settings page).
@@ -193,23 +211,65 @@ final class NotesService {
         return String(localized: "Waits for \"\(current.displayTitle)\" to finish, \(ahead) ahead.")
     }
 
-    /// Checks once a minute for new transcripts that should get notes automatically.
+    /// Looks for new transcripts that should get notes automatically: at once when a transcript completes,
+    /// within a minute of any other library change (transcripts saved outside the queue), within 2 s of a
+    /// notes setting change, and when a failed note is due for its retry. Nothing runs while nothing changes.
     func start() {
         NotesSettings.migrate()
         NotesSettings.migrateAutoDates()
-        autoTimer?.invalidate()
-        // The minute check retries failed notes and catches transcripts saved outside the queue.
-        autoTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
-            Task { @MainActor in NotesService.shared.queueAutomaticNotes() }
-        }
         if completionObserver == nil {
             completionObserver = NotificationCenter.default.addObserver(
-                forName: .recordingTranscriptCompleted, object: RecordingsLibraryStorage.shared, queue: .main
-            ) { _ in
-                MainActor.assumeIsolated { NotesService.shared.queueAutomaticNotes() }
+                forName: .recordingTranscriptCompleted, object: library, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.queueAutomaticNotes() }
+            }
+        }
+        if settingsObserver == nil {
+            settingsObserver = NotificationCenter.default.addObserver(
+                forName: .notesAutomationSettingsChanged, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.armSweep(after: 2) }
             }
         }
         queueAutomaticNotes()
+        observeLibrary()
+        scheduleRetry()
+    }
+
+    private func observeLibrary() {
+        withObservationTracking {
+            // Any change of `recordings` (also one recording edited in place) sets the whole array.
+            _ = library.recordings.count
+            _ = library.hasLoadedLibrary
+            _ = library.loadIsComplete
+        } onChange: { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.armSweep(after: 60) } }
+        }
+    }
+
+    /// One scan `delay` seconds from the first change; later changes until then wait for the same scan.
+    private func armSweep(after delay: TimeInterval) {
+        guard sweepWork == nil else { return }
+        sweepWork = scheduler.schedule(after: delay) { [weak self] in
+            guard let self else { return }
+            sweepWork = nil
+            queueAutomaticNotes()
+            observeLibrary()
+        }
+    }
+
+    /// Wakes for the earliest failed automatic note that is still to be tried again.
+    private func scheduleRetry() {
+        retryWork?.cancel()
+        retryWork = nil
+        guard let due = AutomaticNotesFailures.nextRetryDue(failures.all, now: Date()) else { return }
+        // A second late so the retry is due when the scan looks.
+        retryWork = scheduler.schedule(after: max(0, due.timeIntervalSinceNow) + 1) { [weak self] in
+            guard let self else { return }
+            retryWork = nil
+            queueAutomaticNotes()
+            scheduleRetry()
+        }
     }
 
     private func enqueue(_ job: Job) {
@@ -220,6 +280,7 @@ final class NotesService {
     }
 
     private func queueAutomaticNotes() {
+        scanCount += 1
         // Only an authoritative library: a failed or partial load must never read as
         // "every recording was deleted" and wipe the notes.
         if library.hasLoadedLibrary, library.loadIsComplete {
@@ -497,7 +558,10 @@ final class NotesService {
                 return
             }
             states[job.recordingID] = .failed(error.localizedDescription)
-            if job.automatic, !job.backfill { failures.record(job.recordingID) }
+            if job.automatic, !job.backfill {
+                failures.record(job.recordingID)
+                scheduleRetry()
+            }
             finishBackfillJob(job, error: error.localizedDescription)
             logger.error("Notes failed after \(Int(Date().timeIntervalSince(started))) s")
         }
@@ -737,11 +801,13 @@ final class AutomaticNotesFailures {
         300 * pow(2, Double(max(attempts - 1, 0)))
     }
 
-    /// When the earliest failed recording may be tried again; nil when none will be.
+    /// When the earliest failed recording may be tried again, after `now`; nil when none will be.
+    /// A retry already due is left to the scan running now (or the recording got notes another way).
     static func nextRetryDue(_ failures: [UUID: Failure], now: Date) -> Date? {
         failures.values
             .filter { $0.attempts < maxAttempts }
             .map { $0.failedAt.addingTimeInterval(delay(afterAttempts: $0.attempts)) }
+            .filter { $0 > now }
             .min()
     }
 
@@ -759,13 +825,20 @@ final class AutomaticNotesFailures {
         self.now = now
     }
 
+    /// Read from UserDefaults once, then kept in memory; every change is written through.
+    private var cached: [UUID: Failure]?
+
     private(set) var all: [UUID: Failure] {
         get {
-            guard let data = defaults.data(forKey: key),
-                  let decoded = try? JSONDecoder().decode([UUID: Failure].self, from: data) else { return [:] }
+            if let cached { return cached }
+            let decoded = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([UUID: Failure].self, from: $0) } ?? [:]
+            cached = decoded
             return decoded
         }
-        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: key) }
+        set {
+            cached = newValue
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: key)
+        }
     }
 
     func isRetryDue(_ recordingID: UUID) -> Bool {

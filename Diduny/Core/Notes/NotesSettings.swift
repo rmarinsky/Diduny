@@ -212,7 +212,14 @@ enum NotesSettings {
     }
 
     private static func set<T: RawRepresentable>(_ key: String, _ value: T) where T.RawValue == String {
+        let changed = defaults.string(forKey: "notes.\(key)") != value.rawValue
         defaults.set(value.rawValue, forKey: "notes.\(key)")
+        if changed { automationSettingsChanged() }
+    }
+
+    /// Tells `NotesService` to look again: who writes, timing, dates and power decide what is queued.
+    private static func automationSettingsChanged() {
+        NotificationCenter.default.post(name: .notesAutomationSettingsChanged, object: nil)
     }
 
     private static func bool(_ key: String, _ fallback: Bool) -> Bool {
@@ -326,12 +333,20 @@ enum NotesSettings {
     /// meetings and voice notes, so turning one on never sends earlier recordings of that kind.
     static var meetingAutoSince: Date? {
         get { defaults.object(forKey: "notes.meetingAutoSince") as? Date }
-        set { defaults.set(newValue, forKey: "notes.meetingAutoSince") }
+        set {
+            let changed = meetingAutoSince != newValue
+            defaults.set(newValue, forKey: "notes.meetingAutoSince")
+            if changed { automationSettingsChanged() }
+        }
     }
 
     static var voiceAutoSince: Date? {
         get { defaults.object(forKey: "notes.voiceAutoSince") as? Date }
-        set { defaults.set(newValue, forKey: "notes.voiceAutoSince") }
+        set {
+            let changed = voiceAutoSince != newValue
+            defaults.set(newValue, forKey: "notes.voiceAutoSince")
+            if changed { automationSettingsChanged() }
+        }
     }
 
     /// v2.20.0 kept one date for both kinds, which let old voice notes through. Each kind
@@ -351,7 +366,11 @@ enum NotesSettings {
 
     static var waitForPower: Bool {
         get { bool("waitForPower", true) }
-        set { defaults.set(newValue, forKey: "notes.waitForPower") }
+        set {
+            let changed = waitForPower != newValue
+            defaults.set(newValue, forKey: "notes.waitForPower")
+            if changed { automationSettingsChanged() }
+        }
     }
 
     static var notifyWhenReady: Bool {
@@ -496,4 +515,9 @@ enum NotesSettings {
             subscriptionTool = old
         }
     }
+}
+
+extension Notification.Name {
+    /// A notes setting that decides automatic notes changed (posted by `NotesSettings`).
+    static let notesAutomationSettingsChanged = Notification.Name("ua.com.rmarinsky.diduny.notesAutomationSettingsChanged")
 }
