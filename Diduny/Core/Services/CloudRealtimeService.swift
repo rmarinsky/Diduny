@@ -660,9 +660,8 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
     private func parseResponse(_ text: String) {
         guard let data = text.data(using: .utf8) else { return }
 
-        // Handle proxy_ready signal
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           json["type"] as? String == "proxy_ready" {
+        switch RealtimeFrame.classify(data) {
+        case .proxyReady:
             lifecycleLock.lock()
             proxyReady = true
             let metrics = currentConnectMetrics
@@ -670,20 +669,12 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             metrics?.end(.proxyReadyWait)
             resumeProxyReady(with: .success(()))
             Log.transcription.info("Cloud RT: received proxy_ready")
-            return
-        }
 
-        // Cleaned text the proxy sends right before `finished` (when requested).
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           json["type"] as? String == "cleaned", let cleaned = json["text"] as? String {
+        case let .cleaned(cleaned):
+            // Cleaned text the proxy sends right before `finished` (when requested).
             cleanedTextLock.lock(); _serverCleanedText = cleaned; cleanedTextLock.unlock()
-            return
-        }
 
-        // Handle proxy error frames
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let errorMsg = json["error"] as? String,
-           json["tokens"] == nil {
+        case let .proxyError(errorMsg):
             let error = RealtimeTranscriptionError.connectionFailed(errorMsg)
             Log.transcription.error("Cloud RT: Proxy error - \(errorMsg)")
             // An error frame before proxy_ready means the connect failed —
@@ -691,64 +682,65 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             resumeProxyReady(with: .failure(error))
             onError?(error)
             onConnectionStatusChanged?(.failed(errorMsg))
+
+        case let .response(response):
+            handleResponse(response)
+
+        case .unparseable:
+            Log.transcription.error("Cloud RT: Parse error, text: \(text.prefix(200))")
+        }
+    }
+
+    private func handleResponse(_ response: RealtimeResponse) {
+        if let errorMessage = response.errorMessage {
+            let code = response.errorCode ?? "unknown"
+            let error = RealtimeTranscriptionError.connectionFailed("\(code): \(errorMessage)")
+            Log.transcription.error("Cloud RT: Server error - \(code): \(errorMessage)")
+            onError?(error)
+            onConnectionStatusChanged?(.failed(error.localizedDescription))
             return
         }
 
-        do {
-            let response = try JSONDecoder().decode(RealtimeResponse.self, from: data)
+        if let apiTokens = response.tokens, !apiTokens.isEmpty {
+            var bufferedTokens: [RealtimeToken] = []
+            for token in apiTokens {
+                guard !token.text.isEmpty else { continue }
 
-            if let errorMessage = response.errorMessage {
-                let code = response.errorCode ?? "unknown"
-                let error = RealtimeTranscriptionError.connectionFailed("\(code): \(errorMessage)")
-                Log.transcription.error("Cloud RT: Server error - \(code): \(errorMessage)")
-                onError?(error)
-                onConnectionStatusChanged?(.failed(error.localizedDescription))
-                return
-            }
-
-            if let apiTokens = response.tokens, !apiTokens.isEmpty {
-                var bufferedTokens: [RealtimeToken] = []
-                for token in apiTokens {
-                    guard !token.text.isEmpty else { continue }
-
-                    if let boundary = segmentBoundary(from: token.text) {
-                        // Flush buffered tokens before emitting boundary to preserve ordering
-                        if !bufferedTokens.isEmpty {
-                            markTokenArrival(tokens: bufferedTokens)
-                            onTokensReceived?(bufferedTokens)
-                            bufferedTokens.removeAll()
-                        }
-                        onSegmentBoundary?(boundary)
-                        continue
+                if let boundary = segmentBoundary(from: token.text) {
+                    // Flush buffered tokens before emitting boundary to preserve ordering
+                    if !bufferedTokens.isEmpty {
+                        markTokenArrival(tokens: bufferedTokens)
+                        onTokensReceived?(bufferedTokens)
+                        bufferedTokens.removeAll()
                     }
+                    onSegmentBoundary?(boundary)
+                    continue
+                }
 
-                    bufferedTokens.append(
-                        RealtimeToken(
-                            text: token.text,
-                            isFinal: token.isFinal,
-                            speaker: token.speaker,
-                            startMs: token.startMs ?? 0,
-                            endMs: token.endMs ?? 0,
-                            language: token.language,
-                            sourceLanguage: token.sourceLanguage,
-                            translationStatus: token.translationStatus
-                        )
+                bufferedTokens.append(
+                    RealtimeToken(
+                        text: token.text,
+                        isFinal: token.isFinal,
+                        speaker: token.speaker,
+                        startMs: token.startMs ?? 0,
+                        endMs: token.endMs ?? 0,
+                        language: token.language,
+                        sourceLanguage: token.sourceLanguage,
+                        translationStatus: token.translationStatus
                     )
-                }
-
-                if !bufferedTokens.isEmpty {
-                    markTokenArrival(tokens: bufferedTokens)
-                    onTokensReceived?(bufferedTokens)
-                }
+                )
             }
 
-            if response.finished == true {
-                markFinishedSignalReceived()
-                Log.transcription.info("Cloud RT: Received finished signal")
-                onSegmentBoundary?(.endpoint)
+            if !bufferedTokens.isEmpty {
+                markTokenArrival(tokens: bufferedTokens)
+                onTokensReceived?(bufferedTokens)
             }
-        } catch {
-            Log.transcription.error("Cloud RT: Parse error - \(error.localizedDescription), text: \(text.prefix(200))")
+        }
+
+        if response.finished == true {
+            markFinishedSignalReceived()
+            Log.transcription.info("Cloud RT: Received finished signal")
+            onSegmentBoundary?(.endpoint)
         }
     }
 

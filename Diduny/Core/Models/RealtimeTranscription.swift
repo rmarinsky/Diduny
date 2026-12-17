@@ -197,7 +197,7 @@ struct RealtimeTranslationConfig: Equatable {
 
 // MARK: - RT API Response
 
-struct RealtimeResponse: Decodable {
+struct RealtimeResponse: Decodable, Equatable {
     let tokens: [RealtimeResponseToken]?
     let finished: Bool?
     let errorCode: String?
@@ -225,7 +225,7 @@ struct RealtimeResponse: Decodable {
         errorMessage = container.decodeStringIfPresent(forKeys: [.errorMessage, .errorMessageCamel, .message])
     }
 
-    struct RealtimeResponseToken: Decodable {
+    struct RealtimeResponseToken: Decodable, Equatable {
         let text: String
         let isFinal: Bool
         let speaker: String?
