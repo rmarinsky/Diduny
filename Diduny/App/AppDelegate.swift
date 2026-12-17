@@ -224,6 +224,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var calendarWakeObserver: NSObjectProtocol?
     var calendarLockObservers: [NSObjectProtocol] = []
     let calendarRecordingLinker = CalendarRecordingLinker()
+    /// Library revision the linker last ran for (CAL-1).
+    var linkerLibraryRevision: Int?
     var statusMenuController: StatusMenuController?
     var meetingEndPromptsOffered = Set<UUID>()
     /// The running app's delegate. NSApp.delegate is SwiftUI's adaptor, not this class.

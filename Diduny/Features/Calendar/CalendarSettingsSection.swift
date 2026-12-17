@@ -71,7 +71,7 @@ struct CalendarSettingsSection: View {
             }
             SettingsLineRow(title: "Refresh", caption: refreshCaption, kind: .button) {
                 if connection.busy { ProgressView().controlSize(.small) }
-                Button("Refresh") { Task { await connection.refresh() } }
+                Button("Refresh") { Task { await connection.refresh(force: true) } }
                     .buttonStyle(.bordered)
                     .disabled(connection.busy)
             }

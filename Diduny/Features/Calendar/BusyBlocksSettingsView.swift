@@ -76,7 +76,7 @@ struct BusyBlocksSettingsView: View {
         return [String(c.skipFree), String(c.skipAllDay), String(c.skipDeclined), String(c.blockWeeks),
                 c.noBlockAccounts.sorted().joined(separator: ","), targetsKey, c.selected.sorted().joined(separator: ","),
                 c.mainCalendars.sorted { $0.key < $1.key }.map { $0.key + $0.value }.joined(separator: ","),
-                String(c.noBlockEvents.count), String(connection.fetchedAt?.timeIntervalSince1970 ?? 0)].joined(separator: "|")
+                String(c.noBlockEvents.count), String(connection.changeRevision)].joined(separator: "|")
     }
 
     private var loaded: Bool { loadedKey == reloadKey }

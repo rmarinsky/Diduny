@@ -96,6 +96,9 @@ targets:
       - path: Diduny/Core/Calendar/CalendarMeeting.swift
       - path: Diduny/Core/Calendar/CalendarConnection.swift
       - path: Diduny/Core/Calendar/CalendarBlocking.swift
+      - path: Diduny/Core/Calendar/CalendarRefreshPolicy.swift
+      # CalendarConnection logs its reads and block passes (CAL-1).
+      - path: Diduny/Core/Utilities/Logger.swift
       - path: Diduny/Core/Agents/AgentSettings.swift
       - path: Diduny/Core/Agents/AgentCommandProtocol.swift
       - path: Diduny/Core/Vocabulary/VocabularyLearning.swift

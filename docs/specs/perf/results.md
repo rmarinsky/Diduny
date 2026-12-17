@@ -19,7 +19,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | done |
 | IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | done |
 | IDLE-12 | Compaction and remote-deletion retries on the system scheduler | low | SC5 | idle | 4 | done |
-| CAL-1 | Calendar reads only when something can change; one block pass per change | medium | — | calendar | 7 | todo |
+| CAL-1 | Calendar reads only when something can change; one block pass per change | medium | — | calendar | 7 | done |
 | CAL-2 | Debounce calendar store notifications, no lost refresh, loop guard, linker scope | high | CAL-1 | calendar | 8 | todo |
 | CAL-3 | Busy block rewrite loop when a provider drops the URL | high | CAL-2 | calendar | 8 | todo |
 | CAL-4 | Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory | medium | — | idle (browser calendar) | 7 | todo |
@@ -721,6 +721,34 @@ against them.
 - Owner checks: spec 6 (meeting panel readiness as before; ElevenLabs key add and remove shows at once; Parakeet
   download and delete; an Apple-unsupported language after reopening the page); spec 7 `meeting` 600 s needs Screen
   Recording.
+
+## CAL-1 — Calendar reads only when something can change; one block pass per change
+
+- Assumptions: `EKEventStoreChanged` carries no range, so the store observer and the wake observer call
+  `refresh(force: true)` (a store change may be weeks ahead, outside the 8 days a read compares; one
+  idempotent block pass). LIB-0 has landed, so the linker runs when `libraryRevision` changed (checked every
+  15 s tick) instead of every 60 s (spec 4.5). Until CAL-2 reports `applied`, a pass that changed the block
+  count or `blockedIn` bumps `changeRevision`.
+- Commits: safety net in the characterization commit (`e84d1be7`: `CalendarRefreshCharacterizationTests`
+  3.1, 3.2, 3.4 and `CalendarRefreshTodayTests` 3.3, green on the unchanged code); the fix (this commit
+  deletes `CalendarRefreshTodayTests`, replaced by 5.1–5.8).
+- Change: `CalendarRefreshPolicy` (60 s near a meeting, else 240 s; block fallback 600 s, 60 s after a
+  failed pass); `CalendarConnection.refresh` compares a `SnapshotKey` and re-assigns rows, runs the linker
+  hook and a block pass only on a change (`force` for Refresh, store change and wake); `tick()` extracted from
+  `start()`; injectable clock; `changeRevision` drives the week view and the Busy blocks preview instead of
+  `fetchedAt`; the week view's now-line and fading read `menuClock` (15 s); `CalendarMeeting` keeps one
+  `NSDataDetector` and four `NSRegularExpression`s; `CalendarRecordingLinker` moved unchanged to
+  `Core/Calendar/CalendarRecordingLinker.swift`. DidunyCLI compiles `CalendarRefreshPolicy.swift` and
+  `Logger.swift` (the connection now logs reads and passes).
+- Tests: `CalendarRefreshPolicyTests` (6), `CalendarConnectionRefreshTests` (8),
+  `CalendarRefreshCharacterizationTests` (green before and after) and every class that uses the changed files
+  (40 classes: 244 XCTest + 226 Swift Testing tests, green); DidunyCLI builds.
+- Guard: passes; allowlist −2 stale lines (`formatter` CalendarMeeting detector, `calendar-fetchedAt-view`
+  CalendarWeekView); `grep fetchedAt Diduny/Features` shows only the "Last read" caption.
+- Measure: idle checkpoint (DEV identity, 300 s, item 26, `idle-0310e69094-CAL-1.txt` vs baseline median): `cpu_avg_app` 0.62 → 0.07, wakeups 1.90 → 0.50/s, footprint 58 → 56.9 MB, `busy_main_samples` 6; compare.sh flags only `wakeups_per_s_coreaudiod` (the Mac's state, also in baseline run 2). The DEV identity has no Calendars permission, so this run reads no calendar; the `calendar` scenario (EventKit reads 10 → ≤ 3, block passes 10 → 1) waits for the owner.
+- Owner checks: spec 6 steps 2–7 need Calendars permission and real Exchange / Google calendars (the DEV and
+  Perf identities have no Calendars permission on this Mac, so the `calendar` scenario reads nothing; spec 7
+  numbers wait for the owner).
 
 ## Summary per scenario
 

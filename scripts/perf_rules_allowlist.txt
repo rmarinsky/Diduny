@@ -1,14 +1,12 @@
 # Performance guard allowlist (scripts/check_perf_rules.sh). One line per allowed hit:
 #   id|path|exact trimmed line text     or, for count rules,   id|path|count=N
 # Remove a line when the code it allows is gone (stale lines fail the guard).
-calendar-fetchedAt-view|Diduny/Features/Calendar/CalendarWeekView.swift|.task(id: "\(weekStart.timeIntervalSince1970)-\(connection.fetchedAt?.timeIntervalSince1970 ?? 0)-\(reloads)") {
 defaults-observer|Diduny/Features/Main/SidebarView.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
 defaults-observer|Diduny/Features/Settings/GeneralSettingsView.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
 defaults-observer|Diduny/Features/Settings/Modes/ModeRow.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
 defaults-observer|Diduny/Features/Settings/Shortcuts/ShortcutsSettingsView.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
 formatter|Diduny/Core/Calendar/Browser/CalendarSnapshot.swift|guard let regex = try? NSRegularExpression(pattern: pattern),
 formatter|Diduny/Core/Calendar/Browser/CalendarSnapshot.swift|let formatter = DateFormatter()
-formatter|Diduny/Core/Calendar/CalendarMeeting.swift|guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
 formatter|Diduny/Core/Services/Diagnostics/DiagnosticLog.swift|"ts": ISO8601DateFormatter().string(from: date),
 formatter|Diduny/Core/Services/Diagnostics/DiagnosticsExporter.swift|"generatedAt": ISO8601DateFormatter().string(from: Date()),
 formatter|Diduny/Core/Services/Diagnostics/DiagnosticsExporter.swift|let formatter = DateFormatter()

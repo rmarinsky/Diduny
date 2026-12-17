@@ -50,7 +50,8 @@ struct CalendarWeekView: View {
                 }
             }
         }
-        .task(id: "\(weekStart.timeIntervalSince1970)-\(connection.fetchedAt?.timeIntervalSince1970 ?? 0)-\(reloads)") {
+        // Reloads when the calendar data may differ, not on every read (CAL-1).
+        .task(id: "\(weekStart.timeIntervalSince1970)-\(connection.changeRevision)-\(reloads)") {
             await load()
         }
     }
@@ -211,7 +212,8 @@ struct CalendarWeekView: View {
                 }
                 if Calendar.current.isDateInToday(day) {
                     Rectangle().fill(DS.Palette.accent).frame(height: 2)
-                        .offset(y: CalendarWeekLayout.clockHours(Date(), dayStart: dayStart, dayEnd: dayEnd) * Self.hourHeight)
+                        // `menuClock` moves every 15 s, so the line moves without a reload.
+                        .offset(y: CalendarWeekLayout.clockHours(connection.menuClock, dayStart: dayStart, dayEnd: dayEnd) * Self.hourHeight)
                 }
             }
         }
@@ -223,7 +225,7 @@ struct CalendarWeekView: View {
 
     private func eventBlock(_ meeting: CalendarMeeting) -> some View {
         let tint = color(meeting)
-        let faded = meeting.declined || meeting.end < Date()
+        let faded = meeting.declined || meeting.end < connection.menuClock
         let blocked = connection.blockedAccounts(for: meeting)
         return Button { selected = meeting } label: {
             VStack(alignment: .leading, spacing: 1) {
