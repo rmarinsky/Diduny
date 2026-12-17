@@ -25,4 +25,22 @@ final class HasTranscriptCharacterizationTests: XCTestCase {
             XCTAssertEqual(row.displayTranscriptText != nil, !(row.transcriptionText?.isEmpty ?? true))
         }
     }
+
+    /// The row's Copy button puts exactly the shown transcript on the clipboard (spec LIB-2 §3).
+    func test_rowCopyText_isDisplayText() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("HasTranscriptCopy-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try LibraryFixture.write(into: dir, recordings: 200, seed: 5)
+        let rows = try XCTUnwrap(LibraryDatabase.readRecordings(in: dir)) + Self.edgeRows()
+        for row in rows {
+            switch RecordingRowView.primaryAction(for: row) {
+            case .hidden:
+                XCTAssertTrue([.processing, .recording, .needsRecovery].contains(row.status))
+            case .transcribe:
+                XCTAssertNil(row.displayTranscriptText)
+            case let .copy(text):
+                XCTAssertEqual(text, row.displayTranscriptText)
+            }
+        }
+    }
 }
