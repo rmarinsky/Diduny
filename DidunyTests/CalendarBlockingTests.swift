@@ -311,6 +311,25 @@ import XCTest
         XCTAssertEqual(CalendarBlocking.sourceKey(url: nil, notes: notes), "abc")
     }
 
+    // MARK: CAL-3 safety net (pins the notes format)
+
+    func testNotesFormatIsTextBlankLineMarker() throws {
+        let marker = try XCTUnwrap(CalendarBlocking.markerURL(sourceKey: "abc", owner: "ab12cd34"))
+        XCTAssertEqual(CalendarBlocking.notes(text: "Focus", url: marker), "Focus\n\n" + marker.absoluteString)
+    }
+
+    func testBlockIsRecognisedByANotesMarkerWithoutURL() throws {
+        let marker = try XCTUnwrap(CalendarBlocking.markerURL(sourceKey: "abc", owner: "ab12cd34"))
+        XCTAssertEqual(CalendarBlocking.blockSourceKey(title: "Busy", hasGuests: false, writable: true, url: nil,
+                                                       notes: "x\n\n" + marker.absoluteString), "abc")
+        XCTAssertEqual(CalendarBlocking.owner(url: nil, notes: "x\n\n" + marker.absoluteString), "ab12cd34")
+    }
+
+    func testNoteTextOfAMarkerOnlyNoteIsEmpty() throws {
+        let marker = try XCTUnwrap(CalendarBlocking.markerURL(sourceKey: "abc", owner: "ab12cd34"))
+        XCTAssertEqual(CalendarBlocking.noteText(in: marker.absoluteString), "")
+    }
+
     // MARK: Several copies of Diduny (another Mac, or DEV next to the release build)
 
     private func owned(_ id: String, _ key: String, _ target: CalendarBlocking.Target, by owner: String?,
