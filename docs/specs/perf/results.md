@@ -26,7 +26,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | MEET-1 | Live meeting panel cost stays flat over a 3-hour meeting | medium | LiveTranscriptStore cache, T2 | live-replay | 7 | todo |
 | MEET-2 | EngineReadinessCache: no Keychain or Speech probe per view body | medium | — | meeting, settings-open | 6 | todo |
 | MEET-3 | Meeting level meter: one threshold, nothing while minimized | low | — | meeting --minimized | 4 | done |
-| MEET-4 | Meeting capture releases everything when start or stop fails | medium | — | none (tests) | 5 | todo |
+| MEET-4 | Meeting capture releases everything when start or stop fails | medium | — | none (tests) | 5 | done |
 | MEET-5 | Coalesce live tokens in meeting translation without changing saved text | medium | MEET-1 | meeting (translate) | 7 | todo |
 | MEET-6 | Measure ScreenCaptureKit vs Core Audio process tap (no switch) | low | — | audio-playing + bench | after 7 | todo |
 | DICT-1 | Speech gate analyses only the new chunk | low-medium | — | silent-dictation | 4 | done |
@@ -497,6 +497,32 @@ against them.
   SMALL-1 + SET-3): cpu_avg_app 0.62 → 0.07, wakeups/s app 0.64 (baseline r2 4.12, median 1.90), footprint end 58.0 → 53.4 MB, busy_main 10 samples (top frame: the calendar minute clock, `CalendarConnection.menuClock`). compare.sh flags only `wakeups_per_s_coreaudiod` (346/s), which is the Mac's coreaudiod state, as in baseline r2 and every run since item 4.
 - Owner checks: spec 6 (Test/Stop/Play on the Meetings page; leave the page during a test → the microphone
   indicator goes off; 30 s limit).
+
+## MEET-4 — Meeting capture releases everything when start or stop fails
+
+- Assumptions: correctness item (README 4.3), no CPU gain expected. Owner decision D-4 deletes user data, so
+  it is implemented and **OFF** (`MeetingRecorderService.removesEmptyFolderAfterFailedStartByDefault = false`):
+  waiting for the owner. With it off, a failed start keeps its in-progress folder, which the next launch shows
+  as "needs recovery", as today.
+- Change: `SystemAudioCapturing` protocol (seam; `makeCapture` / `makeStore` on the recorder for tests).
+  `SystemAudioCaptureService.startCapture` tears down the WAV file, the tracks writer and partly built state
+  when the stream does not start. `MeetingRecorderService.startRecording` resets its state on a failed start,
+  so the next meeting can start (before: "Already recording" until relaunch). A stop whose
+  `stream.stopCapture()` throws still finishes the stop and returns the file on disk (logged with domain and
+  code only). With D-4 on, only a folder whose chunks hold no audio frame (header-only WAV or length 0) is
+  removed; a chunk that cannot be opened counts as audio and is kept.
+- Safety net (spec 3): `InProgressRecordingStoreTests` already covers `directoryURL(for:)`, `cleanup(recordingId:)`
+  and `allInProgressRecordingIDs()`; it and the classes that use `promoteOrphanedInProgressMeetings` were green on
+  the unchanged code (94 XCTest + 14 Swift Testing tests, run with the DICT-2 safety net).
+- Tests: `MeetingRecorderFailureTests` — failed start with no frames removes the folder and resets state (D-4
+  on), failed start keeps the folder while the decision is off, failed start with frames keeps the folder,
+  header-only chunk counts as empty, stop error still stops and allows the next start. With the related
+  classes: 86 XCTest + 14 Swift Testing tests, green.
+- Guard: passes.
+- Measure: correctness item; the `meeting` scenarios need Screen Recording permission → owner.
+- Owner checks: D-4 answer (turn `removesEmptyFolderAfterFailedStartByDefault` on if yes); spec 6 (start a
+  meeting without Screen Recording permission → same error, no phantom "needs recovery" row only with D-4
+  on; a second meeting starts after a failed stop).
 
 ## Summary per scenario
 

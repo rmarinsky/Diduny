@@ -6,7 +6,30 @@ import Foundation
 import os
 import ScreenCaptureKit
 
-final class SystemAudioCaptureService: NSObject {
+/// What `MeetingRecorderService` needs from capture; a fake replaces it in tests (MEET-4).
+protocol SystemAudioCapturing: AnyObject {
+    var captureMicrophone: Bool { get set }
+    var microphoneDevice: AudioDevice? { get set }
+    var micGain: Float { get set }
+    var systemGain: Float { get set }
+    var chunkDurationSeconds: TimeInterval { get set }
+    var chunkURLProvider: ((Int) -> URL)? { get set }
+    var onChunkRotated: ((Int, URL, Date, Int64, Double) -> Void)? { get set }
+    var tracksURL: URL? { get set }
+    var onError: ((Error) -> Void)? { get set }
+    var onCaptureStarted: (() -> Void)? { get set }
+    var onRawAudioData: ((Data) -> Void)? { get set }
+    var onMixedSamples: (([Float]) -> Void)? { get set }
+    var onMicrophoneSilent: (() -> Void)? { get set }
+    var onSystemAudioSilent: (() -> Void)? { get set }
+    var onStatusMessage: ((String) -> Void)? { get set }
+    var writtenFrames: Int { get }
+    func startCapture(to outputURL: URL) async throws
+    func stopCapture() async throws -> URL?
+    func synchronousFlushForSleep() -> URL?
+}
+
+final class SystemAudioCaptureService: NSObject, SystemAudioCapturing {
     private var stream: SCStream?
     private var audioFile: AVAudioFile?
     private var outputURL: URL?
@@ -170,6 +193,16 @@ final class SystemAudioCaptureService: NSObject {
         let captureMicrophoneAtStart = captureMicrophone
         Log.audio.info("Starting system audio capture (captureMicrophone=\(captureMicrophoneAtStart))...")
 
+        do {
+            try await startCaptureAfterReset(to: outputURL)
+        } catch {
+            // MEET-4: a start that fails (no permission, display gone, SCK error) closes what it opened.
+            teardownAfterFailedStart()
+            throw error
+        }
+    }
+
+    private func startCaptureAfterReset(to outputURL: URL) async throws {
         try setupAudioFile(at: outputURL)
         if let tracksURL {
             do {
@@ -508,8 +541,11 @@ final class SystemAudioCaptureService: NSObject {
         return url
     }
 
+    /// Stops the stream and closes the file. A stream that fails to stop is logged, not thrown (MEET-4): the
+    /// audio on disk is complete up to the last buffer and the next meeting must be able to start. After a
+    /// sleep flush the file is closed but the stream still runs, so it is stopped here too.
     func stopCapture() async throws -> URL? {
-        guard isCapturing else {
+        guard isCapturing || stream != nil else {
             Log.audio.warning("Not capturing")
             return nil
         }
@@ -525,7 +561,12 @@ final class SystemAudioCaptureService: NSObject {
         stopMicrophoneCapture()
 
         if let stream {
-            try await stream.stopCapture()
+            do {
+                try await stream.stopCapture()
+            } catch {
+                let nsError = error as NSError
+                Log.audio.error("SCStream stop failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
+            }
         }
         stream = nil
         isCapturing = false
@@ -702,6 +743,13 @@ final class SystemAudioCaptureService: NSObject {
         microphoneRecoveryTask?.cancel()
         microphoneRecoveryTask = nil
         isRecoveringMicrophone = false
+    }
+
+    private func teardownAfterFailedStart() {
+        stopMicrophoneCapture()
+        stream = nil
+        isCapturing = false
+        synchronizedTeardown(flushPendingAudio: false)
     }
 
     private func failCapture(_ error: Error) {
