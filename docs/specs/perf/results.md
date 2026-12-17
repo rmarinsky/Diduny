@@ -29,7 +29,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | MEET-4 | Meeting capture releases everything when start or stop fails | medium | — | none (tests) | 5 | todo |
 | MEET-5 | Coalesce live tokens in meeting translation without changing saved text | medium | MEET-1 | meeting (translate) | 7 | todo |
 | MEET-6 | Measure ScreenCaptureKit vs Core Audio process tap (no switch) | low | — | audio-playing + bench | after 7 | todo |
-| DICT-1 | Speech gate analyses only the new chunk | low-medium | — | silent-dictation | 4 | todo |
+| DICT-1 | Speech gate analyses only the new chunk | low-medium | — | silent-dictation | 4 | done |
 | DICT-2 | Realtime session closed when Stop beats the handshake | medium | NET-1 | silent-dictation | 5 | todo |
 | DICT-3 | Keychain read once per recording in route resolution | medium | MEET-2 | silent-dictation | 7 | todo |
 | NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | todo |
@@ -410,6 +410,29 @@ against them.
 - Measure: no runtime scenario; the `XCTClockMetric` measure of the spec was not added (the equality tests
   prove the rates are identical) → owner may compare the Benchmark page.
 - Owner checks: Benchmark page with an existing run shows the same rates.
+
+## DICT-1 — Speech gate analyses only the new chunk
+
+- Assumptions: the gate must open on the same append as today for every input up to and including the
+  timeout append; meetings do not use the gate (grep). Intended difference (spec): after the timeout append
+  the gate does not analyse later chunks; the recording is cancelled and its audio discarded either way.
+- Change: `IncrementalSpeechDetector` keeps the frame grid, per-frame sums and the voiced/run counters, so
+  each sample is read once; `RealtimeSpeechGate` feeds it only the new chunk (odd byte carried across
+  chunks). At the first eviction (the frame grid moves; this is the timeout append) it checks the remaining
+  buffer once as a whole, exactly as before; chunks after the timeout stay buffered (bounded) and unread. `AudioSpeechDetector` exposes its constants (`minSpeechFrames`,
+  `minConsecutiveFrames`); `hasSpeech(inPCM16:)` stays as the reference.
+- Tests: `SpeechGateEquivalenceTests` (C1: equivalence on 8 fixtures × 5 chunk patterns × 2 caps and the
+  golden open/timeout indices) and `IncrementalSpeechDetectorTests` (work per append bounded by the chunk,
+  odd byte carry, matches the whole-buffer check at every length, gate stays closed after the timeout,
+  `test_performance`).
+- Guard: passes.
+- Measure: `IncrementalSpeechDetectorTests.test_performance` (150 silent appends of 3 200 bytes, a 15 s silent
+  dictation): 128 M instructions, 6 ms CPU on this Mac; the old path re-read the whole pending buffer per
+  append (about 18 M sample reads vs 240 k now, spec estimate). `silent-dictation` needs microphone
+  permission → owner. Idle (3-item cadence, IDLE-1/2 + SMALL-3 + DICT-1): idle 300 s, 1 run after IDLE-1/2, SMALL-3 and DICT-1 (`idle-30b5c35b1c-DICT-1.txt`): cpu_avg_app 0.62 → 0.06 (the 1 s CoreAudio poll is gone; 0.53 after item 10); wakeups/s app 4.12 → 0.94 against baseline r2 (same coreaudiod state; 0.27 after item 10 — idle wakeups vary between runs); footprint end 58.0 → 56.7 MB; busy_main 6 samples.
+- Owner checks: spec 6.1–6.4 (16 s silent dictation cancels at ~15 s; 10 s silence then a sentence keeps
+  its first word; same with Parakeet and Whisper; push-to-talk "test") and the `silent-dictation`
+  scenario (needs microphone permission).
 
 ## Summary per scenario
 
