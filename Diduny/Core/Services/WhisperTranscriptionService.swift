@@ -25,6 +25,17 @@ final class WhisperTranscriptionService: TranscriptionServiceProtocol {
         ) { [weak self] _ in
             self?.handlePolicyChange()
         }
+        // Memory pressure frees an idle model now (MOD-1); the timer below stays as it is.
+        ModelMemoryPressureMonitor.shared.register(owner: self) { [weak self] critical in
+            self?.unloadIfIdleForMemoryPressure(force: critical)
+        }
+    }
+
+    /// Warning pressure respects "Keep loaded"; critical pressure (`force`) does not. Holds always keep the model.
+    func unloadIfIdleForMemoryPressure(force: Bool) {
+        if !force, SettingsStorage.shared.whisperModelUnloadPolicy == .keepLoaded { return }
+        cancelUnloadTimer()
+        unloadModel()
     }
 
     deinit {

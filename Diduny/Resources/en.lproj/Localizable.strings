@@ -2022,6 +2022,8 @@
 "10 minutes" = "10 minutes";
 "Keep loaded" = "Keep loaded";
 "Frees memory when you are not recording." = "Frees memory when you are not recording.";
+"Unload local models after" = "Unload local models after";
+"Whisper, Parakeet and speaker models. Frees memory when you are not recording." = "Whisper, Parakeet and speaker models. Frees memory when you are not recording.";
 "%1$@. Memory: %2$@" = "%1$@. Memory: %2$@";
 "Sort" = "Sort";
 

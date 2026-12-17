@@ -46,7 +46,12 @@ final class ParakeetModelController {
             load: { progress in
                 try await ParakeetVocabulary.downloadWithParakeet(
                     terms: ParakeetVocabulary.terms(), progress: progress, parakeetBytes: model.downloadBytes,
-                    parakeet: { _ = try await ParakeetModelStore.shared.loaded(model, progress: $0) },
+                    parakeet: { progress in
+                        // The download also loads (compiles) the model; it then unloads after the idle interval (MOD-1).
+                        ParakeetModelStore.unloader.beginUse()
+                        defer { ParakeetModelStore.unloader.endUse() }
+                        _ = try await ParakeetModelStore.shared.loaded(model, progress: progress)
+                    },
                     vocabularyModel: ParakeetVocabulary.download
                 )
                 // The first model downloaded while the selected one is missing becomes the one in use.

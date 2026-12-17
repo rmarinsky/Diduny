@@ -17,4 +17,33 @@ final class ParakeetIdleUnloadTests: XCTestCase {
         let (_, secondLoad) = try await ParakeetModelStore.shared.loaded()
         XCTAssertEqual(secondLoad, 0)
     }
+
+    /// MOD-1: an idle model is freed (here through critical memory pressure, which also covers "Keep loaded");
+    /// the next transcription loads it again and reports the load time.
+    func test_parakeetUnloadsWhenIdleAndReloads() async throws {
+        try skipUnlessDownloaded()
+        let clip = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/speech-tts.m4a")
+        _ = try await ParakeetBenchmarkEngine().transcribe(clip, language: "en")
+        var loaded = await ParakeetModelStore.shared.isLoadedForTesting
+        XCTAssertTrue(loaded)
+
+        await ParakeetModelStore.unloader.unloadNowIfIdle(force: true)
+        loaded = await ParakeetModelStore.shared.isLoadedForTesting
+        XCTAssertFalse(loaded)
+
+        let again = try await ParakeetBenchmarkEngine().transcribe(clip, language: "en")
+        XCTAssertGreaterThan(again.loadSeconds, 0)
+        XCTAssertFalse(again.text.isEmpty)
+    }
+
+    /// A use in progress keeps the model through memory pressure.
+    func test_parakeetInUseIsNotUnloaded() async throws {
+        try skipUnlessDownloaded()
+        ParakeetModelStore.unloader.beginUse()
+        defer { ParakeetModelStore.unloader.endUse() }
+        _ = try await ParakeetModelStore.shared.loaded()
+        await ParakeetModelStore.unloader.unloadNowIfIdle(force: true)
+        let loaded = await ParakeetModelStore.shared.isLoadedForTesting
+        XCTAssertTrue(loaded)
+    }
 }

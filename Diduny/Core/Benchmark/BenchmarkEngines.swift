@@ -191,6 +191,8 @@ struct WhisperBenchmarkEngine: BenchmarkEngine {
 
 actor ParakeetModelStore {
     static let shared = ParakeetModelStore()
+    /// Frees the model after the "Unload local models after" interval and on memory pressure (MOD-1).
+    static let unloader = IdleModelUnloader(name: "parakeet") { await ParakeetModelStore.shared.unloadIfIdle() }
     static var isSupportedHardware: Bool {
         #if arch(arm64)
             true
@@ -221,8 +223,23 @@ actor ParakeetModelStore {
         try await manager.loadModels(models)
         loadedModel = (model, manager)
         Log.transcription.info("Parakeet model loaded: \(model.engineID, privacy: .public)")
+        // A load outside a use (preload) starts the idle timer; inside a use, the use's end does.
+        Self.unloader.modelLoaded()
         return (manager, Date().timeIntervalSince(start))
     }
+
+    /// Frees the model and the vocabulary rescoring models when nothing uses them (idle timer, memory pressure).
+    func unloadIfIdle() async {
+        guard Self.unloader.isIdle, let loaded = loadedModel else { return }
+        // Cleared before the await: a request during cleanup loads a fresh manager.
+        loadedModel = nil
+        ctcModels = nil
+        boosting = nil
+        await loaded.manager.cleanup()
+        Log.transcription.info("Parakeet model unloaded after inactivity: \(loaded.model.engineID, privacy: .public)")
+    }
+
+    var isLoadedForTesting: Bool { loadedModel != nil }
 
     /// Frees the model in memory unless it is `model` (the selection changed).
     func unload(keeping model: ParakeetModel) {
@@ -305,6 +322,9 @@ struct ParakeetBenchmarkEngine: BenchmarkEngine {
     }
 
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
+        // In use from the load to the last rescoring: the idle timer and memory pressure never free it meanwhile.
+        ParakeetModelStore.unloader.beginUse()
+        defer { ParakeetModelStore.unloader.endUse() }
         let samples = try AudioConverter.samples(from: url)
         let (manager, load) = try await ParakeetModelStore.shared.loaded(model)
         let hint = Language(rawValue: language)

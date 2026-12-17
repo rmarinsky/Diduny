@@ -929,6 +929,7 @@ extension AppDelegate {
             dictationRealtimeService = AppleLiveTranscriptionService()
         } else if onDeviceSelection(for: .dictation) != nil {
             // Parakeet: no live stream (like Handy); the whole capture is transcribed on Stop in ~0.1 s per 10 s.
+            holdAndPreloadParakeetIfReady(for: .dictation)
             audioRecorder.onRealtimeAudioData = speechGatedAudioDelivery(deliver: { _ in }, onNoSpeech: onNoSpeech)
             localVoiceStreamingService = nil
             voiceRealtimeSessionEnabled = false
@@ -1103,6 +1104,22 @@ extension AppDelegate {
                 Log.transcription.warning(
                     "Dictation RT connection failed: \(error.localizedDescription)"
                 )
+            }
+        }
+    }
+
+    /// The recording keeps Parakeet loaded (and loads it now) so Stop does not wait for a load after an idle
+    /// unload (MOD-1). Only a downloaded model: a preload never starts a download. Released in the state handlers.
+    func holdAndPreloadParakeetIfReady(for job: STTJob) {
+        guard onDeviceSelection(for: job) == STTProviderID.parakeet,
+              OnDeviceEngines.engine(id: STTProviderID.parakeet) != nil
+        else { return }
+        ParakeetModelStore.unloader.beginHold()
+        Task.detached(priority: .userInitiated) {
+            do {
+                _ = try await ParakeetModelStore.shared.loaded()
+            } catch {
+                Log.transcription.warning("Parakeet preload failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
             }
         }
     }

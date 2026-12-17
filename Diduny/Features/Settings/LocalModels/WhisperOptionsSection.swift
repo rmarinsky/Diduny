@@ -30,9 +30,11 @@ struct WhisperOptionsSection: View {
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("models.whisper.prompt")
             }
-            SettingsLineRow(title: "Unload the model after", caption: "Frees memory when you are not recording.",
+            // One setting for every local model (MOD-1, D-6); the stored key keeps its Whisper name.
+            SettingsLineRow(title: "Unload local models after",
+                            caption: "Whisper, Parakeet and speaker models. Frees memory when you are not recording.",
                             kind: .popUp, showsHairline: false) {
-                Picker("Unload the model after", selection: $unloadPolicy) {
+                Picker("Unload local models after", selection: $unloadPolicy) {
                     ForEach(WhisperModelUnloadPolicy.allCases) { Text(Self.label($0)).tag($0) }
                 }
                 .labelsHidden()

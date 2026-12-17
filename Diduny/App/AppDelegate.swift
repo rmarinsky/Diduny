@@ -1463,7 +1463,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func handleRecordingStateChange(_ state: RecordingState) {
         // `.processing` also precedes the start, so the hold ends only once the recording is over.
-        if state != .recording, state != .processing { whisperTranscriptionService.endRecordingHold() }
+        if state != .recording, state != .processing {
+            whisperTranscriptionService.endRecordingHold()
+            ParakeetModelStore.unloader.endHold()
+        }
         if state != .recording { stopDictationSilenceMonitor() }
         voiceAutoResetTask?.cancel()
         handleStateChange(
@@ -1545,7 +1548,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func handleTranslationStateChange(_ state: RecordingState) {
         // `.processing` also precedes the start, so the hold ends only once the recording is over.
-        if state != .recording, state != .processing { whisperTranscriptionService.endRecordingHold() }
+        if state != .recording, state != .processing {
+            whisperTranscriptionService.endRecordingHold()
+            ParakeetModelStore.unloader.endHold()
+        }
         if state != .recording { stopDictationSilenceMonitor() }
         translationAutoResetTask?.cancel()
         handleStateChange(
