@@ -128,3 +128,112 @@ final class SystemAudioTester {
         level = 0
     }
 }
+
+/// What the microphone test needs from a recorder (a fake in tests).
+@MainActor
+protocol MicTestRecording: AnyObject {
+    var isRecording: Bool { get }
+    func startRecording(device: AudioDevice?) async throws
+    func stopRecording() async throws -> Data
+    func cancelRecording()
+}
+
+extension AudioRecorderService: MicTestRecording {}
+
+/// Meetings page "Microphone level" test (SET-3): one stored task from Test to the saved clip, so a page closed
+/// during the start turns the microphone off, a second click does not start twice, and a test stops by itself
+/// after 30 seconds, saved as if Stop was pressed.
+@MainActor
+@Observable
+final class MicTestController {
+    static let defaultLimit: Duration = .seconds(30)
+
+    /// Created on the first Test, so opening the page builds no recorder.
+    private(set) var recorder: (any MicTestRecording)?
+    /// True from Test until the clip is saved or the test ends: the button reads Stop for the whole time.
+    private(set) var isTesting = false
+    private(set) var clipURL: URL?
+    var status = ""
+
+    @ObservationIgnored private let makeRecorder: @MainActor () -> any MicTestRecording
+    @ObservationIgnored private let limit: Duration
+    @ObservationIgnored private let folder: URL
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var stopRequested = false
+
+    init(
+        limit: Duration = MicTestController.defaultLimit,
+        folder: URL = FileManager.default.temporaryDirectory,
+        makeRecorder: @escaping @MainActor () -> any MicTestRecording = { AudioRecorderService() }
+    ) {
+        self.limit = limit
+        self.folder = folder
+        self.makeRecorder = makeRecorder
+    }
+
+    func start(device: AudioDevice?) {
+        guard task == nil else { return }
+        let recorder = recorder ?? makeRecorder()
+        self.recorder = recorder
+        stopRequested = false
+        isTesting = true
+        status = String(localized: "Recording... speak into your microphone")
+        task = Task { [weak self] in
+            await self?.run(recorder, device: device)
+        }
+    }
+
+    /// Stop: saves the clip, also when pressed while the microphone is still starting.
+    func stop() {
+        guard let task else { return }
+        stopRequested = true
+        task.cancel()
+    }
+
+    /// The page closed: microphone off, no clip kept.
+    func cleanUp() {
+        stopRequested = false
+        task?.cancel()
+        recorder?.cancelRecording()
+        if let clipURL { try? FileManager.default.removeItem(at: clipURL) }
+        clipURL = nil
+    }
+
+    /// Waits for the running test to end (tests).
+    func waitUntilIdle() async {
+        await task?.value
+    }
+
+    private func run(_ recorder: any MicTestRecording, device: AudioDevice?) async {
+        defer {
+            task = nil
+            isTesting = false
+        }
+        do {
+            try await recorder.startRecording(device: device)
+            try Task.checkCancellation()
+            try await Task.sleep(for: limit)
+            try await save(recorder)
+        } catch is CancellationError {
+            if stopRequested, recorder.isRecording {
+                do { try await save(recorder) } catch { status = String(localized: "Error: \(error.localizedDescription)") }
+            } else {
+                recorder.cancelRecording()
+                status = ""
+            }
+        } catch {
+            status = String(localized: "Error: \(error.localizedDescription)")
+        }
+    }
+
+    private func save(_ recorder: any MicTestRecording) async throws {
+        let data = try await recorder.stopRecording()
+        // The page closed while the recorder stopped: keep no clip.
+        if Task.isCancelled, !stopRequested { return }
+        let url = folder.appendingPathComponent("test_recording_\(UUID().uuidString).wav")
+        try data.write(to: url, options: .atomic)
+        if let clipURL { try? FileManager.default.removeItem(at: clipURL) }
+        clipURL = url
+        status = String(localized: "Recording saved. Press Play to listen.")
+    }
+}

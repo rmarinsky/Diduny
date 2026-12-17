@@ -92,7 +92,6 @@ view-init-work|Diduny/Features/Overview/OverviewLaunchCard.swift|private let rel
 view-init-work|Diduny/Features/PasteMark/PasteMarkTrace.swift|let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Diduny DEV")
 view-init-work|Diduny/Features/RecordingsLibrary/TranscribeChooserView.swift|let facts = { _ = whisper.downloadProgress; _ = parakeet.state; _ = speakerModel.state; return Self.readFacts() }()
 view-init-work|Diduny/Features/Settings/Audio/AudioTestPlayers.swift|let url = FileManager.default.temporaryDirectory.appendingPathComponent("test_system_audio_\(UUID().uuidString).wav")
-view-init-work|Diduny/Features/Settings/AudioSettingsView.swift|let url = FileManager.default.temporaryDirectory
 view-init-work|Diduny/Features/Settings/GeneralSettingsView.swift|let url = FileManager.default.temporaryDirectory
 view-init-work|Diduny/Features/Settings/ProvidersSettingsView.swift|@State private var addKey = AddKeyState(keyStore: ProviderKeyStore.shared, account: ElevenLabsAccountService.settings)
 view-init-work|Diduny/Features/Settings/ProvidersSettingsView.swift|private let keyStore = ProviderKeyStore.shared

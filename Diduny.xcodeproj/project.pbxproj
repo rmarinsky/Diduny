@@ -427,6 +427,7 @@
 		A54834A0C0E38D58020B70D6 /* CalendarSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4708FFCBA85750F57938D66 /* CalendarSettingsSection.swift */; };
 		A5A3D3AA007E37DB3B560F87 /* EngineCaptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 448E912109BEC01019197A85 /* EngineCaptions.swift */; };
 		A727545838E037DE92C02957 /* MotionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C56616959878819C819143 /* MotionPolicy.swift */; };
+		A729192BBDCB57728901FED9 /* MicTestControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B30D022EE1B744E66FB6101 /* MicTestControllerTests.swift */; };
 		A7F5CADFF3FC11FCA4261373 /* ImportedMediaAudioPreparerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1023A30E21CD6C2DF35A832B /* ImportedMediaAudioPreparerTests.swift */; };
 		A804FD4C2427569B1BFBE1FA /* UITestHarness.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8BEF6EAF1A1B5FD5BFBEFD /* UITestHarness.swift */; };
 		A8412D1016322B81163D5543 /* FloatingSurfacePlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E952560A42AFC9A3F776B0FF /* FloatingSurfacePlacementTests.swift */; };
@@ -958,6 +959,7 @@
 		597560336B64CEFC887F8373 /* GapSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GapSlider.swift; sourceTree = "<group>"; };
 		597B43DDFC01F1D8B1C89B33 /* AccountMergeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountMergeSheet.swift; sourceTree = "<group>"; };
 		5A2BFE3B5FF224B053339B94 /* PerfMeetingReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerfMeetingReplay.swift; sourceTree = "<group>"; };
+		5B30D022EE1B744E66FB6101 /* MicTestControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicTestControllerTests.swift; sourceTree = "<group>"; };
 		5B4AFAFBB376B839E41C6BDA /* ObjCExceptionCatcher.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ObjCExceptionCatcher.h; sourceTree = "<group>"; };
 		5BB82C6AA65CCAE741DEE523 /* LogoBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoBadgeView.swift; sourceTree = "<group>"; };
 		5BC620CF18F05B411A055C29 /* MeetingTracksWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingTracksWriter.swift; sourceTree = "<group>"; };
@@ -2372,6 +2374,7 @@
 				9442F9D0097DE2E6C3633411 /* MeetingsSettingsTests.swift */,
 				090EFBBB70C683F7202D3994 /* MeetingSwitchingTests.swift */,
 				0F055433BF24FCABE92A1F35 /* MeetingTranscriptLinesGoldenTests.swift */,
+				5B30D022EE1B744E66FB6101 /* MicTestControllerTests.swift */,
 				FC4F8124AB90506B4BE189D7 /* ModeEngineRulesTests.swift */,
 				11D5082853C0D7ADC54C890F /* ModelTableModelTests.swift */,
 				62C0BDA41E04D0B1DC815934 /* ModeSegmentsLayoutTests.swift */,
@@ -3378,6 +3381,7 @@
 				2F5EE933C79FD9865DB438B2 /* MeetingSwitchingTests.swift in Sources */,
 				9B189E1E38B78A9F441D2CCB /* MeetingTranscriptLinesGoldenTests.swift in Sources */,
 				961F2A5217909F6A2EEC05B2 /* MeetingsSettingsTests.swift in Sources */,
+				A729192BBDCB57728901FED9 /* MicTestControllerTests.swift in Sources */,
 				96038D3088C1CCBF32AA60F6 /* ModeEngineRulesTests.swift in Sources */,
 				84219BD6B6165CA946E0B1F1 /* ModeSegmentsLayoutTests.swift in Sources */,
 				8C4885F22AA2CCF83F32EFAD /* ModelTableModelTests.swift in Sources */,

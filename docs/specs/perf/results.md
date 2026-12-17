@@ -55,7 +55,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | CLIP-1 | Clipboard page and history palette | low | — | idle (clipboard page) | 7 | todo |
 | SET-1 | Settings and library views do no work in init / body | low-medium | LIB-0, LIB-3 | settings-open | 7 | todo |
 | SET-2 | Permission guide tracking loop | low | — | permission-guide (owner) | 4 | done |
-| SET-3 | Audio settings mic test | low-medium | — | settings-open | 4 | todo |
+| SET-3 | Audio settings mic test | low-medium | — | settings-open | 4 | done |
 | SET-4 | Typing test timer only while a test runs | low | — | typing (owner) | 4 | done |
 | LIB-5 | Delete journal format 2 under new file names (last, alone) | high | all storage items | library-large | 8 | todo |
 
@@ -478,6 +478,25 @@ against them.
 - Measure: the `meeting` scenario with the Apple engine needs Screen Recording and microphone
   permission → owner.
 - Owner checks: spec 6 (macOS 26+: 30 s Apple dictation, text as before; the log shows the analyzer format).
+
+## SET-3 — Audio settings microphone test
+
+- Assumptions: owner decision D-29 (recommended default applied): the microphone test stops by itself
+  after 30 s, saved as if Stop was pressed.
+- Change: `MicTestController` owns one stored task from Test to the saved clip: a second click does not
+  start twice; leaving the page during the start turns the microphone off; Stop while the microphone is
+  still starting still saves the clip; the recorder is created on the first Test. The level bar is its own
+  view (`MicTestLevelBar`), so level updates re-render only the bar, not the page. Strings and
+  accessibility identifiers are unchanged. `AudioTestPlayers.swift` holds the moved players.
+- Tests: `MicTestControllerTests` (7: leave during start turns the mic off, double click starts once, the
+  30 s limit saves the clip, Stop saves, Stop during start saves, a second test replaces the clip, no
+  recorder until the first test) with `AudioSettingsRenderTests`, `AudioSettingsTextTests`,
+  `AudioStartTimeoutTests`.
+- Guard: passes; allowlist −1 line (`view-init-work`, `AudioSettingsView.swift`).
+- Measure: `settings-open` needs the page open with a microphone test → owner. Idle (3-item cadence, NET-2 +
+  SMALL-1 + SET-3): cpu_avg_app 0.62 → 0.07, wakeups/s app 0.64 (baseline r2 4.12, median 1.90), footprint end 58.0 → 53.4 MB, busy_main 10 samples (top frame: the calendar minute clock, `CalendarConnection.menuClock`). compare.sh flags only `wakeups_per_s_coreaudiod` (346/s), which is the Mac's coreaudiod state, as in baseline r2 and every run since item 4.
+- Owner checks: spec 6 (Test/Stop/Play on the Meetings page; leave the page during a test → the microphone
+  indicator goes off; 30 s limit).
 
 ## Summary per scenario
 
