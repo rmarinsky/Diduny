@@ -316,9 +316,10 @@ against them.
 
 ## SET-2 — Permission guide tracking loop
 
-- Assumptions: the guide needs the 40 ms rate only while the System Settings window moves. Owner decision
-  P-04-4 (recommended default applied): the guide closes after 10 min without a visible Settings window
-  or 30 min in all.
+- Assumptions: the guide needs the 40 ms rate only while the System Settings window moves. Decision
+  P-04-4 (the guide closes after 10 min without a visible Settings window or 30 min in all) is not in
+  `00-README.md` §6, so the spec's fallback applies: the item first shipped the closing by mistake; the
+  correction commit turns it off (`guideClosesByItself = false`, code kept) until the owner answers.
 - Change: `nextTick` returns 40 ms within 1 s of a frame change (and while Settings launches), 250 ms
   while the guide is shown and Settings stands still, 1 s while Settings is minimized or on another Space,
   and `waitForActivation` while an unrelated app is frontmost: the loop then waits (no polling) until
@@ -776,8 +777,9 @@ against them.
 - Change: `RecordingsLibraryStorage.search(_:)` (nil for a blank query; the `matchesSearch` rule over each row's
   cached `searchKey`, rebuilt only for a row that changed) and `releaseSearchKeys()` when the page closes.
   `RecordingsLibraryView.matchingRecordings` is stored and rebuilt once per input change (`refreshMatches()`,
-  extracted `filtered(...)`), not three times per keystroke; typing filters after 180 ms (P-04-1), clearing
-  applies at once; the per-change lowercasing of every row (`rebuildSearchIndex`) no longer runs.
+  extracted `filtered(...)`), not three times per keystroke; the list filters on every keystroke (the 180 ms
+  pause, P-04-1, is not in `00-README.md` §6: first shipped by mistake, turned off in the correction commit,
+  `searchDebounce = nil`); the per-change lowercasing of every row (`rebuildSearchIndex`) no longer runs.
 - Unused after this change, kept and listed below: `RecordingsLibraryView.searchIndex`, `rebuildSearchIndex()`.
 - Tests: `LibrarySearchTests` (equivalence with `matchesSearch` on 300 generated + the adversarial queries over
   own and other-build rows, every 25th query through `matchesSearch` itself; blank query; one changed row

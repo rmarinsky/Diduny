@@ -4,17 +4,31 @@ import Foundation
 import Testing
 
 /// SET-2: the guide's tracking step. 40 ms while Settings moves, 250 ms while it stands still, 1 s while it
-/// is minimized, a pause while another app is frontmost, and limits of 3 s, 0.2 s, 10 min and 30 min.
+/// is minimized, a pause while another app is frontmost, limits of 3 s and 0.2 s, and (P-04-4 on) 10 min and 30 min.
 struct PermissionGuideTrackingTests {
     private typealias Controller = PermissionNavigatorController
     private let t0 = Date(timeIntervalSince1970: 1_000_000)
     private let frame = CGRect(x: 100, y: 100, width: 800, height: 600)
 
     private func tick(_ state: inout Controller.GuideTrackingState, frame: CGRect?, running: Bool, at seconds: TimeInterval,
-                      allowed: Bool = true) -> Controller.GuideTick
+                      allowed: Bool = true, closesByItself: Bool = true) -> Controller.GuideTick
     {
         Controller.nextTick(state: &state, frame: frame, settingsRunning: running, panelVisible: true,
-                            allowedAppFrontmost: allowed, now: t0.addingTimeInterval(seconds))
+                            allowedAppFrontmost: allowed, now: t0.addingTimeInterval(seconds), closesByItself: closesByItself)
+    }
+
+    /// P-04-4 waits for the owner: by default the guide stays open while Settings runs, as before SET-2.
+    @Test func byDefaultTheGuideDoesNotCloseByItself() {
+        #expect(Controller.guideClosesByItself == false)
+        var state = Controller.GuideTrackingState()
+        _ = Controller.nextTick(state: &state, frame: frame, settingsRunning: true, panelVisible: true,
+                                allowedAppFrontmost: true, now: t0)
+        let hidden = Controller.nextTick(state: &state, frame: nil, settingsRunning: true, panelVisible: true,
+                                         allowedAppFrontmost: true, now: t0.addingTimeInterval(601.01))
+        #expect(hidden == .keepPolling(after: .seconds(1)))
+        let late = Controller.nextTick(state: &state, frame: frame, settingsRunning: true, panelVisible: true,
+                                       allowedAppFrontmost: true, now: t0.addingTimeInterval(7200))
+        #expect(late == .keepPolling(after: .milliseconds(250)))
     }
 
     @Test func aMovingSettingsWindowIsFollowedEvery40msAndAStillOneEvery250ms() {

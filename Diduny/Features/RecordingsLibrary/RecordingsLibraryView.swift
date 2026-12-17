@@ -147,6 +147,10 @@ struct RecordingsLibraryView: View {
         }
     }
 
+    /// Pause after the last keystroke before the list filters (P-04-1, recommended 180 ms). nil until the
+    /// owner answers: the spec's fallback filters on every keystroke.
+    static let searchDebounce: Duration? = nil
+
     private func refreshMatches() {
         matchingRecordings = Self.filtered(storage.libraryRecordings, hits: storage.search(searchText), segment: segment,
                                            listFilter: listFilter, calendars: selectedCalendarIDs)
@@ -245,10 +249,10 @@ struct RecordingsLibraryView: View {
         .onChange(of: presentation) { SettingsStorage.shared.recordingsPresentation = presentation }
         .onChange(of: selectedDay) { refreshDay() }
         .onChange(of: zoom) { refreshDay() }
-        // Typing filters once, after a short pause (P-04-1); clearing the field applies at once.
+        // One filter per keystroke. A pause before filtering (P-04-1) waits for the owner: `searchDebounce`.
         .task(id: searchText) {
-            if !searchText.isEmpty {
-                try? await Task.sleep(for: .milliseconds(180))
+            if let pause = Self.searchDebounce, !searchText.isEmpty {
+                try? await Task.sleep(for: pause)
                 guard !Task.isCancelled else { return }
             }
             refreshMatches()

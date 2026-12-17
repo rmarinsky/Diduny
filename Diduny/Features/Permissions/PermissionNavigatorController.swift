@@ -214,7 +214,10 @@ final class PermissionNavigatorController {
     static let guideLaunchAllowance: TimeInterval = 3
     /// The guide closes this long after System Settings quits.
     static let guideQuitAllowance: TimeInterval = 0.2
-    /// The guide closes by itself after this long without a visible Settings window (owner decision P-04-4).
+    /// Whether the guide closes by itself after the two limits below (P-04-4). Off until the owner answers:
+    /// the spec's fallback ships the slower polling only.
+    nonisolated static let guideClosesByItself = false
+    /// The guide closes by itself after this long without a visible Settings window (P-04-4).
     static let guideHiddenLimit: TimeInterval = 10 * 60
     /// And after this long in all.
     static let guideLifetimeLimit: TimeInterval = 30 * 60
@@ -227,11 +230,12 @@ final class PermissionNavigatorController {
         settingsRunning: Bool,
         panelVisible: Bool,
         allowedAppFrontmost: Bool,
-        now: Date
+        now: Date,
+        closesByItself: Bool = guideClosesByItself
     ) -> GuideTick {
         let startedAt = state.startedAt ?? now
         state.startedAt = startedAt
-        if now.timeIntervalSince(startedAt) >= guideLifetimeLimit { return .dismiss }
+        if closesByItself, now.timeIntervalSince(startedAt) >= guideLifetimeLimit { return .dismiss }
         if let frame {
             state.everFoundSettings = true
             state.missingSince = nil
@@ -247,7 +251,7 @@ final class PermissionNavigatorController {
         if state.everFoundSettings, settingsRunning {
             let hiddenSince = state.hiddenSince ?? now
             state.hiddenSince = hiddenSince
-            if now.timeIntervalSince(hiddenSince) >= guideHiddenLimit { return .dismiss }
+            if closesByItself, now.timeIntervalSince(hiddenSince) >= guideHiddenLimit { return .dismiss }
             return .keepPolling(after: guideHiddenPollInterval)
         }
         let since = state.missingSince ?? now
