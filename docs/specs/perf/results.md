@@ -640,9 +640,18 @@ against them.
   the probe took 0.2–1.1 ms with the old blocking readers too, because they ran at utility QoS, whose cooperative
   queue is separate from the probe's; starvation stays unproven, as spec U6 says) and `test_noHandlerLeftAfterACancelledRun` (leak check: no handler left after EOF). `ProcessPipeRunnerTests`
   ran 10 times: 80 of 80 green. Tests: the 10 classes of b1 (174 tests, green).
+- c. Temp audio sweep, **implemented and OFF** (`RemoteMediaTempSweeper.isEnabled = false`; it deletes files: owner
+  decision D-5 / Q1, waiting for the owner). When on, once at launch and off the main actor, it removes only
+  `diduny-youtube-audio-*` folders older than 24 h by their newest content that no stored or current batch item
+  references; it logs counts only. Tests: `RemoteMediaTempSweeperTests` (3: off by default; old unreferenced removed,
+  referenced, fresh, other names and plain files kept, counts; a fresh file keeps an old folder) and every class that
+  uses the changed files (24 classes: 129 XCTest + 152 Swift Testing tests, green).
 - Guard: passes.
 - Measure: no `measure.sh` scenario. Stop → `pgrep yt-dlp` empty, and the temp folder sizes before and after a
   relaunch, are the owner's checks (spec 6 and 7).
+- Owner checks: D-5 answer (turn `RemoteMediaTempSweeper.isEnabled` on if yes); spec 6.1–6.3 (Stop during
+  "Retrieving captions" → Cancelled, no new temp folder, `pgrep yt-dlp` empty within 1 s; a completed item removes its
+  folder; a failed item keeps it and Retry reuses it), 6.4 only with D-5 approved.
 
 ## Summary per scenario
 

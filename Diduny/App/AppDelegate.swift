@@ -297,6 +297,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Log.app.error("Instance lock file could not be opened (errno \(code)); running without it")
             }
             RecordingQueueService.shared.resumeInterrupted()
+            // MOD-3c: off until the owner approves deleting old YouTube downloads (D-5).
+            RemoteMediaTempSweeper.sweepAtLaunchIfEnabled()
         }
         let launch = AppLaunchTracker.shared.begin()
         startRemoteDeletionQueue()
