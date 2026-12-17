@@ -148,9 +148,14 @@ actor SystemCalendarSource {
                     guard owner == nil || owner == request.owner else { continue }
                     let marker = CalendarBlocking.markerURL(sourceKey: key, owner: request.owner)
                     let wanted = notes(marker)
-                    let differs = event.url != marker || (request.rewriteNotes
-                        ? CalendarBlocking.noteText(in: event.notes) != CalendarBlocking.noteText(in: wanted)
-                        : (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty)
+                    // With the note on, the marker is in the notes: a server that drops or rewrites the URL
+                    // does not make the block differ (CAL-3). With the note off it lives only in the URL.
+                    let differs = request.note
+                        ? CalendarBlocking.needsRewrite(notes: event.notes, marker: marker, wanted: wanted,
+                                                        rewriteNotes: request.rewriteNotes)
+                        : event.url != marker || (request.rewriteNotes
+                            ? CalendarBlocking.noteText(in: event.notes) != CalendarBlocking.noteText(in: wanted)
+                            : (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty)
                     if differs {
                         event.url = marker
                         event.notes = wanted

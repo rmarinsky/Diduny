@@ -330,6 +330,85 @@ import XCTest
         XCTAssertEqual(CalendarBlocking.noteText(in: marker.absoluteString), "")
     }
 
+    // MARK: CAL-3 — a server that drops the URL does not make blocks rewrite on every pass
+
+    private func blockMarker(_ key: String = "abc") throws -> URL {
+        try XCTUnwrap(CalendarBlocking.markerURL(sourceKey: key, owner: "ab12cd34"))
+    }
+
+    func testURLDroppedButMarkerInNotesNeedsNoRewrite() throws {
+        let marker = try blockMarker()
+        let notes = CalendarBlocking.notes(text: "Focus", url: marker)
+        XCTAssertFalse(CalendarBlocking.needsRewrite(notes: notes, marker: marker, wanted: notes, rewriteNotes: false))
+        XCTAssertFalse(CalendarBlocking.needsRewrite(notes: notes, marker: marker, wanted: notes, rewriteNotes: true))
+    }
+
+    func testMarkerMissingFromNotesNeedsRewrite() throws {
+        let marker = try blockMarker()
+        XCTAssertTrue(CalendarBlocking.needsRewrite(notes: "Focus", marker: marker,
+                                                    wanted: CalendarBlocking.notes(text: "Focus", url: marker), rewriteNotes: false))
+        XCTAssertTrue(CalendarBlocking.needsRewrite(notes: nil, marker: marker,
+                                                    wanted: CalendarBlocking.notes(text: "Focus", url: marker), rewriteNotes: false))
+    }
+
+    func testMarkerOfAnotherSourceNeedsRewrite() throws {
+        let marker = try blockMarker(), other = try blockMarker("other")
+        XCTAssertTrue(CalendarBlocking.needsRewrite(notes: CalendarBlocking.notes(text: "Focus", url: other), marker: marker,
+                                                    wanted: CalendarBlocking.notes(text: "Focus", url: marker), rewriteNotes: false))
+        let unowned = try XCTUnwrap(CalendarBlocking.markerURL(sourceKey: "abc"))
+        XCTAssertTrue(CalendarBlocking.needsRewrite(notes: CalendarBlocking.notes(text: "Focus", url: unowned), marker: marker,
+                                                    wanted: CalendarBlocking.notes(text: "Focus", url: marker), rewriteNotes: false),
+                      "a block placed before owners existed gets this copy's marker once")
+    }
+
+    func testNoteOffMarkerOnlyNotesAreStable() throws {
+        let marker = try blockMarker()
+        XCTAssertFalse(CalendarBlocking.needsRewrite(notes: marker.absoluteString, marker: marker,
+                                                     wanted: marker.absoluteString, rewriteNotes: false))
+    }
+
+    func testNoteTurnedOffClearsTextOnce() throws {
+        let marker = try blockMarker()
+        XCTAssertTrue(CalendarBlocking.needsRewrite(notes: "Focus\n\n" + marker.absoluteString, marker: marker,
+                                                    wanted: marker.absoluteString, rewriteNotes: false))
+        XCTAssertFalse(CalendarBlocking.needsRewrite(notes: marker.absoluteString, marker: marker,
+                                                     wanted: marker.absoluteString, rewriteNotes: false))
+    }
+
+    func testNoteTextChangeRewritesOnlyWhenPending() throws {
+        let marker = try blockMarker()
+        let old = "Old\n\n" + marker.absoluteString, new = "New\n\n" + marker.absoluteString
+        XCTAssertFalse(CalendarBlocking.needsRewrite(notes: old, marker: marker, wanted: new, rewriteNotes: false),
+                       "another Mac's note text is not fought over")
+        XCTAssertTrue(CalendarBlocking.needsRewrite(notes: old, marker: marker, wanted: new, rewriteNotes: true))
+    }
+
+    func testRewrapByProviderIsNotAChange() throws {
+        let marker = try blockMarker()
+        let wanted = CalendarBlocking.notes(text: "In another meeting today", url: marker)
+        let rewrapped = "In another\nmeeting\r\n today\n" + marker.absoluteString + "\n"
+        XCTAssertFalse(CalendarBlocking.needsRewrite(notes: rewrapped, marker: marker, wanted: wanted, rewriteNotes: false))
+        XCTAssertFalse(CalendarBlocking.needsRewrite(notes: rewrapped, marker: marker, wanted: wanted, rewriteNotes: true))
+    }
+
+    /// A server that drops the URL after each save: the block is written once (its notes lacked the
+    /// marker), then never again.
+    func testProviderThatDropsTheURLGetsOneSave() throws {
+        let marker = try blockMarker()
+        let wanted = CalendarBlocking.notes(text: "Focus", url: marker)
+        var url: URL? = marker, notes: String? = "Focus" // placed by an older build: marker only in the URL
+        var saves = 0
+        for _ in 0 ..< 5 {
+            if CalendarBlocking.needsRewrite(notes: notes, marker: marker, wanted: wanted, rewriteNotes: false) {
+                url = marker; notes = wanted; saves += 1
+                url = nil // the server drops it again
+            }
+        }
+        XCTAssertEqual(saves, 1)
+        XCTAssertNil(url)
+        XCTAssertEqual(CalendarBlocking.sourceKey(url: url, notes: notes), "abc", "the block is still recognised")
+    }
+
     // MARK: Several copies of Diduny (another Mac, or DEV next to the release build)
 
     private func owned(_ id: String, _ key: String, _ target: CalendarBlocking.Target, by owner: String?,
