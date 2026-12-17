@@ -3,7 +3,6 @@ import Foundation
 import XCTest
 
 /// DICT-2: a Stop that comes before the realtime handshake leaves no live session behind.
-/// Safety net first (today's behaviour); the fix adds the Stop-during-connect cases.
 final class RealtimeStopBeforeHandshakeTests: XCTestCase {
     private func waitFor(_ timeout: TimeInterval = 2, _ condition: () -> Bool) async {
         let deadline = Date().addingTimeInterval(timeout)
@@ -26,6 +25,26 @@ final class RealtimeStopBeforeHandshakeTests: XCTestCase {
     }
 
     @MainActor
+    func test_voiceStopDuringConnectDisconnectsSharedService() async {
+        let delegate = AppDelegate()
+        let fake = SuspendingRealtimeService()
+        delegate.realtimeTranscriptionService = fake
+        let token = UUID()
+        delegate.voiceRealtimeConnectToken = token
+        delegate.voiceRealtimeConnectTask = Task { _ = try? await fake.connect() }
+        await waitFor { fake.isWaitingInConnect }
+
+        let result = await delegate.stopVoiceRealtimeSession(finalize: false)
+
+        XCTAssertEqual(fake.disconnectCalls, 1)
+        XCTAssertEqual(result.text, "")
+        XCTAssertNil(delegate.voiceRealtimeConnectToken)
+        XCTAssertNil(delegate.voiceRealtimeConnectTask)
+        fake.releaseConnect()
+        XCTAssertFalse(delegate.voiceRealtimeSessionEnabled)
+    }
+
+    @MainActor
     func test_voiceStopWithoutAConnectLeavesTheSharedServiceAlone() async {
         let delegate = AppDelegate()
         let fake = SuspendingRealtimeService()
@@ -35,12 +54,52 @@ final class RealtimeStopBeforeHandshakeTests: XCTestCase {
     }
 
     @MainActor
+    func test_translationStopDuringConnectDisconnects() async {
+        let delegate = AppDelegate()
+        let fake = SuspendingRealtimeService()
+        delegate.realtimeTranscriptionService = fake
+        delegate.translationRealtimeConnectToken = UUID()
+        delegate.translationRealtimeConnectionTask = Task { _ = try? await fake.connect() }
+        await waitFor { fake.isWaitingInConnect }
+
+        _ = await delegate.stopTranslationRealtimeSession(finalize: false)
+
+        XCTAssertEqual(fake.disconnectCalls, 1)
+        XCTAssertNil(delegate.translationRealtimeConnectToken)
+        fake.releaseConnect()
+        XCTAssertFalse(delegate.translationRealtimeSessionEnabled)
+    }
+
+    @MainActor
     func test_translationStopWithoutAConnectLeavesTheSharedServiceAlone() async {
         let delegate = AppDelegate()
         let fake = SuspendingRealtimeService()
         delegate.realtimeTranscriptionService = fake
         _ = await delegate.stopTranslationRealtimeSession(finalize: false)
         XCTAssertEqual(fake.disconnectCalls, 0)
+    }
+
+    /// Recording A was stopped and recording B started: A's late connect failure leaves B's audio delivery alone;
+    /// a failure of the current recording still clears it.
+    @MainActor
+    func test_lateTranslationFailureDoesNotClearNextRecordingAudio() {
+        let delegate = AppDelegate()
+        let mode: RecordingMode = .translation(targetLanguage: "EN")
+        let tokenA = UUID()
+        let tokenB = UUID()
+        delegate.translationRealtimeConnectToken = tokenB
+        delegate.audioRecorder.onRealtimeAudioData = { _ in }
+        delegate.translationRealtimeSessionEnabled = true
+
+        delegate.handleTranslationRealtimeConnectFailure(URLError(.timedOut), connectToken: tokenA, mode: mode)
+        XCTAssertNotNil(delegate.audioRecorder.onRealtimeAudioData)
+        XCTAssertTrue(delegate.translationRealtimeSessionEnabled)
+        XCTAssertNil(delegate.translationRealtimeConnectionError)
+
+        delegate.handleTranslationRealtimeConnectFailure(URLError(.timedOut), connectToken: tokenB, mode: mode)
+        XCTAssertNil(delegate.audioRecorder.onRealtimeAudioData)
+        XCTAssertFalse(delegate.translationRealtimeSessionEnabled)
+        XCTAssertNotNil(delegate.translationRealtimeConnectionError)
     }
 
     // MARK: CloudRealtimeService against a local server
@@ -76,4 +135,68 @@ final class RealtimeStopBeforeHandshakeTests: XCTestCase {
         XCTAssertEqual(server.openConnections, 0)
     }
 
+    @MainActor
+    func test_cancelledConnectTaskNeverOpensSocket() async throws {
+        let server = try LocalRealtimeServer(proxyReadyDelay: .seconds(1))
+        let box = PortBox()
+        box.port = try await server.start()
+        defer { server.stop() }
+        let service = makeService(box)
+        let started = Date()
+        let connect = Task { try await service.connect() }
+        connect.cancel()
+        await service.disconnect()
+        do {
+            try await connect.value
+            XCTFail("a cancelled connect must not succeed")
+        } catch {}
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
+        await waitFor { server.openConnections == 0 }
+        XCTAssertEqual(server.openConnections, 0)
+    }
+
+    @MainActor
+    func test_disconnectWhileWaitingForProxyReadyFailsAtOnce() async throws {
+        let server = try LocalRealtimeServer(proxyReadyDelay: nil)
+        let box = PortBox()
+        box.port = try await server.start()
+        defer { server.stop() }
+        let service = makeService(box)
+        let connect = Task { try await service.connect() }
+        await waitFor(5) { server.configsReceived == 1 }
+        let disconnected = Date()
+        await service.disconnect()
+        do {
+            try await connect.value
+            XCTFail("the connect must fail after disconnect")
+        } catch {}
+        XCTAssertLessThan(Date().timeIntervalSince(disconnected), 1)
+        await waitFor { server.openConnections == 0 }
+        XCTAssertEqual(server.openConnections, 0)
+    }
+
+    @MainActor
+    func test_staleConnectFailureDoesNotDisconnectNewerSession() async throws {
+        let silent = try LocalRealtimeServer(proxyReadyDelay: nil)
+        let ready = try LocalRealtimeServer()
+        let box = PortBox()
+        let silentPort = try await silent.start()
+        let readyPort = try await ready.start()
+        defer {
+            silent.stop()
+            ready.stop()
+        }
+        let service = makeService(box)
+        box.port = silentPort
+        let first = Task { try await service.connect() }
+        await waitFor(5) { silent.configsReceived == 1 }
+        await service.disconnect()
+        _ = try? await first.value
+
+        box.port = readyPort
+        try await service.connect()
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(ready.openConnections, 1, "the newer session stays connected")
+        await service.disconnect()
+    }
 }

@@ -69,6 +69,8 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
     private var isConnected = false
     private var isSessionEnding = false
     private var reconnectAttempt = 0
+    /// Bumped by each connect(); a failing older connect leaves a newer session alone (DICT-2). Guarded by lifecycleLock.
+    private var sessionGeneration = 0
     private let maxReconnectAttempts = 3
 
     private var languageHints: [String] = []
@@ -154,6 +156,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         translationConfig: RealtimeTranslationConfig? = nil,
         enableSpeakerDiarization: Bool = true
     ) async throws {
+        try Task.checkCancellation()
         self.languageHints = languageHints
         self.strictLanguageHints = strictLanguageHints
         self.audioConfig = audioConfig
@@ -167,6 +170,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         // during the connect handshake is delivered once the socket is up.
         lifecycleLock.lock()
         reconnectAttempt = 0
+        sessionGeneration &+= 1
         sessionActive = true
         pendingAudio.removeAll()
         didWarnPendingAudioOverflow = false
@@ -177,12 +181,16 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
     private func throwIfSessionEnded() throws {
         lifecycleLock.lock()
         defer { lifecycleLock.unlock() }
-        guard sessionActive else {
+        // A cancelled connect task (Stop beat the handshake) opens no socket either (DICT-2).
+        guard sessionActive, !Task.isCancelled else {
             throw RealtimeTranscriptionError.connectionFailed("Disconnected while connecting")
         }
     }
 
     private func connectWebSocket() async throws {
+        lifecycleLock.lock()
+        let generation = sessionGeneration
+        lifecycleLock.unlock()
         // Pre-check cached usage to avoid unnecessary connection attempt
         if let usage = await loadUsage(), !usage.hasUnlimitedAccess,
            let remaining = usage.remainingMs, remaining <= 0 {
@@ -316,6 +324,12 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
                     continuation.resume()
                     return
                 }
+                // disconnect() ran after the config was sent: fail now instead of waiting out the 10 s timeout.
+                guard sessionActive else {
+                    lifecycleLock.unlock()
+                    continuation.resume(throwing: RealtimeTranscriptionError.connectionFailed("Disconnected while connecting"))
+                    return
+                }
                 proxyReadyContinuation = continuation
                 proxyReadyTimeoutTask = Task { [weak self] in
                     try? await Task.sleep(for: .seconds(10))
@@ -327,7 +341,11 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
                 lifecycleLock.unlock()
             }
         } catch {
-            await disconnect()
+            // A newer connect() owns the service now: leave its session alone.
+            lifecycleLock.lock()
+            let isCurrent = sessionGeneration == generation
+            lifecycleLock.unlock()
+            if isCurrent { await disconnect() }
             throw error
         }
 

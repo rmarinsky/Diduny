@@ -30,7 +30,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | MEET-5 | Coalesce live tokens in meeting translation without changing saved text | medium | MEET-1 | meeting (translate) | 7 | todo |
 | MEET-6 | Measure ScreenCaptureKit vs Core Audio process tap (no switch) | low | — | audio-playing + bench | after 7 | todo |
 | DICT-1 | Speech gate analyses only the new chunk | low-medium | — | silent-dictation | 4 | done |
-| DICT-2 | Realtime session closed when Stop beats the handshake | medium | NET-1 | silent-dictation | 5 | todo |
+| DICT-2 | Realtime session closed when Stop beats the handshake | medium | NET-1 | silent-dictation | 5 | done |
 | DICT-3 | Keychain read once per recording in route resolution | medium | MEET-2 | silent-dictation | 7 | todo |
 | NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | todo |
 | NET-2 | One JSON decode per realtime frame | low | — | meeting | 4 | done |
@@ -523,6 +523,38 @@ against them.
 - Owner checks: D-4 answer (turn `removesEmptyFolderAfterFailedStartByDefault` on if yes); spec 6 (start a
   meeting without Screen Recording permission → same error, no phantom "needs recovery" row only with D-4
   on; a second meeting starts after a failed stop).
+
+## DICT-2 — Realtime session closed when Stop beats the handshake
+
+- Assumptions: none beyond the spec. Two commits: the server move with the safety net (`73909389`), then the fix.
+- Safety net (spec 3): `StopContractServer` moved unchanged to `DidunyTests/Support/LocalRealtimeServer.swift`
+  (with `openConnections` and `proxyReadyDelay`); `SuspendingRealtimeService` fake. On the unchanged code:
+  `RealtimeStopContractTests`, `test_normalStopAfterConnectDisconnectsOnce`,
+  `test_cloudConnectThenDisconnectClosesServerConnection` and the two "stop without a connect leaves the shared
+  service alone" tests were green.
+- Change: voice Stop before the handshake clears the token, cancels the connect task, then disconnects the
+  service (the shared cloud one too) when this recording started a connect. Translation gets a connect token
+  like voice; Stop clears it and disconnects on the not-enabled path; a late success or failure of a stopped
+  recording changes nothing (`handleTranslationRealtimeConnectFailure`). A stale connect closes only a
+  per-recording service (Apple, ElevenLabs). `CloudRealtimeService`: a cancelled connect opens no socket,
+  a disconnect while waiting for `proxy_ready` fails the wait at once (before: 10 s timeout), and a failed connect
+  disconnects only if no newer connect owns the service (`sessionGeneration`).
+- Tests: `RealtimeStopBeforeHandshakeTests` (10: stop during connect for voice and translation, late translation
+  failure keeps the next recording's audio, cancelled connect opens no socket, disconnect during the
+  `proxy_ready` wait fails at once, stale failure keeps the newer session) with the spec's classes
+  (`RealtimeStopContractTests`, `MeetingLiveLibraryRowTests`, `VoiceTranslationTests`,
+  `TranslationAfterStopTests`, `DictationEngineSwitchTests`) and every class that uses a changed type: 34 classes,
+  248 XCTest + 180 Swift Testing tests; the only failure is the known environment one.
+- Not written: the spec's leak check (weak accumulator and coalescer after a voice stop) and "no `.connected` status
+  reaches the panel". Both need `setupVoiceRealtimeTranscriptionIfNeeded` to run on the cloud route, which needs a
+  signed-in session (`AuthService.hasStoredSession`; signed out, Diduny Cloud routes to Whisper) that the test host
+  does not have. So the setup functions stay private (spec 4.1 was only for these tests); the tests set the
+  state a connect start leaves instead.
+- Guard: passes.
+- Measure: the `silent-dictation` tap variant and the `lsof` count need the microphone and a signed-in proxy
+  session → owner.
+- Owner checks: spec 6 (stop within 0.3 s → no established proxy connection within 5 s; dictation and voice
+  translation again at once work, with live words); spec 7 numbers.
 
 ## Summary per scenario
 

@@ -1066,10 +1066,17 @@ extension AppDelegate {
                     enableSpeakerDiarization: false
                 )
 
-                await MainActor.run {
-                    guard self.voiceRealtimeConnectToken == connectToken else { return }
+                let current = await MainActor.run {
+                    guard self.voiceRealtimeConnectToken == connectToken else { return false }
                     self.voiceRealtimeSessionEnabled = true
                     self.updateRecordingFeedbackConnectionStatus(.connected, mode: .voice)
+                    return true
+                }
+                guard current else {
+                    // Stop came first. A per-recording service (Apple, ElevenLabs) is closed here; the shared cloud
+                    // service is not, as the next recording may already use it (its own guards close it).
+                    if rtService !== self.realtimeTranscriptionService { await rtService.disconnect() }
+                    return
                 }
                 Log.transcription.info("Dictation RT connected")
             } catch {
@@ -1129,8 +1136,14 @@ extension AppDelegate {
         }
 
         guard wasEnabled else {
-            // Stop beat the handshake: make sure a late session_started doesn't leave a live session behind.
-            await dictationRealtimeService?.disconnect()
+            // Stop beat the handshake (DICT-2): invalidate the connect first, then close the session, also the shared
+            // cloud one, so a late proxy_ready leaves no live socket behind.
+            // Only when this recording started a connect: paths without a live stream leave the service alone.
+            let startedConnect = voiceRealtimeConnectToken != nil || voiceRealtimeConnectTask != nil
+            voiceRealtimeConnectToken = nil
+            voiceRealtimeConnectTask?.cancel()
+            voiceRealtimeConnectTask = nil
+            if startedConnect || dictationRealtimeService != nil { await rtService.disconnect() }
             return .empty
         }
 

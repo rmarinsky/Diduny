@@ -260,6 +260,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var translationRealtimeSessionEnabled: Bool = false
     var translationRealtimeConnectionError: String?
     var translationRealtimeConnectionTask: Task<Void, Never>?
+    /// Ties a translation connect result to its recording; Stop or the next start invalidates it (DICT-2).
+    var translationRealtimeConnectToken: UUID?
     var activeTranslationLanguagePair: TranslationLanguagePair?
     var activeMeetingTranslationLanguagePair: TranslationLanguagePair?
     var activeTranslationTargetLanguage: String?
