@@ -14,10 +14,21 @@ final class LocalRealtimeServer: @unchecked Sendable {
     private let sendFinished: Bool
     /// Delay before `proxy_ready`; nil never sends it.
     private let proxyReadyDelay: Duration?
+    /// Close code sent right after `proxy_ready` (for example 1001), or nil.
+    private let closeAfterReady: UInt16?
+    /// The first this many connections are dropped (TCP, no close frame) right after `proxy_ready`.
+    private var dropsAfterReady: Int
 
-    init(sendFinished: Bool = true, proxyReadyDelay: Duration? = .zero) throws {
+    init(
+        sendFinished: Bool = true,
+        proxyReadyDelay: Duration? = .zero,
+        closeAfterReady: UInt16? = nil,
+        dropsAfterReady: Int = 0
+    ) throws {
         self.sendFinished = sendFinished
         self.proxyReadyDelay = proxyReadyDelay
+        self.closeAfterReady = closeAfterReady
+        self.dropsAfterReady = dropsAfterReady
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
@@ -86,7 +97,7 @@ final class LocalRealtimeServer: @unchecked Sendable {
                 } else {
                     configs += 1
                     if proxyReadyDelay == .zero {
-                        send(#"{"type":"proxy_ready"}"#, on: connection)
+                        send(#"{"type":"proxy_ready"}"#, on: connection) { [self] in afterReady(connection) }
                     } else if let proxyReadyDelay {
                         let seconds = Double(proxyReadyDelay.components.seconds)
                             + Double(proxyReadyDelay.components.attoseconds) / 1e18
@@ -102,6 +113,19 @@ final class LocalRealtimeServer: @unchecked Sendable {
             } else {
                 receive(connection)
             }
+        }
+    }
+
+    /// Runs on `queue` after `proxy_ready` was sent: a close frame or a dropped connection when the test asks for one.
+    private func afterReady(_ connection: NWConnection) {
+        if let code = closeAfterReady {
+            let metadata = NWProtocolWebSocket.Metadata(opcode: .close)
+            metadata.closeCode = .protocolCode(NWProtocolWebSocket.CloseCode.Defined(rawValue: code) ?? .goingAway)
+            let close = NWConnection.ContentContext(identifier: "close", metadata: [metadata])
+            connection.send(content: nil, contentContext: close, isComplete: true, completion: .contentProcessed { _ in })
+        } else if dropsAfterReady > 0 {
+            dropsAfterReady -= 1
+            connection.forceCancel()
         }
     }
 

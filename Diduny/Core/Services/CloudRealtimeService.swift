@@ -629,6 +629,9 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         lifecycleLock.unlock()
     }
 
+    /// True while the 30 s ping loop runs (tests).
+    var isPingLoopRunningForTesting: Bool { pingTask != nil }
+
     // MARK: - Receive Loop
 
     private func startReceiveLoop() {
