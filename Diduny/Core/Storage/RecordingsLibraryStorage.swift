@@ -144,6 +144,21 @@ final class RecordingsLibraryStorage {
         return recordings.firstIndex { $0.id == id }
     }
 
+    /// Ids of `libraryRecordings` rows that match the query; nil means no filter (blank query).
+    /// The same rule as `Recording.matchesSearch`, over each row's cached search key (LIB-1a).
+    func search(_ query: String) -> Set<UUID>? {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return nil }
+        var hits = Set<UUID>()
+        for row in libraryRecordings where derived.searchKey(for: row).contains(needle) { hits.insert(row.id) }
+        return hits
+    }
+
+    /// The Recordings page closed: drop the lowercased copies; the next search builds them again.
+    func releaseSearchKeys() {
+        derived.releaseSearchKeys()
+    }
+
     /// Stats of recordings that were deleted (by retention or by hand) or never saved (see `UsageStatRow`).
     private(set) var archivedUsageStats: [UsageStatRow] = [] {
         didSet { cachedUsageRows = nil }

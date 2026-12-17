@@ -47,7 +47,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | LIB-0 | Library caching layer | low-medium | — | library-large | 6 | done |
 | LIB-2 | Cheap "has a transcript" | low | LIB-0 | library-large | 7 | done |
 | LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | todo |
-| LIB-1a | Search: one filter per query over cached keys | low | LIB-0 | library-large | 7 | todo |
+| LIB-1a | Search: one filter per query over cached keys | low | LIB-0 | library-large | 7 | done |
 | LIB-1b | FTS5 trigram index as an accelerator (gated) | medium | LIB-1a, gate | library-large | 7 | todo |
 | NOTE-1 | Notes: index by recording id; debounced checkbox write | low / medium | LIB-0, SC1 | library-large | 7 | todo |
 | LIB-4 | Row edits sync only the changed row | medium | NOTE-1 | library-large | 8 | todo |
@@ -768,6 +768,28 @@ against them.
 - Measure: one `library-large` run after LIB-1a covers LIB-2 and LIB-1a (see LIB-1a).
 - Owner checks: spec 6 (Copy on a transcribed row pastes the text with times and speakers; an unprocessed row
   shows Transcribe).
+
+## LIB-1a — Search: one filter per query over cached keys
+
+- Commits: safety net in the characterization commit (`e84d1be7` `LibrarySearchCharacterizationTests`, green on
+  the unchanged code), the fix.
+- Change: `RecordingsLibraryStorage.search(_:)` (nil for a blank query; the `matchesSearch` rule over each row's
+  cached `searchKey`, rebuilt only for a row that changed) and `releaseSearchKeys()` when the page closes.
+  `RecordingsLibraryView.matchingRecordings` is stored and rebuilt once per input change (`refreshMatches()`,
+  extracted `filtered(...)`), not three times per keystroke; typing filters after 180 ms (P-04-1), clearing
+  applies at once; the per-change lowercasing of every row (`rebuildSearchIndex`) no longer runs.
+- Unused after this change, kept and listed below: `RecordingsLibraryView.searchIndex`, `rebuildSearchIndex()`.
+- Tests: `LibrarySearchTests` (equivalence with `matchesSearch` on 300 generated + the adversarial queries over
+  own and other-build rows, every 25th query through `matchesSearch` itself; blank query; one changed row
+  rebuilds one key; other-build rows; `filtered` equals the old expression), the safety net and every class that
+  uses the changed files (34 classes: 271 XCTest + 152 Swift Testing tests, green; `LibrarySearchTests` run again after its speed-up, 6 tests green).
+- Search time (not a gate, `test_searchTimePerQuery_report`, Debug test host): 300 rows, about 40 ms per query.
+  That is above the spec's 16 ms bar, so LIB-1b (FTS5 index) is needed; it is gated and listed under Waiting
+  for owner.
+- Guard: passes.
+- Measure: `library-large` (Perf identity, 3 000 rows, 1 run, covers LIB-2 and LIB-1a; before = the LIB-0 run `bad559fe16`): `cpu_avg_app` 0.55 → 0.54, `busy_main_samples` 20 → 18, footprint 277.8 → 277.6 MB (the search keys are released when the page closes), compare.sh `verdict=ok`. Neither sample holds `TimedTranscriptRenderer`, search or `matchingRecordings` frames by name, so the scripted window does not isolate the typing cost; the unit tests prove one filter per query and one key build per changed row.
+- Owner checks: spec 6 (typing `зуст` updates once after typing stops; counts equal the old build; a word only
+  in an older transcript version is found; clearing returns the day view at once).
 
 ## Summary per scenario
 
