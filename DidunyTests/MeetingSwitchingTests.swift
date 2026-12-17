@@ -141,6 +141,18 @@ struct MeetingSwitchMachineTests {
         #expect(m.persistentNote == .offline)
     }
 
+    @Test("Words after a terminal drop clear No internet; the failed frame stays")
+    func wordsAfterDropClearOffline() {
+        var m = machine()
+        _ = m.handle(.dropped(id: 1, terminal: true, frame: 500))
+        #expect(m.persistentNote == .offline)
+        _ = m.handle(.wordsArrived)
+        #expect(m.persistentNote == nil)
+        #expect(m.history.spans[0].failedAtFrame == 500)
+        #expect(MeetingSwitchText.line(MeetingSwitchDisplay(machine: m), translateMeeting: false,
+                                       canUseAppleSpeech: false, canUseElevenLabs: false) == nil)
+    }
+
     @Test("Audio a reconnect lost becomes its own after-Stop span; the live engine goes on after it")
     func audioLost() {
         var m = machine()

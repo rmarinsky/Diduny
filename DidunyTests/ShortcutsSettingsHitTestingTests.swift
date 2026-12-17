@@ -246,6 +246,9 @@ struct ShortcutsSettingsHitTestingTests {
         harness.click(ShortcutRow.addMeetingChapter.enabledIdentifier)
         harness.waitUntil { store.enabled[.addMeetingChapter] == false }
         #expect(store.enabled[.addMeetingChapter] == false)
+        // The store changes at once; SwiftUI disables the field and the count on a later update
+        // (on macOS 27 after the click below was already delivered). Let that update land first.
+        _ = harness.waitUntil(timeout: 0.3) { false }
 
         harness.click(ShortcutRow.addMeetingChapter.pressCountIdentifier, atFraction: 0.5)
         harness.waitUntil(timeout: 0.5) { store.counts[.addMeetingChapter] == 2 }
