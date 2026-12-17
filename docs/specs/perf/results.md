@@ -33,7 +33,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | DICT-2 | Realtime session closed when Stop beats the handshake | medium | NET-1 | silent-dictation | 5 | todo |
 | DICT-3 | Keychain read once per recording in route resolution | medium | MEET-2 | silent-dictation | 7 | todo |
 | NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | todo |
-| NET-2 | One JSON decode per realtime frame | low | — | meeting | 4 | todo |
+| NET-2 | One JSON decode per realtime frame | low | — | meeting | 4 | done |
 | NET-3 | ElevenLabs reconnect backoff | medium | — | meeting | 5 | todo |
 | NET-4 | Cancel on every terminal path | low | NET-1 | silent-dictation | 5 | todo |
 | MOD-1 | Parakeet and speaker models unload when idle and under memory pressure | medium | — | idle (after batch) | 7 | todo |
@@ -433,6 +433,32 @@ against them.
 - Owner checks: spec 6.1–6.4 (16 s silent dictation cancels at ~15 s; 10 s silence then a sentence keeps
   its first word; same with Parakeet and Whisper; push-to-talk "test") and the `silent-dictation`
   scenario (needs microphone permission).
+
+## NET-2 — One JSON decode per realtime frame (2 commits)
+
+- Assumptions: the check order and meaning stay (proxy_ready, cleaned with a String text, a String error
+  without a `tokens` key — `null` counts as present —, then `RealtimeResponse`; invalid JSON or a
+  non-object logs "Parse error"). Non-UTF-8 binary frames stay ignored without a log.
+- Commit 1 (refactor): `RealtimeFrame.classify(_:)` with today's three `JSONSerialization` parses and the
+  `JSONDecoder` decode, verbatim order; `parseResponse` switches over it. `RealtimeResponse` and its token
+  are `Equatable`.
+- Commit 2: one `JSONDecoder` pass into a private envelope (`type`, `text`, `error` as `try?` Strings,
+  `hasTokensKey` via `contains`, the response decoded from the same decoder); text frames go to `Data`
+  without a String round trip; the 200-character log prefix is built only for unparseable frames.
+- Found bug (fixed in commit 2, both paths): a frame with a number beyond `Int` (for example
+  `"start_ms": 99999999999999999999`) crashed the app in `decodeIntIfPresent` (`Int(Double)` traps). Such a value
+  is now ignored (`Int(exactly:)`); a whole number beyond `Int` used as text stays its decimal text.
+- Tests: `RealtimeFrameTests` — every frame (proxy_ready variants, cleaned with/without text, error
+  shapes incl. `tokens: null`, all token key aliases, finished flags, duplicate keys, a number out of
+  range, non-objects, empty data) agrees with a test-side copy of the pre-NET-2 order (`legacyClassify`) on
+  both commits; `namedCases`; `classifyTenThousandTokenFrames` (timing). The real-frame fixture from a
+  DEV dictation (spec 3) was not recorded: it needs a microphone and cloud dictation → owner.
+- Guard: passes.
+- Measure: `classifyTenThousandTokenFrames` (10 000 two-token frames): 0.293 s with the old order (commit 1) →
+  0.241 s (commit 2), −18 %. The spec estimated about 3× fewer instructions; `JSONDecoder` itself dominates.
+  Live dictation scenarios need a microphone → owner.
+- Owner checks: spec 6 (cloud dictation shows live words and pastes cleaned text; cloud meeting) and the
+  real-frame fixture.
 
 ## Summary per scenario
 

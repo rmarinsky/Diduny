@@ -646,20 +646,19 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         switch message {
         case let .string(text):
             Log.transcription.debug("Cloud RT: received text message, \(text.utf8.count, privacy: .public) bytes")
-            parseResponse(text)
+            parseResponse(Data(text.utf8))
         case let .data(data):
             Log.transcription.debug("Cloud RT: received binary message, \(data.count, privacy: .public) bytes")
-            if let text = String(data: data, encoding: .utf8) {
-                parseResponse(text)
+            // Binary frames that are not UTF-8 are dropped without a log, as before.
+            if String(data: data, encoding: .utf8) != nil {
+                parseResponse(data)
             }
         @unknown default:
             break
         }
     }
 
-    private func parseResponse(_ text: String) {
-        guard let data = text.data(using: .utf8) else { return }
-
+    private func parseResponse(_ data: Data) {
         switch RealtimeFrame.classify(data) {
         case .proxyReady:
             lifecycleLock.lock()
@@ -687,6 +686,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             handleResponse(response)
 
         case .unparseable:
+            let text = String(decoding: data.prefix(800), as: UTF8.self)
             Log.transcription.error("Cloud RT: Parse error, text: \(text.prefix(200))")
         }
     }

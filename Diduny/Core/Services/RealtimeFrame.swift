@@ -13,21 +13,38 @@ enum RealtimeFrame: Equatable {
     /// Invalid JSON or not an object.
     case unparseable
 
+    /// One JSON decode per frame (NET-2); the checks keep their order: proxy_ready, cleaned, proxy error, response.
     static func classify(_ data: Data) -> RealtimeFrame {
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           json["type"] as? String == "proxy_ready" {
-            return .proxyReady
+        guard let envelope = try? decoder.decode(Envelope.self, from: data) else { return .unparseable }
+        if envelope.type == "proxy_ready" { return .proxyReady }
+        if envelope.type == "cleaned", let text = envelope.text { return .cleaned(text) }
+        if let error = envelope.error, !envelope.hasTokensKey { return .proxyError(error) }
+        return .response(envelope.response)
+    }
+
+    /// JSONDecoder keeps no state between decodes.
+    private static let decoder = JSONDecoder()
+
+    private struct Envelope: Decodable {
+        let type: String?
+        let text: String?
+        /// Only a String counts, as before.
+        let error: String?
+        /// True also for `"tokens": null`.
+        let hasTokensKey: Bool
+        let response: RealtimeResponse
+
+        private enum CodingKeys: String, CodingKey {
+            case type, text, error, tokens
         }
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           json["type"] as? String == "cleaned", let cleaned = json["text"] as? String {
-            return .cleaned(cleaned)
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            type = try? container.decode(String.self, forKey: .type)
+            text = try? container.decode(String.self, forKey: .text)
+            error = try? container.decode(String.self, forKey: .error)
+            hasTokensKey = container.contains(.tokens)
+            response = try RealtimeResponse(from: decoder)
         }
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let errorMsg = json["error"] as? String,
-           json["tokens"] == nil {
-            return .proxyError(errorMsg)
-        }
-        guard let response = try? JSONDecoder().decode(RealtimeResponse.self, from: data) else { return .unparseable }
-        return .response(response)
     }
 }
