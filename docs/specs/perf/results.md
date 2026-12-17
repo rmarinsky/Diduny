@@ -35,7 +35,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | todo |
 | NET-2 | One JSON decode per realtime frame | low | — | meeting | 4 | done |
 | NET-3 | ElevenLabs reconnect backoff | medium | — | meeting | 5 | done |
-| NET-4 | Cancel on every terminal path | low | NET-1 | silent-dictation | 5 | todo |
+| NET-4 | Cancel on every terminal path | low | NET-1 | silent-dictation | 5 | done |
 | MOD-1 | Parakeet and speaker models unload when idle and under memory pressure | medium | — | idle (after batch) | 7 | todo |
 | MOD-2 | Block-wise audio conversion for long files | medium | — | batch | 7 | todo |
 | MOD-3 | YouTube: cancel, pipe readers, temp audio sweep | low / medium | owner approval for the sweep | batch | 5 | todo |
@@ -580,6 +580,22 @@ against them.
 - Owner checks: spec 6 (own ElevenLabs key, meeting on ElevenLabs live, Wi-Fi off 20 s → "Reconnecting (n)", live
   text continues about 1 s after Wi-Fi is back); open question Q2 (a meeting may retry for about 22 minutes with
   `maxReconnects = 50`).
+
+## NET-4 — Cancel on every terminal path
+
+- Assumptions: none beyond the spec. One commit per fix, the ping loop with its safety net first (`c6b94af2`).
+- a. Ping loop: `endBufferingSession()` cancels the 30 s ping loop, so a session that ends on 402, 426, 1001 or after
+  the last reconnect pings nothing; the loop also exits once the service is gone. Safety net, green on the unchanged
+  code: the loop runs while connected and stops on disconnect; a reconnect after a dropped socket restarts it
+  (`LocalRealtimeServer` can now close after `proxy_ready` or drop a connection without a close frame).
+  New: `test_pingLoopStopsAfter1001Close`. Not written: the 426 case (the local server cannot answer the WebSocket
+  upgrade with an HTTP status) and the max-reconnects case (fixed 2 + 4 + 8 s delays, not injectable: a 14 s test);
+  both end in the same `endBufferingSession()` call as 1001. Tests: `NetTerminalPathTests` (3) and every class that
+  uses `CloudRealtimeService` (11 classes: 168 XCTest + 7 Swift Testing tests; the only failure is the known
+  environment one).
+- Guard: passes.
+- Measure: correctness item; one wakeup per 30 s per leaked loop before, none after (spec 7: small). The idle
+  checkpoint after item 19 is in NET-3.
 
 ## Summary per scenario
 

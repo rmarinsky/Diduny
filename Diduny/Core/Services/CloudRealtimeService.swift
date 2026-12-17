@@ -627,6 +627,9 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         pendingAudio.removeAll()
         flushingPendingAudio = false
         lifecycleLock.unlock()
+        // NET-4a: a session that ended on a close (402, 426, 1001, max reconnects) pings nothing.
+        pingTask?.cancel()
+        pingTask = nil
     }
 
     /// True while the 30 s ping loop runs (tests).
@@ -771,8 +774,8 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         pingTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
-                guard !Task.isCancelled else { break }
-                self?.webSocketTask?.sendPing { error in
+                guard !Task.isCancelled, let self else { break }
+                webSocketTask?.sendPing { error in
                     if let error {
                         Log.transcription.warning("Cloud RT: Ping failed - \(error.localizedDescription)")
                     }

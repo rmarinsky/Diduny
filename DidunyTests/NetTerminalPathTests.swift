@@ -55,4 +55,21 @@ final class NetTerminalPathTests: XCTestCase {
         XCTAssertTrue(service.isPingLoopRunningForTesting)
         await service.disconnect()
     }
+
+    /// A session the proxy ends with 1001 Going Away does not reconnect and pings nothing.
+    @MainActor
+    func test_pingLoopStopsAfter1001Close() async throws {
+        let server = try LocalRealtimeServer(closeAfterReady: 1001)
+        let port = try await server.start()
+        defer { server.stop() }
+        let service = makeService(port: port)
+        let statuses = Statuses()
+        service.setConnectionHandlers(onError: nil, onConnectionStatusChanged: { statuses.add($0) })
+        try? await service.connect()
+        await waitFor { statuses.all.contains(.disconnected) && !service.isPingLoopRunningForTesting }
+        XCTAssertTrue(statuses.all.contains(.disconnected), "statuses: \(statuses.all)")
+        XCTAssertFalse(service.isPingLoopRunningForTesting, "a session closed with 1001 pings nothing")
+        XCTAssertEqual(server.configsReceived, 1, "no reconnect after 1001")
+        await service.disconnect()
+    }
 }
