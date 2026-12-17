@@ -56,7 +56,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | SET-1 | Settings and library views do no work in init / body | low-medium | LIB-0, LIB-3 | settings-open | 7 | todo |
 | SET-2 | Permission guide tracking loop | low | — | permission-guide (owner) | 4 | todo |
 | SET-3 | Audio settings mic test | low-medium | — | settings-open | 4 | todo |
-| SET-4 | Typing test timer only while a test runs | low | — | typing (owner) | 4 | todo |
+| SET-4 | Typing test timer only while a test runs | low | — | typing (owner) | 4 | done |
 | LIB-5 | Delete journal format 2 under new file names (last, alone) | high | all storage items | library-large | 8 | todo |
 
 ## Pre-checks
@@ -277,6 +277,21 @@ against them.
 - Owner checks: spec 6.1–6.6 (notes right after a meeting transcript; within 60 s for the
   `updateRecording` path; a failed note retried ~5 min later; a deleted recording's note disappears within
   60 s; no `queueAutomaticNotes` in a 10 min idle `sample`).
+
+## SET-4 — Typing test timer only while a test runs
+
+- Assumptions: the page needs a live clock only from the first typed character until the text is
+  complete, or while a mistake waits for its fix; afterwards the numbers use `completedAt`.
+- Change: the always-on `Timer.publish(every: 0.25)` and its `.onReceive` are gone (unused after the
+  change); `.task(id: isClockRunning)` ticks `now` every 250 ms only while
+  `TypingTestView.isClockRunning(startedAt:completedAt:activeMistakeStartedAt:)` is true, and sets `now`
+  once when it stops. Leaving the page cancels the task.
+- Tests: `TypingSpeedMeasurementTests` (existing, C1) + `clockRunsOnlyDuringATest` (table: not started,
+  started, completed, completed with an active mistake).
+- Guard: passes; allowlist −1 line (`view-timer` for `TypingTestView.swift`).
+- Measure: idle 300 s, 1 run after IDLE-12, IDLE-11 and SET-4 (`idle-553f0540c4-SET-4.txt`): cpu_avg_app 0.62 → 0.53; wakeups/s app 4.12 → 0.81 against baseline r2 (same coreaudiod state, 342/s), 1.09 after IDLE-3; footprint end 58.0 → 56.9 MB; busy_main 2 samples (clipboard poll). The coreaudiod flag in compare.sh is the Mac, as before.
+- Owner checks: spec 6 (page open and untouched 10 s → Elapsed stays 0:00; typing ticks; a mistake ticks
+  Fix time; completion freezes; Reset zeros) and the `typing` scenario (owner-only in the README).
 
 ## Summary per scenario
 

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Diduny
 
@@ -70,5 +71,15 @@ struct TypingSpeedMeasurementTests {
 
         SettingsStorage.shared.typingSpeedWordsPerMinute = 42.4
         #expect(SettingsStorage.shared.typingSpeedWordsPerMinute == 42)
+    }
+
+    @Test("SET-4: the clock runs only while a test runs or a mistake waits for its fix")
+    func clockRunsOnlyDuringATest() {
+        let start = Date(timeIntervalSince1970: 100)
+        let end = Date(timeIntervalSince1970: 160)
+        #expect(!TypingTestView.isClockRunning(startedAt: nil, completedAt: nil, activeMistakeStartedAt: nil))
+        #expect(TypingTestView.isClockRunning(startedAt: start, completedAt: nil, activeMistakeStartedAt: nil))
+        #expect(!TypingTestView.isClockRunning(startedAt: start, completedAt: end, activeMistakeStartedAt: nil))
+        #expect(TypingTestView.isClockRunning(startedAt: start, completedAt: end, activeMistakeStartedAt: end))
     }
 }

@@ -101,7 +101,6 @@ view-init-work|Diduny/Features/Transcription/BatchTranscriptionProgressViews.swi
 view-init-work|Diduny/Features/Transcription/TranscriptionBatchesView.swift|let sessions = BrowserSessionStore.discover()
 view-init-work|Diduny/Features/Transcription/TranscriptionBatchesView.swift|private let appleSpeechReady = AppleBenchmarkEngine().availability() == .ready
 view-timer|Diduny/Features/Settings/Typing/TypingSettingsView.swift|private let accessibilityTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-view-timer|Diduny/Features/TypingTest/TypingTestView.swift|private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 transcript-access|Diduny/App/LibraryFixture.swift|count=2
 transcript-access|Diduny/Core/Models/Recording.swift|count=1
 transcript-access|Diduny/Core/Notes/RecordingNote.swift|count=5

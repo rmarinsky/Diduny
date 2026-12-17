@@ -42,7 +42,14 @@ struct TypingTestView: View {
     @State private var activeMistakeStartedAt: Date?
     @FocusState private var isInputFocused: Bool
 
-    private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
+    /// The clock ticks only while a test runs or a mistake waits for its fix.
+    nonisolated static func isClockRunning(startedAt: Date?, completedAt: Date?, activeMistakeStartedAt: Date?) -> Bool {
+        (startedAt != nil && completedAt == nil) || activeMistakeStartedAt != nil
+    }
+
+    private var isClockRunning: Bool {
+        Self.isClockRunning(startedAt: startedAt, completedAt: completedAt, activeMistakeStartedAt: activeMistakeStartedAt)
+    }
 
     private var sampleText: String {
         selectedLanguage.sampleText
@@ -109,8 +116,15 @@ struct TypingTestView: View {
         .onAppear {
             isInputFocused = true
         }
-        .onReceive(timer) { value in
-            now = value
+        .task(id: isClockRunning) {
+            guard isClockRunning else {
+                now = Date()
+                return
+            }
+            while !Task.isCancelled {
+                now = Date()
+                try? await Task.sleep(for: .milliseconds(250))
+            }
         }
         .onChange(of: selectedLanguage) { _, _ in
             resetTest()
