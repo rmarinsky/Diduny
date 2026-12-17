@@ -226,6 +226,11 @@ struct RecordingsLibraryView: View {
             openRequestedRecordingIfAvailable()
             openRequestedBatchComposerIfAvailable()
         }
+        .perfBridgeLibraryHooks(search: { searchText = $0 }, select: { index in
+            let rows = matchingRecordings
+            guard rows.indices.contains(index) else { return }
+            requestInspectorSelection(.recording(rows[index].id, parentBatchID: nil))
+        })
         .onChange(of: presentation) { SettingsStorage.shared.recordingsPresentation = presentation }
         .onChange(of: selectedDay) { refreshDay() }
         .onChange(of: zoom) { refreshDay() }

@@ -87,6 +87,7 @@
         /// Called at the end of `applicationDidFinishLaunching`.
         static func didFinishLaunching(_ appDelegate: AppDelegate) {
             if UITestHarness.listensToBridge { UITestBridge.shared.start() }
+            PerfBridge.startIfRequested()
             if UITestHarness.showsProbe { UITestProbe.shared.show(appState: appDelegate.appState) }
             TypingHintsUITestPreview.showIfRequested()
             UpdateStatus.shared.applyUITestingArgument()
