@@ -54,7 +54,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | LIB-6 | Long transcripts in a read-only TextKit 2 text view | medium | — | library-large | 7 | todo |
 | CLIP-1 | Clipboard page and history palette | low | — | idle (clipboard page) | 7 | todo |
 | SET-1 | Settings and library views do no work in init / body | low-medium | LIB-0, LIB-3 | settings-open | 7 | todo |
-| SET-2 | Permission guide tracking loop | low | — | permission-guide (owner) | 4 | todo |
+| SET-2 | Permission guide tracking loop | low | — | permission-guide (owner) | 4 | done |
 | SET-3 | Audio settings mic test | low-medium | — | settings-open | 4 | todo |
 | SET-4 | Typing test timer only while a test runs | low | — | typing (owner) | 4 | done |
 | LIB-5 | Delete journal format 2 under new file names (last, alone) | high | all storage items | library-large | 8 | todo |
@@ -313,6 +313,27 @@ against them.
 - Measure: `meeting --minimized` needs Screen Recording permission (blocked here, see baseline) → owner.
 - Owner checks: spec 6.1–6.3 (meter moves and drops to 0 when audio pauses; restore after 30 s minimized
   shows the level at once; notch meter as before) and the `meeting --minimized` numbers.
+
+## SET-2 — Permission guide tracking loop
+
+- Assumptions: the guide needs the 40 ms rate only while the System Settings window moves. Owner decision
+  P-04-4 (recommended default applied): the guide closes after 10 min without a visible Settings window
+  or 30 min in all.
+- Change: `nextTick` returns 40 ms within 1 s of a frame change (and while Settings launches), 250 ms
+  while the guide is shown and Settings stands still, 1 s while Settings is minimized or on another Space,
+  and `waitForActivation` while an unrelated app is frontmost: the loop then waits (no polling) until
+  Settings, an allowed agent or Diduny is active again. Launch allowance (3 s) and quit detection (0.2 s)
+  are time-based now, and `NSWorkspace.didTerminateApplicationNotification` for System Settings closes the
+  guide at once.
+- Tests: `PermissionGuideTrackingTests` (C1 table with today's constants, updated to the new rates) +
+  `aMovingSettingsWindowIsFollowedEvery40msAndAStillOneEvery250ms`,
+  `minimizedSettingsIsCheckedOnceASecondAndGivenUpAfterTenMinutes`, `anotherAppInFrontPausesTheLoop`,
+  `theGuideClosesAfterThirtyMinutes`; `SystemSettingsNavigatorPlacementTests`, `PermissionPromptTests`.
+- Guard: passes.
+- Measure: the `permission-guide` scenario is an owner check (README); it needs a permission dialog.
+- Owner checks: spec 6 (guide follows a drag; hides when Settings is minimized and returns within 1 s;
+  hides for Safari and comes back; grant → celebration and Diduny in front; quit Settings → guide closes)
+  and the `permission-guide` wakeups (expected ~25/s → ~1/s with Settings minimized).
 
 ## Summary per scenario
 
