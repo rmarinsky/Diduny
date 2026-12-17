@@ -1780,6 +1780,14 @@ final class RecordingsLibraryStorage {
         metadataWriteQueue.sync {}
     }
 
+    #if DEBUG
+        /// Tests: the rows the last library write wrote (after `flushPendingWrites` for async saves).
+        var lastSyncStatsForTests: LibraryDatabase.SyncStats {
+            let database = database
+            return metadataWriteQueue.sync { database.lastSyncStats }
+        }
+    #endif
+
     private func saveMetadataSynchronously() -> Bool {
         let snapshot = recordings
         let database = database
