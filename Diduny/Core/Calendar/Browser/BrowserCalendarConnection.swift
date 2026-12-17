@@ -1,5 +1,15 @@
 import SwiftUI
 
+/// How often the browser calendar timer ticks. The tick only asks `read()`; the sync session decides
+/// whether a read is due.
+enum BrowserCalendarTimerPolicy {
+    /// nil = no timer. 2 s during launch retries, 15 s once a read succeeded.
+    static func interval(enabled: Bool, connected: Bool, successes: Int) -> TimeInterval? {
+        guard enabled, connected else { return nil }
+        return successes == 0 ? 2 : 15
+    }
+}
+
 @MainActor final class BrowserCalendarConnection: ObservableObject {
     static let shared = BrowserCalendarConnection()
     @Published var connected = false
@@ -17,6 +27,7 @@ import SwiftUI
     private var target: BrowserTarget?
     private var access: ReadAccess?
     private var timer: Timer?
+    private var stopped = false
     private var observer: NSObjectProtocol?
     private var connectionKey: String?
     private var memory = BrowserEventMemory()
@@ -38,9 +49,7 @@ import SwiftUI
             }
         } catch { message = String(localized: "Could not restore the connection. Reading is paused: \(error.localizedDescription)") }
         enabled = BrowserCalendarSetting.resolve(stored: settings.browserCalendarStored, hasSavedConnection: saved != nil)
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.read() }
-        }
+        updateTimer()
         observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.read(force: true) }
         }
@@ -79,6 +88,7 @@ import SwiftUI
                 } catch { session.disconnect(); message = String(localized: "Could not save the connection. Reading has not started: \(error.localizedDescription)") }
             case .failure(let error): session.disconnect(); message = String(localized: "Connection was not created. \(error.localizedDescription) Select a calendar view with no event details open.")
             }
+            updateTimer()
         }
     }
     func disconnect() {
@@ -86,6 +96,7 @@ import SwiftUI
         target = nil; result = nil; lastAttempt = nil; successes = 0; memory.clear()
         do { try store.clear(); saved = nil; message = String(localized: "Disconnected. Saved consent was removed, reading stopped and in-memory calendar data cleared.") }
         catch { message = String(localized: "Reading stopped, but saved consent could not be removed. It may return after restart. Retry disconnecting: \(error.localizedDescription)") }
+        updateTimer()
     }
     func read(force: Bool = false) {
         guard enabled, connected, let saved, let key = connectionKey,
@@ -107,6 +118,7 @@ import SwiftUI
                 message = String(localized: "\(error.localizedDescription) Saved consent remains active.")
                 if successes == 0, launchRetries < 15 { launchRetries += 1; session.reopenInterval() }
             }
+            updateTimer()
         }
     }
     func openCalendar(browser: InstalledBrowser, profileID: String, url: URL) {
@@ -148,6 +160,7 @@ import SwiftUI
             access?.cancel(); access = nil; session.disconnect(); busy = false
             target = nil; result = nil; lastAttempt = nil; successes = 0; memory.clear()
         }
+        updateTimer()
     }
     /// Events remembered from successful reads whose times overlap the range.
     /// A later read replaces only the days it actually shows, so yesterday and tomorrow stay.
@@ -165,8 +178,27 @@ import SwiftUI
         try? store.saveMeetings(memory.stored())
     }
 
+    /// The interval of the running timer, nil when none runs. For tests.
+    var timerInterval: TimeInterval? { timer?.timeInterval }
+
+    /// Runs the timer only while reading is on and a window is connected (IDLE-9).
+    private func updateTimer() {
+        let wanted = stopped ? nil : BrowserCalendarTimerPolicy.interval(enabled: enabled, connected: connected, successes: successes)
+        guard wanted != timer?.timeInterval else { return }
+        timer?.invalidate()
+        timer = nil
+        guard let wanted else { return }
+        let timer = Timer(timeInterval: wanted, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.read() }
+        }
+        timer.tolerance = wanted * 0.1
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
     func stop() {
-        access?.cancel(); session.disconnect(); timer?.invalidate()
+        stopped = true
+        access?.cancel(); session.disconnect(); timer?.invalidate(); timer = nil
         if let observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
     }
 }

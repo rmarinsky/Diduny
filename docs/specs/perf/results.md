@@ -15,7 +15,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-6 | One listen-only CGEventTap for keys | high | — | idle | — | deferred by spec |
 | IDLE-7 | Vocabulary evidence written at most every 30 s (SC1 DebouncedFileWriter) | low | SC1 | typing (owner) | 7 | todo |
 | IDLE-8 | agent_status.json only when the queue changes | low | — | idle | 4 | done |
-| IDLE-9 | Browser-calendar timer only while enabled and connected | low | — | idle | 4 | todo |
+| IDLE-9 | Browser-calendar timer only while enabled and connected | low | — | idle | 4 | done |
 | IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | todo |
 | IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | todo |
 | IDLE-12 | Compaction and remote-deletion retries on the system scheduler | low | SC5 | idle | 4 | todo |
@@ -161,6 +161,25 @@ against them.
 - Measure: idle 300 s, 1 run (`idle-6ccee7c949-IDLE-8.txt`): cpu_avg_app 0.62 → 0.60; wakeups/s app 4.12 → 2.97 against baseline r2, the baseline run with the same coreaudiod state (342 wakeups/s; r1 and r3 had 1/s and app wakeups 1.90 and 0.41). Within the noise of the 3 baseline runs; the 2 s status timer no longer shows in the sample. busy_main 11 samples (baseline r3: 13), top frame `BrowserCalendarConnection.read` from the 2 s browser-calendar timer (IDLE-9).
 - Owner checks: spec 6.1–6.3 (file time does not move while idle; `diduny status` follows a
   transcription and a notes queue).
+
+## IDLE-9 — Browser-calendar timer only while enabled and connected
+
+- Assumptions: `read()` already returns at once when reading is off or no window is connected, so the
+  2 s tick did nothing for users without a browser calendar. The sync session (not the timer) decides
+  when a read is due, so a slower tick after the first success only moves reads from 60–62 s to 60–75 s.
+- Change: pure `BrowserCalendarTimerPolicy.interval(enabled:connected:successes:)` (nil / 2 s / 15 s);
+  `updateTimer()` runs it after init, connect, disconnect, `setEnabled` and each read; the timer has
+  10 % tolerance and runs in `.common` mode; `stop()` keeps it off. The P07/EC7 part (stopping the timer
+  after the first success) is not done here, as the spec says.
+- Cadence after the first successful read: every 60–75 s (was 60–62 s).
+- Tests: `BrowserCalendarConnectionTimerTests` — safety net `notConnectedReadDoesNothing` (C1), `policy`,
+  `noTimerWithoutAConnection`. `restoredConnectionStartsTheRetryTimer` and `disconnectStopsTheTimer` were
+  not added: the spec marks a forced read without a browser in the test host UNVERIFIED (it drives
+  Accessibility on a browser window), so the policy test covers those states, as the spec allows.
+- Guard: passes.
+- Measure: idle, measured once for IDLE-9, IDLE-10 and IDLE-3 after IDLE-3 (3-item cadence; see IDLE-3).
+- Owner checks: spec 6.1–6.4 (feature off → no `read` frames in `sample`; a connected Google tab keeps
+  updating about once a minute; relaunch finds the window within seconds; disconnect stops reads).
 
 ## Summary per scenario
 
