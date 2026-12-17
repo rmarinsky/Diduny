@@ -11,7 +11,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-2 | Call detection reads windows only after a trigger | low-medium | IDLE-1 | idle | 7 | done |
 | IDLE-3 | Clipboard history: slower poll when the user is away | low | — | idle | 4 | done |
 | IDLE-4 | Edge tab reveal without a global mouse-move monitor | medium | SC3 | mouse (owner) | 7 | plan-B-done |
-| IDLE-5 | Selection button: monitors only when they can act | medium | SC4 | idle | 7 | todo |
+| IDLE-5 | Selection button: monitors only when they can act | medium | SC4 | idle | 7 | done |
 | IDLE-6 | One listen-only CGEventTap for keys | high | — | idle | — | deferred by spec |
 | IDLE-7 | Vocabulary evidence written at most every 30 s (SC1 DebouncedFileWriter) | low | SC1 | typing (owner) | 7 | done |
 | IDLE-8 | agent_status.json only when the queue changes | low | — | idle | 4 | done |
@@ -930,6 +930,32 @@ against them.
 - Measure: the reveal cost is per mouse move; no scripted pointer scenario exists (spec 7 `mouse`), so the
   number waits for the owner. Pointer still: no change by design.
 - Owner checks: spec 6 steps 1–2 and 5–7 for plan B; steps 3–4 and 8 decide plan A.
+
+## IDLE-5 — Selection button: monitors only when they can act
+
+- Decision: D-19 (a drag that ends where it started no longer counts as a selection) is in `00-README.md` §6
+  with recommended "yes": applied (the drag is measured between mouse down and up; no `.leftMouseDragged`).
+- Commits: safety net in the characterization commit (`e84d1be7`: the `GlobalEventMonitoring` seam and
+  `SelectionActionsMonitorCharacterizationTests` pinning today's masks, green on the unchanged code); the fix,
+  which replaces that file by `SelectionActionsMonitorTests` with the new expected masks (spec 5).
+- Change: `start()` installs no monitor by itself; `updateMonitors()` (after `showChip`, at the end of every
+  `hideAll`, after a screenshot's mouse-up and when the setting changes from Settings › Mistyping) installs the
+  global mouse monitor with `[leftMouseDown, leftMouseUp]` while the feature is on, plus right/other click and
+  scroll while the button or the "Rewrite?" offer shows; the key monitor only while the feature is on; the local
+  monitor while either. With the feature off and nothing shown, clicks, scrolls and keys elsewhere no longer wake
+  Diduny. The AXObserver part stays DEFERRED (spec 4.4).
+- Tests: `SelectionActionsMonitorTests` (feature off: no monitors; on: down/up and keys, no scroll or drag;
+  the offer adds the dismiss events and `hideAll` removes them; toggling the setting reinstalls),
+  `SelectionActionRulesTests`, `TypingSettingsModelTests` (3 suites, 38 Swift Testing tests, green). No UI test
+  exists for selections in other apps (spec 5).
+- Guard: passes.
+- Measure: idle checkpoint (DEV identity, 300 s, item 34, `idle-fd76a46590-IDLE-5.txt` vs baseline median):
+  `cpu_avg_app` 0.62 → 0.06, wakeups 1.90 → 0.50/s, footprint end 58.0 → 56.3 MB, `busy_main_samples` 1.
+  compare.sh flags `wakeups_per_s_coreaudiod` (350/s, the Mac's state, as in baseline run 2) and
+  `wakeups_per_s_windowserver` (774/s; 0.01–0.03 in every other checkpoint): both are system processes, not
+  Diduny, and Diduny's own wakeups stay at 0.50/s, so this is the Mac's display activity during the run.
+  The per-click cost needs a click/scroll scenario (owner).
+- Owner checks: spec 6 matrix (Teams, Slack, Chrome, VS Code, Notes; the offer with the feature off; ⌘⇧4).
 
 ## Summary per scenario
 

@@ -4,6 +4,17 @@ import Carbon.HIToolbox
 import PapugaKit
 import SwiftUI
 
+extension SelectionActionRules {
+    /// The global mouse events the selection button needs (IDLE-5): the left down and up to see a selection
+    /// while the feature is on; while something shows, also the events that dismiss it.
+    static func globalMouseMask(enabled: Bool, visible: Bool) -> NSEvent.EventTypeMask {
+        var mask: NSEvent.EventTypeMask = []
+        if enabled { mask.formUnion([.leftMouseDown, .leftMouseUp]) }
+        if visible { mask.formUnion([.leftMouseDown, .leftMouseUp, .rightMouseDown, .otherMouseDown, .scrollWheel]) }
+        return mask
+    }
+}
+
 /// The button that shows after text is selected with the mouse in another app, and its menu: Switch layout,
 /// Translate, Translate and Rewrite by the AI provider (the result shows in the menu first), Add to vocabulary, Copy. Both panels never take focus, so the app keeps its selection and the
 /// actions work on it. While they show, a key tap takes Return, the arrows and Esc; any other key hides them.
@@ -64,7 +75,11 @@ final class SelectionActionsController {
     private var monitor: Any?
     private var localMonitor: Any?
     private var mouseDownPoint: NSPoint?
-    private var dragged = false
+    /// The mask of the global mouse monitor now; empty when none is installed (IDLE-5).
+    private var globalMouseMask: NSEvent.EventTypeMask = []
+    private var isStarted = false
+    /// The button (or the offer) shows; set by `showChip`, cleared by `hideAll`.
+    private var isShowing = false
     private var selection: Selection?
     private var chipPanel: Panel?
     private var menuPanel: Panel?
@@ -103,22 +118,8 @@ final class SelectionActionsController {
     }
 
     func start() {
-        guard monitor == nil else { return }
-        monitor = monitors.addGlobal(
-            [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown, .scrollWheel]
-        ) { [weak self] event in
-            MainActor.assumeIsolated { self?.handleMouse(event) }
-        }
-        // The live panel's transcript: a global monitor never sees Diduny's own windows.
-        localMonitor = monitors.addLocal([.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
-            if event.window is EdgeCommandPanel {
-                MainActor.assumeIsolated { self?.handleMouse(event, inDiduny: true) }
-            }
-            return event
-        }
-        keyMonitor = monitors.addGlobal([.keyDown, .flagsChanged]) { [weak self] event in
-            MainActor.assumeIsolated { self?.handleKeyForSelection(event) }
-        }
+        guard !isStarted else { return }
+        isStarted = true
         // Another app or Space: the selection the button belongs to is no longer in front.
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
@@ -132,6 +133,61 @@ final class SelectionActionsController {
                     self.hideAll()
                 }
             })
+        }
+        updateMonitors()
+    }
+
+    /// Settings > Mistyping > Selected text was switched: the monitors follow.
+    func selectionSettingChanged() {
+        guard isStarted else { return }
+        updateMonitors()
+    }
+
+    /// Only the monitors that can act now (IDLE-5): with the feature on, the left mouse down and up and the
+    /// keys; while the button or the offer shows (or a screenshot waits for its mouse-up), the events that
+    /// dismiss it too. With the feature off and nothing shown, none: a click or a scroll elsewhere does not
+    /// wake Diduny.
+    private func updateMonitors() {
+        guard isStarted else { return }
+        let enabled = settings.selectionActionsEnabled
+        let visible = isShowing || takingScreenshot
+        let mask = SelectionActionRules.globalMouseMask(enabled: enabled, visible: visible)
+        if mask != globalMouseMask {
+            if let monitor {
+                monitors.remove(monitor)
+                self.monitor = nil
+            }
+            globalMouseMask = mask
+            if !mask.isEmpty {
+                monitor = monitors.addGlobal(mask) { [weak self] event in
+                    MainActor.assumeIsolated { self?.handleMouse(event) }
+                }
+            }
+        }
+        // The live panel's transcript: a global monitor never sees Diduny's own windows. A click there also
+        // dismisses a shown offer, as before.
+        if enabled || visible {
+            if localMonitor == nil {
+                localMonitor = monitors.addLocal([.leftMouseDown, .leftMouseUp]) { [weak self] event in
+                    if event.window is EdgeCommandPanel {
+                        MainActor.assumeIsolated { self?.handleMouse(event, inDiduny: true) }
+                    }
+                    return event
+                }
+            }
+        } else if let localMonitor {
+            monitors.remove(localMonitor)
+            self.localMonitor = nil
+        }
+        if enabled {
+            if keyMonitor == nil {
+                keyMonitor = monitors.addGlobal([.keyDown, .flagsChanged]) { [weak self] event in
+                    MainActor.assumeIsolated { self?.handleKeyForSelection(event) }
+                }
+            }
+        } else if let keyMonitor {
+            monitors.remove(keyMonitor)
+            self.keyMonitor = nil
         }
     }
 
@@ -173,22 +229,21 @@ final class SelectionActionsController {
     private func handleMouse(_ event: NSEvent, inDiduny: Bool = false) {
         guard !pinnedForUITesting else { return }
         if takingScreenshot {
-            if event.type == .leftMouseUp { takingScreenshot = false }
+            if event.type == .leftMouseUp {
+                takingScreenshot = false
+                updateMonitors()
+            }
             return
         }
         switch event.type {
         case .leftMouseDown:
             hideAll()
             mouseDownPoint = NSEvent.mouseLocation
-            dragged = false
-        case .leftMouseDragged:
-            if let start = mouseDownPoint, hypot(NSEvent.mouseLocation.x - start.x, NSEvent.mouseLocation.y - start.y) > 4 {
-                dragged = true
-            }
         case .leftMouseUp:
+            // A drag is measured between the down and the up (IDLE-5: no drag events are watched).
+            let dragged = SelectionActionRules.dragged(from: mouseDownPoint, to: NSEvent.mouseLocation)
             let isSelectionGesture = dragged || event.clickCount >= 2
             mouseDownPoint = nil
-            dragged = false
             guard isSelectionGesture, settings.selectionActionsEnabled else { return }
             let mouse = NSEvent.mouseLocation
             task?.cancel()
@@ -378,6 +433,8 @@ final class SelectionActionsController {
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         startKeyTap()
+        isShowing = true
+        updateMonitors()
         DispatchQueue.main.async { self.model.logoShown = true }
         task = Task { [weak self] in
             guard let self else { return }
@@ -942,7 +999,11 @@ final class SelectionActionsController {
 
     // MARK: - Panels
 
-    private func hideAll(animated: Bool = true) {
+    func hideAll(animated: Bool = true) {
+        defer {
+            isShowing = false
+            updateMonitors()
+        }
         task?.cancel()
         hoverTask?.cancel()
         stopKeyTap()
