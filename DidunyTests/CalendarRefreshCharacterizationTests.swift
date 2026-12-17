@@ -76,6 +76,9 @@ import XCTest
         XCTAssertNotNil(connection.error)
     }
 
+    // testRefreshDuringARunningReadIsDroppedToday: today's behaviour (1 read); CAL-2 makes it 2 and replaces
+    // this test (CalendarConnectionRefreshTests.testRefreshDuringARunningReadRunsOnceMore).
+
     // testEveryRefreshRunsOneBlockPassWhenBlockingIsOn: today's behaviour; CAL-1 changes the count to 1
     // and replaces this test (CalendarConnectionRefreshTests).
 

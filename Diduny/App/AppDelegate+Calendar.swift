@@ -20,6 +20,12 @@ extension AppDelegate {
             guard let self else { return }
             Task { @MainActor in await self.calendarRecordingLinker.run(storage: .shared, connection: .shared) }
         }
+        // A store change may be weeks ahead, outside the 8 days a read compares: the recordings it may
+        // match are tried once per burst, also when the read is equal (CAL-2).
+        connection.onStoreChange = { [weak self] in
+            guard let self else { return }
+            Task { @MainActor in await self.calendarRecordingLinker.run(storage: .shared, connection: .shared) }
+        }
         connection.onTick = { [weak self] in
             self?.offerStopIfLinkedMeetingEnded()
             self?.runLinkerIfLibraryChanged()
@@ -27,11 +33,13 @@ extension AppDelegate {
         connection.refreshBrowserCalendar = { BrowserCalendarConnection.shared.read() }
         connection.start()
         _ = BrowserCalendarConnection.shared
+        // EventKit posts bursts of these for one sync: one read and one Busy block pass after the burst (CAL-2).
         calendarStoreObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in
-                self?.calendarRecordingLinker.calendarChanged()
-                // A store change may be weeks ahead, outside the 8 days a read compares: plan blocks again (CAL-1).
-                await CalendarConnection.shared.refresh(force: true)
+            MainActor.assumeIsolated {
+                // Recordings of the last 30 days that matched nothing are tried again; older ones once per
+                // launch and after a calendar selection change (D-25).
+                self?.calendarRecordingLinker.calendarChanged(since: Date().addingTimeInterval(-30 * 86400))
+                CalendarConnection.shared.storeChanged()
             }
         }
         calendarWakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in

@@ -209,6 +209,18 @@ enum CalendarBlocking {
         (notes ?? "").split(whereSeparator: \.isWhitespace).filter { !$0.hasPrefix("diduny://block") }.joined(separator: " ")
     }
 
+    /// Whether a placed block's notes must be written. The URL alone never triggers a write: some servers
+    /// drop or rewrite it, and rewriting on every pass loops (CAL-3). The marker of this source and owner
+    /// must be in the notes, where servers keep it; then the readable text decides, as before.
+    static func needsRewrite(notes: String?, marker: URL?, wanted: String?, rewriteNotes: Bool) -> Bool {
+        let markerInNotes = marker.map { marker in
+            (notes ?? "").split(whereSeparator: \.isWhitespace).contains { $0 == marker.absoluteString }
+        } ?? true
+        if !markerInNotes { return true }
+        let have = noteText(in: notes), want = noteText(in: wanted)
+        return rewriteNotes ? have != want : have.isEmpty != want.isEmpty
+    }
+
     /// The marker Diduny puts in a block's URL and notes. Blocks are never sources.
     static func markerURL(sourceKey: String, owner: String? = nil) -> URL? {
         var components = URLComponents()
@@ -287,5 +299,7 @@ struct CalendarBlockResult: Equatable, Sendable {
     /// Source key → accounts that hold its block now.
     var blockedIn: [String: Set<String>] = [:]
     var failures = 0
+    /// Saves and removals that went through in this pass (CAL-2 loop guard).
+    var applied = 0
     var count: Int { blockedIn.values.reduce(0) { $0 + $1.count } }
 }
