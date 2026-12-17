@@ -16,7 +16,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-7 | Vocabulary evidence written at most every 30 s (SC1 DebouncedFileWriter) | low | SC1 | typing (owner) | 7 | todo |
 | IDLE-8 | agent_status.json only when the queue changes | low | — | idle | 4 | done |
 | IDLE-9 | Browser-calendar timer only while enabled and connected | low | — | idle | 4 | done |
-| IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | todo |
+| IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | done |
 | IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | todo |
 | IDLE-12 | Compaction and remote-deletion retries on the system scheduler | low | SC5 | idle | 4 | todo |
 | CAL-1 | Calendar reads only when something can change; one block pass per change | medium | — | calendar | 7 | todo |
@@ -180,6 +180,31 @@ against them.
 - Measure: idle, measured once for IDLE-9, IDLE-10 and IDLE-3 after IDLE-3 (3-item cadence; see IDLE-3).
 - Owner checks: spec 6.1–6.4 (feature off → no `read` frames in `sample`; a connected Google tab keeps
   updating about once a minute; relaunch finds the window within seconds; disconnect stops reads).
+
+## IDLE-10 — `AgentSettingsSync`: KVO on its keys, folder watch kept
+
+- Assumptions: only the 14 keys in `SettingsStorage.agentSyncedDefaultsKeys` feed `settings.json`; none
+  contains a dot, so KVO key paths work. The folder watcher still covers edits of the file itself.
+- Change: a private `DefaultsKeysObserver` (KVO on the synced keys, hops to main) replaces the
+  `UserDefaults.didChangeNotification` observer, so other defaults writes (selection button counter,
+  clipboard settings) no longer read and rebuild the file. `writeFile()` compares with what Diduny last
+  wrote, kept in memory (still persisted for the launch comparison); launch and the file-edit path still
+  compare with the file on disk (`force`). An injectable `readFile` lets tests count reads.
+- Found while testing: when Diduny's own file write and the next setting change fall in one 0.3 s burst,
+  the burst is handled as a file edit, sees its own write and stopped there, so that change never reached
+  the file. The old observer hid it: writing `lastWritten` to UserDefaults fired it once more. The
+  file-edit path now writes the settings in use when it sees Diduny's own write
+  (`eachSyncedSettingTriggersAWrite` failed for every second key without it).
+- Tests: `AgentSettingsSyncTests` — safety net (C1) `aSettingChangeReachesTheFile`,
+  `aFileEditIsAppliedAndProblemsListed`, `aDeletedFileIsWrittenAgain`; new `unrelatedDefaultsWritesDoNothing`,
+  `eachSyncedSettingTriggersAWrite`, `favoriteLanguagesChangeUpdatesSpeechLanguagesInTheFile`.
+  `anExternalProcessStyleWriteIsSeen` was dropped: the spec marks KVO between two `UserDefaults` objects
+  in one process UNVERIFIED (owner check 6.4 covers a real `defaults write`).
+- Guard: passes.
+- Measure: idle, measured once for IDLE-9, IDLE-10 and IDLE-3 after IDLE-3 (3-item cadence; see IDLE-3).
+- Owner checks: spec 6.1–6.5 (`diduny settings set` reaches Settings; a Settings toggle reaches the file;
+  10 selection-button uses → no `settings.dev.json` access in `fs_usage`; `defaults write` is followed
+  within 1 s; a deleted file is written again).
 
 ## Summary per scenario
 

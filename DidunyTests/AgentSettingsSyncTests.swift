@@ -73,4 +73,65 @@ final class AgentSettingsSyncTests: XCTestCase {
         let back = await waitFor { FileManager.default.fileExists(atPath: url.path) }
         XCTAssertTrue(back)
     }
+
+    // MARK: - IDLE-10: only the synced keys wake the sync
+
+    private func settingsInFile() -> [String: Any] {
+        (fileObject()?["settings"] as? [String: Any]) ?? [:]
+    }
+
+    func test_unrelatedDefaultsWritesDoNothing() async throws {
+        sync.stop()
+        final class Counter { var reads = 0 }
+        let counter = Counter()
+        sync = AgentSettingsSync(url: url, settings: box.settings, defaults: box.defaults, debounce: 0.3,
+                                 readFile: { counter.reads += 1; return try? Data(contentsOf: $0) })
+        sync.start()
+        try await Task.sleep(for: .milliseconds(700))
+        counter.reads = 0
+        let epoch = Date(timeIntervalSince1970: 1)
+        try FileManager.default.setAttributes([.modificationDate: epoch], ofItemAtPath: url.path)
+        for index in 0 ..< 50 {
+            box.defaults.set(index, forKey: "selectionActions.phraseCount")
+            box.defaults.set("oneWeek-\(index)", forKey: "clipboard.testKey")
+        }
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(counter.reads, 0)
+        let modified = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        XCTAssertEqual(modified, epoch)
+    }
+
+    func test_eachSyncedSettingTriggersAWrite() async throws {
+        sync.start()
+        let current = AgentSettingsSync.currentValues(box.settings)
+        let changes: [(String, Any)] = [
+            ("whisperPrompt", "Supabase, Diduny"),
+            ("whisperLanguage", "de"),
+            ("speechLanguages", ["de", "pl"]),
+            ("translationTargetLanguages", ["fr"]),
+            ("fillerWords", ["ну", "типу"]),
+            ("messageFormattingMode", (current["messageFormattingMode"] as? String) == "chat" ? "normal" : "chat"),
+            ("dictationSilenceAutoStopEnabled", !((current["dictationSilenceAutoStopEnabled"] as? Bool) ?? false)),
+            ("dictationSilenceAutoStopSeconds", ((current["dictationSilenceAutoStopSeconds"] as? Double) ?? 3) + 1),
+            ("meetingSilenceAutoStopEnabled", !((current["meetingSilenceAutoStopEnabled"] as? Bool) ?? false)),
+            ("meetingSilenceAutoStopSeconds", ((current["meetingSilenceAutoStopSeconds"] as? Double) ?? 60) + 60),
+            ("speakerIdentificationEnabled", !((current["speakerIdentificationEnabled"] as? Bool) ?? false)),
+            ("playSoundOnCompletion", !((current["playSoundOnCompletion"] as? Bool) ?? false)),
+        ]
+        XCTAssertEqual(Set(changes.map(\.0)), Set(current.keys), "every synced setting is covered")
+        for (name, value) in changes {
+            AgentSettingsSync.apply(name, value, storage: box.settings)
+            let expected = AgentSettingsSync.currentValues(box.settings)[name]
+            let written = await waitFor { AgentSettingsSync.same(expected as Any, settingsInFile()[name]) }
+            XCTAssertTrue(written, "\(name) reaches the file")
+        }
+    }
+
+    func test_favoriteLanguagesChangeUpdatesSpeechLanguagesInTheFile() async {
+        sync.start()
+        box.settings.favoriteLanguages = ["pl", "uk"]
+        let expected = box.settings.manualSpeechLanguageHints
+        let written = await waitFor { (settingsInFile()["speechLanguages"] as? [String]) == expected }
+        XCTAssertTrue(written)
+    }
 }

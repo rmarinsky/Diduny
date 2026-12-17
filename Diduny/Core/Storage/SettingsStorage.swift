@@ -120,6 +120,15 @@ final class SettingsStorage {
     ]
     private static let defaultFillerWords = normalizedFillerWords(baseFillerWords + englishFillerWordPreset)
 
+    /// The UserDefaults keys behind the settings `AgentSettingsSync` copies into the agent settings file.
+    /// A change to any of them rewrites the file; nothing else does.
+    static let agentSyncedDefaultsKeys: [String] = [
+        Key.whisperPrompt, .whisperLanguage, .manualSpeechLanguageHints, .favoriteLanguages,
+        .translationTargetLanguages, .translationLanguagePairs, .fillerWords, .messageFormattingMode,
+        .dictationSilenceAutoStopEnabled, .dictationSilenceAutoStopSeconds, .meetingSilenceAutoStopEnabled,
+        .meetingSilenceAutoStopSeconds, .speakerIdentificationEnabled, .playSoundOnCompletion,
+    ].map(\.rawValue)
+
     private enum Key: String {
         case selectedDeviceUID // Legacy — kept for migration only
         case preferredDeviceUID
