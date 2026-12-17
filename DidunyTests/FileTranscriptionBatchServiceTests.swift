@@ -1842,6 +1842,21 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         XCTAssertEqual(service.completedCount, 1)
     }
 
+    // MOD-3a safety net (passes before the change): a caption failure that is not a cancel still downloads audio.
+    func test_captionFailureFallsBackToAudioDownload() async throws {
+        let caption = TranscriptArtifact(text: "Provider captions", languageCode: "uk", provenance: .youtubeAuthored)
+        let extractor = BatchTestRemoteExtractor(caption: caption, captionFailureCount: 1)
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(), transcriber: BatchTestTranscriber(), recordingStore: BatchTestRecordingStore(),
+            remoteExtractor: extractor, chromeProfile: { ChromeProfile(id: "Default", name: "Roman") },
+            settingsSnapshot: { .testValue }, playCompletionSound: {}
+        )
+        service.beginBatch(remoteSources: [try YouTubeRemoteMediaSource.normalize("https://youtu.be/dQw4w9WgXcQ")])
+        try await waitUntil { !service.isProcessing && service.finishedCount == 1 }
+        XCTAssertEqual(extractor.downloadCallCount, 1)
+        XCTAssertEqual(service.items.first?.captionErrorMessage, "Source captions could not be retrieved.")
+    }
+
     func test_cancelAllCancelsCurrentAndPendingItems() async throws {
         let transcriber = BatchTestTranscriber(delay: .seconds(10))
         let service = FileTranscriptionBatchService(
@@ -2086,6 +2101,8 @@ private final class BatchTestRemoteExtractor: RemoteMediaExtracting {
     private let caption: TranscriptArtifact?
     private let metadataDelay: Duration
     private let downloadDelay: Duration
+    private let captionDelay: Duration
+    private(set) var captionCallCount = 0
     private(set) var metadataCallCount = 0
     private(set) var downloadCallCount = 0
     private(set) var maximumConcurrentDownloadCount = 0
@@ -2097,8 +2114,10 @@ private final class BatchTestRemoteExtractor: RemoteMediaExtracting {
         caption: TranscriptArtifact? = nil,
         captionFailureCount: Int = 0,
         metadataDelay: Duration = .zero,
-        downloadDelay: Duration = .zero
+        downloadDelay: Duration = .zero,
+        captionDelay: Duration = .zero
     ) {
+        self.captionDelay = captionDelay
         remainingAuthorizationFailures = metadataAuthorizationFailureCount
         remainingCaptionAuthorizationFailures = captionAuthorizationFailureCount
         remainingCaptionFailures = captionFailureCount
@@ -2149,6 +2168,10 @@ private final class BatchTestRemoteExtractor: RemoteMediaExtracting {
         metadata _: RemoteMediaMetadata,
         session _: BrowserSession
     ) async throws -> TranscriptArtifact? {
+        captionCallCount += 1
+        if captionDelay > .zero {
+            try await Task.sleep(for: captionDelay)
+        }
         if remainingCaptionAuthorizationFailures > 0 {
             remainingCaptionAuthorizationFailures -= 1
             throw RemoteMediaExtractorError.authorizationRequired
