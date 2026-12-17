@@ -39,6 +39,14 @@ import XCTest
         ])
     }
 
+    func testTwoCopiesOfOneInvitationInAnAccountGetOneBlockAndTheExtraBlockIsRemoved() {
+        // macOS can keep an invitation twice in one calendar (the server copy and one found in Mail).
+        let changes = CalendarBlocking.plan(sources: [source("mail-copy", "work"), source("invite", "work")],
+                                            placed: [placed("b1", "invite", client), placed("b2", "mail-copy", client)],
+                                            busy: [], targets: [work, client], excluded: [])
+        XCTAssertEqual(changes, [.delete(eventID: "b2")])
+    }
+
     func testPlacedBlocksThatMatchAreLeftAloneSoPassesSettle() {
         let changes = CalendarBlocking.plan(sources: [source("m1", "work")],
                                             placed: [placed("b1", "m1", client), placed("b2", "m1", home)],

@@ -99,7 +99,12 @@ enum CalendarBlocking {
                      excluded: Set<String>, allowedTargets: [String: Set<String>] = [:],
                      owner: String? = nil, alive: [String: (start: Date, end: Date)]? = nil) -> [Change] {
         var wanted: [String: (Source, Target)] = [:]
-        for source in sources where !excluded.contains(source.key) {
+        // One account can hold the same meeting twice, e.g. the invitation and a copy macOS found in Mail.
+        // Both would place the same block, so one source per account and time is kept, the same on every pass.
+        var seen = Set<String>()
+        for source in sources.sorted(by: { $0.key < $1.key }) where !excluded.contains(source.key) {
+            let time = "\(source.accountID)|\(source.start.timeIntervalSince1970)|\(source.end.timeIntervalSince1970)|\(source.allDay)"
+            guard seen.insert(time).inserted else { continue }
             let allowed = allowedTargets[source.accountID]
             for target in targets where target.accountID != source.accountID {
                 if let allowed, !allowed.contains(target.accountID) { continue }
