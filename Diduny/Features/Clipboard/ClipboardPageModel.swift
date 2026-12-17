@@ -68,6 +68,8 @@ final class ClipboardPageModel {
         now: @escaping () -> Date = Date.init
     ) {
         self.service = service
+        // A copy made since the last (idle-rate) tick is listed at once.
+        service.poll()
         self.settings = settings
         self.calendar = calendar
         self.now = now

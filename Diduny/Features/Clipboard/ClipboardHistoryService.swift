@@ -57,7 +57,15 @@ final class GeneralClipboardPasteboard: ClipboardPasteboard {
 final class ClipboardHistoryService {
     static let shared = ClipboardHistoryService()
 
+    /// Poll rate while the user is at the Mac.
     static let pollInterval: TimeInterval = 0.35
+    /// Poll rate after `idleAfterSeconds` without keyboard or mouse input (a script's copy may show up to 2 s late).
+    static let idlePollInterval: TimeInterval = 2
+    static let idleAfterSeconds: TimeInterval = 30
+
+    nonisolated static func pollInterval(idleSeconds: TimeInterval) -> TimeInterval {
+        idleSeconds >= idleAfterSeconds ? idlePollInterval : pollInterval
+    }
     static let pruneInterval: TimeInterval = 60
 
     /// A copy that carries one of these types is never kept (nspasteboard.org and 1Password's own type).
@@ -95,6 +103,9 @@ final class ClipboardHistoryService {
     private let settings: SettingsStorage
     private let frontmostApp: () -> ClipboardSourceApp
     private let now: () -> Date
+    private let secondsSinceInput: () -> TimeInterval
+    /// "Keep the clipboard for", read again in `retentionChanged()` (its only writer calls it).
+    private var retention: ClipboardRetention
 
     /// False until `start()`: the shared service records nothing under unit tests.
     private(set) var isActive: Bool
@@ -114,7 +125,8 @@ final class ClipboardHistoryService {
         settings: SettingsStorage = .shared,
         frontmostApp: @escaping () -> ClipboardSourceApp = ClipboardHistoryService.frontmostApplication,
         now: @escaping () -> Date = Date.init,
-        isActive: Bool = false
+        isActive: Bool = false,
+        secondsSinceInput: @escaping () -> TimeInterval = ClipboardHistoryService.secondsSinceUserInput
     ) {
         self.store = store ?? Self.makeDefaultStore()
         let pasteboard = pasteboard ?? GeneralClipboardPasteboard()
@@ -123,7 +135,14 @@ final class ClipboardHistoryService {
         self.frontmostApp = frontmostApp
         self.now = now
         self.isActive = isActive
+        self.secondsSinceInput = secondsSinceInput
+        retention = settings.clipboardRetention
         lastChangeCount = pasteboard.changeCount
+    }
+
+    /// Seconds since the last keyboard or mouse event in this session (no permission needed).
+    nonisolated static func secondsSinceUserInput() -> TimeInterval {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
     }
 
     nonisolated static func frontmostApplication() -> ClipboardSourceApp {
@@ -151,8 +170,9 @@ final class ClipboardHistoryService {
     /// Follows "Keep the clipboard for": "Never" stops the polling, any other value starts it. What is
     /// on the pasteboard at the start is not recorded.
     func retentionChanged() {
+        retention = settings.clipboardRetention
         guard isActive else { return }
-        guard settings.clipboardRetention != .never else {
+        guard retention != .never else {
             timer?.invalidate()
             timer = nil
             return
@@ -164,12 +184,25 @@ final class ClipboardHistoryService {
             // The sample history is fixed: no polling over it.
             if UITestHarness.clipboardFixture != nil { return }
         #endif
-        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.poll() }
+        installTimer(interval: Self.pollInterval(idleSeconds: secondsSinceInput()))
+    }
+
+    private func installTimer(interval: TimeInterval) {
+        timer?.invalidate()
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
-        timer.tolerance = 0.1
+        timer.tolerance = interval >= Self.idlePollInterval ? 0.5 : 0.1
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+    }
+
+    /// One timer tick: poll, then switch between the active and the idle rate if the user came or went.
+    func tick() {
+        poll()
+        guard let timer else { return }
+        let wanted = Self.pollInterval(idleSeconds: secondsSinceInput())
+        if wanted != timer.timeInterval { installTimer(interval: wanted) }
     }
 
     func stop() {
@@ -182,7 +215,7 @@ final class ClipboardHistoryService {
     /// One tick: records a new copy unless Diduny is writing the pasteboard itself.
     func poll() {
         let changeCount = pasteboard.changeCount
-        guard settings.clipboardRetention != .never else {
+        guard retention != .never else {
             lastChangeCount = changeCount
             return
         }
@@ -225,6 +258,8 @@ final class ClipboardHistoryService {
 
     /// Diduny is about to write the pasteboard itself; nothing is recorded until the matching `resume()`.
     func suspend() {
+        // At the idle rate a copy made just before can still be unseen: record it before Diduny writes.
+        if suspendCount == 0, isActive { poll() }
         suspendCount += 1
     }
 

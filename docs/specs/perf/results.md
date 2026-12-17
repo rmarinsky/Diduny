@@ -9,7 +9,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 |---|---|---|---|---|---|---|
 | IDLE-1 | Call detection: CoreAudio listeners instead of a 1 s poll | medium | IDLE-2 same PR | idle | 7 | todo |
 | IDLE-2 | Call detection reads windows only after a trigger | low-medium | IDLE-1 | idle | 7 | todo |
-| IDLE-3 | Clipboard history: slower poll when the user is away | low | — | idle | 4 | todo |
+| IDLE-3 | Clipboard history: slower poll when the user is away | low | — | idle | 4 | done |
 | IDLE-4 | Edge tab reveal without a global mouse-move monitor | medium | SC3 | mouse (owner) | 7 | todo |
 | IDLE-5 | Selection button: monitors only when they can act | medium | SC4 | idle | 7 | todo |
 | IDLE-6 | One listen-only CGEventTap for keys | high | — | idle | — | deferred by spec |
@@ -205,6 +205,30 @@ against them.
 - Owner checks: spec 6.1–6.5 (`diduny settings set` reaches Settings; a Settings toggle reaches the file;
   10 selection-button uses → no `settings.dev.json` access in `fs_usage`; `defaults write` is followed
   within 1 s; a deleted file is written again).
+
+## IDLE-3 — Clipboard history: slower poll when the user is away
+
+- Assumptions: `CGEventSource.secondsSinceLastEventType(.combinedSessionState, …)` needs no permission
+  and counts any keyboard or mouse input. A copy made by a script while the user is away may now show
+  up to 2 s late (accepted, final-plan O20). Diduny's own pasteboard writes go through
+  `suspend()`/`resume()`.
+- Change: the poll runs every 0.35 s while the user is active and every 2 s after 30 s without input
+  (`pollInterval(idleSeconds:)`); each tick checks and swaps the timer (tolerance 0.1 s / 0.5 s).
+  `suspend()` polls first, so a copy made just before Diduny writes the pasteboard is not lost at the
+  slower rate (it was already lost at 0.35 s today; now it is kept). Opening the clipboard page, the
+  history palette or the status menu polls once, so a recent copy is listed at once. The retention
+  setting is cached and read again in `retentionChanged()` (its only writer calls it).
+- The tests' `makeService` now counts the user as active (`secondsSinceInput: { 0 }`): with the real
+  input clock the C1 safety test read 2 s on a Mac nobody touches.
+- Tests: `ClipboardHistoryTests` — safety net "retention Never stops polling and another value starts
+  it" (C1); new "poll interval: 0.35 s while the user is active, 2 s after 30 s without input", "the timer
+  slows down after 30 s idle and speeds up on input", "a copy made just before a suspension is recorded
+  after resume", "polling twice with no change adds nothing".
+- Guard: passes.
+- Measure: idle 300 s, 1 run after IDLE-9, IDLE-10 and IDLE-3 (`idle-af4cad42eb-IDLE-3.txt`): cpu_avg_app 0.62 → 0.53; wakeups/s app 4.12 → 1.09 against baseline r2 (the run with the same coreaudiod state, 342 wakeups/s), 2.97 after IDLE-8; footprint end 58.0 → 57.2 MB; busy_main 7 samples, top frame the clipboard poll timer. compare.sh flags `wakeups_per_s_coreaudiod` 1 → 342.5: that is the Mac (coreaudiod already ran at 342/s in baseline r2 and in the IDLE-8 run), not Diduny.
+- Owner checks: spec 6.1–6.5 (idle wakeups lower after 40 s untouched; a copy is the first menu row at
+  once; copy + dictation within 1 s keeps both rows and no row for Diduny's write; 1Password copy adds
+  nothing; `pbcopy` after 40 s idle shows within ~2 s).
 
 ## Summary per scenario
 
