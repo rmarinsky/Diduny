@@ -442,6 +442,27 @@ final class ElevenLabsRealtimeServiceTests: XCTestCase {
         await service.disconnect()
     }
 
+    /// NET-3 safety net: today a drop gets one reconnect attempt; a refused attempt ends the session with `.network`.
+    func testDropThenFailedReconnectEndsSessionToday() async throws {
+        var made: [FakeElevenLabsTransport] = []
+        let service = ElevenLabsRealtimeService(apiKey: sentinel, maxReconnects: 2, reconnectOnDrop: true) { _ in
+            let transport = FakeElevenLabsTransport()
+            // First socket opens; the reconnect is refused.
+            transport.push(made.isEmpty ? self.started : #"{"message_type":"rate_limited","error":"x"}"#)
+            made.append(transport)
+            return transport
+        }
+        var errors: [Error] = []
+        service.setConnectionHandlers(onError: { errors.append($0) }, onConnectionStatusChanged: nil)
+        try await service.connect()
+        await waitUntil { made[0].isReceiving }
+        made[0].drop()
+        await waitUntil { !errors.isEmpty }
+        XCTAssertEqual(made.count, 2, "one reconnect attempt, then the session ends")
+        XCTAssertEqual(errors.count, 1)
+        XCTAssertEqual(errors.first as? ElevenLabsError, .network)
+    }
+
     func testConformsToRealtimeProtocol() {
         let service: RealtimeTranscriptionProtocol = makeService()
         XCTAssertNotNil(service)
