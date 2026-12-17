@@ -433,6 +433,55 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertFalse(service.isLoggedIn)
     }
 
+    // NET-4b: a sign-in left open in the browser ends after the timeout and closes the session.
+    @MainActor
+    func test_googleSignInTimesOutAndClosesSession() async {
+        let google = FakeGoogleSession(result: nil)
+        let service = makeService(google: google, googleSignInTimeout: .milliseconds(50)) {
+            Self.response(for: $0, body: #"{"clientId":"app-client"}"#)
+        }
+        do {
+            try await service.signInWithGoogle(browser: nil)
+            XCTFail("Expected cancelled")
+        } catch GoogleSignInError.cancelled {} catch { XCTFail("Unexpected \(error)") }
+        XCTAssertFalse(service.isWaitingForGoogle)
+        XCTAssertEqual(google.cancelCount, 1)
+    }
+
+    /// Nothing keeps the Google session after a timed-out sign-in.
+    @MainActor
+    func test_timedOutGoogleSessionIsReleased() async {
+        weak var weakGoogle: FakeGoogleSession?
+        do {
+            let google = FakeGoogleSession(result: nil)
+            weakGoogle = google
+            let service = makeService(google: google, googleSignInTimeout: .milliseconds(50)) {
+                Self.response(for: $0, body: #"{"clientId":"app-client"}"#)
+            }
+            _ = try? await service.signInWithGoogle(browser: nil)
+        }
+        let deadline = Date().addingTimeInterval(2)
+        while weakGoogle != nil, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertNil(weakGoogle)
+    }
+
+    @MainActor
+    func test_cancellingTheSignInTaskCancelsTheSession() async {
+        let google = FakeGoogleSession(result: nil)
+        let service = makeService(google: google) { Self.response(for: $0, body: #"{"clientId":"app-client"}"#) }
+        let attempt = Task { try await service.signInWithGoogle(browser: nil) }
+        while !service.isWaitingForGoogle { await Task.yield() }
+        attempt.cancel()
+        do {
+            try await attempt.value
+            XCTFail("Expected cancelled")
+        } catch GoogleSignInError.cancelled {} catch { XCTFail("Unexpected \(error)") }
+        XCTAssertFalse(service.isWaitingForGoogle)
+        XCTAssertEqual(google.cancelCount, 1)
+    }
+
     @MainActor
     func test_emailUserLinksAndUnlinksGoogle() async throws {
         let store = MemoryAuthTokenStore(values: [
@@ -980,6 +1029,7 @@ final class AuthServiceTests: XCTestCase {
     private func makeService(
         store: MemoryAuthTokenStore = MemoryAuthTokenStore(),
         google: FakeGoogleSession? = nil,
+        googleSignInTimeout: Duration = .seconds(600),
         handler: @escaping (URLRequest) throws -> (HTTPURLResponse, Data)
     ) -> AuthService {
         MockAuthURLProtocol.handler = handler
@@ -995,7 +1045,8 @@ final class AuthServiceTests: XCTestCase {
                 guard let google else { throw GoogleSignInError.failed }
                 google.clientID = clientID
                 return google
-            }
+            },
+            googleSignInTimeout: googleSignInTimeout
         )
     }
 
@@ -1274,6 +1325,7 @@ private final class FakeGoogleSession: GoogleAuthorizing {
     let authorizationURL = URL(string: "https://accounts.google.com/o/oauth2/v2/auth")!
     var clientID: String?
     private(set) var opened = 0
+    private(set) var cancelCount = 0
     private let result: GoogleGrant?
     private var waiter: CheckedContinuation<GoogleGrant, Error>?
 
@@ -1291,6 +1343,7 @@ private final class FakeGoogleSession: GoogleAuthorizing {
     }
 
     func cancel() {
+        cancelCount += 1
         waiter?.resume(throwing: GoogleSignInError.cancelled)
         waiter = nil
     }

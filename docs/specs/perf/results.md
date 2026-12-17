@@ -593,6 +593,13 @@ against them.
   both end in the same `endBufferingSession()` call as 1001. Tests: `NetTerminalPathTests` (3) and every class that
   uses `CloudRealtimeService` (11 classes: 168 XCTest + 7 Swift Testing tests; the only failure is the known
   environment one).
+- b. Google sign-in: a sign-in left open in the browser ends as cancelled after 10 minutes (owner plan O8), and
+  cancelling the waiting task cancels the session; both close the loopback listener. Safety net: the existing
+  `AuthServiceTests` Google tests, green on the unchanged code (run with NET-4a). New:
+  `test_googleSignInTimesOutAndClosesSession`, `test_cancellingTheSignInTaskCancelsTheSession`,
+  `test_timedOutGoogleSessionIsReleased` (leak check). Tests: `AuthServiceTests`, `GoogleAuthorizationSessionTests`
+  and every class that uses `AuthService` (10 classes: 83 XCTest + 25 Swift Testing tests, green).
+  User-visible: a Google sign-in left open for more than 10 minutes ends as cancelled (silently, like Cancel).
 - Guard: passes.
 - Measure: correctness item; one wakeup per 30 s per leaked loop before, none after (spec 7: small). The idle
   checkpoint after item 19 is in NET-3.
