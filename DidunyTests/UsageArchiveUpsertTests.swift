@@ -81,4 +81,17 @@ final class UsageArchiveUpsertTests: XCTestCase {
             XCTAssertEqual(edge.hasReadableTranscript, expected.1, String(describing: text))
         }
     }
+
+    /// LIB-3: 2 000 upserts into 20 000 archived rows give the reference result; the time is printed (not a gate).
+    func test_archiveUpsert_isLinear() {
+        let store = storage()
+        let archive = (0 ..< 20000).map { _ in row() }
+        XCTAssertTrue(store.archiveUsageStats(archive))
+        let upserts = archive.enumerated().filter { $0.offset % 20 == 0 }.map { row($0.element.id, words: "changed \($0.offset)") }
+            + (0 ..< 1000).map { _ in row() }
+        let expected = referenceUpsert(archive, upserts)
+        let elapsed = ContinuousClock().measure { XCTAssertTrue(store.archiveUsageStats(upserts)) }
+        XCTAssertEqual(store.archivedUsageStats, expected)
+        print("PERF LIB-3 upsert 2000 rows into 20000: \(elapsed)")
+    }
 }

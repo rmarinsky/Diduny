@@ -46,7 +46,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | SMALL-4 | Benchmark loads Whisper once per run | — | decision | — | — | deferred by spec |
 | LIB-0 | Library caching layer | low-medium | — | library-large | 6 | done |
 | LIB-2 | Cheap "has a transcript" | low | LIB-0 | library-large | 7 | done |
-| LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | todo |
+| LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | archive-done/stats-held |
 | LIB-1a | Search: one filter per query over cached keys | low | LIB-0 | library-large | 7 | done |
 | LIB-1b | FTS5 trigram index as an accelerator (gated) | medium | LIB-1a, gate | library-large | 7 | todo |
 | NOTE-1 | Notes: index by recording id; debounced checkbox write | low / medium | LIB-0, SC1 | library-large | 7 | A-done/B-held |
@@ -860,6 +860,30 @@ against them.
 
 - Consequence: the LIB-0 claim "busy_main 393 → 20" (commit `9b36cf5d`, already pushed) is corrected to 24 → 16;
   its CPU number (1.09 → 0.55) stands. `baseline.md` keeps its tables and gets a note pointing here.
+
+## LIB-3 — Usage archive upsert by id (done); stored word counts (held)
+
+- Commits: safety net (`c75136f7` `UsageArchiveUpsertTests`: order and replace rules, a new id twice, word counts
+  on 3 000 fixture rows and adversarial whitespace; green on the unchanged loop), the archive fix.
+- Change: `archiveUsageStats` builds one id → position index instead of a `firstIndex` scan per row (same order:
+  an existing id replaced in place, a new id appended; same equality check, write and failure path);
+  `deleteRecordings` takes word counts from the LIB-0 cache. `usage_stats_archive.json` format unchanged.
+- Held: the stored word counts (`recording_stats`, `derived_dirty` and five triggers in `library.sqlite`). The
+  tables are additive, but they live in the file the other build and the `diduny` CLI read, the triggers fire on
+  every write of every build of the identity, and removing them later needs an ordered drop. With "never risk
+  recordings" first, this waits for the owner (Held items). LIB-0 already reuses the counts within a run; only
+  the first statistics read after launch still splits every transcript.
+- Tests: `UsageArchiveUpsertTests` (+ `test_archiveUpsert_isLinear`: 2 000 upserts into 20 000 rows equal the
+  reference loop, 75 ms in the Debug test host), `UsageStatsArchiveTests` and every class that uses the changed file
+  (34 classes: 275 XCTest + 117 Swift Testing tests, green).
+- Guard: passes.
+- Measure: no scenario deletes recordings; the unit timing above is the number.
+- Owner checks: decide on the stored counts (spec 4 schema, 6.1–6.3).
+- Checkpoints at item 30 (recorded here, the next item after them): full suite on `08d1a7d6` with the CI command:
+  927 XCTest (8 skipped) + 1 385 Swift Testing = 2 312 tests, only the 6 known environment failures. Idle (DEV,
+  300 s, `idle-c75136f7bd-item30.txt`): `cpu_avg_app` 0.07, footprint 56.9 MB, `busy_main_samples` 5, wakeups
+  2.00/s: a steady 4 per 2 s sample, the clipboard poll at 0.5 s, which it uses while the Mac had input in the
+  last 30 s (someone used this Mac during the run); at item 26, with no input, it was 0.50/s.
 
 ## Summary per scenario
 

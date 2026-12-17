@@ -701,7 +701,9 @@ final class RecordingsLibraryStorage {
     func deleteRecordings(_ ids: Set<UUID>) -> Bool {
         guard !ids.isEmpty else { return true }
         // Archived first: a crash after the delete commits must not lose the numbers.
-        guard archiveUsageStats(recordings.filter { ids.contains($0.id) }.map(UsageStatRow.init(recording:))) else {
+        // Word counts come from the cache when the text is unchanged (LIB-0).
+        guard archiveUsageStats(recordings.filter { ids.contains($0.id) }
+            .map { UsageStatRow(recording: $0, textStats: derived.textStats(for: $0)) }) else {
             return false
         }
         return deleteStoredRecordings(ids) {
@@ -905,8 +907,15 @@ final class RecordingsLibraryStorage {
     func archiveUsageStats(_ rows: [UsageStatRow]) -> Bool {
         // Upsert: a row archived by an earlier, refused delete is replaced with current values.
         var updated = archivedUsageStats
+        // One index instead of a scan per row (LIB-3); the first row of an id wins, as `firstIndex` did.
+        var indexByID = Dictionary(updated.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         for row in rows {
-            if let index = updated.firstIndex(where: { $0.id == row.id }) { updated[index] = row } else { updated.append(row) }
+            if let index = indexByID[row.id] {
+                updated[index] = row
+            } else {
+                indexByID[row.id] = updated.count
+                updated.append(row)
+            }
         }
         guard updated != archivedUsageStats else { return true }
         guard usageStatsArchiveWritable, usageStatsArchiveWriter(updated, usageStatsArchiveURL) else {
