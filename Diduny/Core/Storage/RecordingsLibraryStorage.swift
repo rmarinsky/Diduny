@@ -900,8 +900,9 @@ final class RecordingsLibraryStorage {
     }
 
     /// Persists the rows; a delete goes ahead only when this returns true, so stats are never lost.
+    /// Internal (not private) only so tests can upsert directly (LIB-3).
     @discardableResult
-    private func archiveUsageStats(_ rows: [UsageStatRow]) -> Bool {
+    func archiveUsageStats(_ rows: [UsageStatRow]) -> Bool {
         // Upsert: a row archived by an earlier, refused delete is replaced with current values.
         var updated = archivedUsageStats
         for row in rows {

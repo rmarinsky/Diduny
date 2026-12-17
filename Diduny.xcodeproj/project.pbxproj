@@ -544,6 +544,7 @@
 		CA88537E3EB877F0FF5B0027 /* AgentCommandsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F91A90E21E34AD9F9C746A8 /* AgentCommandsTests.swift */; };
 		CAA3AF319715F9DD611CCC8B /* PermissionsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C8A25D3FCD6DE742A1274E /* PermissionsSettingsView.swift */; };
 		CAE8822B630D08516F9CD688 /* MeetingRecoveryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DAE7F462D2FF4B4107711A5 /* MeetingRecoveryService.swift */; };
+		CB03CC24E68D9AE3733FA45D /* UsageArchiveUpsertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A354090045A443294592E /* UsageArchiveUpsertTests.swift */; };
 		CB21AD6CE195A3BD16DD212E /* RecordingFeedbackControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B569D84FAAF108A8B313E86B /* RecordingFeedbackControllerTests.swift */; };
 		CBB844782CC1AFE613EBC823 /* EngineLanguages.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D8C8D03C35198DEC5F5AAF /* EngineLanguages.swift */; };
 		CBE216DA79DBFD202000AFCC /* ElevenLabsKeyPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31431E9AEA582F33B200533F /* ElevenLabsKeyPopup.swift */; };
@@ -1093,6 +1094,7 @@
 		7D2CC58C907B4985941DCDA9 /* AppDelegate+Hotkeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppDelegate+Hotkeys.swift"; sourceTree = "<group>"; };
 		7D5BBCCB98128D6C827E269E /* DesignSystemMetricsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystemMetricsTests.swift; sourceTree = "<group>"; };
 		7D77B528B922D6E990FC4C23 /* SystemSettingsWindowTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemSettingsWindowTracker.swift; sourceTree = "<group>"; };
+		7E3A354090045A443294592E /* UsageArchiveUpsertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageArchiveUpsertTests.swift; sourceTree = "<group>"; };
 		7E880C84D53D1397E73BC484 /* ClipboardEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardEntry.swift; sourceTree = "<group>"; };
 		7EAB74C4DD7FBBD8B704A738 /* EdgeCommandTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeCommandTabView.swift; sourceTree = "<group>"; };
 		7EED8174A1E06FDFCDB93B48 /* GeneralSettingsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsUITests.swift; sourceTree = "<group>"; };
@@ -2543,6 +2545,7 @@
 				2248181AEE272A12E609B8E5 /* TypingSettingsModelTests.swift */,
 				BA0FD00B0346DDD29B100785 /* TypingSettingsStorageTests.swift */,
 				D6E3CC8287108DD5E1CCD081 /* TypingSpeedMeasurementTests.swift */,
+				7E3A354090045A443294592E /* UsageArchiveUpsertTests.swift */,
 				96EA1A71C2678B018BD5C113 /* UsageStatsArchiveTests.swift */,
 				FED7E5CAD241D830AE98AE9C /* VocabularyDecisionsModelTests.swift */,
 				3244D8275B33A851A17B6D52 /* VocabularyLearningTests.swift */,
@@ -3581,6 +3584,7 @@
 				AA4550379F045B438099F290 /* TypingSettingsModelTests.swift in Sources */,
 				997413CAAA3F1F44E8BE4984 /* TypingSettingsStorageTests.swift in Sources */,
 				FFBC1497C42CFFB50037E3EA /* TypingSpeedMeasurementTests.swift in Sources */,
+				CB03CC24E68D9AE3733FA45D /* UsageArchiveUpsertTests.swift in Sources */,
 				8FBA3BAA4BFF39325A94A065 /* UsageStatsArchiveTests.swift in Sources */,
 				A21306598760EDB7C1EE5F3D /* VocabularyDecisionsModelTests.swift in Sources */,
 				0EE8948E268FE9F07D73ECA2 /* VocabularyLearningTests.swift in Sources */,
