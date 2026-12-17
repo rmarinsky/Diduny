@@ -99,34 +99,81 @@ final class MeetingJoinMonitor {
     private var workspaceObservers: [NSObjectProtocol] = []
     private var scanInFlight = false
     private var scanGeneration: UInt = 0
+    /// Audio changes (who plays or records) wake the loop instead of a 1 s poll (IDLE-1).
+    private let activity: MeetingAudioActivitySource
+    /// A wake arrived: the next wait returns at once.
+    private var wakeRequested = false
+    private var waitTask: Task<Void, Error>?
 
     init(
         snapshot: @escaping SnapshotProvider = { await MeetingJoinMonitor.captureSignals() },
         now: @escaping Clock = Date.init,
         sleep: @escaping Sleeper = { seconds in
             try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-        }
+        },
+        activity: MeetingAudioActivitySource? = nil
     ) {
         self.snapshot = snapshot
         self.now = now
         self.sleep = sleep
+        // nil: the live CoreAudio listeners (constructing them registers nothing; `start` does).
+        self.activity = activity ?? CoreAudioProcessActivityObserver()
+    }
+
+    /// 1 s while a call is being decided or is on (the dwell and the 30 s end rule need it); otherwise a
+    /// 30 s safety poll, since audio and app changes wake the loop at once.
+    nonisolated static func scanInterval(isDeciding: Bool) -> TimeInterval {
+        isDeciding ? 1 : 30
+    }
+
+    private var isDeciding: Bool {
+        switch state {
+        case .candidate, .prompted: true
+        case .idle, .ended: false
+        }
     }
 
     func start(onEvent: @escaping (MeetingPresenceEvent) -> Void) {
         guard SettingsStorage.shared.meetingSuggestionsEnabled, pollingTask == nil else { return }
         self.onEvent = onEvent
         installWorkspaceObservers()
+        activity.start { [weak self] in self?.wake() }
         pollingTask = Task { [weak self] in
             guard let self else { return }
             while !Task.isCancelled {
                 await pollOnce()
-                do {
-                    try await sleep(1)
-                } catch {
-                    return
-                }
+                guard await waitForNextScan(Self.scanInterval(isDeciding: isDeciding)) else { return }
             }
         }
+    }
+
+    /// Waits `seconds`, or less when woken. False when the wait ended any other way (stop, or an injected
+    /// sleep that throws): the loop ends.
+    private func waitForNextScan(_ seconds: TimeInterval) async -> Bool {
+        if wakeRequested {
+            wakeRequested = false
+            return true
+        }
+        let sleep = sleep
+        let task = Task { try await sleep(seconds) }
+        waitTask = task
+        do {
+            try await task.value
+            waitTask = nil
+            return true
+        } catch {
+            waitTask = nil
+            guard wakeRequested else { return false }
+            wakeRequested = false
+            return true
+        }
+    }
+
+    /// Scan now (an audio change or a supported app launched, activated or quit), then wait again.
+    func wake() {
+        guard pollingTask != nil else { return }
+        wakeRequested = true
+        waitTask?.cancel()
     }
 
     /// A call is going on now (joined and not yet ended).
@@ -137,6 +184,10 @@ final class MeetingJoinMonitor {
 
     func stop() {
         scanGeneration &+= 1
+        activity.stop()
+        wakeRequested = false
+        waitTask?.cancel()
+        waitTask = nil
         pollingTask?.cancel()
         pollingTask = nil
         let notificationCenter = NSWorkspace.shared.notificationCenter
@@ -173,7 +224,7 @@ final class MeetingJoinMonitor {
                     else { return }
                     Task { @MainActor [weak self] in
                         guard Self.isSupportedApplicationBundle(bundleIdentifier) else { return }
-                        await self?.pollOnce()
+                        self?.wake()
                     }
                 }
             )
@@ -529,7 +580,7 @@ extension MeetingJoinMonitor {
         bundleIdentifier == root || bundleIdentifier.hasPrefix(root + ".")
     }
 
-    private nonisolated static func isSupportedApplicationBundle(_ bundleIdentifier: String) -> Bool {
+    nonisolated static func isSupportedApplicationBundle(_ bundleIdentifier: String) -> Bool {
         nativeMeetingClient(for: bundleIdentifier) != nil
             || BrowserKind.allCases.contains { browser in
                 belongsToBundleFamily(bundleIdentifier, root: browser.bundleIdentifier)

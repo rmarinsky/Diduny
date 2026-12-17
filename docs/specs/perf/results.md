@@ -7,8 +7,8 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 
 | id | title | spec risk | depends on | scenario | phase | status |
 |---|---|---|---|---|---|---|
-| IDLE-1 | Call detection: CoreAudio listeners instead of a 1 s poll | medium | IDLE-2 same PR | idle | 7 | todo |
-| IDLE-2 | Call detection reads windows only after a trigger | low-medium | IDLE-1 | idle | 7 | todo |
+| IDLE-1 | Call detection: CoreAudio listeners instead of a 1 s poll | medium | IDLE-2 same PR | idle | 7 | done |
+| IDLE-2 | Call detection reads windows only after a trigger | low-medium | IDLE-1 | idle | 7 | done |
 | IDLE-3 | Clipboard history: slower poll when the user is away | low | — | idle | 4 | done |
 | IDLE-4 | Edge tab reveal without a global mouse-move monitor | medium | SC3 | mouse (owner) | 7 | todo |
 | IDLE-5 | Selection button: monitors only when they can act | medium | SC4 | idle | 7 | todo |
@@ -359,6 +359,42 @@ against them.
 - Owner checks: spec 6.1–6.5 (`fs_usage` ≤ 1 evidence write per 30 s while typing; a word typed 10 s
   before a menu quit is in the file after relaunch; also after `pmset sleepnow`; switch off removes the
   file at once).
+
+## IDLE-1 + IDLE-2 — Call detection on CoreAudio listeners; windows read only after a trigger
+
+- Assumptions: HAL reads and listeners need no permission. Owner decision D-1 (recommended default
+  applied): one safety scan every 30 s while nothing is being decided, so a missed notification makes a
+  join prompt at most 30 s late. IDLE-2's accepted difference follows from it: with audio already running
+  in a browser and no audio change, a tab that turns into a meeting is found at the next trigger (app
+  activation, any audio change, or the 30 s scan); joining a call starts the microphone, which is a
+  trigger.
+- Probe (spec 6.1, done here with `afplay`, output only, macOS 27): `ProcessObjectList` fires twice per
+  change; a process's `IsRunning` and `Devices` fire, `Devices` on both the input and the output scope;
+  a device's `IsRunningSomewhere` fires on the global scope only (not input or output). The code registers
+  those (notes in code comments). A microphone start could not be probed here (no microphone permission
+  on this Mac): owner check; the 30 s scan covers a miss.
+- Change: new `CoreAudioProcessActivityObserver` (SC2) behind `MeetingAudioActivitySource` /
+  `AudioHALListening`: listeners on the system object (process list, devices, default input, service
+  restart), on every device (`IsRunningSomewhere`) and on supported processes only (`IsRunning`,
+  `Devices`); list changes add and remove listeners; callbacks are coalesced (0.25 s) and wake the monitor.
+  `MeetingJoinMonitor` scans at once on a wake, every 1 s while a call is a candidate or prompted (as
+  today), and every 30 s otherwise. Workspace events wake the loop instead of scanning beside it. `stop()`
+  removes every listener.
+- Tests: `MeetingJoinMonitorTests` (C1 safety tests `test_promptedSessionStaysAliveWhileScansSeeTheCall`,
+  `test_endedFiresThirtySecondsAfterLastValidScan`, `test_windowsAreReadOnlyWhenASupportedAppHasAudio`;
+  new: one scan per 30 s while idle, an activity event scans at once then decides at 1 s, ended still
+  30 s after the last valid scan, stop stops the source, disabled monitor does not start it, constant
+  browser audio reads windows only on triggers) and `CoreAudioProcessActivityObserverTests` (7: supported
+  processes only, list diff, debounce, stop removes all, fallback without process list, service restart,
+  device list).
+- Found while integrating: the WIP code built the CoreAudio observer as a default argument of a
+  `@MainActor` init (does not compile in Swift 5 mode); it is now created in the init body.
+- Guard: passes.
+- Measure: idle, measured once for IDLE-1/2, SMALL-3 and DICT-1 after DICT-1 (3-item cadence; see DICT-1).
+- Owner checks: spec IDLE-1 6.1 microphone part, 6.3–6.7 (Zoom test meeting and meet.new prompt within
+  ~2 s; 20× quick open/quit of audio apps without a hang — the listener-removal UNVERIFIED point; AirPods
+  input; suggestions off → no listener callbacks) and IDLE-2 6.1–6.3 (YouTube in Chrome → ≤ 3
+  `readMeetingWindows` per minute; Meet and Safari joins prompt within ~2 s).
 
 ## Summary per scenario
 

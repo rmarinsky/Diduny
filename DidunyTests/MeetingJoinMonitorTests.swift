@@ -177,7 +177,8 @@ final class MeetingJoinMonitorTests: XCTestCase {
                 return []
             },
             now: Date.init,
-            sleep: { _ in }
+            sleep: { _ in },
+            activity: FakeActivitySource()
         )
 
         monitor.start { events.append($0) }
@@ -220,7 +221,8 @@ final class MeetingJoinMonitorTests: XCTestCase {
             sleep: { _ in
                 tick += 1
                 if tick == 2 { throw CancellationError() }
-            }
+            },
+            activity: FakeActivitySource()
         )
 
         monitor.start { events.append($0) }
@@ -277,7 +279,8 @@ final class MeetingJoinMonitorTests: XCTestCase {
                 defer { clockTick += 1 }
                 return startedAt.addingTimeInterval(TimeInterval(clockTick))
             },
-            sleep: { _ in throw CancellationError() }
+            sleep: { _ in throw CancellationError() },
+            activity: FakeActivitySource()
         )
 
         monitor.start { events.append($0) }
@@ -518,7 +521,8 @@ final class MeetingJoinMonitorTests: XCTestCase {
             sleep: { seconds in
                 tick += Int(seconds.rounded(.up))
                 if tick >= 1000 { throw CancellationError() }
-            }
+            },
+            activity: FakeActivitySource()
         )
         monitor.start { events.append((tick, $0)) }
         for _ in 0 ..< 20000 where tick < seconds {
@@ -592,5 +596,179 @@ final class MeetingJoinMonitorTests: XCTestCase {
 
         _ = await MeetingJoinMonitor.captureSignals(readAudio: { scan([], supports: false, input: false) }, readWindows: readWindows)
         XCTAssertEqual(windowReads, 1)
+    }
+}
+
+extension MeetingJoinMonitorTests {
+    // MARK: - IDLE-1 / IDLE-2: events instead of a 1 s poll
+
+    /// A started monitor on a fake clock, with the fake activity source. Each injected sleep advances
+    /// the clock by its length; `pause` makes the loop wait (it never resumes by itself).
+    private final class Clock {
+        var now: TimeInterval = 0
+        var sleeps: [TimeInterval] = []
+    }
+
+    func test_noEventsMeansOneScanPerThirtySecondsWhileIdle() async {
+        await withSuggestionsOn {
+            let clock = Clock()
+            var scans = 0
+            let monitor = MeetingJoinMonitor(
+                snapshot: { scans += 1; return [] },
+                now: { Date(timeIntervalSince1970: 9000 + clock.now) },
+                sleep: { seconds in
+                    clock.sleeps.append(seconds)
+                    clock.now += seconds
+                    if clock.now > 60 { throw CancellationError() }
+                },
+                activity: FakeActivitySource()
+            )
+            monitor.start { _ in }
+            for _ in 0 ..< 200 where clock.now <= 60 { await Task.yield() }
+            monitor.stop()
+            XCTAssertEqual(scans, 3, "t 0, 30, 60")
+            XCTAssertEqual(Set(clock.sleeps), [30])
+        }
+    }
+
+    func test_activityEventScansImmediatelyAndThenDecidesAtOneSecond() async throws {
+        try await withSuggestionsOnThrowing {
+            let activity = FakeActivitySource()
+            var signal: [MeetingSignal] = []
+            var scans = 0
+            var now: TimeInterval = 0
+            var events: [MeetingPresenceEvent] = []
+            var sleeps: [TimeInterval] = []
+            let monitor = MeetingJoinMonitor(
+                snapshot: { scans += 1; return signal },
+                now: { Date(timeIntervalSince1970: 9000 + now) },
+                sleep: { seconds in
+                    sleeps.append(seconds)
+                    if seconds >= 30 {
+                        // The safety poll: wait until woken (cancelled).
+                        try await Task.sleep(for: .seconds(3600))
+                    }
+                    now += seconds
+                    if now > 105 { throw CancellationError() }
+                },
+                activity: activity
+            )
+            defer { monitor.stop() }
+            monitor.start { events.append($0) }
+            for _ in 0 ..< 50 where scans < 1 { await Task.yield() }
+            XCTAssertEqual(scans, 1)
+            XCTAssertEqual(activity.startCount, 1)
+
+            signal = [zoomSignal]
+            now = 100
+            activity.fire()
+            for _ in 0 ..< 200 where events.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertGreaterThanOrEqual(scans, 3, "woken scan (candidate), then a 1 s scan (joined)")
+            XCTAssertEqual(sleeps.first, 30)
+            XCTAssertTrue(sleeps.dropFirst().contains(1))
+            guard case .joined = events.first else { return XCTFail("Expected a join") }
+        }
+    }
+
+    func test_endedStillFiresThirtySecondsAfterLastValidScan() async {
+        await withSuggestionsOn {
+            let signal = zoomSignal
+            let run = await runStarted(seconds: 45) { tick in tick <= 10 ? [signal] : [] }
+            defer { run.monitor.stop() }
+            let ended = run.events.filter { if case .ended = $0.event { return true }; return false }
+            XCTAssertEqual(ended.first?.tick, 40)
+        }
+    }
+
+    func test_stopStopsTheActivitySource() async {
+        await withSuggestionsOn {
+            let activity = FakeActivitySource()
+            var scans = 0
+            let monitor = MeetingJoinMonitor(
+                snapshot: { scans += 1; return [] },
+                sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
+                activity: activity
+            )
+            monitor.start { _ in }
+            for _ in 0 ..< 50 where scans < 1 { await Task.yield() }
+            monitor.stop()
+            XCTAssertEqual(activity.stopCount, 1)
+            let before = scans
+            activity.fire()
+            monitor.wake()
+            for _ in 0 ..< 20 { await Task.yield() }
+            XCTAssertEqual(scans, before)
+        }
+    }
+
+    func test_disabledMonitorDoesNotStartTheActivitySource() async {
+        let key = "meetingSuggestionsEnabled"
+        let storedValue = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let storedValue { UserDefaults.standard.set(storedValue, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        SettingsStorage.shared.meetingSuggestionsEnabled = false
+        let activity = FakeActivitySource()
+        let monitor = MeetingJoinMonitor(snapshot: { [] }, sleep: { _ in }, activity: activity)
+        monitor.start { _ in }
+        monitor.stop()
+        XCTAssertEqual(activity.startCount, 0)
+    }
+
+    func test_constantBrowserAudioWithoutCallWindowReadsWindowsOnlyOnTriggers() async {
+        await withSuggestionsOn {
+            let chrome = MeetingAudioProcessSnapshot(bundleIdentifier: "com.google.Chrome", isInputActive: false, isOutputActive: true)
+            let audio = MeetingJoinMonitor.CoreAudioScan(processes: [chrome], supportsProcessActivity: true, systemInputActive: false)
+            var windowReads = 0
+            let clock = Clock()
+            let activity = FakeActivitySource()
+            let monitor = MeetingJoinMonitor(
+                snapshot: {
+                    await MeetingJoinMonitor.captureSignals(readAudio: { audio }, readWindows: { windowReads += 1; return [] })
+                },
+                now: { Date(timeIntervalSince1970: 9000 + clock.now) },
+                sleep: { seconds in
+                    clock.now += seconds
+                    if clock.now > 120 { throw CancellationError() }
+                },
+                activity: activity
+            )
+            monitor.start { _ in }
+            for _ in 0 ..< 400 where clock.now <= 120 { await Task.yield() }
+            monitor.stop()
+            XCTAssertLessThanOrEqual(windowReads, 5, "t 0, 30, 60, 90, 120; the 1 s poll read 121 times")
+        }
+    }
+
+    private func withSuggestionsOnThrowing(_ body: () async throws -> Void) async throws {
+        let key = "meetingSuggestionsEnabled"
+        let storedValue = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let storedValue { UserDefaults.standard.set(storedValue, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        SettingsStorage.shared.meetingSuggestionsEnabled = true
+        try await body()
+    }
+}
+
+/// Stands in for the CoreAudio listeners: `fire()` is an audio change.
+@MainActor
+final class FakeActivitySource: MeetingAudioActivitySource {
+    private(set) var startCount = 0
+    private(set) var stopCount = 0
+    private var onChange: (@MainActor () -> Void)?
+
+    func start(onChange: @escaping @MainActor () -> Void) {
+        startCount += 1
+        self.onChange = onChange
+    }
+
+    func stop() {
+        stopCount += 1
+        onChange = nil
+    }
+
+    func fire() {
+        onChange?()
     }
 }
