@@ -13,7 +13,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-4 | Edge tab reveal without a global mouse-move monitor | medium | SC3 | mouse (owner) | 7 | todo |
 | IDLE-5 | Selection button: monitors only when they can act | medium | SC4 | idle | 7 | todo |
 | IDLE-6 | One listen-only CGEventTap for keys | high | — | idle | — | deferred by spec |
-| IDLE-7 | Vocabulary evidence written at most every 30 s (SC1 DebouncedFileWriter) | low | SC1 | typing (owner) | 7 | todo |
+| IDLE-7 | Vocabulary evidence written at most every 30 s (SC1 DebouncedFileWriter) | low | SC1 | typing (owner) | 7 | done |
 | IDLE-8 | agent_status.json only when the queue changes | low | — | idle | 4 | done |
 | IDLE-9 | Browser-calendar timer only while enabled and connected | low | — | idle | 4 | done |
 | IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | done |
@@ -334,6 +334,31 @@ against them.
 - Owner checks: spec 6 (guide follows a drag; hides when Settings is minimized and returns within 1 s;
   hides for Safari and comes back; grant → celebration and Diduny in front; quit Settings → guide closes)
   and the `permission-guide` wakeups (expected ~25/s → ~1/s with Settings minimized).
+
+## IDLE-7 (+ SC1) — Vocabulary evidence written at most every 30 s
+
+- Assumptions: the only reader of `vocabulary_evidence.json` is `VocabularyStore.init` (no CLI reader);
+  the format does not change. Accepted by the owner (final-plan O14 = yes): a crash or a force-kill loses
+  up to 30 s of typing counters. Recordings, transcripts and notes do not use this writer here.
+- Change: SC1 `DebouncedFileWriter` (`Diduny/Core/Utilities/DebouncedFileWriter.swift`): the first change
+  arms one write after the delay (later changes do not push it back); `flush()`, `writeNow`, a nil snapshot
+  removes the file; while data waits it holds a termination guard (`TerminationGuard`); `flushAll()`
+  writes every live writer. The app calls `flushAll()` at quit and before sleep
+  (`SleepFlushCoordinator`). `VocabularyStore` keeps counters in memory and writes them at most every 30 s;
+  a proposal or a word-list change writes counters and extras together; turning learning off removes the
+  file at once (privacy).
+- Tests: `DebouncedFileWriterTests` (9) and `VocabularyLearningTests` (safety net "counters survive a
+  relaunch", "the evidence file holds the counters" from C1, with `flushEvidence()` before the relaunch /
+  file read; `clearDeletesAllCounters` gets the same flush, as the spec says; 4 new tests: 100 typed words
+  write once after 30 s, the timer writes after 30 s, a proposal writes counters and extras together,
+  turning learning off removes the file at once).
+- Full suite at item 10 (with MEET-3 and SET-2): XCTest 826 + Swift Testing 1352 = 2178 tests, only the 6
+  known environment failures.
+- Guard: passes.
+- Measure: the `typing` scenario is an owner check; idle unchanged (no typing).
+- Owner checks: spec 6.1–6.5 (`fs_usage` ≤ 1 evidence write per 30 s while typing; a word typed 10 s
+  before a menu quit is in the file after relaunch; also after `pmset sleepnow`; switch off removes the
+  file at once).
 
 ## Summary per scenario
 

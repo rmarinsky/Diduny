@@ -69,6 +69,8 @@ final class SleepFlushCoordinator {
         let ok = flushCurrentChunk?() ?? true
         let elapsed = Int(Date().timeIntervalSince(start) * 1000)
         Log.recording.info("[Sleep] flush completed=\(ok) elapsed=\(elapsed)ms")
+        // Files that wait to be written (vocabulary counters) land before the Mac sleeps.
+        DebouncedFileWriter.flushAll()
     }
 
     /// Runs synchronously on the power-management background thread.

@@ -320,6 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             queue: .main
         ) { _ in
             MainActor.assumeIsolated { AppLaunchTracker.shared.markCleanExit() }
+            DebouncedFileWriter.flushAll()
         }
         Log.app.info(
             "App session \(launch.sessionID.uuidString, privacy: .public) previousExit=\(launch.previousExit.rawValue, privacy: .public) rebootedSinceLast=\(launch.rebootedSinceLast, privacy: .public)"
@@ -1002,6 +1003,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let token = meetingTranslationActivityToken { ProcessInfo.processInfo.endActivity(token) }
         sleepFlushCoordinator = nil
         CLIRunner.terminateAll()
+        DebouncedFileWriter.flushAll()
         RecordingsLibraryStorage.shared.flushPendingWrites()
     }
 
