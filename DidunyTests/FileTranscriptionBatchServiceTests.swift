@@ -1857,6 +1857,45 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         XCTAssertEqual(service.items.first?.captionErrorMessage, "Source captions could not be retrieved.")
     }
 
+    // MOD-3a: Stop while captions are retrieved cancels the item and downloads nothing.
+    func test_cancelDuringCaptionsDoesNotDownloadAudio() async throws {
+        let caption = TranscriptArtifact(text: "Provider captions", languageCode: "uk", provenance: .youtubeAuthored)
+        let extractor = BatchTestRemoteExtractor(caption: caption, captionDelay: .seconds(10))
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(), transcriber: BatchTestTranscriber(), recordingStore: BatchTestRecordingStore(),
+            remoteExtractor: extractor, chromeProfile: { ChromeProfile(id: "Default", name: "Roman") },
+            settingsSnapshot: { .testValue }, playCompletionSound: {}
+        )
+        service.beginBatch(remoteSources: [try YouTubeRemoteMediaSource.normalize("https://youtu.be/dQw4w9WgXcQ")])
+        try await waitUntil { extractor.captionCallCount == 1 }
+        service.cancelAll()
+        try await waitUntil { !service.isProcessing }
+        XCTAssertEqual(service.items.first?.status, .cancelled)
+        XCTAssertEqual(extractor.downloadCallCount, 0)
+    }
+
+    func test_cancelInCaptionsOnlyModeIsCancelledNotPartial() async throws {
+        let source = try YouTubeRemoteMediaSource.normalize("https://youtu.be/dQw4w9WgXcQ")
+        var item = BatchTranscriptionItem(remoteSource: source)
+        item.status = .partialResult
+        item.remoteArtifactWork = .captionsOnly
+        item.transcriptionText = "Existing generated transcript"
+        let batch = TranscriptionBatch(name: "Captions", isProcessingClosed: true, workItems: [item])
+        let caption = TranscriptArtifact(text: "Source captions", languageCode: "uk", provenance: .youtubeAuthored)
+        let extractor = BatchTestRemoteExtractor(caption: caption, captionDelay: .seconds(10))
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(), transcriber: BatchTestTranscriber(), recordingStore: BatchTestRecordingStore(),
+            remoteExtractor: extractor, chromeProfile: { BrowserSession(browser: .chrome) },
+            settingsSnapshot: { .testValue }, playCompletionSound: {}
+        )
+        service.resume(batch: batch, retrying: [item.id])
+        try await waitUntil { extractor.captionCallCount == 1 }
+        service.cancelAll()
+        try await waitUntil { !service.isProcessing }
+        XCTAssertEqual(service.items.first?.status, .cancelled)
+        XCTAssertEqual(extractor.downloadCallCount, 0)
+    }
+
     func test_cancelAllCancelsCurrentAndPendingItems() async throws {
         let transcriber = BatchTestTranscriber(delay: .seconds(10))
         let service = FileTranscriptionBatchService(

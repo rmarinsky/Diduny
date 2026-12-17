@@ -38,7 +38,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | NET-4 | Cancel on every terminal path | low | NET-1 | silent-dictation | 5 | done |
 | MOD-1 | Parakeet and speaker models unload when idle and under memory pressure | medium | — | idle (after batch) | 7 | todo |
 | MOD-2 | Block-wise audio conversion for long files | medium | — | batch | 7 | todo |
-| MOD-3 | YouTube: cancel, pipe readers, temp audio sweep | low / medium | owner approval for the sweep | batch | 5 | todo |
+| MOD-3 | YouTube: cancel, pipe readers, temp audio sweep | low / medium | owner approval for the sweep | batch | 5 | done |
 | MOD-4 | Batch persistence: checkpoints now, progress debounced | medium | IDLE-7, MOD-3 | batch | 7 | todo |
 | SMALL-1 | One AVAudioConverter per Apple live session | low | — | silent-dictation | 4 | done |
 | SMALL-2 | One ordered consumer for Whisper live preview audio | low | — | silent-dictation | 7 | todo |
@@ -617,6 +617,19 @@ against them.
 - Guard: passes.
 - Measure: correctness item; one wakeup per 30 s per leaked loop before, none after (spec 7: small). The idle
   checkpoint after item 19 is in NET-3.
+
+## MOD-3 — YouTube: cancel, pipe readers, temp audio sweep
+
+- Assumptions: none beyond the spec. Commits: safety test (`fdd9114a`), a, b1, b2, c.
+- a. Cancel: Stop while captions are retrieved cancels the item (no audio download; in captions-only mode
+  `.cancelled`, not `.partialResult`); a cancel is checked again before the download starts. Safety net:
+  `test_captionFailureFallsBackToAudioDownload`, green on the unchanged code. New:
+  `test_cancelDuringCaptionsDoesNotDownloadAudio`, `test_cancelInCaptionsOnlyModeIsCancelledNotPartial`. Tests:
+  `FileTranscriptionBatchServiceTests`, `ImportedMediaAudioPreparerTests` and every class that uses the changed file
+  (6 classes: 125 tests, green).
+- Guard: passes.
+- Measure: no `measure.sh` scenario. Stop → `pgrep yt-dlp` empty, and the temp folder sizes before and after a
+  relaunch, are the owner's checks (spec 6 and 7).
 
 ## Summary per scenario
 

@@ -1131,6 +1131,9 @@ final class FileTranscriptionBatchService {
                     return
                 } catch let error as RemoteMediaExtractorError where error.requiresBrowserRecovery {
                     throw error
+                } catch is CancellationError {
+                    // MOD-3a: Stop during captions is a cancel, not a partial result.
+                    throw CancellationError()
                 } catch {
                     update(itemID) {
                         $0.status = .partialResult
@@ -1189,6 +1192,9 @@ final class FileTranscriptionBatchService {
                                 }
                             } catch let error as RemoteMediaExtractorError where error.requiresBrowserRecovery {
                                 throw error
+                            } catch is CancellationError {
+                                // MOD-3a: Stop during captions downloads nothing.
+                                throw CancellationError()
                             } catch {
                                 captionAttemptFailed = true
                                 update(itemID) {
@@ -1197,6 +1203,7 @@ final class FileTranscriptionBatchService {
                             }
                         }
 
+                        try Task.checkCancellation()
                         update(itemID) {
                             $0.status = .downloading
                             $0.progressFraction = nil
