@@ -2,7 +2,7 @@
 import Testing
 
 /// MEET-2 safety net: readiness of every engine in every key / hardware / download / Apple speech state, as the
-/// live source answers it.
+/// live source answers it (the cache added by MEET-2 must give the same table).
 @MainActor
 struct EngineReadinessMatrixTests {
     struct State: CustomStringConvertible, Sendable {
@@ -48,4 +48,5 @@ struct EngineReadinessMatrixTests {
             }
         }
     }
+
 }
