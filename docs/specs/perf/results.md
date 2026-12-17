@@ -627,6 +627,12 @@ against them.
   `test_cancelDuringCaptionsDoesNotDownloadAudio`, `test_cancelInCaptionsOnlyModeIsCancelledNotPartial`. Tests:
   `FileTranscriptionBatchServiceTests`, `ImportedMediaAudioPreparerTests` and every class that uses the changed file
   (6 classes: 125 tests, green).
+- b1. The yt-dlp process start and its two pipe readers move unchanged into `ProcessPipeRunner`; the extractor keeps
+  its temp folder, environment, cookie fallback and failure classification. With it, the runner part of a: a Stop that
+  arrives before `process.run()` terminates the process as soon as it starts (before: lost, the download ran to the
+  end). `ProcessPipeRunnerTests` (6: output, error and status; 1 MB read whole; lines in order; launch failure;
+  cancel while running; cancel before start ends within 1 s) green on the unchanged readers. Tests: with every class
+  that uses the changed files (10 classes: 172 tests, green).
 - Guard: passes.
 - Measure: no `measure.sh` scenario. Stop → `pgrep yt-dlp` empty, and the temp folder sizes before and after a
   relaunch, are the owner's checks (spec 6 and 7).
