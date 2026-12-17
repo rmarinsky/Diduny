@@ -186,6 +186,8 @@ struct MeetingSwitchMachine {
             return quotaExhausted(at: point)
         case .wordsArrived:
             wordsSinceLastMarker = true
+            // Words after a drop: the session came back by itself, so "No internet" no longer holds.
+            if persistentNote == .offline { persistentNote = nil }
             return []
         case let .tailFinished(turns):
             if let last = markers.indices.last { markers[last].afterTurnCount = max(markers[last].afterTurnCount, turns) }
