@@ -71,6 +71,34 @@ struct TranscriptTextRenderTests {
         }
     }
 
+    /// The same blocks through `SelectableTextView` (LIB-6), as the sites now build them.
+    @ViewBuilder static func after(_ site: Site) -> some View {
+        switch site {
+        case .result:
+            SelectableTextView(text: sample, font: DS.Font.bodyNSFont, color: .labelColor, lineSpacing: 3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case .processing:
+            SelectableTextView(text: sample, color: DS.Palette.secondaryNSColor).frame(maxWidth: .infinity, alignment: .leading)
+        case .captions:
+            SelectableTextView(text: sample, color: .labelColor, sizing: .scrolls)
+                .frame(maxWidth: .infinity, maxHeight: 190, alignment: .leading)
+        case .groupPart:
+            SelectableTextView(text: sample, color: DS.Palette.textNSColor)
+        case .notesGroup:
+            SelectableTextView(text: sample, color: DS.Palette.secondaryNSColor)
+        case .palette:
+            SelectableTextView(text: sample, font: DS.Font.contentNSFont, color: DS.Palette.textNSColor,
+                               lineSpacing: DS.Font.LineSpacing.content, sizing: .scrolls, inset: 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .frame(height: 300)
+        }
+    }
+
+    @Test("TextKit 2 transcript text renders", arguments: Site.allCases, Variant.allCases)
+    func after(_ site: Site, _ variant: Variant) throws {
+        try Self.render(Self.after(site), site: site, variant: variant, name: "after")
+    }
+
     @Test("Today's transcript text renders", arguments: Site.allCases, Variant.allCases)
     func before(_ site: Site, _ variant: Variant) throws {
         try Self.render(Self.before(site), site: site, variant: variant, name: "before")

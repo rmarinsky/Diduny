@@ -440,15 +440,10 @@ private struct HistoryPreviewBody: View {
             }
 
         case .text, .diduny:
-            ScrollView(.vertical) {
-                Text(verbatim: entry.text ?? "")
-                    .font(DS.Font.content)
-                    .foregroundStyle(DS.Palette.text)
-                    .lineSpacing(DS.Font.LineSpacing.content)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-            }
+            // Up to 100 000 characters: TextKit 2 in its own scroll view, with the find bar (LIB-6).
+            SelectableTextView(text: entry.text ?? "", font: DS.Font.contentNSFont, color: DS.Palette.textNSColor,
+                               lineSpacing: DS.Font.LineSpacing.content, sizing: .scrolls, inset: 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
         case .files:
             ScrollView(.vertical) {

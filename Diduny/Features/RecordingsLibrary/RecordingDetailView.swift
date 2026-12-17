@@ -386,12 +386,9 @@ struct RecordingDetailView: View {
                     .font(DS.Font.caption.weight(.semibold))
                     .foregroundStyle(DS.Palette.secondary)
                     .padding(.top, DS.Space.xs)
-                Text(text)
-                    .font(DS.Font.body)
-                    .foregroundStyle(DS.Palette.secondary)
-                    .textSelection(.enabled)
+                SelectableTextView(text: text, color: DS.Palette.secondaryNSColor,
+                                   accessibilityIdentifier: "recordings.detail.previousText")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("recordings.detail.previousText")
             }
         } else if recording.status == .failed {
             Label(recording.errorMessage ?? String(localized: "Transcription failed"), systemImage: "exclamationmark.triangle.fill")
@@ -542,11 +539,9 @@ struct RecordingDetailView: View {
                         Button("Copy Captions") { ClipboardService.shared.copy(text: artifact.text, behavior: .raw) }
                     }
                     .controlSize(.small)
-                    ScrollView {
-                        Text(artifact.text).textSelection(.enabled).font(DS.Font.body)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 190)
+                    // Scrolls by itself, with the find bar (LIB-6).
+                    SelectableTextView(text: artifact.text, color: .labelColor, sizing: .scrolls)
+                        .frame(maxWidth: .infinity, maxHeight: 190, alignment: .leading)
                 }
                 .padding(10)
                 .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box))
