@@ -10,7 +10,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-1 | Call detection: CoreAudio listeners instead of a 1 s poll | medium | IDLE-2 same PR | idle | 7 | done |
 | IDLE-2 | Call detection reads windows only after a trigger | low-medium | IDLE-1 | idle | 7 | done |
 | IDLE-3 | Clipboard history: slower poll when the user is away | low | — | idle | 4 | done |
-| IDLE-4 | Edge tab reveal without a global mouse-move monitor | medium | SC3 | mouse (owner) | 7 | todo |
+| IDLE-4 | Edge tab reveal without a global mouse-move monitor | medium | SC3 | mouse (owner) | 7 | plan-B-done |
 | IDLE-5 | Selection button: monitors only when they can act | medium | SC4 | idle | 7 | todo |
 | IDLE-6 | One listen-only CGEventTap for keys | high | — | idle | — | deferred by spec |
 | IDLE-7 | Vocabulary evidence written at most every 30 s (SC1 DebouncedFileWriter) | low | SC1 | typing (owner) | 7 | done |
@@ -911,6 +911,25 @@ against them.
 - Measure: Overview and Speaker labels are not `settings-open` sections with a probe in their samples; no number.
 - Owner checks: spec 6 belongs mostly to the deferred rows; for (h): enrol and delete a voice profile, the row
   updates at once.
+
+## IDLE-4 — Edge tab reveal: plan B (monitors kept, cheap handler)
+
+- Plan: B. Plan A (thin tracking-area panels at the screen edge) needs the spec's manual checks 3 and 4 (menu
+  bar clicks against the top edge, full-screen menu bar) on a real display; they cannot run here, and the spec
+  falls back to plan B when they fail. Plan A waits for the owner.
+- Change: the hidden tab's hot zones (`EdgeRevealZones`: the docked edge of the hidden tab's screen, or of every
+  screen when unknown; shared edges never count) are worked out when the tab hides and when the screens change.
+  The mouse-move monitors stay, but their handler runs inline on the main thread (no `Task` per move) and returns
+  at once unless the pointer is in a hot zone or a dwell already started. Dwell, held buttons, retreat and the
+  fallback screen are unchanged (`revealTabIfPointerAtEdge` is the same code).
+- Tests: `EdgeRevealZonesTests` (the check agrees with `edgeHotZoneContains` at every sampled point on every edge, a
+  started dwell always gets the move, a shared edge gives no zone) and the classes that use the changed files (12 classes:
+  5 XCTest + 113 Swift Testing tests, green except the known `FloatingSurfacePresenterWindowTests` window-focus
+  failure). No UI flow changes, so no UI test run (`CommandPanelUITests` pin the tab).
+- Guard: passes.
+- Measure: the reveal cost is per mouse move; no scripted pointer scenario exists (spec 7 `mouse`), so the
+  number waits for the owner. Pointer still: no change by design.
+- Owner checks: spec 6 steps 1–2 and 5–7 for plan B; steps 3–4 and 8 decide plan A.
 
 ## Summary per scenario
 

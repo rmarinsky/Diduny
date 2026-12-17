@@ -29,6 +29,9 @@ final class EdgeCommandPanelController: NSObject {
     var hiddenTabScreen: NSScreen?
     private var revealDwell = EdgeRevealDwell()
     private var revealDwellTask: Task<Void, Never>?
+    /// The hot zones while the tab is hidden; nil while it shows (IDLE-4).
+    private var revealZones: EdgeRevealZones?
+    private var screenParametersObserver: NSObjectProtocol?
     /// After the user click-restores a minimized live panel, keep it open for
     /// the rest of the session even if "show modal on start" is off.
     private var liveFeedbackRestoredByUser = false
@@ -394,6 +397,28 @@ final class EdgeCommandPanelController: NSObject {
         installEdgeRevealMonitors()
     }
 
+    /// The zones the dwell would accept: the hidden tab's screen, or every screen when it is unknown
+    /// (the fallback in `revealTabIfPointerAtEdge`). An edge shared with another display never counts.
+    private func makeRevealZones() -> EdgeRevealZones? {
+        guard let dock else { return nil }
+        let screens = hiddenTabScreen.map { [$0] } ?? NSScreen.screens
+        return EdgeRevealZones(
+            edge: dock.edge,
+            zones: screens.map { .init(screenFrame: $0.frame, sharedEdges: sharedEdges(of: $0)) }
+        )
+    }
+
+    /// One mouse move while the tab is hidden: runs on the main thread inline, with no `Task`, and does the
+    /// screen work only near the edge or during a dwell.
+    private func handleRevealMouseMove() {
+        guard isTabHidden else { return }
+        let location = NSEvent.mouseLocation
+        if let revealZones, !revealZones.shouldTrack(location, dwellStarted: revealDwell.startedAt != nil) {
+            return
+        }
+        revealTabIfPointerAtEdge(location)
+    }
+
     /// Step one of two: the pointer rests on the docked edge for the dwell → the tab slides out. A held mouse
     /// button (a window drag, a selection) never reveals it.
     private func revealTabIfPointerAtEdge(_ location: NSPoint) {
@@ -438,20 +463,32 @@ final class EdgeCommandPanelController: NSObject {
 
     private func installEdgeRevealMonitors() {
         guard edgeRevealGlobalMonitor == nil else { return }
+        revealZones = makeRevealZones()
+        // Monitors call back on the main thread.
         edgeRevealGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.revealTabIfPointerAtEdge(NSEvent.mouseLocation)
-            }
+            MainActor.assumeIsolated { self?.handleRevealMouseMove() }
         }
         edgeRevealLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
-            Task { @MainActor [weak self] in
-                self?.revealTabIfPointerAtEdge(NSEvent.mouseLocation)
-            }
+            MainActor.assumeIsolated { self?.handleRevealMouseMove() }
             return event
+        }
+        // A display added, removed or moved changes the zones.
+        screenParametersObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isTabHidden else { return }
+                self.revealZones = self.makeRevealZones()
+            }
         }
     }
 
     private func removeEdgeRevealMonitors() {
+        revealZones = nil
+        if let screenParametersObserver {
+            NotificationCenter.default.removeObserver(screenParametersObserver)
+            self.screenParametersObserver = nil
+        }
         if let edgeRevealGlobalMonitor {
             NSEvent.removeMonitor(edgeRevealGlobalMonitor)
             self.edgeRevealGlobalMonitor = nil
