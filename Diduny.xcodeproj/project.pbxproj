@@ -600,6 +600,7 @@
 		DB205BBE4E82CE4A826CEDAC /* ProviderDefaultsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1695A067CB9B3F989FD8CA18 /* ProviderDefaultsTests.swift */; };
 		DB236E9A66FAE569EA44C91A /* ReferenceLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 683A4EF7FD7F745F8E38451B /* ReferenceLibrary.swift */; };
 		DB3964EFB7C60E392C41A920 /* MenuBarIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B43D2844894F848F20BFDEB /* MenuBarIconView.swift */; };
+		DB92CB0E0E31057C8C520794 /* ParakeetIdleUnloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AB35194CBFC2BF2C33941A6 /* ParakeetIdleUnloadTests.swift */; };
 		DBA3867F301BD6263D68AD5C /* VocabularyLearning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65ED095E18A66CA48E70A7C6 /* VocabularyLearning.swift */; };
 		DC1445338179F12A14662B34 /* AboutSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F4203EEA094B3353F01444 /* AboutSettingsView.swift */; };
 		DC78ECFC61327CBD900B7B35 /* ElevenLabsKeyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79A490E8CA7BC178586383CB /* ElevenLabsKeyModel.swift */; };
@@ -796,6 +797,7 @@
 		09A53A5FD4196FA12DF76141 /* MeetingChapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingChapter.swift; sourceTree = "<group>"; };
 		09BD02AF86A770CE399F502D /* TelegramSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramSettingsSection.swift; sourceTree = "<group>"; };
 		0A492C04C21EE41D8738BCEF /* PerfToolingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerfToolingTests.swift; sourceTree = "<group>"; };
+		0AB35194CBFC2BF2C33941A6 /* ParakeetIdleUnloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetIdleUnloadTests.swift; sourceTree = "<group>"; };
 		0ACA24C988F7B0951268534E /* RemoteMediaModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteMediaModels.swift; sourceTree = "<group>"; };
 		0B1B86B6C7ECD0E87920F9AA /* ElevenLabsBatchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevenLabsBatchService.swift; sourceTree = "<group>"; };
 		0B242BBA10627F7F49AD9CFF /* ModelTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTable.swift; sourceTree = "<group>"; };
@@ -2502,6 +2504,7 @@
 				9875E56EAF311E72020C75F2 /* OtherBuildLibraryTests.swift */,
 				C6693C0EB41B2F434398AE59 /* OutcomeStateTests.swift */,
 				288F8771F07733A21757F037 /* OverviewTypingAndUpdateTests.swift */,
+				0AB35194CBFC2BF2C33941A6 /* ParakeetIdleUnloadTests.swift */,
 				FFCE4E033167376CFE6779D0 /* ParakeetModelStoreTests.swift */,
 				0C45BBD5F8C3D95F315761C6 /* ParakeetOfferPhaseTests.swift */,
 				099BA4D66F464D42D909B896 /* PasteMarkTests.swift */,
@@ -3547,6 +3550,7 @@
 				D3B17F5E0BF8C90E0A89BF0E /* OtherBuildLibraryTests.swift in Sources */,
 				A0C4EF24218B810E11151C63 /* OutcomeStateTests.swift in Sources */,
 				148FC6BE20E487F9C1BF963E /* OverviewTypingAndUpdateTests.swift in Sources */,
+				DB92CB0E0E31057C8C520794 /* ParakeetIdleUnloadTests.swift in Sources */,
 				38E9BF6163BBA5F207D7C2C5 /* ParakeetModelStoreTests.swift in Sources */,
 				F4E887FAA90C3C2ED92BFBF7 /* ParakeetOfferPhaseTests.swift in Sources */,
 				03EA30C8FBE03F55620200D4 /* PasteMarkTests.swift in Sources */,
