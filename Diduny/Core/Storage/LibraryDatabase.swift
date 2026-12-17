@@ -37,6 +37,9 @@ final class LibraryDatabase {
     private var lastSequence: Int64 = 0
     private(set) var lastSyncStats = SyncStats()
 
+    /// The rows this connection last read or wrote, by id: what the file holds for this build (LIB-3).
+    var currentRows: [UUID: Recording] { persisted }
+
     init(url: URL, readOnly: Bool = false) {
         self.url = url
         self.readOnly = readOnly

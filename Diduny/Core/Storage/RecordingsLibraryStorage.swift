@@ -202,7 +202,13 @@ final class RecordingsLibraryStorage {
     private var usageStatsArchiveWritable = true
     private let audioCompressor: (URL) async -> URL
     private let batchStorage: TranscriptionBatchStorage
-    private let metadataWriteQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.recordings-metadata")
+    private let metadataWriteQueue: DispatchQueue
+    /// Stored word counts in side tables (LIB-3); nil while `perfStoredWordCounts` is off.
+    @ObservationIgnored private let derivedPipeline: LibraryDerivedPipeline?
+    #if DEBUG
+        /// Tests: the stored stats reached the cache.
+        private(set) var storedStatsDelivered = false
+    #endif
 
     init(
         baseDirectory: URL? = nil,
@@ -214,7 +220,8 @@ final class RecordingsLibraryStorage {
         metadataWriteFails: (() -> Bool)? = nil,
         usageStatsArchiveWriter: (([UsageStatRow], URL) -> Bool)? = nil,
         audioCompressor: ((URL) async -> URL)? = nil,
-        otherBuildDirectory: URL? = nil
+        otherBuildDirectory: URL? = nil,
+        derivedStore: ((URL) -> LibraryDerivedStoring?)? = nil
     ) {
         let fm = FileManager.default
         let appDir = baseDirectory ?? Self.defaultAppDirectory
@@ -234,20 +241,48 @@ final class RecordingsLibraryStorage {
         recordingsDir = recDir
 
         try? fm.createDirectory(at: appDir, withIntermediateDirectories: true)
-        database = LibraryDatabase(url: appDir.appendingPathComponent(LibraryDatabase.fileName))
+        let databaseURL = appDir.appendingPathComponent(LibraryDatabase.fileName)
+        let libraryDatabase = LibraryDatabase(url: databaseURL)
+        database = libraryDatabase
+        let writeQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.recordings-metadata")
+        metadataWriteQueue = writeQueue
         legacyMetadataURL = appDir.appendingPathComponent(LibraryDatabase.legacyFileName)
         usageStatsArchiveURL = appDir.appendingPathComponent("usage_stats_archive.json")
         deletionRecoveryURL = appDir.appendingPathComponent("recordings_delete_recovery.json")
         deletionCleanupURL = appDir.appendingPathComponent("recordings_delete_cleanup.json")
         deletionCommitURL = appDir.appendingPathComponent("recordings_delete_commit.json")
+        derivedPipeline = (derivedStore ?? { LibraryDerivedStore.fromSettings(url: $0) })(databaseURL).map {
+            LibraryDerivedPipeline(store: $0, database: libraryDatabase, queue: writeQueue)
+        }
 
         if let archived = Self.loadUsageStatsArchive(from: usageStatsArchiveURL) {
             archivedUsageStats = archived
         } else {
             usageStatsArchiveWritable = false
         }
+        derivedPipeline?.onStats = { [weak self] seeded in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.seedStoredStats(seeded) }
+            }
+        }
         loadAndPrune()
+        if hasLoadedLibrary { derivedPipeline?.start() }
         reloadOtherBuildLibrary()
+    }
+
+    /// Stored counts (LIB-3) of rows still in memory; each is used only while the row's text equals the text
+    /// it was counted from, the same rule as a computed count.
+    private func seedStoredStats(_ seeded: [UUID: (text: String?, stats: UsageStatRow.TextStats)]) {
+        let index = idIndex
+        derived.seed(textStats: seeded.filter { index[$0.key] != nil })
+        #if DEBUG
+            storedStatsDelivered = true
+        #endif
+    }
+
+    /// Tests: waits until the side tables caught up and the stored stats were handed to the cache.
+    func drainDerivedForTests() {
+        derivedPipeline?.drainForTests()
     }
 
     // MARK: - Other build's library (read-only)
@@ -1734,8 +1769,9 @@ final class RecordingsLibraryStorage {
         let snapshot = recordings
         let database = database
         let legacyURL = legacyMetadataURL
+        let pipeline = derivedPipeline
         metadataWriteQueue.async {
-            _ = Self.persist(snapshot, to: database, legacyURL: legacyURL)
+            _ = Self.persist(snapshot, to: database, legacyURL: legacyURL, pipeline: pipeline)
         }
     }
 
@@ -1749,14 +1785,16 @@ final class RecordingsLibraryStorage {
         let database = database
         let legacyURL = legacyMetadataURL
         let writeFails = metadataWriteFails
+        let pipeline = derivedPipeline
         return metadataWriteQueue.sync {
             guard !writeFails() else { return false }
-            return Self.persist(snapshot, to: database, legacyURL: legacyURL)
+            return Self.persist(snapshot, to: database, legacyURL: legacyURL, pipeline: pipeline)
         }
     }
 
     /// Writes the rows that changed since the last write. Runs on `metadataWriteQueue`.
-    private nonisolated static func persist(_ snapshot: [Recording], to database: LibraryDatabase, legacyURL: URL) -> Bool {
+    private nonisolated static func persist(_ snapshot: [Recording], to database: LibraryDatabase, legacyURL: URL,
+                                            pipeline: LibraryDerivedPipeline?) -> Bool {
         // A JSON library that was not imported (it did not decode) must not be hidden behind a new index.
         guard database.fileExists || !FileManager.default.fileExists(atPath: legacyURL.path) else {
             Log.app.error("Recordings library not saved: the JSON library was not imported yet")
@@ -1764,6 +1802,7 @@ final class RecordingsLibraryStorage {
         }
         do {
             try database.sync(snapshot)
+            pipeline?.afterPersist()
             return true
         } catch {
             Log.app.error("Failed to save recordings library: \(String(describing: error))")
