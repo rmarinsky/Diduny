@@ -252,6 +252,31 @@ struct BatchTranscriptionItem: Codable, Identifiable, Equatable {
     }
 }
 
+/// What a resume after a crash reads from a batch item (MOD-4). A change here is written to disk at once;
+/// any other change of status may wait up to 0.5 s.
+struct BatchCheckpointKey: Equatable {
+    let recordingID: UUID?
+    let downloadedAudioURL: URL?
+    let cloudJobID: String?
+    let cloudJobTrimRange: AudioTrimRange?
+    let sourceCaptionArtifacts: [TranscriptArtifact]
+    let transcriptionText: String?
+    let remoteMetadata: RemoteMediaMetadata?
+    /// The status itself when it is terminal or paused for authorization; nil for every intermediate status.
+    let durableStatus: BatchTranscriptionItem.Status?
+
+    init(_ item: BatchTranscriptionItem) {
+        recordingID = item.recordingID
+        downloadedAudioURL = item.downloadedAudioURL
+        cloudJobID = item.cloudJobID
+        cloudJobTrimRange = item.cloudJobTrimRange
+        sourceCaptionArtifacts = item.sourceCaptionArtifacts
+        transcriptionText = item.transcriptionText // perf-rule: transcript-access ok — batch item checkpoint field, not a library read
+        remoteMetadata = item.remoteMetadata
+        durableStatus = item.status.isTerminal || item.status == .authorizationPaused ? item.status : nil
+    }
+}
+
 struct BatchTranscriptionDuplicate: Equatable {
     let recordingID: UUID
     let transcriptionText: String?
@@ -360,9 +385,15 @@ protocol FileTranscriptionBatchPersisting: AnyObject {
     func createBatch(name: String, description: String, recordingIDs: [UUID]) throws -> UUID
     func addRecordingIDs(_ recordingIDs: [UUID], to batchID: UUID) throws
     func replaceRecordingIDs(_ recordingIDs: [UUID], in batchID: UUID) throws
-    func replaceWorkItems(_ items: [BatchTranscriptionItem], in batchID: UUID) throws
+    func replaceWorkItems(_ items: [BatchTranscriptionItem], in batchID: UUID, durability: BatchWriteDurability) throws
     func reopenBatch(_ batchID: UUID) throws
     func closeBatch(_ batchID: UUID) throws
+}
+
+extension FileTranscriptionBatchPersisting {
+    func replaceWorkItems(_ items: [BatchTranscriptionItem], in batchID: UUID) throws {
+        try replaceWorkItems(items, in: batchID, durability: .checkpoint)
+    }
 }
 
 extension TranscriptionBatchStorage: FileTranscriptionBatchPersisting {
@@ -1085,8 +1116,7 @@ final class FileTranscriptionBatchService {
         defer {
             if recordingID != nil {
                 downloadedAudio?.removeTemporaryFiles()
-                update(itemID) { $0.downloadedAudioURL = nil }
-                persistWorkItems()
+                updateCheckpoint(itemID) { $0.downloadedAudioURL = nil }
             }
             temporaryAudio?.removeTemporaryFile()
             if let selectedAudioURL { try? FileManager.default.removeItem(at: selectedAudioURL) }
@@ -1477,11 +1507,10 @@ final class FileTranscriptionBatchService {
                 recordingStore.storedRecording(recordingID: $0)?.trimRange
             }
             if item(withID: itemID)?.cloudJobTrimRange != currentRange {
-                update(itemID) {
+                updateCheckpoint(itemID) {
                     $0.cloudJobID = nil
                     $0.cloudJobTrimRange = nil
                 }
-                persistWorkItems()
             }
             let result = try await transcriber.transcribe(
                 audioFileURL: audioFileURL,
@@ -1490,11 +1519,10 @@ final class FileTranscriptionBatchService {
                 sourceDurationSeconds: sourceDurationSeconds,
                 resumeJobID: item(withID: itemID)?.cloudJobID,
                 onJobSubmitted: { [weak self] jobID in
-                    self?.update(itemID) {
+                    self?.updateCheckpoint(itemID) {
                         $0.cloudJobID = jobID
                         $0.cloudJobTrimRange = currentRange
                     }
-                    self?.persistWorkItems()
                 },
                 onUpdate: onUpdate
             )
@@ -1505,11 +1533,10 @@ final class FileTranscriptionBatchService {
             // A failed job must not be resumed on retry; a cancelled or interrupted one may still finish.
             if !(error is CancellationError), !JobWaitInterruptedError.jobMayStillFinish(after: error),
                item(withID: itemID)?.cloudJobID != nil {
-                update(itemID) {
+                updateCheckpoint(itemID) {
                     $0.cloudJobID = nil
                     $0.cloudJobTrimRange = nil
                 }
-                persistWorkItems()
             }
             throw error
         }
@@ -1599,22 +1626,39 @@ final class FileTranscriptionBatchService {
         items.firstIndex(where: { $0.id == itemID })
     }
 
+    /// Returns true when it wrote a checkpoint.
+    @discardableResult
     private func update(
         _ itemID: UUID,
         _ mutation: (inout BatchTranscriptionItem) -> Void
-    ) {
-        guard let index = index(of: itemID) else { return }
-        let oldStatus = items[index].status
+    ) -> Bool {
+        guard let index = index(of: itemID) else { return false }
+        let before = items[index]
         mutation(&items[index])
-        if items[index].status != oldStatus {
-            persistWorkItems()
+        // MOD-4: a resume point or a finished item is written at once; a status-only change up to 0.5 s later.
+        if BatchCheckpointKey(before) != BatchCheckpointKey(items[index]) {
+            persistWorkItems(.checkpoint)
+            return true
+        } else if items[index].status != before.status {
+            persistWorkItems(.progress)
+        }
+        return false
+    }
+
+    /// `update`, then a synchronous write of the items unless `update` already wrote them.
+    private func updateCheckpoint(
+        _ itemID: UUID,
+        _ mutation: (inout BatchTranscriptionItem) -> Void
+    ) {
+        if !update(itemID, mutation) {
+            persistWorkItems(.checkpoint)
         }
     }
 
-    private func persistWorkItems() {
+    private func persistWorkItems(_ durability: BatchWriteDurability = .checkpoint) {
         guard let batchPersistence, let currentBatchID else { return }
         do {
-            try batchPersistence.replaceWorkItems(items, in: currentBatchID)
+            try batchPersistence.replaceWorkItems(items, in: currentBatchID, durability: durability)
         } catch {
             batchError = "Could not save the transcription batch."
         }

@@ -2160,8 +2160,9 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         service.beginBatch(urls: [URL(fileURLWithPath: "/tmp/count.m4a")])
         try await waitUntil { !service.isProcessing }
         XCTAssertEqual(service.items.first?.status, .completed)
-        print("MOD-4 replaceWorkItems count per item: \(persistence.replaceCount)")
-        XCTAssertEqual(persistence.replaceCount, MOD4WriteCount.today)
+        print("MOD-4 per item: \(persistence.replaceCount) calls, \(persistence.checkpointCount) synchronous")
+        XCTAssertEqual(persistence.checkpointCount, MOD4WriteCount.checkpoints)
+        XCTAssertLessThan(persistence.checkpointCount, MOD4WriteCount.today)
     }
 
     private func waitUntil(
@@ -2543,10 +2544,14 @@ private final class BatchTestPersistence: FileTranscriptionBatchPersisting {
         self.recordingIDs = recordingIDs
     }
 
+    /// Every replaceWorkItems call; `checkpointCount` only the synchronous ones (MOD-4).
     private(set) var replaceCount = 0
+    private(set) var durabilities: [BatchWriteDurability] = []
+    var checkpointCount: Int { durabilities.filter { $0 == .checkpoint }.count }
 
-    func replaceWorkItems(_: [BatchTranscriptionItem], in _: UUID) throws {
+    func replaceWorkItems(_: [BatchTranscriptionItem], in _: UUID, durability: BatchWriteDurability) throws {
         replaceCount += 1
+        durabilities.append(durability)
     }
 
     func reopenBatch(_: UUID) throws {
@@ -2578,7 +2583,10 @@ private extension FileTranscriptionSettingsSnapshot {
     )
 }
 
-/// MOD-4: synchronous writes of the batch file for one local item (recorded on the unchanged service).
+/// MOD-4: synchronous writes of the batch file for one local item.
 private enum MOD4WriteCount {
+    /// Before MOD-4 (every status change).
     static let today = 6
+    /// After MOD-4: only resume points and the finished item.
+    static let checkpoints = 4
 }
