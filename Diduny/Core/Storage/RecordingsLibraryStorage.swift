@@ -59,7 +59,27 @@ final class RecordingsLibraryStorage {
         return appSupport.appendingPathComponent(bundleID)
     }
 
-    private(set) var recordings: [Recording] = []
+    /// +1 on every change of own or other-build rows. Observable: views may `onChange(of:)` it
+    /// instead of comparing whole arrays.
+    private(set) var libraryRevision = 0
+
+    // `didSet` must not read `oldValue`: that would copy the whole array on every in-place row write.
+    private(set) var recordings: [Recording] = [] {
+        didSet {
+            libraryRevision &+= 1
+            cachedLibrary = nil
+            cachedUsageRows = nil
+            cachedIDIndex = nil
+        }
+    }
+
+    // Derived values, rebuilt on the first read after a change. Not tracked: the getters read the
+    // tracked arrays first, so views still observe those.
+    @ObservationIgnored private var cachedLibrary: [Recording]?
+    @ObservationIgnored private var cachedUsageRows: [UsageStatRow]?
+    @ObservationIgnored private var cachedIDIndex: [UUID: Int]?
+    @ObservationIgnored let derived = RecordingDerivedCache()
+
     /// True once the metadata file was read and decoded. While false, `recordings` being empty
     /// says nothing about what is on disk, so nothing may treat it as "every recording was deleted".
     private(set) var hasLoadedLibrary = false
@@ -67,29 +87,81 @@ final class RecordingsLibraryStorage {
     /// whole library. Rows hidden because their audio is missing make it false.
     private(set) var loadIsComplete = false
     /// The other build's library (production ↔ DEV), read-only: never written, pruned or deleted from here.
-    private(set) var otherBuildRecordings: [Recording] = []
+    private(set) var otherBuildRecordings: [Recording] = [] {
+        didSet {
+            libraryRevision &+= 1
+            cachedLibrary = nil
+        }
+    }
+
     private var otherBuildIDs: Set<UUID> = []
 
     /// This build's recordings plus the other build's; an ID present in both shows this build's row.
+    /// Built once per change (LIB-0); the same input order and sort as before, so the same rows.
     var libraryRecordings: [Recording] {
-        guard !otherBuildRecordings.isEmpty else { return recordings }
-        let ownIDs = Set(recordings.map(\.id))
-        return (recordings + otherBuildRecordings.filter { !ownIDs.contains($0.id) })
-            .sorted { $0.createdAt > $1.createdAt }
+        let own = recordings
+        let other = otherBuildRecordings
+        if let cachedLibrary { return cachedLibrary }
+        let merged: [Recording]
+        if other.isEmpty {
+            merged = own
+        } else {
+            let ownIDs = Set(own.map(\.id))
+            merged = (own + other.filter { !ownIDs.contains($0.id) })
+                .sorted { $0.createdAt > $1.createdAt }
+        }
+        cachedLibrary = merged
+        return merged
     }
 
     /// True for a row that lives in the other build's library and cannot be changed from here.
     func isOtherBuildRecording(_ id: UUID) -> Bool {
-        otherBuildIDs.contains(id) && !recordings.contains { $0.id == id }
+        otherBuildIDs.contains(id) && idIndex[id] == nil
     }
+
+    /// This build's row with this id.
+    func recording(id: UUID) -> Recording? {
+        idIndex[id].map { recordings[$0] }
+    }
+
+    /// Row position by id, built once per change of `recordings`; the first row of an id wins.
+    private var idIndex: [UUID: Int] {
+        let own = recordings
+        if let cachedIDIndex { return cachedIDIndex }
+        var index: [UUID: Int] = [:]
+        index.reserveCapacity(own.count)
+        for (position, recording) in own.enumerated() where index[recording.id] == nil {
+            index[recording.id] = position
+        }
+        cachedIDIndex = index
+        return index
+    }
+
+    /// Position of the row for a mutator: the index when it is already built, else a scan
+    /// (never more work than the scan it replaces). Use it before any other change of `recordings`.
+    private func position(of id: UUID) -> Int? {
+        if let cachedIDIndex { return cachedIDIndex[id] }
+        return recordings.firstIndex { $0.id == id }
+    }
+
     /// Stats of recordings that were deleted (by retention or by hand) or never saved (see `UsageStatRow`).
-    private(set) var archivedUsageStats: [UsageStatRow] = []
+    private(set) var archivedUsageStats: [UsageStatRow] = [] {
+        didSet { cachedUsageRows = nil }
+    }
 
     /// Rows for Overview: saved recordings plus those retention already removed.
     /// An archived row is written before its recording is deleted, so a saved recording wins.
+    /// Built once per change; a row's word count is reused while its text is unchanged.
     var usageStatRows: [UsageStatRow] {
-        let savedIDs = Set(recordings.map(\.id))
-        return recordings.map(UsageStatRow.init(recording:)) + archivedUsageStats.filter { !savedIDs.contains($0.id) }
+        let own = recordings
+        let archived = archivedUsageStats
+        if let cachedUsageRows { return cachedUsageRows }
+        let savedIDs = Set(own.map(\.id))
+        if derived.statsCount > own.count { derived.prune(keeping: savedIDs) }
+        let rows = own.map { UsageStatRow(recording: $0, textStats: derived.textStats(for: $0)) }
+            + archived.filter { !savedIDs.contains($0.id) }
+        cachedUsageRows = rows
+        return rows
     }
 
     private let fileManager = FileManager.default
@@ -399,7 +471,7 @@ final class RecordingsLibraryStorage {
             return nil
         }
 
-        if let index = recordings.firstIndex(where: { $0.id == id }) {
+        if let index = position(of: id) {
             let previous = recordings[index]
             recordings[index].status = .recording
             recordings[index].endedAt = nil
@@ -445,7 +517,7 @@ final class RecordingsLibraryStorage {
         forceSave: Bool = true
     ) -> Bool {
         guard allowsLibraryMutation() else { return false }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return false }
+        guard let index = position(of: id) else { return false }
 
         let ext = audioURL.pathExtension.isEmpty ? "wav" : audioURL.pathExtension
         let fileName = "\(id.uuidString).\(ext)"
@@ -527,7 +599,7 @@ final class RecordingsLibraryStorage {
         recoverySource: RecoverySource = .orphanedSession
     ) -> Bool {
         guard allowsLibraryMutation() else { return false }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return false }
+        guard let index = position(of: id) else { return false }
         let previous = recordings[index]
         recordings[index].status = .needsRecovery
         recordings[index].endedAt = endedAt
@@ -581,7 +653,7 @@ final class RecordingsLibraryStorage {
 
     func updateStatusDetail(id: UUID, detail: String?) {
         guard allowsLibraryMutation() else { return }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = position(of: id) else { return }
         recordings[index].statusDetail = detail
         saveMetadata()
     }
@@ -866,7 +938,7 @@ final class RecordingsLibraryStorage {
     /// An existing association cannot be silently replaced by another meeting.
     @discardableResult
     func linkCalendarMeeting(id: UUID, meeting: CalendarMeeting?) -> Bool {
-        guard allowsLibraryMutation(), let index = recordings.firstIndex(where: { $0.id == id }),
+        guard allowsLibraryMutation(), let index = position(of: id),
               recordings[index].type.isMeetingLike else { return false }
         let previous = recordings[index]
         guard meeting == nil || previous.calendarMeeting == nil || previous.calendarMeeting?.reminderKey == meeting?.reminderKey else { return false }
@@ -885,8 +957,10 @@ final class RecordingsLibraryStorage {
         guard allowsLibraryMutation() else { return false }
         let previous = recordings
         var changed = false
+        // Built once: the loop only assigns fields, it never adds or removes rows.
+        let positions = idIndex
         for (id, match) in matches {
-            guard let index = recordings.firstIndex(where: { $0.id == id }), recordings[index].type.isMeetingLike,
+            guard let index = positions[id], recordings[index].type.isMeetingLike,
                   recordings[index].calendarMeeting == nil, recordings[index].calendarLinkDeclined != true else { continue }
             switch match {
             case .none:
@@ -908,7 +982,7 @@ final class RecordingsLibraryStorage {
     /// The person's choice: link this event, or (nil) keep the recording without one.
     @discardableResult
     func chooseCalendarMeeting(id: UUID, meeting: CalendarMeeting?) -> Bool {
-        guard allowsLibraryMutation(), let index = recordings.firstIndex(where: { $0.id == id }),
+        guard allowsLibraryMutation(), let index = position(of: id),
               recordings[index].type.isMeetingLike else { return false }
         let previous = recordings[index]
         recordings[index].calendarMeeting = meeting
@@ -926,7 +1000,7 @@ final class RecordingsLibraryStorage {
     }
 
     func calendarLinkState(id: UUID) -> CalendarLinkState? {
-        recordings.first(where: { $0.id == id }).map {
+        self.recording(id: id).map {
             CalendarLinkState(meeting: $0.calendarMeeting, candidates: $0.calendarCandidates, declined: $0.calendarLinkDeclined)
         }
     }
@@ -935,7 +1009,7 @@ final class RecordingsLibraryStorage {
     /// imported files never. Automatic matching (`applyCalendarMatches`) still touches meetings only.
     @discardableResult
     func setCalendarLink(id: UUID, _ state: CalendarLinkState) -> Bool {
-        guard allowsLibraryMutation(), let index = recordings.firstIndex(where: { $0.id == id }),
+        guard allowsLibraryMutation(), let index = position(of: id),
               recordings[index].type.canAttachCalendarEvent else { return false }
         let previous = recordings[index]
         recordings[index].calendarMeeting = state.meeting
@@ -948,7 +1022,7 @@ final class RecordingsLibraryStorage {
     /// Events found by "Find calendar event" for the person to choose from.
     @discardableResult
     func setCalendarCandidates(id: UUID, candidates: [CalendarMeeting]) -> Bool {
-        guard allowsLibraryMutation(), let index = recordings.firstIndex(where: { $0.id == id }),
+        guard allowsLibraryMutation(), let index = position(of: id),
               recordings[index].type.isMeetingLike else { return false }
         let previous = recordings[index]
         recordings[index].calendarCandidates = candidates.isEmpty ? nil : candidates
@@ -959,7 +1033,7 @@ final class RecordingsLibraryStorage {
     @discardableResult
     func updateDetails(id: UUID, title: String, description: String) -> Bool {
         guard allowsLibraryMutation() else { return false }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return false }
+        guard let index = position(of: id) else { return false }
         let previous = recordings[index]
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -977,7 +1051,7 @@ final class RecordingsLibraryStorage {
     @discardableResult
     func updateOrganization(id: UUID, _ change: (inout Recording) -> Void) -> Bool {
         guard allowsLibraryMutation() else { return false }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return false }
+        guard let index = position(of: id) else { return false }
         let previous = recordings[index]
         change(&recordings[index])
         recordings[index].project = recordings[index].project?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfBlank
@@ -1005,7 +1079,7 @@ final class RecordingsLibraryStorage {
     @discardableResult
     func updateTrimRange(id: UUID, range: AudioTrimRange?) -> Bool {
         guard allowsLibraryMutation(),
-              let index = recordings.firstIndex(where: { $0.id == id }),
+              let index = position(of: id),
               recordings[index].canTrimAudio
         else { return false }
         let previous = recordings[index]
@@ -1033,7 +1107,7 @@ final class RecordingsLibraryStorage {
         translationTargetLanguageCode: String? = nil
     ) {
         guard allowsLibraryMutation() else { return }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = position(of: id) else { return }
         recordings[index].status = status
         recordings[index].transcriptionText = text ?? recordings[index].transcriptionText
         recordings[index].errorMessage = error
@@ -1053,7 +1127,7 @@ final class RecordingsLibraryStorage {
         generatedTranscriptProvenance: GeneratedTranscriptProvenance? = nil
     ) {
         guard allowsLibraryMutation() else { return }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = position(of: id) else { return }
         if let remoteSource {
             recordings[index].remoteSource = remoteSource
         }
@@ -1080,7 +1154,7 @@ final class RecordingsLibraryStorage {
         engine: String? = nil
     ) {
         guard allowsLibraryMutation() else { return }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = position(of: id) else { return }
         let previous = recordings[index]
         let completedAt = Date()
         let version = TranscriptVersion(
@@ -1118,7 +1192,7 @@ final class RecordingsLibraryStorage {
 
     func optimizeStoredRecordingIfNeeded(id: UUID) async -> URL? {
         guard allowsLibraryMutation() else { return nil }
-        guard let recording = recordings.first(where: { $0.id == id }) else { return nil }
+        guard let recording = self.recording(id: id) else { return nil }
         let sourceURL = audioFileURL(for: recording)
         guard fileManager.fileExists(atPath: sourceURL.path) else { return nil }
 
@@ -1187,7 +1261,7 @@ final class RecordingsLibraryStorage {
         shouldContinue: @escaping @MainActor () -> Bool = { true }
     ) async -> AudioCompactionOutcome {
         guard allowsLibraryMutation(),
-              let recording = recordings.first(where: { $0.id == id }), Self.isProcessed(recording)
+              let recording = self.recording(id: id), Self.isProcessed(recording)
         else { return .failed }
         let source = recordingsDir.appendingPathComponent(recording.audioFileName)
         guard fileManager.fileExists(atPath: source.path) else { return .failed }
@@ -1234,7 +1308,7 @@ final class RecordingsLibraryStorage {
             return .deferred
         }
         guard allowsLibraryMutation(),
-              let index = recordings.firstIndex(where: { $0.id == id }),
+              let index = position(of: id),
               recordings[index].audioFileName == recording.audioFileName, Self.isProcessed(recordings[index])
         else {
             try? fileManager.removeItem(at: temporary)
@@ -1725,7 +1799,7 @@ final class RecordingsLibraryStorage {
         moveOnly: Bool
     ) -> URL {
         guard allowsLibraryMutation(),
-              let index = recordings.firstIndex(where: { $0.id == id }),
+              let index = position(of: id),
               audioFileURL(for: recordings[index]) == sourceURL
         else {
             try? fileManager.removeItem(at: replacementURL)

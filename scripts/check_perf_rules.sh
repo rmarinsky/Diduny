@@ -42,7 +42,7 @@ urlsession|^Diduny/|URLSession\(configuration:|use the shared long-lived URLSess
 readiness-direct|^Diduny/Features/|ProviderKeyStore\.shared\.(hasKey|key\(for)|use EngineReadinessCache
 readiness-direct|^Diduny/!EngineReadinessCache.swift,LiveEngineReadinessSource.swift|LiveEngineReadinessSource\(\)|SFSpeechRecognizer\(|AppleBenchmarkEngine\(\)\.availability\(\)|use EngineReadinessCache
 global-monitor|^Diduny/|addGlobalMonitorForEvents.*(\.mouseMoved|\.scrollWheel|\.leftMouseDragged)|no global monitor for mouse moves, drags or scrolls
-count:transcript-access|^Diduny/|\.(transcriptionText|transcriptSegments|transcriptHistory)([^A-Za-z0-9_]|$)|transcript text read; use the library caching layer
+count:transcript-access|^Diduny/!RecordingDerivedCache.swift|\.(transcriptionText|transcriptSegments|transcriptHistory)([^A-Za-z0-9_]|$)|transcript text read; use the library caching layer
 sync-hint|^Diduny/|saveMetadataSynchronously\(\)|saveMetadata\(\)|save with a changed-row hint
 formatter|^Diduny/(Features|Core)/|(DateFormatter|ISO8601DateFormatter|NumberFormatter|DateComponentsFormatter|ByteCountFormatter)\(\)|NSRegularExpression\(|NSDataDetector\(!!static (let|var)|formatter created outside a static; use DS.Format
 defaults-observer|^Diduny/!DefaultsChangeBus.swift,AgentSettingsSync.swift|UserDefaults\.didChangeNotification|use DefaultsChangeBus (allowed: DefaultsChangeBus.swift, AgentSettingsSync.swift)

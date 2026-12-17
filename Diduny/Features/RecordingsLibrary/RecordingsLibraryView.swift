@@ -244,7 +244,9 @@ struct RecordingsLibraryView: View {
         .onChange(of: MainWindowController.shared.requestedRecordingID) {
             openRequestedRecordingIfAvailable()
         }
-        .onChange(of: storage.libraryRecordings) {
+        // One Int compared instead of two whole arrays per update (LIB-0). It also moves on a change
+        // that leaves the rows equal (a refused save restores them); the refresh then finds nothing new.
+        .onChange(of: storage.libraryRevision) {
             openRequestedRecordingIfAvailable()
             rebuildSearchIndex()
             daysWithRecordings = RecordingsWeek.daysWithRecordings(storage.libraryRecordings)

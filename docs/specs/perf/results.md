@@ -44,7 +44,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | SMALL-2 | One ordered consumer for Whisper live preview audio | low | — | silent-dictation | 7 | todo |
 | SMALL-3 | Benchmark summary counts errors with two rows | low | — | none (tests) | 4 | done |
 | SMALL-4 | Benchmark loads Whisper once per run | — | decision | — | — | deferred by spec |
-| LIB-0 | Library caching layer | low-medium | — | library-large | 6 | todo |
+| LIB-0 | Library caching layer | low-medium | — | library-large | 6 | done |
 | LIB-2 | Cheap "has a transcript" | low | LIB-0 | library-large | 7 | todo |
 | LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | todo |
 | LIB-1a | Search: one filter per query over cached keys | low | LIB-0 | library-large | 7 | todo |
@@ -676,6 +676,27 @@ against them.
 - Measure: the `heap` counts after 5 cloud meetings (before 1 + 5 `CloudRealtimeService`, after 1) need Screen
   Recording and a signed-in session → owner (spec 7); the release tests show the same thing in unit form. Idle (3-item cadence, MOD-3 + MEET-2 type + NET-1, 1 run): cpu_avg_app 0.62 → 0.06, wakeups/s app 1.85 (baseline r2 4.12, median 1.90), footprint end 58.0 → 54.3 MB, busy_main 6 samples. compare.sh flags only coreaudiod (the Mac).
 - Owner checks: spec 6 (five cloud meetings; Settings → Engines key test "Works"; a > 10 MB cloud file).
+
+## LIB-0 — Library caching layer
+
+- Assumptions: none beyond the spec.
+- Safety net: `LibraryCachingCharacterizationTests` (6: library rows equal the reference with and without other-build
+  rows, usage rows after deletes and "Never" retention, text stats, `isOtherBuildRecording`, views see every
+  mutation kind) with `OtherBuildLibraryTests`, `UsageStatsArchiveTests`, `RecordingsLibraryFilterTests`: 28 tests,
+  green on the unchanged code.
+- Change: `libraryRecordings`, `usageStatRows` and the id index are built once per change of the tracked arrays
+  (`libraryRevision` counts changes; the getters still read the tracked arrays first, so views keep updating);
+  word counts come from `RecordingDerivedCache` (one computation per transcript text); `isOtherBuildRecording` and
+  single-row lookups use the id index; the Recordings page watches `libraryRevision` instead of comparing two whole
+  arrays. `UsageStatRow.textStats` is the one definition of the word count (also built into the CLI; the CLI builds).
+  Nothing on disk changes.
+- Tests: `LibraryCachingTests` (built once per change, cached buffers, revision bumps) with the safety classes and
+  every class that uses the changed files (59 classes: 305 XCTest + 319 Swift Testing tests, green).
+- Guard: passes; no allowlist line added. The `transcript-access` rule now skips `RecordingDerivedCache.swift`, the
+  caching layer the rule sends readers to.
+- Measure: `library-large` (Perf identity, 3 000 rows, 1 run vs the baseline median): cpu_avg_app 1.09 → 0.55, busy_main samples 393 → 20 (baseline runs 25 / 393 / 685), footprint end 278.3 → 277.8 MB (equal, as expected), compare.sh verdict ok. Caution: idle CPU fell by about the same 0.5 points through items 1–23, and the baseline samples hold no `libraryRecordings` / `usageStatRows` / `isOtherBuildRecording` frames by name (their cost sits inline under the view bodies), so one run does not separate the LIB-0 share; the unit tests prove the builds-once behaviour.
+- Owner checks: spec 6 (rename in the inspector, Overview word count after a dictation, delete keeps totals, rows
+  of the production build read-only in date order).
 
 ## Summary per scenario
 
