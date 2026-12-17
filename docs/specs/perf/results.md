@@ -40,7 +40,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | MOD-2 | Block-wise audio conversion for long files | medium | — | batch | 7 | todo |
 | MOD-3 | YouTube: cancel, pipe readers, temp audio sweep | low / medium | owner approval for the sweep | batch | 5 | todo |
 | MOD-4 | Batch persistence: checkpoints now, progress debounced | medium | IDLE-7, MOD-3 | batch | 7 | todo |
-| SMALL-1 | One AVAudioConverter per Apple live session | low | — | silent-dictation | 4 | todo |
+| SMALL-1 | One AVAudioConverter per Apple live session | low | — | silent-dictation | 4 | done |
 | SMALL-2 | One ordered consumer for Whisper live preview audio | low | — | silent-dictation | 7 | todo |
 | SMALL-3 | Benchmark summary counts errors with two rows | low | — | none (tests) | 4 | done |
 | SMALL-4 | Benchmark loads Whisper once per run | — | decision | — | — | deferred by spec |
@@ -459,6 +459,25 @@ against them.
   Live dictation scenarios need a microphone → owner.
 - Owner checks: spec 6 (cloud dictation shows live words and pastes cleaned text; cloud meeting) and the
   real-frame fixture.
+
+## SMALL-1 — One AVAudioConverter per Apple live session
+
+- Assumptions: only the macOS 26+ `AnalyzerBackend` path converts; whether the analyzer format differs
+  from 16 kHz mono Int16 at run time is UNVERIFIED (now logged once). The macOS 14–25 `RecognizerBackend`
+  path is not touched.
+- Change: `AnalyzerBackend` creates one `AVAudioConverter` in `start` when the formats differ and reuses it
+  for every chunk (`buffer(from:format:converter:)`; the input block hands the chunk over once, then
+  `.noDataNow`), so the resampler keeps its history between chunks. The old static function stays as a
+  wrapper. The chosen analyzer format is logged once (public: sample rate, channels, common format).
+- Measured in the tests (macOS 27): the 16 kHz → 48 kHz converter holds back 48 frames of filter delay at the
+  start. A fresh converter per chunk lost them at every chunk border (4 752 instead of 4 800 frames per
+  100 ms chunk); the reused one loses them once. The spec's ±16 frames for the first chunk is therefore ±64.
+- Tests: `AppleLiveTranscriptionServiceTests` (existing; `test_bufferConvertsInt16ToFloat48k`,
+  `test_reusedConverterFrameCount`, `test_noConverterForTheSourceFormat`).
+- Guard: passes.
+- Measure: the `meeting` scenario with the Apple engine needs Screen Recording and microphone
+  permission → owner.
+- Owner checks: spec 6 (macOS 26+: 30 s Apple dictation, text as before; the log shows the analyzer format).
 
 ## Summary per scenario
 

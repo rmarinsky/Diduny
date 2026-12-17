@@ -111,11 +111,25 @@ final class AppleLiveTranscriptionService: RealtimeTranscriptionProtocol, @unche
         onStatus = nil
     }
 
+    /// The format the audio arrives in: 16 kHz mono PCM16.
+    static let sourceFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
+
+    /// A converter from `sourceFormat` to `format`, or nil when no conversion is needed.
+    static func converter(to format: AVAudioFormat) -> AVAudioConverter? {
+        format == sourceFormat ? nil : AVAudioConverter(from: sourceFormat, to: format)
+    }
+
     /// 16 kHz mono PCM16 bytes → buffer in `format` (converted when the engine wants another format).
     static func buffer(from data: Data, format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        buffer(from: data, format: format, converter: converter(to: format))
+    }
+
+    /// Same, through `converter`, which a session reuses for every chunk so the resampler keeps its history
+    /// (SMALL-1). Not thread-safe: one chunk at a time per converter.
+    static func buffer(from data: Data, format: AVAudioFormat, converter: AVAudioConverter?) -> AVAudioPCMBuffer? {
         let frames = AVAudioFrameCount(data.count / 2)
+        let source = sourceFormat
         guard frames > 0,
-              let source = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true),
               let input = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: frames)
         else { return nil }
         input.frameLength = frames
@@ -125,7 +139,7 @@ final class AppleLiveTranscriptionService: RealtimeTranscriptionProtocol, @unche
             }
         }
         if format == source { return input }
-        guard let converter = AVAudioConverter(from: source, to: format),
+        guard let converter,
               let output = AVAudioPCMBuffer(
                   pcmFormat: format,
                   frameCapacity: AVAudioFrameCount(Double(frames) * format.sampleRate / 16000) + 16
@@ -155,13 +169,21 @@ private final class AnalyzerBackend: Backend, @unchecked Sendable {
     private let analyzer: SpeechAnalyzer
     private let input: AsyncStream<AnalyzerInput>.Continuation
     private let format: AVAudioFormat
+    /// One converter for the whole session (nil when the analyzer takes 16 kHz PCM16 as is).
+    private let converter: AVAudioConverter?
+    private let convertLock = NSLock()
     private let results: Task<Void, Never>
 
     private init(analyzer: SpeechAnalyzer, input: AsyncStream<AnalyzerInput>.Continuation, format: AVAudioFormat, results: Task<Void, Never>) {
         self.analyzer = analyzer
         self.input = input
         self.format = format
+        converter = AppleLiveTranscriptionService.converter(to: format)
         self.results = results
+        let isFloat = format.commonFormat == .pcmFormatFloat32
+        Log.transcription.info(
+            "Apple live analyzer format: \(format.sampleRate, privacy: .public) Hz, \(format.channelCount, privacy: .public) ch, float32 \(isFloat, privacy: .public), converts \(self.converter != nil, privacy: .public)"
+        )
     }
 
     static func start(
@@ -202,8 +224,11 @@ private final class AnalyzerBackend: Backend, @unchecked Sendable {
     }
 
     func append(_ data: Data) {
-        guard let buffer = AppleLiveTranscriptionService.buffer(from: data, format: format) else { return }
-        input.yield(AnalyzerInput(buffer: buffer))
+        // Chunks buffered before the start can be delivered while a new one arrives: one at a time through the converter.
+        convertLock.lock()
+        let buffer = AppleLiveTranscriptionService.buffer(from: data, format: format, converter: converter)
+        if let buffer { input.yield(AnalyzerInput(buffer: buffer)) }
+        convertLock.unlock()
     }
 
     func finish() async {
