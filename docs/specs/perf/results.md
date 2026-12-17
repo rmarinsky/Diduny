@@ -20,44 +20,44 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | done |
 | IDLE-12 | Compaction and remote-deletion retries on the system scheduler | low | SC5 | idle | 4 | done |
 | CAL-1 | Calendar reads only when something can change; one block pass per change | medium | — | calendar | 7 | done |
-| CAL-2 | Debounce calendar store notifications, no lost refresh, loop guard, linker scope | high | CAL-1 | calendar | 8 | todo |
-| CAL-3 | Busy block rewrite loop when a provider drops the URL | high | CAL-2 | calendar | 8 | todo |
+| CAL-2 | Debounce calendar store notifications, no lost refresh, loop guard, linker scope | high | CAL-1 | calendar | 8 | done |
+| CAL-3 | Busy block rewrite loop when a provider drops the URL | high | CAL-2 | calendar | 8 | done |
 | CAL-4 | Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory | medium | — | idle (browser calendar) | 7 | done |
 | MEET-1 | Live meeting panel cost stays flat over a 3-hour meeting | medium | LiveTranscriptStore cache, T2 | live-replay | 7 | 4.1-4.3-done/4.4-4.5-held |
 | MEET-2 | EngineReadinessCache: no Keychain or Speech probe per view body | medium | — | meeting, settings-open | 6 | done |
 | MEET-3 | Meeting level meter: one threshold, nothing while minimized | low | — | meeting --minimized | 4 | done |
 | MEET-4 | Meeting capture releases everything when start or stop fails | medium | — | none (tests) | 5 | done |
-| MEET-5 | Coalesce live tokens in meeting translation without changing saved text | medium | MEET-1 | meeting (translate) | 7 | todo |
-| MEET-6 | Measure ScreenCaptureKit vs Core Audio process tap (no switch) | low | — | audio-playing + bench | after 7 | todo |
+| MEET-5 | Coalesce live tokens in meeting translation without changing saved text | medium | MEET-1 | meeting (translate) | 7 | done |
+| MEET-6 | Measure ScreenCaptureKit vs Core Audio process tap (no switch) | low | — | audio-playing + bench | after 7 | tool-done/runs-held |
 | DICT-1 | Speech gate analyses only the new chunk | low-medium | — | silent-dictation | 4 | done |
 | DICT-2 | Realtime session closed when Stop beats the handshake | medium | NET-1 | silent-dictation | 5 | done |
-| DICT-3 | Keychain read once per recording in route resolution | medium | MEET-2 | silent-dictation | 7 | todo |
+| DICT-3 | Keychain read once per recording in route resolution | medium | MEET-2 | silent-dictation | 7 | done |
 | NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | done |
 | NET-2 | One JSON decode per realtime frame | low | — | meeting | 4 | done |
 | NET-3 | ElevenLabs reconnect backoff | medium | — | meeting | 5 | done |
 | NET-4 | Cancel on every terminal path | low | NET-1 | silent-dictation | 5 | done |
-| MOD-1 | Parakeet and speaker models unload when idle and under memory pressure | medium | — | idle (after batch) | 7 | todo |
-| MOD-2 | Block-wise audio conversion for long files | medium | — | batch | 7 | todo |
+| MOD-1 | Parakeet and speaker models unload when idle and under memory pressure | medium | — | idle (after batch) | 7 | done |
+| MOD-2 | Block-wise audio conversion for long files | medium | — | batch | 7 | done |
 | MOD-3 | YouTube: cancel, pipe readers, temp audio sweep | low / medium | owner approval for the sweep | batch | 5 | done |
-| MOD-4 | Batch persistence: checkpoints now, progress debounced | medium | IDLE-7, MOD-3 | batch | 7 | todo |
+| MOD-4 | Batch persistence: checkpoints now, progress debounced | medium | IDLE-7, MOD-3 | batch | 7 | done |
 | SMALL-1 | One AVAudioConverter per Apple live session | low | — | silent-dictation | 4 | done |
-| SMALL-2 | One ordered consumer for Whisper live preview audio | low | — | silent-dictation | 7 | todo |
+| SMALL-2 | One ordered consumer for Whisper live preview audio | low | — | silent-dictation | 7 | done |
 | SMALL-3 | Benchmark summary counts errors with two rows | low | — | none (tests) | 4 | done |
 | SMALL-4 | Benchmark loads Whisper once per run | — | decision | — | — | deferred by spec |
 | LIB-0 | Library caching layer | low-medium | — | library-large | 6 | done |
 | LIB-2 | Cheap "has a transcript" | low | LIB-0 | library-large | 7 | done |
-| LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | archive-done/stats-held |
+| LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | archive-done/stats-flag-off |
 | LIB-1a | Search: one filter per query over cached keys | low | LIB-0 | library-large | 7 | done |
-| LIB-1b | FTS5 trigram index as an accelerator (gated) | medium | LIB-1a, gate | library-large | 7 | todo |
-| NOTE-1 | Notes: index by recording id; debounced checkbox write | low / medium | LIB-0, SC1 | library-large | 7 | A-done/B-held |
-| LIB-4 | Row edits sync only the changed row | medium | NOTE-1 | library-large | 8 | todo |
-| LIB-6 | Long transcripts in a read-only TextKit 2 text view | medium | — | library-large | 7 | todo |
+| LIB-1b | FTS5 trigram index as an accelerator (gated) | medium | LIB-1a, gate | library-large | 7 | done-flag-off |
+| NOTE-1 | Notes: index by recording id; debounced checkbox write | low / medium | LIB-0, SC1 | library-large | 7 | A-done/B-flag-off |
+| LIB-4 | Row edits sync only the changed row | medium | NOTE-1 | library-large | 8 | done |
+| LIB-6 | Long transcripts in a read-only TextKit 2 text view | medium | — | library-large | 7 | done |
 | CLIP-1 | Clipboard page and history palette | low | — | idle (clipboard page) | 7 | done |
 | SET-1 | Settings and library views do no work in init / body | low-medium | LIB-0, LIB-3 | settings-open | 7 | g,h-done/rest-deferred |
 | SET-2 | Permission guide tracking loop | low | — | permission-guide (owner) | 4 | done |
 | SET-3 | Audio settings mic test | low-medium | — | settings-open | 4 | done |
 | SET-4 | Typing test timer only while a test runs | low | — | typing (owner) | 4 | done |
-| LIB-5 | Delete journal format 2 under new file names (last, alone) | high | all storage items | library-large | 8 | todo |
+| LIB-5 | Delete journal format 2 under new file names (last, alone) | high | all storage items | library-large | 8 | done |
 
 ## Pre-checks
 
@@ -1021,33 +1021,614 @@ against them.
   UI tests `MeetingLivePanelUITests`, `TranslateMeetingPanelUITests`, `LiveDictationPanelUITests` take
   over the screen and were not run here (CI or owner).
 - Guard: passes.
-- Measure: `live-replay` (`replay_meeting_tokens.sh 3 60`, Perf identity, 1 run, `live-replay-4c56c31a73-MEET-1.txt`):
-  `handle_ms` p95 turns 0–100 / 500–700 / 1 600–1 800 = 4.13 / 5.04 / 4.24 ms (baseline median 3.13 / 3.05 / 3.46):
-  flat over the length of the meeting, as in the baseline; `footprint_end_mb` 556 (baseline 545); `cpu_avg_app`
-  43.7 (baseline 45.0). `handle_ms` times only `processTokens`, not the panel render that 4.3 saves, and the
-  baseline already showed no growth (baseline.md), so the spec's "≥ 5× today" does not apply here. The
-  ≈ 1 ms higher handle time and `busy_main_samples` 625 (baseline 0, a sample whose main thread sat in the run
-  loop) need a same-day before run: started on the parent commit and stopped when the owner moved the
-  remaining items to parallel agents; it runs in the final measurement batch.
+- Measure: `live-replay` (`replay_meeting_tokens.sh 3 60`, Perf identity, 1 run each). `handle_ms` p95 for turns
+  0–100 / 500–700 / 1 600–1 800:
+  - same-day before, parent `cef406e7` (on battery, WindowServer 18 %): 2.23 / 3.73 / 6.55 ms; cpu 47.3 %, busy main
+    1 461, footprint end 480 MB.
+  - MEET-1 `4c56c31a73` (machine quiet, WindowServer 0.7 %): 4.13 / 5.04 / 4.24 ms; cpu 43.7 %, busy 625, 556 MB.
+  - final HEAD `fe4dc0b7` (AC, WindowServer 20 %, the Mac was in use): 3.90 / 4.97 / 9.68 ms; cpu 49.0 %, busy
+    3 335, 491 MB.
+  - baseline median (baseline.md): 3.13 / 3.05 / 3.46 ms, cpu 45.0 %, 545 MB.
+  Result: **no measured gain; `processTokens` is about 1 ms slower per batch** after MEET-1 in two runs out of two.
+  `handle_ms` times only `processTokens`, not the panel render that 4.3 saves, so the render saving is not in
+  these numbers; the CPU and busy numbers follow the WindowServer load of each run more than the build. Likely
+  cause of the extra ~1 ms: `didSet` on `segments` and `provisionalText` bumps `revision` / `finalTextRevision`
+  on every mutation inside one `processTokens` call, so each observed property changes several times per batch
+  (the spec's plan was one `touch()` per call). Reported under Found bugs as a follow-up; not changed here
+  because it needs its own tests and a quiet-machine A/B run.
 - Owner checks: spec 6 steps 1–5 (a real meeting with a local engine).
+
+## CAL-2 — Debounce store notifications, no lost refresh, loop guard, linker scope
+
+- Assumptions: CAL-1 left the store observer calling `calendarChanged()` + `refresh(force: true)`; CAL-2 replaces
+  that with `storeChanged()` (debounced 1.5 s, non-forced read + one block pass even when the 8-day read is
+  equal). The spec says the linker then runs only from "the CAL-1 trigger (≤ 60 s)" and `onRefresh`; in the real
+  code CAL-1's trigger is `libraryRevision` (LIB-0), not a 60 s timer, so a store change outside the 8-day read
+  would never retry a recording (breaks spec 2.3). Added `CalendarConnection.onStoreChange`, called once per
+  burst after its read; the app runs the linker on it. A refresh asked for during a read keeps `force` for its
+  re-run (the Refresh button and wake keep their pass). `changeRevision` after a pass bumps on
+  `applied > 0` **or** the CAL-1 count/`blockedIn` rule (blocks removed by hand or by another Mac still reload views).
+- Commits: safety net `6232d089` (`testRefreshDuringARunningReadIsDroppedToday`, `testCalendarChangedRetriesUnmatchedRecordings`,
+  green on the unchanged code); fix `35806506` (removes 3.1, replaced by 5.2).
+- Change: `CalendarConnection.storeChanged()` (trailing debounce, `storeChangeDelay` init parameter, task cancelled
+  in `stop()`/`disconnect()`); `refreshAgain` (+ `refreshAgainForced`) instead of dropping a refresh while `busy`;
+  new `CalendarBlockLoopGuard` (5 writing passes in 300 s → store-triggered passes paused 30 min; setting changes,
+  Refresh, wake, 60 s retry and 600 s fallback still run); `CalendarBlockResult.applied` counted in
+  `SystemCalendarSource.syncBlocks` (successful saves/removes + note rewrites), log
+  `[CalendarBlocks] applied <applied> changes, <n> blocks`; new log `[CalendarBlocks] loop guard: store-triggered
+  passes paused 30 min`; observer uses `MainActor.assumeIsolated` (queue `.main`); linker `attempted` is
+  `[UUID: Date]`, `calendarChanged(since: now − 30 d)` on a store change (D-25), `calendarChanged()` kept.
+  DidunyCLI compiles `CalendarBlockLoopGuard.swift` (project.yml + pbxproj).
+- Tests: `CalendarBlockLoopGuardTests` (5, new), `CalendarConnectionRefreshTests` (+4: burst → 1 read 1 pass,
+  refresh during a read → 2 reads, equal snapshot → 1 pass, loop guard), `MeetingLiveLibraryRowTests`
+  (+`testCalendarChangedSinceRetriesOnlyRecentRecordings`) and every related class (12 classes: 168 XCTest +
+  28 Swift Testing tests, green; CalendarConnectionRefreshTests + CalendarBlockingTests run 2 more times, green);
+  DidunyCLI builds.
+- Guard: passes; allowlist unchanged.
+- Measure: not run (parallel pass). Spec 7: `scripts/perf/measure.sh calendar 600 --label CAL-2` on an identity
+  **with Calendars permission (owner's Mac / owner-granted identity; DEV and Perf have none)**, with a script
+  that touches a test calendar once per minute
+  (`tell application "Calendar" to set summary of (first event of calendar "<test calendar>") to "perf " & (random number)`;
+  never real events). Count `[Calendar] read` and `[CalendarBlocks] pass`: expected ≈ 10 each, not 50–100;
+  `[CalendarBlocks] loop guard` = 0. Compare against the CAL-1 run. Result: waiting for the owner (needs Calendars permission and a test calendar; see Waiting for owner).
+- Owner checks (spec 6, need Calendars permission and real calendars):
+  1. Busy blocks on; in Calendar.app drag an event 30 min later → within ~2 s: one `[Calendar] read changed=true`,
+     one or two `[CalendarBlocks] pass`, one `[CalendarBlocks] applied 1 …`, then a pass with no `applied` line.
+  2. Paste 5 events quickly → 1–2 reads, not 5–10; no duplicate Busy blocks in the target account.
+  3. Record a 10 s meeting, then create a Calendar.app event over its time → the recording links within ~60 s.
+
+## CAL-3 — Busy block rewrite loop when a provider drops the URL
+
+- Assumptions: D-22 and D-23 have no owner answer; D-22 recommended default "yes" applied (4.3 shipped) but in
+  its own commit so it can be reverted alone. Spec 4.1–4.2 without 4.3 would rewrite every note-off block on every
+  pass (no marker in nil notes); so the first fix commit keeps today's URL rule for the note-off case and the
+  second (4.3) switches both cases to `needsRewrite`. No mapping table (deferred per spec).
+- Commits: safety net `a31b3f4b` (`testNotesFormatIsTextBlankLineMarker`, `testBlockIsRecognisedByANotesMarkerWithoutURL`,
+  `testNoteTextOfAMarkerOnlyNoteIsEmpty`, green on the unchanged code); fix `7aaa2b08` (4.1–4.2, note on);
+  fix `86d67f69` (4.3, D-22: note-off blocks hold the marker line in the notes).
+- Change: pure `CalendarBlocking.needsRewrite(notes:marker:wanted:rewriteNotes:)`; `SystemCalendarSource.syncBlocks`
+  writes a placed block of this Mac only when its notes lack this source+owner marker or the readable text rule
+  (unchanged) says so; the URL alone never triggers a write. Note off: notes = the marker URL (one line). One-time
+  effect: each placed note-off block of this Mac is written once after the update. Titles, times, targets, the
+  plan and the dedup of `6901b66` are unchanged.
+- Tests: `CalendarBlockingTests` (+8: URL dropped with the marker in notes → no rewrite; marker missing / another
+  source / unowned marker → rewrite; note-off marker-only stable; note turned off clears text once; text change only
+  when pending; rewrap is not a change; simulated provider dropping the URL → 1 save in 5 passes),
+  `testTwoCopiesOfOneInvitationInAnAccountGetOneBlockAndTheExtraBlockIsRemoved` green, plus
+  `CalendarConnectionRefreshTests`, `CalendarRefreshCharacterizationTests`, `CalendarConnectionTests`
+  (82 XCTest tests, green, after each fix commit); DidunyCLI builds.
+- Guard: passes.
+- Measure: not run (parallel pass). Spec 7: `scripts/perf/measure.sh calendar 600 --label CAL-3`, once with the block
+  note on and once off, on an identity **with Calendars permission (owner)**; `[CalendarBlocks] applied` lines after
+  the first pass = 0 (on an account whose server drops the URL, today: one per pass). Result: waiting for the owner (needs Calendars permission and a real account; see Waiting for owner).
+- Owner checks:
+  1. Note on: Busy blocks on with a test account pair; wait for blocks → one `applied` line, then passes with no `applied`.
+  2. Note off: turn the block note off → one `applied N` line (N = placed blocks of this Mac), then none; open a
+     block in Calendar.app: notes show only `diduny://block?...`.
+  3. D-23: on a real Exchange and a real Google account, place a block, wait 5 min for server sync, open it on the
+     Mac: report URL kept yes/no, notes kept yes/no. If notes are not kept, stop and report (mapping table needed).
+  4. D-22 answer (if "no": revert `86d67f69` only; note-off blocks can then still duplicate when a server drops the URL).
+- Found bug (not fixed, spec 4.4): blocks orphaned by the old bug (note off + a server that dropped the URL) carry no
+  marker and cannot be told apart safely. The owner can find them as events titled "Busy" with no guests and no
+  `diduny://block` in URL or notes in the Busy block target calendars, and delete them by hand.
+
+## MEET-5 — Coalesce live tokens in meeting translation without changing saved text
+
+- Assumptions: a Translate meeting's session stays per message (its saved filter has per-batch fallbacks;
+  3.2 shows merging changes the text). The WIP 4.1 patch was reviewed and taken as is. Its pair is never
+  nil in a Translate meeting (`pendingPair ?? activeMeetingTranslationLanguagePair ??
+  resolveTranslationLanguagePair()`, the last is non-optional), so the "nil pair used to coalesce" case
+  cannot happen: no behaviour change there. Stop ordering (UNVERIFIED in the spec) verified by reading:
+  `stopMeetingTranslationRecording` sets `.processing` (→ `startFinalizing`, no panel reset), then awaits
+  `stopMeetingLiveTranscription` → `controller.shutdown(finalize: true)`, which now flushes the panel queue
+  after the engine finished and its session is gone; the text is read and the result shown only after
+  that. The panel resets only in `begin` (next recording) and `hide`.
+- Commits: safety net `5289d7c2`; 4.1 `3ecee69b`; 4.2 `050fd334`.
+- Change: 4.1 `coalesce: !translating` for the Diduny Cloud session (a meeting's Translate field now merges
+  to ≤ 10 updates/s; its filter runs per message in `preprocess` before the coalescer). 4.2 the Translate
+  meeting's panel update goes through a new `MainActorTokenCoalescer` (same merge as
+  `RealtimeTokenCoalescer`, ≤ 1 delivery per 100 ms, synchronous `flush()` on the main actor); the
+  controller flushes it before a retired engine's `closeTurn`, at the end of `shutdown(finalize: true)` and
+  before every turn count (markers); `cancelEverything` drops it. Saved Translate-meeting path untouched.
+  `filterMeetingTranslatedTokens` body extracted to a static (target language as an autoclosure) in C1.
+- Spec deviation: 4.2 used `RealtimeTokenCoalescer` + async `flushOverlay` + `discard()`. An async flush
+  crosses actors, so tokens accepted during the await could land after the turn close; the main-actor
+  coalescer has no such window. `RealtimeTokenCoalescer` is unchanged (no `discard()` added).
+- Tests: `MeetingTranslationTokenTests` (C1: golden hash of 200 messages per message through the filter,
+  the instance method gives the same hash (this is spec 5.3: the saved path is not coalesced), merging
+  before the filter changes the text; fix: Translate field coalesced = per message (500 messages, random
+  flushes), panel merge rule, Translate meeting panel per message vs merged at flush points, flush count,
+  discard, controller order at Stop / switch / cancel) and the related classes `RealtimeTokenCoalescerTests`,
+  `MeetingEngineControllerTests`, `MeetingSwitchMachineTests`, `MeetingStopPlanTests`, `RunningMeetingPanelTests`,
+  `DictationEngineSwitchTests`, `DictationOverlayControllerLevelTests`, `LiveTranscriptCommitTests`,
+  `MeetingAudioFanOutTests`, `MeetingQueueSeamTests`, `TranslatePlanTests`, `WhisperHoldTests`,
+  `TranslateMeetingTranscriptTests` (17 XCTest + 112 Swift Testing tests, green). UI tests
+  (`TranslateMeetingPanelUITests`, `MeetingLivePanelUITests`) not run (screen in use).
+- Guard: passes.
+- Measure: held for owner run (cloud cost: both paths need Diduny Cloud). Scenario: `scripts/perf/measure.sh
+  meeting 600 --label MEET-5` on Diduny DEV with a Translate meeting (test account, README "Cloud cost"),
+  before = `6fde6c2b`, after = `050fd334`; compare `busy_main_samples` and `cpu_avg_app` (expected lower;
+  panel updates from ≈ messages/s to ≤ 10/s). Result: waiting for the owner (needs a Translate meeting on Diduny Cloud; see Waiting for owner). `measure.sh meeting` toggles a plain
+  meeting; the Translate variant needs ⌘⌥⇧M or a bridge command (none today).
+- Owner checks: spec 6.1 a 2-minute Translate meeting on a test account (panel shows original and
+  translation as before; Stop saves the same kind of text); 6.2 a meeting with the Translate field on
+  (translated lines as before); 6.3 switch engine mid-meeting (no lost or duplicated line at the switch).
+
+## MEET-6 — Measure ScreenCaptureKit vs Core Audio process tap (no switch in this PR)
+
+- Assumptions: measurement only, no app change. The tap excludes the bench's own process by its Core Audio
+  process object (translated from the pid; `CATapDescription` takes object ids, not pids). Wall time for
+  `drift_pct` starts when the capture runs, so connect time is not counted as drift. The bench's own CPU
+  and footprint come from `getrusage` and `phys_footprint` inside the bench (it is launched with `open`, so
+  the script has no pid during the run).
+- Commits: `4b5932b5`.
+- Change: `scripts/perf/system-audio-bench/` — `bench.swift` (`--mode sck|tap --seconds N --out wav`),
+  `build.sh` (ad-hoc signed `build/perf/system-audio-bench/DidunyPerfBench.app`, bundle id
+  `ua.com.rmarinsky.diduny.perfbench`, both usage strings, LSUIElement), `run_bench.sh` (speech fixture in a
+  loop, each mode, CPU of WindowServer / replayd / coreaudiod at start and end, key=value summaries, the
+  spec 7 decision line).
+- Held: the runs (permission prompts + measurement) → owner / lead batch.
+- Tests: none (no app change). Built here: compiles, signs, usage exits 2. Spec 5 smoke check not run.
+- Guard: passes.
+- Measure: once per machine, by hand (permission prompts): `bash scripts/perf/system-audio-bench/build.sh`,
+  then `run_bench.sh --seconds 10` (allow Screen Recording for sck, "System Audio Recording Only" for tap;
+  check both WAVs non-empty and |drift_pct| ≤ 1), then `run_bench.sh --seconds 1800` (no Diduny meeting
+  running, on AC power, nothing else playing). Output `build/perf/system-audio-bench-sck.txt` and `-tap.txt`;
+  compare `cpu_avg_total` (bench + WindowServer + replayd + coreaudiod), `dropouts`, `drift_pct`; rule:
+  recommend the tap only with ≥ 30 % relative and ≥ 0.5 point absolute lower total, 0 dropouts, |drift| ≤
+  0.1 % — and even then only as a question in "Held items" (no switch in this PR). Results: waiting for the owner (needs Screen Recording and system-audio permission prompts for the bench; see Waiting for owner).
+  Afterwards remove the bench's entries in System Settings → Privacy & Security (Screen Recording, System
+  Audio Recording) if wanted; it is never copied to /Applications.
+- Owner checks: the two permission prompts; listen to 10 s of each WAV; open question 6 (switch later?).
+
+## DICT-3 — Keychain read once per recording in route resolution
+
+- Assumptions: MEET-2 already did spec steps 1–3 under its own names: `providerRoutingContext` and
+  `modeRoute` read `EngineReadinessCache.shared`, and every start calls `invalidate()` (its answers are
+  re-read lazily: no `refreshKeys()` needed). Two reads were left: the cache's live readiness source asked
+  the Keychain itself (readiness(.elevenLabs) + hasKey = 2 reads per start), and `toggleRecording`
+  invalidated on Stop too (the stop path read again). `ProviderKeyStore.didChange` still invalidates through
+  a `.main` queue observer (not strictly synchronous; one run-loop turn, as MEET-2 left it).
+- Commits: safety net `8b508914`; fix `4fa2979c`.
+- Change: `EngineReadinessCache`'s default source is `LiveEngineReadinessSource` with the cache's own
+  `hasKey` (one Keychain read per key-based provider per start; injected `base` sources unchanged);
+  `toggleRecording` invalidates only when it does not stop; `AppDelegate.routingContext(hasKey:signedIn:)`
+  extracted in C1; DEBUG-only `Log.app.debug("keychain.read provider=<id>")` in `ProviderKeyStore.key(for:)`.
+  The key value is still read from the Keychain whenever an ElevenLabs service is created.
+- Tests: `RouteKeyReadTests` (C1: ElevenLabs listed only with a key; removal in Settings seen at the next
+  start; fix: one start = 1 read over 20 routing passes, +1 for the service key; a missing key is 1 read;
+  save seen without a start; external removal seen after a start), plus `EngineReadinessCacheTests`,
+  `EngineReadinessMatrixTests`, `KeyPopupStateTests`, `OnboardingManagerTests`, `ProviderKeyStoreTests`,
+  `BuiltInProviderRoutingTests`, `EngineCapabilitiesTests`, `LiveEngineReadinessSourceTests`,
+  `ProviderDefaultsTests`, `RecordOnlyRoutingTests`, `RunTimeRoutingTests`, `HotkeyServiceTests`,
+  `StatusMenuShortcutTests`, `LiveDictationOverlayStoreHintTests`, `CalendarConnectionTests`
+  (62 XCTest + 68 Swift Testing tests, green).
+- Guard: passes.
+- Measure: no `measure.sh` scenario. Install the DEV build of `4fa2979c`, then during one dictation (local
+  engine, or ElevenLabs for the live case): `log stream --level debug --predicate 'process == "Diduny DEV"
+  AND eventMessage BEGINSWITH "keychain.read"' | tee /tmp/kc.txt` and stop after the paste; count lines.
+  Note: the spec's predicate filters `subsystem == "ua.com.rmarinsky.diduny.dev"`, but `Log.subsystem` is
+  `ua.com.rmarinsky.diduny` in every build; filter by process instead. The counter line exists only from
+  `4fa2979c`, so the "before" number needs the log line alone on `8b508914` (or take the test's model:
+  2 per invalidation × start and stop = 4 with ElevenLabs routing asked). Expected after: 1 (2 with an
+  ElevenLabs live session). Result: waiting for the owner (needs Microphone permission and an ElevenLabs key; see Waiting for owner).
+- Owner checks: spec 6 steps 1–3 (ElevenLabs key added → dictation via ElevenLabs; removed in Settings →
+  today's fallback / start error; re-added then deleted in Keychain Access `byok.elevenlabs.apiKey` → same
+  as before the change).
+
+## MOD-1 — Parakeet and speaker models unload when idle and under memory pressure
+
+- Assumptions: D-6 = yes (default), Q3 = yes (critical pressure ignores "Keep loaded"), Q4 = row stays under
+  "Whisper options". The recording hold is one flag per unloader (like Whisper's `isHeldForRecording`): two begins
+  need one end, so a start that runs setup twice cannot leak a hold. Preload during a Parakeet recording only when
+  `OnDeviceEngines.engine(id: parakeet)` is ready (downloaded): it never starts a 600 MB download. Ukrainian text
+  written here (no owner text given): "Вивантажувати локальні моделі через" / "Моделі Whisper, Parakeet і модель
+  мовців. Звільняє пам'ять, коли ви не записуєте." — owner may reword.
+- Commits: `9706a1a1` (C1: `test_parakeetStaysLoadedAfterTranscription`, skip unless downloaded), `b4ddc265` (change).
+- Change: new `Diduny/Core/Services/IdleModelUnloader.swift` (`IdleModelUnloader`: use counter, hold, idle timer
+  from `whisperModelUnloadPolicy`, reschedules on `.whisperModelUnloadPolicyChanged`, timer holds it weakly;
+  `ModelMemoryPressureMonitor`: one `DispatchSource.makeMemoryPressureSource([.warning, .critical])`, started on
+  first registration, handlers per weak owner). `ParakeetModelStore.unloader` + `unloadIfIdle()` (clears the
+  model, CTC models and boosting session, then `AsrManager.cleanup()`); `loaded()` starts the timer after a load
+  outside a use; uses: `ParakeetBenchmarkEngine.transcribe` (all on-device Parakeet paths) and the Local Models
+  download. `LocalSpeakerDiarizer.unloader` + `unloadIfIdle()` (drops a finished preparation only); uses:
+  `prepareModels`, `diarize`, `dominantVoiceEmbedding`. Parakeet hold + preload in the dictation and voice
+  translation Parakeet branches, released next to Whisper's `endRecordingHold()` in `handleRecordingStateChange` /
+  `handleTranslationStateChange`. Whisper: `unloadIfIdleForMemoryPressure(force:)` registered in `init`; timer and
+  holds unchanged. Settings row relabelled (EN + UK), key/values/default/identifier unchanged.
+- Unused now (kept): strings "Unload the model after", "Frees memory when you are not recording." (en/uk).
+- Tests: `IdleModelUnloaderTests` (14), `ParakeetIdleUnloadTests` (3, skip unless Parakeet downloaded: stays
+  loaded; unload when idle then reload reports `loadSeconds > 0`; in use survives critical pressure),
+  `LocalSpeakerDiarizerIntegrationTests.test_preparationReleasedAfterIdle` (opt-in `DIDUNY_DIARIZER_TEST=1`),
+  `LocalizationParityTests`, `ModelTableModelTests` and every class that uses the changed files (180 XCTest,
+  5 skipped + 195 Swift Testing tests, green). `check-localization.py` passes. `IdleModelUnloaderTests` ran 4×
+  green. `LocalModelsUITests` not run (UI tests: screen in use); identifier unchanged.
+- Guard: passes.
+- Measure: `scripts/perf/measure.sh idle 900 --label MOD-1` on `Diduny DEV` started right after one Parakeet
+  dictation and one diarized meeting (default 1 min policy); compare `footprint` phys_footprint at the end with the
+  parent build (before: Parakeet ≈ 400–600 MB and diarizer ≈ 50–100 MB resident; after: back near the idle
+  baseline): waiting for the owner (needs Microphone and Screen Recording for a Parakeet dictation and a diarized meeting; see Waiting for owner). Also `idle` 900 s with no local engine use: unchanged. Needs Microphone and Screen
+  Recording (owner).
+- Owner checks: spec 6.1–6.5 (row text and caption; Parakeet dictation, footprint drops after 60 s with 30 s set,
+  next dictation has no visible extra wait; Keep loaded keeps it; diarizer freed after a 1-minute two-voice
+  meeting; `sudo memory_pressure -S -l warn` with 5 minutes set → log "Parakeet model unloaded", Keep loaded →
+  stays, `-l critical` → unloaded); Ukrainian wording; run `ParakeetIdleUnloadTests` on a Mac with Parakeet
+  downloaded and `LocalSpeakerDiarizerIntegrationTests` with `DIDUNY_DIARIZER_TEST=1`.
+
+## MOD-2 — Block-wise audio conversion for long files
+
+- Assumptions: "identical" = the same Float samples, count and values, as `convertToWhisperFormat(audioData:)`
+  before the change. Goldens (count + SHA-256) are bound to the macOS build they were recorded on (26B131); on
+  any other OS the tests compare with `LegacyAudioConverter`, a test-side copy of the old converter (CI may run
+  another macOS, whose resampler or AAC decoder could differ). The batch local path already ran off the main
+  actor (nonisolated async method, Swift 5 mode): spec step 4 verified.
+- Commits: `f70a098b` (C1 safety net), `197cc3f8` (change).
+- Change: `AudioConverter.samples(from:blockSeconds:)` reads and converts 15 s blocks into one array (one
+  converter, `downmix`, no end-of-stream as before, `autoreleasepool` per block). The Data entry point calls it on
+  its temp file. Benchmark engines (3) and the local batch path (`WhisperTranscriptionService.transcribeDetailed(audioURL:)`)
+  pass the URL; a URL whose extension differs from the magic-byte type is read through a temporary symlink with
+  that extension (same type hint as the Data path, no copy). Kept on purpose for exactness:
+  1. Float32 files read without a format change (mono, or non-interleaved) and empty files use the old
+     whole-file conversion. Found: one whole-file `AVAudioFile.read` of such a file returns a multiple of 1 024
+     frames (30 s 16 kHz mono Float32 WAV: 479 232 of 480 000), so today's converter drops up to 1 023 final
+     frames of these files. Block reads would return them: more audio, not identical, so not taken.
+  2. The last read takes the rest when it is at most two blocks. Found: `AVAudioConverter` releases a different
+     number of final samples (values identical) depending on the size of the last pieces it is given (e.g. a
+     101-frame last block gave 204 more samples than the whole-file call). With pieces ≥ 15 s it matched the
+     whole-file conversion in 224 of 224 random cases (8–96 kHz, mono and stereo, 16 s – 40 min), and on every
+     fixture. Blocks of 0.1 s / 1 s keep every value but may end with a different number of final samples, so the
+     spec's `test_blockSizeDoesNotChangeOutput` runs 15 / 30 / 600 s exactly and 0.1 / 1 s as "same values".
+- Tests: `AudioConverterGoldenTests` (10 golden fixtures: spec's 8 + 44.1 kHz mono Float32 + 48 kHz 24-bit
+  stereo; extra vs legacy: truncated WAV, Float64 WAV, AAC named .wav, WAV named .bin; URL = Data path; block
+  sizes; unreadable file throws `WhisperError`; no symlink left), `AudioConverterMemoryTests` (10 min 48 kHz
+  stereo Float32: peak footprint delta 48 MB for 36 MB of output; before it would hold the 230 MB source too;
+  the spec's 20 minutes halved for the shared machine) and every class that uses the changed files (193 XCTest +
+  102 Swift Testing tests, green).
+- Guard: passes.
+- Measure: no `measure.sh` scenario. Spec 7: in `Diduny DEV`, transcribe a 60-minute 48 kHz stereo WAV with
+  Whisper (local) and in another shell `while sleep 1; do footprint -p $(pgrep -x "Diduny DEV") | grep -E
+  "phys_footprint(_peak)?:"; done`; compare `phys_footprint_peak` above the pre-transcription value on the
+  parent build vs this one (expected about 1.9 GB + model → 0.25 GB + model): waiting for the owner (needs a 60-minute WAV transcribed in the app; the unit tests show the same frames block by block; see Waiting for owner).
+- Owner checks: spec 6.1–6.4 (60-minute stereo import, Whisper and Parakeet: same text as the old build;
+  Parakeet dictation; benchmark Whisper and Parakeet on 3 clips: rates equal). Q5: information only — no golden
+  fixture differs; small blocks would change only the count of final samples (not used: default 15 s).
+
+## MOD-4 — Batch persistence: checkpoints now, progress debounced
+
+- Assumptions: IDLE-7's `DebouncedFileWriter.flush()` runs the waiting write synchronously on its queue
+  (`queue.sync`), so nothing is in flight after it returns (spec 0.2 prerequisite holds). D-10 = yes (default).
+  `BatchCheckpointKey` holds more than the spec's list, to never risk a resume point: the full values (not
+  counts) of recording id, download URL, job id, job trim range, caption artifacts, transcript and remote metadata,
+  plus the exact status when terminal or authorization-paused. The batch file's only reader stays the app.
+- Commits: `1b5bb346` (C1: `test_killAndReloadResumesFromCheckpoints`, `test_writeCountPerItem` = 6 today),
+  `d4349920` (change).
+- Change: `BatchWriteDurability { checkpoint, progress }`; `TranscriptionBatchStorage.replaceWorkItems(_:in:durability:)`
+  (`.checkpoint` = as before; `.progress` = memory now, value snapshot encoded and written by a
+  `DebouncedFileWriter` (0.5 s, label `transcription-batches`) off the main thread); `save()` flushes the writer
+  first, so deletes / `restoreSnapshot` / close never get overwritten by an older snapshot; `flush()` and
+  `hasPendingProgressWrite` added; both paths write through one injectable `DebouncedFileSystem` (live = the same
+  atomic write as before). `FileTranscriptionBatchPersisting.replaceWorkItems` takes `durability` (extension keeps
+  the old two-argument call as `.checkpoint`). Service `update` → checkpoint when the key changes, progress when
+  only the status changes; new `updateCheckpoint` replaces "update + persistWorkItems()" at the job-id, trim-range
+  and download-cleanup sites (writes once instead of twice; same content). Explicit `persistWorkItems()` calls stay
+  checkpoints.
+- Write counts (unit, one file item, cloud fake): before 6 synchronous; after 4 synchronous + 2 debounced.
+- Tests: `TranscriptionBatchStorageTests` (+7: coalesce ≤ 3 writes for 30 updates in 1 s and file = last snapshot;
+  checkpoint on disk before return; progress waits then flushes; checkpoint after pending progress keeps order;
+  delete after pending progress not overwritten; failing checkpoint write rolls back memory; storage released with
+  a pending write), `FileTranscriptionBatchServiceTests` (kill-and-reload green before and after; write count now
+  asserts 4 synchronous) and every class that uses the changed files (244 XCTest, 2 skipped + 134 Swift Testing,
+  green).
+- Guard: passes; one inline `transcript-access` allowance (`BatchCheckpointKey` reads the batch item's own
+  `transcriptionText`).
+- Measure: no `measure.sh` scenario. Spec 7: during a 20-item local batch in `Diduny DEV` (with the
+  `library-large` fixture loaded for a large batch file), `sudo fs_usage -w -f filesys $(pgrep -x "Diduny DEV") |
+  grep transcription_batches.json`; count writes, parent build vs this one (expected ≈ 8 per item → ≈ 3 per item
+  + ≤ 2/s): waiting for the owner (needs a local batch in the app and `sudo fs_usage`; see Waiting for owner). Time Profiler: main-thread time in `TranscriptionBatchStorage.save` down by the same
+  ratio.
+- Owner checks: spec 6.1–6.3 (10 local files: every status shows live; `kill -9` while a cloud item is
+  "Uploading" → relaunch → Resume reuses the job, no upload progress; delete a finished batch while another runs →
+  it does not come back after relaunch). D-10 to mention in the PR.
+
+## SMALL-2 — One ordered consumer for Whisper live preview audio
+
+- Assumptions: spec 02 defines no `OrderedAudioFeed`, so it is added here for both sites (dictation and the
+  meeting `WhisperEngineSession`). D-2 = yes (default): a preview that falls 10 s behind drops its oldest audio;
+  the saved recording does not pass through the feed. No C1 commit: the spec's safety net is the existing
+  `LocalWhisperStreamingServiceTests`.
+- Commits: `283bf60b` (one commit).
+- Change: new `OrderedAudioFeed` (`Diduny/Core/Services/OrderedAudioFeed.swift`: `AsyncStream` with
+  `.bufferingNewest(100)`, one consumer task, `yield`, `finish`, `waitUntilFinished`; releasing the feed ends the
+  consumer). Dictation keeps it in `AppDelegate.localVoiceStreamingFeed` and finishes it in
+  `stopVoiceRealtimeSession` before `stream.stop()` (and at the next setup); `WhisperEngineSession` finishes it in
+  `finish(cap:)` and `cancel()`. Before: one `Task` per chunk (~10/s), no order.
+- Tests: `OrderedAudioFeedTests` (5: 1 000 chunks from concurrent threads arrive in yield order; finish drains then
+  ends, a yield after finish is ignored; a blocked sink with capacity 3 drops the oldest; leak: the feed is released
+  after finish; releasing without finish still delivers and ends) and every class that uses the changed files
+  (25 classes: 150 XCTest + 149 Swift Testing tests, green).
+- Guard: passes; allowlist −2 stale `task-per-buffer` lines.
+- Measure: `scripts/perf/measure.sh silent-dictation 0 --label SMALL-2` with Whisper as the dictation engine and the
+  compact panel, on `Diduny DEV` (needs Microphone permission, so owner/batch); compare task allocations per second
+  (Swift Concurrency instrument: `xctrace record --template 'Swift Concurrency' --attach $PID`) before ~10/s, after ~0:
+  waiting for the owner (needs Microphone permission; see Waiting for owner).
+- Owner checks: spec 6 — Whisper dictation with the compact panel: preview words appear while speaking, Stop pastes;
+  a Whisper meeting shows preview text.
+
+## LIB-3 — Stored word counts (behind `perfStoredWordCounts`, off; waiting for the owner)
+
+- Assumptions: the archive upsert part landed earlier (`c75136f7` + its fix). The owner asked to implement the
+  rest behind a flag that is off by default, because the side tables and triggers live in the `library.sqlite`
+  that the other build, older builds and the `diduny` CLI also open. The flag is read once at launch.
+- Commits: safety net `fbe2b774` (`LibraryExtraTablesCharacterizationTests.test_oldReaderOpensLibraryWithExtraTables`:
+  today's reader and a fresh writer work on a file with an unknown table and trigger; green on the unchanged
+  code), the change `99a29b77`.
+- Change: new `LibraryDerivedStore.swift` (app target only, not in the CLI sources): the spec's schema
+  (`derived_dirty`, `recording_stats`, 5 triggers, first-creation backfill marks), `loadStats`, `catchUp` in
+  batches of 500, own connection with `synchronous = NORMAL`. `LibraryDerivedPipeline` runs it on
+  `metadataWriteQueue`: prepare after the load (or after the first write when the file did not exist yet),
+  backfill in separate queue blocks, a catch-up block after every successful library write, and once per launch
+  the stored counts with the text they were counted from go to `RecordingDerivedCache.seed` (same validity rule
+  as computed counts). Stats are computed from `LibraryDatabase.currentRows` (what the app's connection last
+  wrote or read), not from main-actor memory, so a pending or failed write can never pair a count with the
+  wrong text. Failures (prepare or catch-up) are logged and ignored; library writes are never affected.
+  Flag off: no store is built, no second connection, no table, no trigger (`test_flagOff_createsNoTableNoTrigger`).
+- Older writers: an older build of the same identity keeps writing; each row insert/delete and transcript write
+  also inserts one id into `derived_dirty` (`INSERT OR IGNORE`, bounded by the number of ids). No slowdown beyond
+  that one statement. Turning the flag off after it was on leaves the tables and triggers in place (harmless,
+  marks keep accumulating, the next "on" launch recomputes them). Removal needs the spec's ordered drop
+  (triggers first, then tables).
+- Tests: `LibraryDerivedStoreTests` (9: flag off creates nothing, flag read from settings, backfill once then
+  zero splits on the next launch on 3 000 rows, a transcript changed by an older writer is recounted (1
+  recompute), a title edit marks nothing, a delete drops its stored count, a failing store never fails a
+  library write, readers unaffected, an older writer's insert/delete works with the triggers),
+  `LibraryExtraTablesCharacterizationTests` (1), and every class that uses the changed files (39 classes: 290
+  XCTest + 117 Swift Testing tests, green). CLI target builds (`LibraryDatabase.swift` changed).
+- Guard: passes (two inline `transcript-access` allowances in `LibraryDerivedStore.swift`, the derived layer).
+- Measure: with the flag on (`defaults write ua.com.rmarinsky.diduny.dev.perf perfStoredWordCounts -bool YES`,
+  Perf identity): `scripts/perf/measure.sh library-large 0 --disk --label LIB-3` → `library.sqlite` size delta
+  (spec: ~60 B × rows) and the first Overview open after relaunch (no `UsageStatRow.init` split in the main-thread
+  sample). Compare with the LIB-0/LIB-1a `library-large` run. flags-on run (`library-large-fe4dc0b787-FLAGS-ON.txt`, both `perfStoredWordCounts` and `perfSearchIndex` on): cpu 0.51 %, busy main 15 (all in `UITestBridge` scenario steps), footprint end 282.7 MB (peak 307.9) vs flags off same build 0.62 % / 0 / 277.7 MB. `library.sqlite` 184.2 MB → 247.0 MB + 19.6 MB WAL with both flags (the search index is most of it; the word-count side table alone was not measured apart). Overview first open after relaunch: not in the scenario (owner check).
+- Owner checks: decide on the flag. With it on: spec 6.1 (Overview numbers identical; `select count(*) from
+  recording_stats` = recordings count, `derived_dirty` 0 after a minute), 6.2 (production app still lists the
+  DEV rows), 6.3 (`diduny list` works).
+
+## NOTE-1 — part B: debounced checkbox write (behind `perfDebouncedNoteWrites`, off; waiting for the owner)
+
+- Assumptions: part A landed earlier (`byRecordingID`). P-04-2 has no owner answer, so part B is built behind a
+  flag that is off by default (owner asked to implement everything). The flag is read when `NotesStore` is made
+  (`NotesStore.shared`: at launch).
+- Commits: safety net already in `db1f73bb` (`NotesStoreCharacterizationTests`, green); the change `84a43cc2`.
+- Change (`Diduny/Core/Notes/NotesService.swift`, `NotesStore`): with the flag on, `setDone` changes memory and
+  schedules a `DebouncedFileWriter` (0.5 s, label "notes", same JSON encoding, atomic write, registered for
+  `flushAll` at quit and sleep, sudden termination disabled while a write waits). A small lock-protected
+  `TickState` tracks what the file holds and which change is newest: a failed tick write puts `notes` back to the
+  file's state and sets the same `lastError` text as today (only when no newer change waits; that newer write
+  carries every tick); the next successful tick write clears the error. `save` / `append` / `delete` / `prune` call
+  `flushPendingTicks()` first; if it throws, memory goes back to the file's state, `lastError` is set, the caller's
+  change is not made. Flag off: no writer is created and every path is today's.
+- Tests: `NotesTickWriteTests` (7 Swift Testing: flag off writes before returning, flag read from settings, 10
+  ticks → 1 write, append writes the waiting tick first, failed tick reverts memory + sets error and the next write
+  clears it, failed flush keeps a save out, crash before flush loses only that tick), with
+  `NotesStoreCharacterizationTests`, `NotesStoreIndexTests`, `NotesStoreTests`, `NotesQueueTests`, `NotesTests`,
+  `NotesTriggerTests`, `AgentCommandsTests`, `DebouncedFileWriterTests` (72 Swift Testing tests, green).
+- Guard: passes.
+- Measure: with the flag on (`defaults write ua.com.rmarinsky.diduny.dev.perf perfDebouncedNoteWrites -bool YES`):
+  `library-large --fs` has no notes step; by hand under Owner checks: writes of `notes.json` for 10 quick ticks
+  (before 10, after 1–2). waiting for the owner (needs 10 quick ticks by hand with the flag on; see Waiting for owner).
+- Owner checks: decide P-04-2. With the flag on, spec NOTE-1 §6: tick 5 items quickly, `diduny notes show <id>`
+  within 1 s shows `[x]`; ⌘Q right after a tick → relaunch keeps it; `chmod 444 notes.json`, tick → the checkbox
+  snaps back within ~0.5 s and the error shows; `chmod 644`.
+
+## LIB-4 — Row edits sync only the changed row
+
+- Assumptions: `compactStoredAudio` changes one row (file name and size of the compacted id) — read and confirmed,
+  so it passes its id. `beginMeetingRecording` / `finalizeInProgressRecording` are not in the spec's list and keep
+  the full diff. A failed full sync makes the next sync full (`needsFullDiff`), in addition to the spec's
+  `retryIDs` for hinted syncs, so an unhinted async write that failed is never skipped by a later hint.
+  `rowsCompared` is a separate `LibraryDatabase.lastRowsCompared` (not inside `SyncStats`), so the existing
+  `SyncStats` equality checks keep their meaning.
+- Commits: safety net `a671cd1b` (`LibrarySyncCharacterizationTests`: the 14 single-row mutators on a 300-row
+  fixture write 1 row (+1 transcript where it changed) and a reload equals memory as stored; a failed synchronous
+  write and a failed async write (file locked by another writer) are retried by the next write; adds DEBUG
+  `lastSyncStatsForTests`; green on the unchanged code), the change `8e5a1297`.
+- Change: `LibraryDatabase.sync(_:changed:snapshotIndex:)` (shared with the CLI; the CLI never calls `sync`): hinted
+  path compares and writes only the hinted rows (+ `retryIDs`), in one transaction with the same rules (the write
+  body is now one `write(changed:deleted:)` used by both paths); fallbacks: count mismatch, unknown id, > 64 ids,
+  previous full sync failed. DEBUG verifier (`verifiesHintedSyncs`, off under `--perf-bridge`) runs the full
+  comparison read-only after a hinted sync and calls `hintedSyncMismatch` (default `assertionFailure`).
+  `RecordingsLibraryStorage.saveMetadata(changed:)` / `saveMetadataSynchronously(changed:)` pass the id and its
+  position; the 14 single-row mutators pass `changed: id`.
+- Tests: `LibrarySyncHintTests` (5: one row compared, wrong position looked up, hinted failure retried by the next
+  hinted and by a full write, failed full write makes the next hint full, insert/delete/too many ids fall back,
+  the DEBUG verifier reports a wrong hint), `LibraryStorageSyncHintTests` (rename on 5 000 rows compares 1 row,
+  16 ms in the Debug test host), the safety net and every class that uses the changed files (42 classes: 300
+  XCTest + 117 Swift Testing tests, green, verifier on: no assertion). CLI target builds.
+- Guard: passes; allowlist −4 stale `sync-hint` lines (the remaining `saveMetadata()` calls are the multi-row ones).
+- Measure: `XCTClockMetric` / unit print: rename on 5 000 rows 16 ms (Debug). Scenario: `scripts/perf/measure.sh
+  library-large 0 --fs --label LIB-4` (Perf identity): bytes written to `library.sqlite-wal` per rename unchanged
+  (one row). Before: the LIB-3/LIB-1a run. final run `library-large-fe4dc0b787-FINAL.txt`: cpu 0.62 %, busy main 0, footprint end 277.7 MB vs LIB-1a 0.54 % / 14 / 277.6 MB. The `--fs` WAL-bytes-per-rename step was not run (the scenario does not rename); the unit print above is the evidence.
+- Owner checks: spec 6 — rename a recording, add a tag, link a calendar event; quit and relaunch → all kept;
+  the production app shows the renamed DEV row; `diduny show <id>` shows the new title.
+
+## LIB-6 — Long transcripts in a read-only TextKit 2 text view
+
+- Assumptions: the inspector result view used the default SwiftUI foreground (primary label), not
+  `DS.Palette.text`, so it keeps `NSColor.labelColor`; the captions box also used the default. No UI test reads
+  `recordings.result.text` / `recordings.detail.previousText` today (grep of `DidunyUITests`); the identifiers stay
+  on the text view. The palette's 10 pt padding becomes the text view's inset (inside its own scroll view).
+  Line breaking: NSTextView breaks a few lines one word differently from SwiftUI `Text` at the same width (see
+  the before/after PNGs); fonts, colours, spacing and heights match.
+- Commits: safety net `1cf6c20a` (`TranscriptTextRenderTests` "before" PNGs of the six text blocks — result,
+  processing, captions, group part, notes group, palette — light and dark, to `$SCREENSHOT_DIR/transcripts`),
+  the change `0a499ca3`.
+- Change: new `Diduny/Features/DesignSystem/SelectableTextView.swift` (`NSViewRepresentable`;
+  `NSTextView(usingTextLayoutManager: true)`; not editable, selectable, no background, `lineFragmentPadding 0`;
+  `.fitsContent` measures with `textLayoutManager.ensureLayout` once per (content, width), memoized in the
+  coordinator; `.scrolls` wraps it in an `NSScrollView` with `usesFindBar` and incremental search; the storage is
+  replaced only when text, font, colour or spacing change). AppKit twins `DS.Font.bodyNSFont`, `contentNSFont`,
+  `DS.Palette.textNSColor`, `secondaryNSColor` live in the same file. Sites: `RecordingResultView`,
+  `RecordingDetailView` (processing text; captions box with `.scrolls` replacing its `ScrollView`),
+  `RecordingsLibraryView+Actions` (group parts), `RecordingsInspectorParts` (notes group), `HistoryPaletteView`
+  (text preview, `.scrolls`, replaces its `ScrollView`).
+- Tests: `SelectableTextViewTests` (4: text, read-only, selectable, identifier, still TextKit 2 after layout and
+  drawing; equal string keeps the storage, a new one replaces it; heights of 1 and 10 lines and wrapping; the
+  scrolling variant has its scroll view and find bar), `TranscriptTextRenderTests` (24: before + after PNGs),
+  `ComponentRenderTests`, `StaticComponentMetricsTests`, `RecordingsDayTests`, `RecordingsGroupsTests` (66 Swift
+  Testing tests, green). UI tests not run (the screen is in use).
+- Guard: passes (`textkit1-access` clean).
+- Measure: `scripts/perf/measure.sh library-large 0 --footprint --label LIB-6` (Perf identity) with a scale-1.0
+  3-hour transcript selected in the 30–50 s window: footprint and main-thread time while selecting rows with long
+  transcripts vs the LIB-4 run. Gate (spec 7): keep only if main-thread time or peak footprint goes down, else
+  revert this commit. final run `library-large-fe4dc0b787-FINAL.txt`: footprint end 277.7 MB (peak 278.2) vs LIB-1a 277.6 (277.9), busy main 0 vs 14. The scenario selects rows but has no 3-hour transcript, so it does not exercise the new view much: footprint is flat and main-thread samples went down, which meets the gate formally but is weak evidence. Kept; the 3-hour transcript check stays with the owner.
+- Owner checks (UI, need a person): spec 6 — with a 3-hour transcript in the inspector: drag-select across 3
+  paragraphs, ⌘C, paste → identical text; ⌘A inside the text; switch dark mode → colours update; Increase
+  Contrast; resize the window → no visible stall; palette (⌘⌥H) on a long text entry → ⌘F shows the find bar and
+  finds a word; YouTube captions box scrolls inside 190 pt and ⌘F works there; spec 8 — each of the 5 sites in
+  light and dark (PNGs in `build/screenshots/transcripts/` from `TranscriptTextRenderTests`, before/after pairs);
+  UI tests that read the identifiers (none today) pass in CI.
+
+## LIB-1b — FTS5 trigram index as an accelerator (behind `perfSearchIndex`, off; waiting for the owner)
+
+- Assumptions: the LIB-1a gate passed (about 40 ms per query at 300 rows, Debug, over 16 ms); P-04-5 has no owner
+  answer, so the index is built behind a flag that is off by default (owner asked to implement everything). It
+  reuses LIB-3's `LibraryDerivedStore` (dirty marks, catch-up, pipeline); with only `perfSearchIndex` on, the store
+  keeps the search part only (no `recording_stats`). The spec's NFC step also applies to the query (a single
+  scalar such as U+212B is not NFC; matching NFC to NFC keeps the superset). Flag read once at launch.
+- Commits: safety net `a396c7e5` (`LibrarySearchIndexProbeTests.test_ftsAvailability_probe`: SQLite 3.54.0 here,
+  FTS5, trigram and `contentless_delete` all available on macOS 27.2.1), the change `1de337c1`.
+- Change: `LibraryDerivedStore.Parts` (`.stats`, `.search`); `prepareSchema` creates the search part only when an
+  in-memory probe of a contentless trigram FTS5 table works (else logs once and the scan stays); a part that is
+  off is dropped (so it can never be stale when turned on again); first creation of a part marks every row.
+  Search part: `search_doc(fts_rowid, id)`, `recording_search` (fts5, `trigram case_sensitive 1`, `content=''`,
+  `contentless_delete=1`), trigger `derived_dirty_rec_upd` (meta updates change search keys). `catchUp` writes the
+  doc (`NFC(searchableText)`, NUL → U+001F) in the same transaction as the stats. The pipeline reports the
+  own-rows revision of what it indexed after a full catch-up (`persist` now carries the snapshot's revision;
+  `RecordingsLibraryStorage.ownRevision` counts changes of `recordings`). `search(_:)` uses the index only while
+  its revision equals the rows in memory and the query qualifies (≥ 3 scalars, every Character one scalar, no
+  combining mark, no control character; `indexQuery`); candidates are checked with the same `contains` on their
+  cached key; other-build rows are scanned. Any read error turns the index off for the session.
+  `LibrarySearchIndexReader`: read-only connection on main (WAL).
+- Tests: `LibrarySearchIndexTests` (7: query rules; flags off create nothing and scan; equal to `matchesSearch`
+  on 250 own + 50 other-build fixture rows over 300 generated + adversarial queries, 254 of 328 through the index;
+  edit then search at once (scan) and after catch-up (index); a delete leaves the index; an older writer's title
+  change is indexed after relaunch; readers unaffected; a part turned off is dropped and rebuilt on; time report),
+  `LibrarySearchIndexProbeTests`, `LibraryDerivedStoreTests`, `LibrarySearchTests` and every class that uses the
+  changed files (40 classes: 302 XCTest + 117 Swift Testing tests, green).
+- Unit timing (not a gate, Debug host, 300 rows, same 100 queries): index 21 ms vs scan 42 ms per query.
+- Guard: passes.
+- Measure: with the flag on (`defaults write ua.com.rmarinsky.diduny.dev.perf perfSearchIndex -bool YES`, Perf
+  identity): `scripts/perf/measure.sh library-large 0 --disk --label LIB-1b` → `library.sqlite` size before/after
+  (P-04-5 asks for this number) and search-window CPU vs the LIB-1a run. Keep only if the search-window CPU drops
+  by ≥ 30 % vs LIB-1a (spec 7), else revert `1de337c1`. flags-on run above: whole-scenario cpu 0.51 % vs LIB-1a 0.54 % (−6 %) and vs flags off same build 0.62 % (−18 %); `library.sqlite` +62.8 MB (184.2 → 247.0 MB) plus a 19.6 MB WAL after the index build. `library-large` has no separate search window, so the ≥ 30 % gate cannot be read from it and is **not met** on these numbers. The commit is not reverted because the flag is off (no user-visible change) and P-04-5 is the owner's decision; recommendation: keep the flag off.
+- Owner checks: decide P-04-5; run `LibrarySearchIndexProbeTests` on a macOS 14 machine (without contentless
+  trigram FTS5 the app keeps the scan); with the flag on, spec LIB-1a §6 (typing `зуст`, counts equal the old
+  build, a word only in an older transcript version is found, clearing returns the day view) plus `sqlite3
+  …/library.sqlite "select count(*) from search_doc"` = row count after a minute, the production app still lists
+  DEV rows, `diduny list` works.
+
+## LIB-5 — Delete journal format 2 under new file names (last app commit, alone)
+
+- Assumptions: the commit file of format 2 carries no batch snapshot (only staged files and deferred batch
+  artifacts, as the spec lists); the retention-prune shape of the crash matrix is a 10-row `deleteRecordings`
+  (the call `pruneExpiredRecordings` makes) instead of changing the shared retention settings in a test; a
+  format 1 cleanup list an older build left is retried at the start of the next delete when no format 1 delete is
+  pending (before LIB-5 the next commit retried it), so `test_nextDeletionAlsoRetriesPreviouslyPendingCleanup`
+  keeps its meaning.
+- Commits: safety net `3dda8ebe` (`DeleteJournalCrashMatrixTests`: test-only `deletionStepHook` init parameter, 4
+  shapes × every step = 55 crash cases, green on the unchanged delete; `test_formatOneJournalRecovers`); the fix
+  `d38117b4`, done after the merge of the parallel branches, alone.
+- Change: `RecordingDeletionRecovery` gains `format`, `deletedRecordings`, `orderedIDs` (optional: format 1 files
+  decode as before). Deletes write `recordings_delete_{recovery,cleanup,commit}.v2.json` only: recovery = deleted
+  rows + order + batch snapshot + staged files; commit = staged files + deferred artifacts. The old names are read,
+  never written (rollback marks too). Load: each format finishes its own commit and cleans its own list; a format 1
+  recovery runs unchanged; then a pending format 2 recovery moves staged files back (same keep-pending rule),
+  restores the batch snapshot, and puts the deleted rows back into the index rows by the saved order (rows the
+  journal does not name stay on top); no index → not loaded, journal kept. `allowsMutations(in:)` checks both
+  formats with today's rules.
+- Tests: crash matrix (same A/B letter at all 55 steps: B before the commit file, A from it on),
+  `DeleteJournalFormatTwoTests` (8: only v2 names written and all removed after a delete; journal content; size;
+  an older build — `Support/LegacyDeletionJournal.swift`, a frozen copy of the format 1 journal code — finds no
+  journal, shows every row outside the delete and deletes no staged file after a stop at 10 steps, then the new
+  build ends as the matrix says; format 1 and 2 both pending; a row added later stays on top; no index; in-process
+  rollback), and the existing journal tests: 43 classes, 322 XCTest + 117 Swift Testing tests, green. Two
+  existing writer tests now also check the v2 name (`test_failedRecordingMetadataWriteKeepsRecordingFileAndBatchReference`,
+  `test_deleteCanRetryAfterTransientMetadataWriteFailure`); tests that write old-name files by hand keep testing
+  the format 1 reader. DidunyCLI builds (it reads none of these files).
+- Guard: passes.
+- Measure: journal bytes for one delete out of 3 000 fixture rows (`test_v2JournalIsSmall`): format 1 recovery
+  194 790 404 bytes (the whole library; written up to 3 times per delete: recovery, commit, rollback mark) →
+  format 2 recovery 127 475 bytes, commit 509 bytes (deleted row 4 919 bytes). The `library-large` scenario has
+  no delete step, so the main-thread time of a delete is not measured by a scenario.
+- Held: the two-build script of spec 5 (`scripts/perf/crash_matrix_old_build.sh` with a DEBUG
+  `--perf-delete-crash-at=<step>` argument) is not written; the older-build case is covered by the frozen-copy
+  test above. Waiting for the owner.
+- Owner checks: spec 6 steps 1–3 (delete one, three, retention prune; no `recordings_delete*` file left; the
+  `kill -9` loop: a row is either gone with its audio or fully back). Rollback rule (spec 9): never plain-revert;
+  switch the writer back to format 1 and keep the format 2 reader for two releases.
 
 ## Summary per scenario
 
-(filled in at the end)
+All numbers: one 300 s run unless noted, `compare.sh` against the baseline median (`baseline.md`), busy samples
+after the reducer fix (see "Measurement tool fix"). `wakeups_per_s_coreaudiod` / `windowserver` follow the Mac's
+audio and display state, not Diduny.
+
+| Scenario | Identity | Before (baseline median) | After | Note |
+|---|---|---|---|---|
+| `idle` | DEV | cpu 0.62 %, wakeups 1.90/s, footprint end 58.0 MB | cpu 0.05 %, wakeups 1.39/s, footprint end 60.7 MB, busy main 0 (rerun `FINAL-r2`, quiet Mac; the first `FINAL` run had the Mac in use, WindowServer 15.6 %: cpu 3.67 %, of which 0.09 % after the first 140 s) | checkpoints: item 10 cpu 0.53; item 13 0.06; item 26 0.07 (wakeups 0.50); item 34 0.06 (0.50/s) |
+| `library-large` | Perf (3 000 fixture rows) | cpu 1.09 %, busy main 24, footprint end 278.3 MB (warm runs) | cpu 0.62 %, busy main 0, footprint end 277.7 MB (WindowServer 17 %: Mac in use) | LIB-0 1.09 → 0.55 % cpu |
+| `library-large`, LIB-1b + LIB-3 flags on | Perf | (flags off, same day) | cpu 0.51 %, busy main 15, footprint end 282.7 MB (peak 307.9) | `library.sqlite` size: 184.2 MB → 247.0 MB + 19.6 MB WAL |
+| `settings-open` Engines / Benchmark | Perf | cpu 0.25 / 0.24 %, busy 6 / 7 | cpu 0.28 / 0.27 %, busy 0 / 3 | MEET-2 |
+| `clipboard` | Perf | cpu 0.41 %, busy 0 | cpu 0.43 %, busy 0 | CLIP-1 (verdict ok) |
+| `live-replay` (3 h at 60×) | Perf | same-day parent `cef406e7`: p95 2.23 / 3.73 / 6.55 ms, cpu 47.3 %, 480 MB | p95 3.90 / 4.97 / 9.68 ms, cpu 49.0 %, 491 MB (≈ 1 ms slower, see MEET-1) | MEET-1; `handle_ms` p95 for turns 0–100 / 500–700 / 1 600–1 800 |
+| Delete journal bytes, 1 of 3 000 rows | unit test | 194 790 404 B (format 1, whole library, up to 3 writes) | 127 475 B recovery + 509 B commit | LIB-5 |
+| `calendar`, `meeting`, `silent-dictation`, browser calendar, Translate meeting, batch, keychain reads | — | — | — | need permissions / real accounts / cloud: Waiting for owner |
+
+Full suites (CI command): item 20 2 243 tests; item 30 2 312; after the merge of the parallel branches 2 464
+(1 038 XCTest, 12 skipped + 1 426 Swift Testing); after LIB-5 2 474 (1 048 XCTest, 12 skipped + 1 426 Swift
+Testing). Every run failed only the 6 known environment tests (app language override; the menu-key focus test;
+4 shortcut hit-testing tests that need the real screen). CI: the `unit-tests` and `ui-tests` jobs of the Tests
+workflow were never started on several pushes ("The job was not acquired by Runner of type hosted even after
+multiple attempts", hosted macOS capacity); the perf-rules job passed.
+
+Parallel pass: after item 36 (MEET-1) the owner moved the remaining items to 4 agents in separate worktrees
+(groups: A CAL-2, CAL-3; B MEET-5, MEET-6, DICT-3; C MOD-1, MOD-2, MOD-4, SMALL-2; D LIB-3 stored counts,
+NOTE-1 B, LIB-4, LIB-6, LIB-1b). Each ran only its related tests; the lead merged the branches with merge
+commits (no conflicts), ran the guard, the CLI build and the full suite, then did LIB-5 alone and ran the full
+suite again; the measurements ran last in one batch with nothing else on the machine.
 
 ## Waiting for owner
 
 Steps that need the owner. Work continued with the next independent package in each case.
 
-1. **Permissions and real devices** (no person at the Mac, screen locked, ad-hoc signing): the `meeting`
-   and `silent-dictation` baselines and after-numbers, every "Manual check (DEV app)" step of the specs,
-   and the 5.1 onboarding steps. See Owner checks.
-2. **Real calendars**: CAL-2 / CAL-3 need a check against a real Exchange and Google calendar (they
-   write busy blocks into the user's calendars).
-3. **Release GIF and article** (R1): need screen recording of the real app.
-4. **Features that delete user files** (implemented OFF or not built, waiting for an owner yes):
-   YouTube temp-folder sweep (MOD-3, D-5), deleting backup files (D-12), deleting empty in-progress
-   meeting folders (MEET-4, D-4), deleting AgentResults older than 24 h (D-15).
+1. **Permissions and real devices** (Calendars, Microphone, Screen Recording, Accessibility are not granted to
+   the DEV / Perf identities on this Mac): the `meeting`, `meeting --minimized` and `silent-dictation` numbers,
+   the `calendar` scenario (CAL-1, CAL-2, CAL-3), the browser-calendar idle run (CAL-4), the Translate meeting
+   run (MEET-5, cloud cost), the MEET-6 bench runs (permission prompts), the keychain-read count (DICT-3), the
+   Parakeet / diarizer footprint (MOD-1), the 60-minute file footprint (MOD-2), the batch write count (MOD-4),
+   the Whisper preview task count (SMALL-2), and every "Manual check (DEV app)" step of each item (listed in its
+   section).
+2. **Real calendars**: CAL-2 / CAL-3 against real Exchange and Google accounts (D-23); D-22 was applied by its
+   recommended default in its own commit (`86d67f69`), revert that commit alone if the answer is no.
+3. **Decisions not in 00-README §6** (spec 04 table), shipped as the fallback: P-04-1 search debounce (off),
+   P-04-2 debounced note ticks (`perfDebouncedNoteWrites`, off), P-04-3 hover delay in the clipboard window (not
+   built, hover selects at once), P-04-4 permission guide closing by itself (off), P-04-5 search index
+   (`perfSearchIndex`, off). Also `perfStoredWordCounts` (LIB-3 side tables and triggers in `library.sqlite`, off).
+   Each flag: `defaults write <bundle id> <key> -bool YES`, relaunch.
+4. **D-27**: browser calendar memory keeps 30 days (item spec and the brief) while §6 recommends 90.
+5. **Features that delete user files** (implemented OFF or not built): YouTube temp-folder sweep (MOD-3, D-5),
+   deleting backup files (D-12), deleting empty in-progress meeting folders (MEET-4, D-4), deleting AgentResults
+   older than 24 h (D-15).
+6. **UI tests** take over the screen and were not run here (the Mac was in use; the CI `ui-tests` job had no
+   runner): `HistoryPaletteUITests` (CLIP-1, LIB-6 palette preview), `MeetingLivePanelUITests`,
+   `TranslateMeetingPanelUITests`, `LiveDictationPanelUITests` (MEET-1, MEET-5), and the LIB-6 checks
+   (selection, ⌘C, ⌘F, dark mode at each of the 5 sites).
+7. **Release**: the PR still has `release:patch`; this scope is a `release:minor` (new settings row "Unload local
+   models", faster library and meetings). That needs `ReleaseHighlights.json` (EN + UA), the "What's new" GIF from
+   a screen recording of the real app and `ReleaseArticle.md`.
+8. **Review**: the Ukrainian text of the two new MOD-1 strings; LIB-5's two-build script (spec 5) is not written
+   (the older-build case is covered by a frozen-copy unit test).
+9. Earlier items: IDLE-1 microphone probe, IDLE-4 plan A checks, IDLE-5 manual matrix, NET-2 fixture, SMALL-1 on
+   macOS 26, DICT-2, NET-3 on Wi-Fi, NET-4 6b–d, MOD-3, NET-1 heap, MEET-2, LIB-0 (each in its section).
 
 ## Owner checks
 
@@ -1057,29 +1638,69 @@ Steps that need the owner. Work continued with the next independent package in e
 - `meeting` (600 s, `--minimized` too) and `silent-dictation` scenarios: run
   `scripts/perf/measure.sh meeting 0 --label <id> --run N` on a Mac with permissions granted to
   `Diduny DEV`.
-- `typing`, `mouse`, `permission-guide` scenarios (README 2.6): steps are in each item's section below.
+- `typing`, `mouse`, `permission-guide` scenarios (README 2.6): steps are in each item's section.
+- Per item: the "Owner checks" bullet of each section above.
 
 ## Held items
 
-None yet.
+- MEET-1 4.4 (lazy transcript box: bottom-anchor jump UNVERIFIED, needs the UI test and the screen) and 4.5
+  (minimized panel: the `meeting --minimized` run decides; needs permissions).
+- IDLE-4 plan A (remove the edge monitors; needs manual edge, menu-bar and full-screen checks); plan B shipped.
+- IDLE-6 (one CGEventTap for keys): DEFERRED in the spec.
+- SET-1 rows a, b, e, i, k, l (reasons in the SET-1 section).
+- Built behind flags that are off: LIB-3 stored word counts, NOTE-1 part B, LIB-1b (see Waiting for owner 3).
+- MEET-6: the bench tool is in `scripts/perf/system-audio-bench/`; the runs and any decision wait for the owner
+  (no switch in this PR by design).
+- LIB-5 two-build script (spec 5).
+- LIB-1b: the ≥ 30 % search-CPU gate is not met on the `library-large` numbers (−6 % vs LIB-1a, +63 MB
+  database); kept behind the off flag for the owner's P-04-5 decision, recommendation: keep it off.
 
 ## Stopped items
 
-None yet.
+None.
 
 ## Found bugs
 
-- `RecordingStorageCompactor.runPass` calls `compactionCandidates()` (O(rows)) twice per compacted file
-  (IDLE-12 / A12 area). Not fixed here.
-- `AutomaticNotesFailures.all` decodes its JSON from UserDefaults on every `isRetryDue` call, once per
-  ready recording per notes scan (IDLE-11 point 3 keeps it in memory).
+Fixed in this PR:
+- Realtime frames: a number beyond `Int` in a token field (for example `start_ms` 1e20) crashed the app. NET-2.
+- Agent settings sync dropped a setting changed in the same 0.3 s burst as Diduny's own `settings.json` write.
+  IDLE-10.
+- Apple live transcription (macOS 26+): a new `AVAudioConverter` per chunk dropped 48 frames (1 ms) at every
+  chunk border. SMALL-1.
+- Realtime 1001 close race: a receive-loop error beat `didCloseWith`, so a graceful end reconnected. NET-4.
+- Measurement tool: `reduce_sample.py` counted a second run-loop wait branch as busy (see "Measurement tool fix").
+
+Not fixed (reported):
+- `RecordingStorageCompactor.runPass` calls `compactionCandidates()` (O(rows)) twice per compacted file.
+- `AutomaticNotesFailures.all` decodes its JSON from UserDefaults on every `isRetryDue` call.
+- `RealtimeTokenCoalescer`: a cancelled flush task still delivers, and `flushNow()` does not wait for a delivery
+  already in flight, so `finish` can return just before the last batch of a plain meeting is applied (narrow
+  window). An uncoalesced session (Translate meeting) can drop a few tail tokens of the old engine at a switch.
+  (MEET-5 notes.)
+- `AudioConverter`: one whole-file read of a mono (or non-interleaved) Float32 file returns a multiple of 1 024
+  frames, so its last < 64 ms never reach Whisper / Parakeet. Kept bit-exact in MOD-2; only user-imported Float32
+  WAVs are affected.
+- MEET-1: `LiveTranscriptStore.processTokens` is about 1 ms slower per batch after MEET-1 (`handle_ms` p95, two runs
+  out of two; numbers in the MEET-1 section). Likely the per-mutation `didSet` that bumps `revision` /
+  `finalTextRevision` several times per call; the spec's plan was one `touch()` per `processTokens`. Follow-up.
+- Busy blocks orphaned by the old note-off + dropped-URL bug cannot be told apart safely; how to find them by hand
+  is in the CAL-3 section.
 
 ## Unused code (not removed)
 
-The list X1–X12 in `00-README.md` stays in the code; nothing was deleted. Code that becomes unused after an item is named in that item's section and commit.
+The list X1–X12 in `00-README.md` stays in the code; nothing was deleted. Code that became unused after an item:
+- `RemoteMediaService.readAll` (MOD-3).
+- `CloudRealtimeService._sharedSession` and `sharedSession()`, `AsyncTranscriptionJobService.longRunningSession`
+  and `longRunningSessionBodyThresholdBytes`, `CloudTranscriptionService.longRunningSession` (NET-1).
+- `RecordingsLibraryView.searchIndex` and `rebuildSearchIndex` (LIB-1a).
+- `CalendarRecordingLinker.calendarChanged()` without arguments: only tests call it now (CAL-2).
+- Localized strings "Unload the model after" and "Frees memory when you are not recording." (MOD-1 relabelled
+  the row).
+- `TypingTestView.timer` was removed in SET-4 as its spec says.
 
 ## Rows created by measurements
 
-None in the owner's library. `library-large` writes its 3 000 fixture rows only into the separate test identity
-`Diduny Perf` (`ua.com.rmarinsky.diduny.dev.perf`, marker file `perf-fixture.marker`). `meeting` and
-`silent-dictation` were blocked (see Pre-checks), so no rows were created in `Diduny DEV`.
+None in the owner's library. `library-large` and `live-replay` write only into the separate test identity
+`Diduny Perf` (`ua.com.rmarinsky.diduny.dev.perf`, marker file `perf-fixture.marker`). The flags-on run left the
+LIB-3 / LIB-1b side tables and triggers in that identity's `library.sqlite` (harmless; `--reset-fixture` rebuilds
+it). `meeting` and `silent-dictation` were not run, so no rows were created in `Diduny DEV`.
