@@ -128,7 +128,9 @@ actor SystemCalendarSource {
         let calendars = store.calendars(for: .event).filter { !$0.isSubscribed && $0.type != .birthday }
         guard !calendars.isEmpty else { return CalendarBlockResult() }
         let events = store.events(matching: store.predicateForEvents(withStart: request.from, end: request.placedTo, calendars: calendars))
-        let notes = { (url: URL?) in request.note ? CalendarBlocking.notes(text: request.noteText, url: url) : nil }
+        // The marker is in the notes also with the note off (one line), so a server that drops the URL
+        // neither makes the block unrecognisable nor rewrites it every pass (CAL-3, D-22).
+        let notes = { (url: URL?) in request.note ? CalendarBlocking.notes(text: request.noteText, url: url) : url?.absoluteString }
         var noteChanges = 0
         var noteFailures = 0
         var sources: [CalendarBlocking.Source] = []
@@ -148,15 +150,10 @@ actor SystemCalendarSource {
                     guard owner == nil || owner == request.owner else { continue }
                     let marker = CalendarBlocking.markerURL(sourceKey: key, owner: request.owner)
                     let wanted = notes(marker)
-                    // With the note on, the marker is in the notes: a server that drops or rewrites the URL
-                    // does not make the block differ (CAL-3). With the note off it lives only in the URL.
-                    let differs = request.note
-                        ? CalendarBlocking.needsRewrite(notes: event.notes, marker: marker, wanted: wanted,
-                                                        rewriteNotes: request.rewriteNotes)
-                        : event.url != marker || (request.rewriteNotes
-                            ? CalendarBlocking.noteText(in: event.notes) != CalendarBlocking.noteText(in: wanted)
-                            : (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty)
-                    if differs {
+                    // The marker is in the notes: a server that drops or rewrites the URL does not make the
+                    // block differ (CAL-3). A block whose notes lack it is written once.
+                    if CalendarBlocking.needsRewrite(notes: event.notes, marker: marker, wanted: wanted,
+                                                     rewriteNotes: request.rewriteNotes) {
                         event.url = marker
                         event.notes = wanted
                         if (try? store.save(event, span: .thisEvent, commit: false)) != nil { noteChanges += 1 } else { noteFailures += 1 }
