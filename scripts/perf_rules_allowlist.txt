@@ -71,7 +71,6 @@ view-init-work|Diduny/Features/Calendar/CalendarSettingsSection.swift|@State pri
 view-init-work|Diduny/Features/Clipboard/ClipboardHistoryService.swift|let urls = (entry.filePaths ?? []).filter(FileManager.default.fileExists(atPath:)).map(URL.init(fileURLWithPath:))
 view-init-work|Diduny/Features/Clipboard/ClipboardHistoryStore.swift|guard let data = try? Data(contentsOf: url) else { return [] }
 view-init-work|Diduny/Features/Clipboard/ClipboardUITestSample.swift|let directory = FileManager.default.temporaryDirectory
-view-init-work|Diduny/Features/Overview/OverviewLaunchCard.swift|private let releaseHighlights = ReleaseHighlights.bundled()
 view-init-work|Diduny/Features/PasteMark/PasteMarkTrace.swift|let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Diduny DEV")
 view-init-work|Diduny/Features/RecordingsLibrary/TranscribeChooserView.swift|let facts = { _ = whisper.downloadProgress; _ = parakeet.state; _ = speakerModel.state; return Self.readFacts() }()
 view-init-work|Diduny/Features/Settings/Audio/AudioTestPlayers.swift|let url = FileManager.default.temporaryDirectory.appendingPathComponent("test_system_audio_\(UUID().uuidString).wav")

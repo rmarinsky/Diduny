@@ -14,7 +14,10 @@ struct OverviewLaunchCard: View {
         microphoneGranted && accessibilityGranted && screenRecordingGranted
     }
 
-    private let releaseHighlights = ReleaseHighlights.bundled()
+    /// Decoded once per launch (SET-1): a view property initializer ran on every re-creation of the card.
+    // perf-rule: view-init-work ok — static: the bundled file is decoded once per process (SET-1)
+    private static let bundledHighlights = ReleaseHighlights.bundled()
+    private var releaseHighlights: ReleaseHighlights? { Self.bundledHighlights }
 
     var body: some View {
         VStack(spacing: 12) {

@@ -53,7 +53,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | LIB-4 | Row edits sync only the changed row | medium | NOTE-1 | library-large | 8 | todo |
 | LIB-6 | Long transcripts in a read-only TextKit 2 text view | medium | — | library-large | 7 | todo |
 | CLIP-1 | Clipboard page and history palette | low | — | idle (clipboard page) | 7 | done |
-| SET-1 | Settings and library views do no work in init / body | low-medium | LIB-0, LIB-3 | settings-open | 7 | todo |
+| SET-1 | Settings and library views do no work in init / body | low-medium | LIB-0, LIB-3 | settings-open | 7 | g,h-done/rest-deferred |
 | SET-2 | Permission guide tracking loop | low | — | permission-guide (owner) | 4 | done |
 | SET-3 | Audio settings mic test | low-medium | — | settings-open | 4 | done |
 | SET-4 | Typing test timer only while a test runs | low | — | typing (owner) | 4 | done |
@@ -884,6 +884,33 @@ against them.
   300 s, `idle-c75136f7bd-item30.txt`): `cpu_avg_app` 0.07, footprint 56.9 MB, `busy_main_samples` 5, wakeups
   2.00/s: a steady 4 per 2 s sample, the clipboard poll at 0.5 s, which it uses while the Mac had input in the
   last 30 s (someone used this Mac during the run); at item 26, with no input, it was 0.50/s.
+
+## SET-1 — Settings and library views do no work in `init` / `body` (rows g, h)
+
+- Change (row group g–j, spec 9 asks for one commit per group): (g) `OverviewLaunchCard` decodes the bundled
+  release highlights once per process (`static let`) instead of on every re-creation of the card; (h)
+  `VoiceProfileStore` keeps the decoded profile per file after the first `load()`; `save` and `delete` update the
+  memo (nothing else in the process writes `voice-profile.json`), so the Speaker labels rows that call `load()`
+  in property initializers read memory. Nothing on disk changes.
+- Not done in this item, with reasons:
+  - (c, d, f, m) engine readiness in the Batches, Local models, Transcribe chooser and Modes views: covered by
+    MEET-2, whose consumers read `EngineReadinessCache` (the chooser's per-body `readFacts()` now reads the cache).
+  - (a, b) browser and browser-profile discovery in `init`, and (e) the Providers page Keychain read in `init`:
+    moving them to `.task`/`.onAppear` changes when the picker and the key row first get a value (the spec warns
+    the picker must not write an empty selection during that frame); deferred so a UI check can come with it.
+  - (i) About page file checks: cost UNVERIFIED in the spec; not measured, deferred.
+  - (j) app names per Typing row: `appName(_:)` reads the cached app list (no LaunchServices call per row), so
+    the spec's premise does not hold on this code; no change.
+  - (k) `DS.Format` date formatters and (l) `DefaultsChangeBus`: new shared types with locale and observation
+    rules (spec 5: date tests in two locales and time zones, bus tests); deferred as separate items.
+- Tests: `VoiceProfileStoreTests` (second load reads no file; save then load, delete then load),
+  `SpeakerLabelsTests`, `OverviewTypingAndUpdateTests`, `ReleaseHighlightsTests` (23 XCTest + 8 Swift Testing,
+  green).
+- Guard: passes; allowlist −1 (`view-init-work` OverviewLaunchCard), replaced by an inline allowance on the
+  `static let`.
+- Measure: Overview and Speaker labels are not `settings-open` sections with a probe in their samples; no number.
+- Owner checks: spec 6 belongs mostly to the deferred rows; for (h): enrol and delete a voice profile, the row
+  updates at once.
 
 ## Summary per scenario
 
