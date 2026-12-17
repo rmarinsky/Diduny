@@ -17,6 +17,7 @@ final class SpyDerivedStore: LibraryDerivedStoring {
     }
 
     func loadStats() throws -> [UUID: UsageStatRow.TextStats] { try inner?.loadStats() ?? [:] }
+    var maintainsSearchIndex: Bool { inner?.maintainsSearchIndex ?? false }
 
     func catchUp(rows: [UUID: Recording], limit: Int) throws -> (done: Int, remaining: Int) {
         if failCatchUp { throw CocoaError(.fileWriteNoPermission) }
