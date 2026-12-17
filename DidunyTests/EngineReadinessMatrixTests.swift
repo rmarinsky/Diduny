@@ -2,7 +2,7 @@
 import Testing
 
 /// MEET-2 safety net: readiness of every engine in every key / hardware / download / Apple speech state, as the
-/// live source answers it (the cache added by MEET-2 must give the same table).
+/// live source answers it. The same table must come out of `EngineReadinessCache`.
 @MainActor
 struct EngineReadinessMatrixTests {
     struct State: CustomStringConvertible, Sendable {
@@ -49,4 +49,11 @@ struct EngineReadinessMatrixTests {
         }
     }
 
+    @Test("the cache gives the same table", arguments: states)
+    func throughTheCache(state: State) {
+        let cache = EngineReadinessCache(base: { Self.source(state) }, hasKey: { _ in state.key }, observe: false)
+        for engine in EngineID.allCases {
+            #expect(cache.readiness(of: engine) == Self.source(state).readiness(of: engine), "\(engine) \(state)")
+        }
+    }
 }
