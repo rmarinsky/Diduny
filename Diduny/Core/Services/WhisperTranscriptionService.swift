@@ -91,6 +91,11 @@ final class WhisperTranscriptionService: TranscriptionServiceProtocol {
         try await performTranscription(audioData: audioData, translate: false)
     }
 
+    /// Same as `transcribeDetailed(audioData:)` for a file: converted block by block, never loaded whole (MOD-2).
+    func transcribeDetailed(audioURL: URL) async throws -> GeneratedTranscript {
+        try await performTranscription(translate: false) { try AudioConverter.samples(from: audioURL) }
+    }
+
     func transcribeRawSamples(_ samples: [Float]) async throws -> String {
         try await transcribeRawSamplesDetailed(samples).text
     }
@@ -147,11 +152,18 @@ final class WhisperTranscriptionService: TranscriptionServiceProtocol {
     // MARK: - Private
 
     private func performTranscription(audioData: Data, translate: Bool) async throws -> GeneratedTranscript {
+        try await performTranscription(translate: translate) { try AudioConverter.convertToWhisperFormat(audioData: audioData) }
+    }
+
+    private func performTranscription(
+        translate: Bool,
+        samples makeSamples: () throws -> [Float]
+    ) async throws -> GeneratedTranscript {
         cancelUnloadTimer()
         defer { scheduleModelUnload() }
 
         let context = try await ensureContext()
-        let samples = try AudioConverter.convertToWhisperFormat(audioData: audioData)
+        let samples = try makeSamples()
 
         guard !samples.isEmpty else {
             throw TranscriptionError.emptyTranscription

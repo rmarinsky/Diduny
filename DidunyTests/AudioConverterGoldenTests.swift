@@ -113,6 +113,15 @@ struct AudioConverterGoldenTests {
         return url
     }
 
+    static func derived(_ name: String, make: (URL) throws -> Void) throws -> URL {
+        let url = folder.appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: url.path) { return url }
+        let partial = folder.appendingPathComponent("partial-\(UUID().uuidString)-\(name)")
+        try make(partial)
+        try FileManager.default.moveItem(at: partial, to: url)
+        return url
+    }
+
     static func floatFormat(rate: Double, channels: AVAudioChannelCount) throws -> AVAudioFormat {
         try #require(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: channels, interleaved: false))
     }
@@ -187,6 +196,27 @@ struct AudioConverterGoldenTests {
                 "mono22kInt16Odd.wav", settings: wavSettings(rate: 22050, channels: 1, bits: 16, float: false),
                 processing: int16Format(rate: 22050), frames: 22050 * 61 + 777
             )
+        case "truncatedInt16WAV":
+            // The header promises 10 s; the data ends at 60 % of the file.
+            let full = try write(
+                "stereo48kInt16Full.wav", settings: wavSettings(rate: 48000, channels: 2, bits: 16, float: false),
+                processing: floatFormat(rate: 48000, channels: 2), frames: 48000 * 10
+            )
+            return try derived("truncatedInt16.wav") { url in
+                let data = try Data(contentsOf: full)
+                try data.prefix(data.count * 6 / 10).write(to: url)
+            }
+        case "mono48kFloat64WAV":
+            return try write(
+                "mono48kFloat64.wav", settings: wavSettings(rate: 48000, channels: 1, bits: 64, float: true),
+                processing: floatFormat(rate: 48000, channels: 1), frames: 48000 * 20 + 55
+            )
+        case "aacNamedWAV":
+            let source = try fixtureURL("stereo44kAAC")
+            return try derived("aacNamed.wav") { try FileManager.default.copyItem(at: source, to: $0) }
+        case "wavNamedBin":
+            let source = try fixtureURL("mono22kInt16OddLength")
+            return try derived("wavNamed.bin") { try FileManager.default.copyItem(at: source, to: $0) }
         default:
             throw CocoaError(.fileNoSuchFile)
         }
@@ -222,6 +252,70 @@ struct AudioConverterGoldenTests {
         let actual = try? AudioConverter.convertToWhisperFormat(audioData: data)
         #expect(actual?.count == reference?.count, "\(golden.name) count")
         #expect(actual == reference, "\(golden.name) samples")
+    }
+
+    /// Inputs checked only against `LegacyAudioConverter` (MOD-2): a header longer than the data, a Float64 file
+    /// (converted while read), and files whose extension does not match their bytes.
+    static let extraFixtures = ["truncatedInt16WAV", "mono48kFloat64WAV", "aacNamedWAV", "wavNamedBin"]
+    static let allFixtures = goldens.map(\.name) + extraFixtures
+
+    /// Reference: today's Data path on the file's bytes; nil when it throws.
+    static func reference(_ name: String) throws -> [Float]? {
+        try? LegacyAudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: fixtureURL(name)))
+    }
+
+    @Test(arguments: allFixtures)
+    func samplesFromURLEqualsDataPath(_ name: String) throws {
+        let reference = try Self.reference(name)
+        let url = try Self.fixtureURL(name)
+        let fromURL = try? AudioConverter.samples(from: url)
+        let fromData = try? AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url))
+        #expect(fromURL?.count == reference?.count, "\(name) count")
+        #expect(fromURL == reference, "\(name) URL samples")
+        #expect(fromData == reference, "\(name) Data samples")
+    }
+
+    @Test(arguments: allFixtures)
+    func blockSizeDoesNotChangeOutput(_ name: String) throws {
+        let reference = try Self.reference(name)
+        let url = try Self.fixtureURL(name)
+        for blockSeconds in [15, 30, 600.0] {
+            let samples = try? AudioConverter.samples(from: url, blockSeconds: blockSeconds)
+            #expect(samples?.count == reference?.count, "\(name) count, block \(blockSeconds) s")
+            #expect(samples == reference, "\(name) samples, block \(blockSeconds) s")
+        }
+    }
+
+    /// Blocks shorter than the default: every sample value is the same; only the number of final samples the
+    /// converter releases may differ (found in MOD-2; why the default block is 15 s and the last piece ≥ 1 block).
+    @Test(arguments: allFixtures)
+    func smallBlocksKeepEverySampleValue(_ name: String) throws {
+        guard let reference = try Self.reference(name) else { return }
+        let url = try Self.fixtureURL(name)
+        for blockSeconds in [0.1, 1] {
+            let samples = try AudioConverter.samples(from: url, blockSeconds: blockSeconds)
+            let common = min(samples.count, reference.count)
+            #expect(samples.prefix(common) == reference.prefix(common), "\(name) values, block \(blockSeconds) s")
+            #expect(abs(samples.count - reference.count) < 16000, "\(name) count, block \(blockSeconds) s")
+        }
+    }
+
+    @Test func unreadableFileThrowsConversionFailed() throws {
+        let url = Self.folder.appendingPathComponent("not-audio-\(UUID().uuidString).wav")
+        try Data(repeating: 7, count: 4096).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(throws: WhisperError.self) { try AudioConverter.samples(from: url) }
+    }
+
+    @Test func noTemporaryLinkIsLeftBehind() throws {
+        let url = try Self.fixtureURL("aacNamedWAV")
+        _ = try AudioConverter.samples(from: url)
+        let temp = FileManager.default.temporaryDirectory
+        let links = try FileManager.default.contentsOfDirectory(atPath: temp.path).filter { name in
+            let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: temp.appendingPathComponent(name).path)
+            return destination == url.path
+        }
+        #expect(links.isEmpty)
     }
 
     /// Two conversions of the same bytes give the same samples (AAC decode is deterministic on this OS).

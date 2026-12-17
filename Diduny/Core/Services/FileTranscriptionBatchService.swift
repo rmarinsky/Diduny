@@ -1682,12 +1682,10 @@ private final class LiveFileTranscriptionBatchTranscriber: FileTranscriptionBatc
             )
         case .local:
             onUpdate(JobProgressUpdate(status: .processing))
-            let audioData = try await Task.detached(priority: .utility) {
-                try Data(contentsOf: audioFileURL, options: .mappedIfSafe)
-            }.value
             let service = WhisperTranscriptionService()
             service.modelNameOverride = settings.localModelName
-            return try await service.transcribeDetailed(audioData: audioData)
+            // A nonisolated async method: the conversion runs off the main actor, block by block (MOD-2).
+            return try await service.transcribeDetailed(audioURL: audioFileURL)
         }
     }
 }

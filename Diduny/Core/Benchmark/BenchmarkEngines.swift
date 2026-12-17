@@ -61,7 +61,7 @@ struct DidunyBenchmarkEngine: BenchmarkEngine {
     /// 100ms PCM chunks at real-time pace, then Stop. `seconds` is Stop → final
     /// text, the wait the user feels; the text is raw tokens before server cleanup.
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
-        let samples = try AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url, options: .mappedIfSafe))
+        let samples = try AudioConverter.samples(from: url)
         let service = makeService()
         let collector = TokenCollector()
         service.onTokensReceived = { collector.add($0) }
@@ -179,7 +179,7 @@ struct WhisperBenchmarkEngine: BenchmarkEngine {
     }
 
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
-        let samples = try AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url, options: .mappedIfSafe))
+        let samples = try AudioConverter.samples(from: url)
         let path = WhisperModelManager.shared.modelPath(for: model)
         let (context, load) = try await timed { try WhisperContext(modelPath: path) }
         let (transcript, seconds) = try await timed { try await context.transcribe(samples: samples, language: language) }
@@ -305,7 +305,7 @@ struct ParakeetBenchmarkEngine: BenchmarkEngine {
     }
 
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
-        let samples = try AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url, options: .mappedIfSafe))
+        let samples = try AudioConverter.samples(from: url)
         let (manager, load) = try await ParakeetModelStore.shared.loaded(model)
         let hint = Language(rawValue: language)
         var state = TdtDecoderState.make()
