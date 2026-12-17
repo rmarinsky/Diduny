@@ -79,6 +79,7 @@ final class RealtimeEngineSession: MeetingEngineSession {
 final class WhisperEngineSession: MeetingEngineSession {
     private let whisper: WhisperTranscriptionService
     let stream: LocalWhisperStreamingService
+    private let feed: OrderedAudioFeed
     /// This session's own hold, so an old session's tail cannot release the next one's.
     private let holdID = UUID()
     nonisolated let audioConsumer: @Sendable (Data) -> Void
@@ -95,7 +96,10 @@ final class WhisperEngineSession: MeetingEngineSession {
             }
         )
         self.stream = stream
-        audioConsumer = { data in Task { await stream.appendPCM16(data) } }
+        // One ordered consumer instead of one Task per chunk; a stalled preview drops its oldest audio (SMALL-2, D-2).
+        let feed = OrderedAudioFeed { await stream.appendPCM16($0) }
+        self.feed = feed
+        audioConsumer = { data in feed.yield(data) }
     }
 
     func start() async throws {
@@ -104,6 +108,7 @@ final class WhisperEngineSession: MeetingEngineSession {
 
     func finish(cap: Duration?) async -> Bool {
         let stream = stream
+        feed.finish()
         if let cap {
             _ = await firstResult(cap: cap) { await stream.stop(); return true }
         } else {
@@ -114,6 +119,7 @@ final class WhisperEngineSession: MeetingEngineSession {
     }
 
     func cancel() async {
+        feed.finish()
         await stream.stop()
         whisper.endStreamingHold(holdID)
     }

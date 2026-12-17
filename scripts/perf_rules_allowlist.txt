@@ -55,8 +55,6 @@ sync-hint|Diduny/Core/Storage/RecordingsLibraryStorage.swift|let restoredMetadat
 sync-hint|Diduny/Core/Storage/RecordingsLibraryStorage.swift|private func saveMetadata() {
 sync-hint|Diduny/Core/Storage/RecordingsLibraryStorage.swift|private func saveMetadataSynchronously() -> Bool {
 sync-hint|Diduny/Core/Storage/RecordingsLibraryStorage.swift|saveMetadata()
-task-per-buffer|Diduny/App/AppDelegate+MeetingEngineSessions.swift|audioConsumer = { data in Task { await stream.appendPCM16(data) } }
-task-per-buffer|Diduny/App/AppDelegate+Recording.swift|Task { await stream?.appendPCM16(pcmData) }
 urlsession|Diduny/Core/Services/AsyncTranscriptionJobService.swift|return URLSession(configuration: config)
 urlsession|Diduny/Core/Services/CloudRealtimeService.swift|let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
 urlsession|Diduny/Core/Services/CloudTranscriptionService.swift|return URLSession(configuration: config)

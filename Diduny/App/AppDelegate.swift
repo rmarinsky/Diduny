@@ -251,6 +251,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var activeMeetingCalendarMeeting: CalendarMeeting?
     var remoteDeletionRetry: RemoteDeletionRetryController?
     var localVoiceStreamingService: LocalWhisperStreamingService?
+    /// Delivers dictation preview audio to `localVoiceStreamingService` in order (SMALL-2).
+    var localVoiceStreamingFeed: OrderedAudioFeed?
     var localMeetingStreamingService: LocalWhisperStreamingService?
     var voiceRealtimeAccumulator: RealtimeVoiceAccumulator?
     var voiceRealtimeSessionEnabled: Bool = false
