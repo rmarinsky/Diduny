@@ -210,7 +210,10 @@ extension AppDelegate {
                 } else {
                     nil
                 }
-                return makeMeetingEngineSession(target, translationPair: pair, preprocess: preprocess, callbacks: callbacks)
+                // A Translate meeting stays per message: its saved-text filter has per-batch fallbacks. A meeting's
+                // Translate field filters per message in `preprocess`, so its batches can merge (MEET-5).
+                return makeMeetingEngineSession(target, translationPair: pair, preprocess: preprocess, coalesce: !translating,
+                                                callbacks: callbacks)
             },
             applyTokens: { [weak self, weak store] events in
                 guard let self else { return }
@@ -384,6 +387,7 @@ extension AppDelegate {
         _ target: MeetingEngineTarget,
         translationPair: TranslationLanguagePair?,
         preprocess: (([RealtimeToken]) -> [RealtimeToken])?,
+        coalesce: Bool = true,
         callbacks: MeetingSessionCallbacks
     ) -> MeetingEngineSession? {
         guard case let .live(engine) = target else { return nil }
@@ -402,7 +406,7 @@ extension AppDelegate {
         case .didunyCloud:
             let cloud = CloudRealtimeService()
             cloud.calendarMeeting = activeMeetingCalendarMeeting
-            return realtimeSession(cloud, translationPair: translationPair, preprocess: preprocess, callbacks: callbacks)
+            return realtimeSession(cloud, translationPair: translationPair, preprocess: preprocess, coalesce: coalesce, callbacks: callbacks)
         case .parakeet:
             return nil // Never live.
         }
@@ -412,9 +416,10 @@ extension AppDelegate {
         _ service: RealtimeTranscriptionProtocol,
         translationPair: TranslationLanguagePair?,
         preprocess: (([RealtimeToken]) -> [RealtimeToken])?,
+        coalesce: Bool = true,
         callbacks: MeetingSessionCallbacks
     ) -> RealtimeEngineSession {
-        RealtimeEngineSession(service: service, coalesce: translationPair == nil, preprocess: preprocess, callbacks: callbacks) { service in
+        RealtimeEngineSession(service: service, coalesce: coalesce, preprocess: preprocess, callbacks: callbacks) { service in
             if let translationPair {
                 let hints = SettingsStorage.shared.translationLanguageHints(for: translationPair)
                 try await service.connect(

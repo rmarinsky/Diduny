@@ -102,4 +102,55 @@ final class MeetingTranslationTokenTests: XCTestCase {
         var a = SHA256(), b = SHA256()
         XCTAssertNotEqual(Self.savedText(messages, hash: &a), Self.savedText(pairs, hash: &b))
     }
+
+    // MARK: - The fix
+
+    /// 500 messages: originals, translations, both, no status, finals and snapshot non-finals, in random order.
+    private func messages(seed: UInt64 = 11) -> [[RealtimeToken]] {
+        var random = MeetingReplayGenerator.Random(state: seed)
+        let statuses: [String?] = [nil, "original", "translation", "translated", "none", "", " Translation "]
+        var clock = 0
+        return (0..<500).map { index in
+            let speaker: String? = random.chance(5) ? nil : String(random.int(1...3))
+            return (0..<random.int(0...5)).map { offset in
+                clock += 300
+                let word = MeetingReplayGenerator.english[random.int(0...(MeetingReplayGenerator.english.count - 1))]
+                return RealtimeToken(text: (offset == 0 && index % 11 == 0 ? "" : " ") + word, isFinal: random.chance(60), speaker: speaker,
+                                     startMs: clock, language: random.chance(50) ? "uk" : "en",
+                                     translationStatus: statuses[random.int(0...(statuses.count - 1))])
+            }
+        }
+    }
+
+    /// 4.1: a meeting's Translate field filters each message (`preprocess`), then its batches merge in the
+    /// session's coalescer; the saved text, the word count and the provisional line equal per-message delivery.
+    func testTranslateFieldCoalescedEqualsPerMessage() async {
+        let perMessage = LiveTranscriptStore()
+        let merged = LiveTranscriptStore()
+        // A long interval: only `flushNow` delivers, at the random points below.
+        let coalescer = RealtimeTokenCoalescer(interval: .seconds(60)) { events in
+            for case let .tokens(tokens) in events { merged.processTokens(tokens) }
+        }
+        var random = MeetingReplayGenerator.Random(state: 3)
+        var flushes = 0
+        for message in messages() {
+            let tokens = message.filter(TranslateMeetingTranscript.isTranslated)
+            if !tokens.isEmpty { perMessage.processTokens(tokens) }
+            coalescer.add(tokens)
+            if random.chance(15) {
+                await coalescer.flushNow()
+                flushes += 1
+                XCTAssertEqual(merged.finalTranscriptText, perMessage.finalTranscriptText)
+                XCTAssertEqual(merged.wordCount, perMessage.wordCount)
+                XCTAssertEqual(merged.provisionalText, perMessage.provisionalText)
+            }
+        }
+        await coalescer.flushNow()
+        XCTAssertGreaterThan(flushes, 30)
+        XCTAssertFalse(perMessage.finalTranscriptText.isEmpty)
+        XCTAssertEqual(merged.finalTranscriptText, perMessage.finalTranscriptText)
+        XCTAssertEqual(merged.wordCount, perMessage.wordCount)
+        XCTAssertEqual(merged.provisionalText, perMessage.provisionalText)
+        XCTAssertEqual(merged.provisionalSpeaker, perMessage.provisionalSpeaker)
+    }
 }
