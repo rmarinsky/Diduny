@@ -38,9 +38,38 @@ final class HasTranscriptCharacterizationTests: XCTestCase {
                 XCTAssertTrue([.processing, .recording, .needsRecovery].contains(row.status))
             case .transcribe:
                 XCTAssertNil(row.displayTranscriptText)
-            case let .copy(text):
-                XCTAssertEqual(text, row.displayTranscriptText)
+            case .copy:
+                // LIB-2: the action carries no text; Copy builds it at press time with `copyText(for:)`.
+                XCTAssertEqual(RecordingRowView.copyText(for: row), row.displayTranscriptText)
             }
         }
+    }
+}
+
+/// LIB-2 fix: the row action builds no text; Copy builds it when pressed.
+@MainActor
+final class HasTranscriptTests: XCTestCase {
+    func test_hasDisplayTranscript_matchesDisplayText() {
+        for row in HasTranscriptCharacterizationTests.edgeRows() {
+            XCTAssertEqual(row.hasDisplayTranscript, row.displayTranscriptText != nil)
+            let action = RecordingRowView.primaryAction(for: row)
+            XCTAssertEqual(action == .copy, row.displayTranscriptText != nil)
+            if action == .copy { XCTAssertEqual(RecordingRowView.copyText(for: row), row.displayTranscriptText) }
+        }
+    }
+
+    func test_primaryAction_buildsNoText() {
+        let segments = (0 ..< 5000).map {
+            TimedTranscriptSegment(startMilliseconds: $0 * 1000, speaker: "\($0 % 3)", text: "Segment number \($0) with some words")
+        }
+        let row = Recording(id: UUID(), createdAt: Date(), type: .meeting, audioFileName: "a.m4a", durationSeconds: 5000,
+                            fileSizeBytes: 0, status: .transcribed, transcriptionText: "text", sourceDevice: nil,
+                            transcriptSegments: segments)
+        let clock = ContinuousClock()
+        let elapsed = clock.measure {
+            for _ in 0 ..< 1000 { XCTAssertEqual(RecordingRowView.primaryAction(for: row), .copy) }
+        }
+        // Rendering 5 000 segments takes milliseconds; 1 000 such renders would take seconds.
+        XCTAssertLessThan(elapsed, .milliseconds(200))
     }
 }

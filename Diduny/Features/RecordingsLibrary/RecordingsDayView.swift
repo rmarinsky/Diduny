@@ -711,7 +711,7 @@ enum RecordingsStatusText {
         case .failed: String(localized: "Failed")
         default:
             if recording.status.isInProgressCapture { String(localized: "Recording") }
-            else if recording.displayTranscriptText != nil { String(localized: "Transcript ready") }
+            else if recording.hasDisplayTranscript { String(localized: "Transcript ready") }
             else { String(localized: "Not transcribed yet") }
         }
     }

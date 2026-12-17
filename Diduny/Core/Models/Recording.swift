@@ -298,6 +298,9 @@ struct Recording: Identifiable, Codable, Equatable {
         )]
     }
 
+    /// Same answer as `displayTranscriptText != nil`, without building the text (LIB-2).
+    var hasDisplayTranscript: Bool { !(transcriptionText?.isEmpty ?? true) }
+
     var displayTranscriptText: String? {
         guard let transcriptionText, !transcriptionText.isEmpty else { return nil }
         return TimedTranscriptRenderer.render(

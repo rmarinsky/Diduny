@@ -90,9 +90,12 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         }
         let segment = TimedTranscriptSegment(startMilliseconds: 65_000, speaker: "1", text: "Ship it")
 
-        XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.transcribed, text: "Ship it")), .copy("Ship it"))
-        XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.transcribed, text: "Ship it", segments: [segment])),
-                       .copy("[01:05] Speaker 1: Ship it"), "Copies the transcript as shown, with time and speaker")
+        // LIB-2: the action no longer carries the text; Copy builds it at press time with `copyText(for:)`.
+        XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.transcribed, text: "Ship it")), .copy)
+        XCTAssertEqual(RecordingRowView.copyText(for: recording(.transcribed, text: "Ship it")), "Ship it")
+        XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.transcribed, text: "Ship it", segments: [segment])), .copy)
+        XCTAssertEqual(RecordingRowView.copyText(for: recording(.transcribed, text: "Ship it", segments: [segment])),
+                       "[01:05] Speaker 1: Ship it", "Copies the transcript as shown, with time and speaker")
         XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.unprocessed)), .transcribe,
                        "Without a transcript the button still transcribes")
         XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.failed, text: "")), .transcribe)

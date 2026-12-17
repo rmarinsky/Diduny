@@ -262,7 +262,7 @@ struct RecordingDetailView: View {
                 isEditingDescription = true
             }
             Button("Save transcript as TXT…") { saveTranscript() }
-                .disabled(currentRecording.displayTranscriptText == nil)
+                .disabled(!currentRecording.hasDisplayTranscript)
             if currentRecording.calendarMeeting != nil, let calendarActions {
                 Button("Detach from event") { calendarActions.detach() }
             }
@@ -453,7 +453,7 @@ struct RecordingDetailView: View {
                     .tint(DS.Palette.accent)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: fraction)
             }
-            Text(currentRecording.displayTranscriptText == nil
+            Text(!currentRecording.hasDisplayTranscript
                 ? String(localized: "\(formattedDuration) of audio. The transcript appears here when it is ready. You can leave this screen.")
                 : String(localized: "You can leave this screen."))
                 .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)

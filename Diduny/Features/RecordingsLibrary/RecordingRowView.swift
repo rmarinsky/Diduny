@@ -277,11 +277,13 @@ struct RecordingRowView: View {
                 }
             } else {
                 switch Self.primaryAction(for: recording) {
-                case let .copy(text):
+                case .copy:
                     RecordingActionButton(
                         systemName: didCopy ? "checkmark" : "doc.on.doc",
                         label: didCopy ? String(localized: "Copied") : String(localized: "Copy transcript")
                     ) {
+                        // The text is built when pressed, not on every row render (LIB-2).
+                        guard let text = Self.copyText(for: recording) else { return }
                         ClipboardService.shared.copy(text: text, behavior: recording.type.clipboardCopyBehavior)
                         copyConfirmation?.cancel()
                         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { didCopy = true }
@@ -328,15 +330,20 @@ struct RecordingRowView: View {
     enum PrimaryAction: Equatable {
         case hidden
         case transcribe
-        case copy(String)
+        case copy
     }
 
-    /// The row's main action button, next to Delete.
+    /// The row's main action button, next to Delete. Builds no text.
     static func primaryAction(for recording: Recording) -> PrimaryAction {
         switch recording.status {
         case .processing, .recording, .needsRecovery: .hidden
-        default: recording.displayTranscriptText.map(PrimaryAction.copy) ?? .transcribe
+        default: recording.hasDisplayTranscript ? .copy : .transcribe
         }
+    }
+
+    /// What Copy puts on the clipboard: the transcript as shown, built at press time.
+    static func copyText(for recording: Recording) -> String? {
+        recording.displayTranscriptText
     }
 
     private var rowTitle: String { partTitle ?? Self.title(for: recording) }

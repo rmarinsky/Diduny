@@ -45,7 +45,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | SMALL-3 | Benchmark summary counts errors with two rows | low | — | none (tests) | 4 | done |
 | SMALL-4 | Benchmark loads Whisper once per run | — | decision | — | — | deferred by spec |
 | LIB-0 | Library caching layer | low-medium | — | library-large | 6 | done |
-| LIB-2 | Cheap "has a transcript" | low | LIB-0 | library-large | 7 | todo |
+| LIB-2 | Cheap "has a transcript" | low | LIB-0 | library-large | 7 | done |
 | LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | todo |
 | LIB-1a | Search: one filter per query over cached keys | low | LIB-0 | library-large | 7 | todo |
 | LIB-1b | FTS5 trigram index as an accelerator (gated) | medium | LIB-1a, gate | library-large | 7 | todo |
@@ -749,6 +749,25 @@ against them.
 - Owner checks: spec 6 steps 2–7 need Calendars permission and real Exchange / Google calendars (the DEV and
   Perf identities have no Calendars permission on this Mac, so the `calendar` scenario reads nothing; spec 7
   numbers wait for the owner).
+
+## LIB-2 — Cheap "has a transcript"
+
+- Commits: safety net (`e84d1be7` `test_hasTranscript_definition_onFixture`; `415aee08`
+  `test_rowCopyText_isDisplayText`, both green on the unchanged code), the fix.
+- Change: `Recording.hasDisplayTranscript` (same answer as `displayTranscriptText != nil`, builds no text);
+  `RecordingRowView.PrimaryAction.copy` carries no text; the Copy button builds it when pressed through
+  `RecordingRowView.copyText(for:)` (nil at that moment: nothing happens). The `!= nil` / `== nil` checks in
+  the row, the day model, the status text, the notes inspector, the group page and the detail view use
+  `hasDisplayTranscript`; places that show the text keep `displayTranscriptText`. The CLI is unchanged.
+- Test form change (not a behaviour change): `MeetingLiveLibraryRowTests` and `test_rowCopyText_isDisplayText`
+  assert `.copy` plus `copyText(for:)` equal to the shown text (`"[01:05] Speaker 1: Ship it"`).
+- Tests: `HasTranscriptTests` (`test_hasDisplayTranscript_matchesDisplayText`, `test_primaryAction_buildsNoText`:
+  1 000 calls on a 5 000-segment row under 200 ms), the safety net and every class that uses the changed files
+  (49 classes: 308 XCTest + 226 Swift Testing tests, green; the YouTube E2E test skips under the CI flag as always).
+- Guard: passes; the `transcript-access` count is lower or equal.
+- Measure: one `library-large` run after LIB-1a covers LIB-2 and LIB-1a (see LIB-1a).
+- Owner checks: spec 6 (Copy on a transcribed row pastes the text with times and speakers; an unprocessed row
+  shows Transcribe).
 
 ## Summary per scenario
 

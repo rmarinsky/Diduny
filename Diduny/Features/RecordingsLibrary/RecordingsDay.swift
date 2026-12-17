@@ -554,7 +554,7 @@ extension Recording {
     var isVoiceNote: Bool { type == .voice || type == .translation }
 
     var needsTranscript: Bool {
-        displayTranscriptText == nil && status != .processing && !status.isInProgressCapture
+        !hasDisplayTranscript && status != .processing && !status.isInProgressCapture
     }
 }
 
