@@ -76,6 +76,38 @@ import XCTest
         XCTAssertNotNil(connection.error)
     }
 
+    /// CAL-2 §3.1: today's behaviour; CAL-2 makes it 2 (`CalendarConnectionRefreshTests.testRefreshDuringARunningReadRunsOnceMore`).
+    func testRefreshDuringARunningReadIsDroppedToday() async {
+        final class Gate: @unchecked Sendable {
+            var reads = 0
+            var holdNext = false
+            var held: CheckedContinuation<Void, Never>?
+        }
+        let gate = Gate()
+        let snapshot = ScheduledCalendarSnapshot(calendars: Self.calendars, meetings: [])
+        let connection = CalendarConnection(defaults: UserDefaults(suiteName: "CalendarRefreshChar-\(UUID())")!, authorize: { true },
+                                            read: { _ in
+                                                gate.reads += 1
+                                                if gate.holdNext {
+                                                    gate.holdNext = false
+                                                    await withCheckedContinuation { gate.held = $0 }
+                                                }
+                                                return snapshot
+                                            })
+        defer { connection.disconnect() }
+        await connection.connect()
+        await settle(connection)
+        let before = gate.reads
+        gate.holdNext = true
+        let first = Task { await connection.refresh() }
+        while gate.held == nil { await Task.yield() }
+        await connection.refresh()
+        gate.held?.resume()
+        _ = await first.value
+        await settle(connection)
+        XCTAssertEqual(gate.reads - before, 1)
+    }
+
     // testEveryRefreshRunsOneBlockPassWhenBlockingIsOn: today's behaviour; CAL-1 changes the count to 1
     // and replaces this test (CalendarConnectionRefreshTests).
 
