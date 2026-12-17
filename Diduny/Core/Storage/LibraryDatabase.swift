@@ -36,6 +36,24 @@ final class LibraryDatabase {
     private var sequences: [UUID: Int64] = [:]
     private var lastSequence: Int64 = 0
     private(set) var lastSyncStats = SyncStats()
+    /// Rows the last `sync` compared with `persisted` (LIB-4: 1 for a hinted single-row write).
+    private(set) var lastRowsCompared = 0
+    /// Ids of hinted syncs that threw: the next hinted sync compares them too (LIB-4).
+    private var retryIDs: Set<UUID> = []
+    /// A full sync threw: the next sync compares everything again, whatever its hint.
+    private var needsFullDiff = false
+    /// A hint with more ids than this falls back to the full diff.
+    static let maxHintedRows = 64
+
+    #if DEBUG
+        /// After a hinted sync, compare every row read-only and report rows the hint missed (plan U14). Off under
+        /// `--perf-bridge`, so measurements see the release cost.
+        nonisolated(unsafe) static var verifiesHintedSyncs = !ProcessInfo.processInfo.arguments.contains("--perf-bridge")
+        /// What a failed verification does; tests replace it.
+        nonisolated(unsafe) static var hintedSyncMismatch: (Set<UUID>) -> Void = { ids in
+            assertionFailure("LibraryDatabase: a hinted sync missed rows: \(ids.map(\.uuidString).sorted())")
+        }
+    #endif
 
     /// The rows this connection last read or wrote, by id: what the file holds for this build (LIB-3).
     var currentRows: [UUID: Recording] { persisted }
@@ -99,18 +117,112 @@ final class LibraryDatabase {
     /// Makes the file hold `snapshot` (newest first): inserts new rows, updates changed ones and
     /// deletes the ones this connection knows that are gone. One transaction; on failure nothing
     /// changes and the next call retries the same difference.
-    func sync(_ snapshot: [Recording]) throws {
+    ///
+    /// `changed` (LIB-4): the ids whose rows may differ; only those rows are compared and written. nil = compare
+    /// every row. A hint falls back to the full diff when the row count differs from the file's, when an id is
+    /// new or gone, when it names more than `maxHintedRows` ids, or after a full sync threw. `snapshotIndex`
+    /// gives an id's position in `snapshot` (checked; a wrong or missing position is looked up).
+    func sync(_ snapshot: [Recording], changed: Set<UUID>? = nil, snapshotIndex: [UUID: Int] = [:]) throws {
         try open()
-        var stats = SyncStats()
+        if let changed, !needsFullDiff {
+            let ids = changed.union(retryIDs)
+            if let rows = hintedRows(snapshot, ids: ids, snapshotIndex: snapshotIndex) {
+                do {
+                    try syncHinted(rows)
+                } catch {
+                    retryIDs.formUnion(ids)
+                    throw error
+                }
+                retryIDs.subtract(ids)
+                #if DEBUG
+                    if Self.verifiesHintedSyncs {
+                        let missed = unsyncedIDs(snapshot)
+                        if !missed.isEmpty { Self.hintedSyncMismatch(missed) }
+                    }
+                #endif
+                return
+            }
+        }
+        do {
+            try syncAll(snapshot)
+        } catch {
+            needsFullDiff = true
+            throw error
+        }
+        needsFullDiff = false
+        retryIDs = []
+    }
+
+    /// The hinted rows (oldest first), or nil when the hint cannot be used.
+    private func hintedRows(_ snapshot: [Recording], ids: Set<UUID>, snapshotIndex: [UUID: Int]) -> [Recording]? {
+        guard ids.count <= Self.maxHintedRows, snapshot.count == persisted.count else { return nil }
+        var found: [(position: Int, row: Recording)] = []
+        found.reserveCapacity(ids.count)
+        for id in ids {
+            guard persisted[id] != nil else { return nil }
+            let position: Int
+            if let hinted = snapshotIndex[id], snapshot.indices.contains(hinted), snapshot[hinted].id == id {
+                position = hinted
+            } else if let scanned = snapshot.firstIndex(where: { $0.id == id }) {
+                position = scanned
+            } else {
+                return nil
+            }
+            found.append((position, snapshot[position]))
+        }
+        // Oldest first, as the full diff writes.
+        return found.sorted { $0.position > $1.position }.map(\.row)
+    }
+
+    private func syncHinted(_ rows: [Recording]) throws {
+        let changed = rows.filter { persisted[$0.id] != $0 }
+        lastRowsCompared = rows.count
+        guard !changed.isEmpty else {
+            lastSyncStats = SyncStats()
+            return
+        }
+        let written = try write(changed: changed, deleted: [])
+        for row in rows { persisted[row.id] = row }
+        sequences = written.sequences
+        lastSequence = written.lastSequence
+        lastSyncStats = written.stats
+    }
+
+    #if DEBUG
+        /// Ids where `snapshot` and what this connection wrote differ (the full comparison, read-only).
+        func unsyncedIDs(_ snapshot: [Recording]) -> Set<UUID> {
+            var ids = Set<UUID>()
+            var seen = Set<UUID>()
+            for row in snapshot where seen.insert(row.id).inserted {
+                if persisted[row.id] != row { ids.insert(row.id) }
+            }
+            for id in persisted.keys where !seen.contains(id) { ids.insert(id) }
+            return ids
+        }
+    #endif
+
+    private func syncAll(_ snapshot: [Recording]) throws {
         let current = Dictionary(snapshot.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let deleted = persisted.keys.filter { current[$0] == nil }
         // Oldest first, so a newer row gets a higher sequence and loads before it.
         let changed = snapshot.reversed().filter { persisted[$0.id] != $0 }
+        lastRowsCompared = snapshot.count
         guard !changed.isEmpty || !deleted.isEmpty else {
-            lastSyncStats = stats
+            lastSyncStats = SyncStats()
             return
         }
+        let written = try write(changed: changed, deleted: deleted)
+        persisted = current
+        sequences = written.sequences
+        lastSequence = written.lastSequence
+        lastSyncStats = written.stats
+    }
 
+    /// One transaction: upserts `changed` (oldest first) and deletes `deleted`. Changes no property.
+    private func write(changed: [Recording], deleted: [UUID]) throws
+        -> (stats: SyncStats, sequences: [UUID: Int64], lastSequence: Int64)
+    {
+        var stats = SyncStats()
         try exec("BEGIN IMMEDIATE")
         var sequence = lastSequence
         var nextSequences = sequences
@@ -171,10 +283,7 @@ final class LibraryDatabase {
             _ = try? exec("ROLLBACK")
             throw error
         }
-        persisted = current
-        sequences = nextSequences
-        lastSequence = sequence
-        lastSyncStats = stats
+        return (stats, nextSequences, sequence)
     }
 
     /// Writes a recovered library and gives every row a sequence from its place in `snapshot` (newest
