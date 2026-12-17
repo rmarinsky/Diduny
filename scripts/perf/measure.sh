@@ -111,7 +111,7 @@ backup_dev_metadata() {
     mkdir -p "$dest/$(dirname "$file")"
     cp -p "$src/$file" "$dest/$file"
   done
-  note_note_log "backed up DEV metadata to $dest"
+  note_log "backed up DEV metadata to $dest"
 }
 
 # ---------------------------------------------------------------- helpers
@@ -208,7 +208,7 @@ if [ "$scenario" = "library-large" ]; then
   if [ "$reset_fixture" = 1 ] && [ -f "$marker" ]; then
     quit_app
     rm -rf "$app_support"
-    note_note_log "removed the Perf fixture folder"
+    note_log "removed the Perf fixture folder"
   fi
 fi
 
@@ -226,7 +226,7 @@ if [ "$launch" = 1 ]; then
   extra=""
   if [ "$scenario" = "library-large" ] && [ ! -f "$app_support/perf-fixture.marker" ]; then
     extra="--perf-library-fixture=3000"
-    note_note_log "the app writes the 3 000-row fixture at launch"
+    note_log "the app writes the 3 000-row fixture at launch"
   fi
   launch_app "$extra"
   case "$scenario" in
@@ -541,7 +541,9 @@ else
 fi
 echo "created_rows=$created_rows" >> "$summary"
 if [ -n "$log_text" ]; then
-  kv log_count "$(grep -cF -- "$log_text" "$tmp/log.txt" 2>/dev/null || echo 0)"
+  # grep -c prints 0 itself when nothing matches (and exits 1); only a missing file needs the fallback.
+  log_hits=$( (grep -cF -- "$log_text" "$tmp/log.txt" 2>/dev/null || true) | head -1)
+  kv log_count "${log_hits:-0}"
 fi
 if [ "$opt_fs" = 1 ] && [ -s "$tmp/fs.txt" ]; then
   awk '/WrData|write|WRITE/ { for (i=1;i<=NF;i++) if ($i ~ /\//) { n=split($i,p,"/"); c[p[n]]++ } }
