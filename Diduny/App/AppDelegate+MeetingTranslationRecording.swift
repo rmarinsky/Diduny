@@ -355,6 +355,19 @@ extension AppDelegate {
     }
 
     func filterMeetingTranslatedTokens(_ tokens: [RealtimeToken]) -> [RealtimeToken] {
+        Self.filterMeetingTranslatedTokens(
+            tokens,
+            targetLanguage: activeMeetingTranslationTargetLanguage
+                ?? activeMeetingTranslationLanguagePair?.languageB
+                ?? SettingsStorage.shared.voiceTranslationTargetLanguage
+        )
+    }
+
+    /// The saved Translate-meeting text's per-batch filter. `targetLanguage` is read only when the batch has a
+    /// translation status but nothing translated (the last fallback).
+    nonisolated static func filterMeetingTranslatedTokens(
+        _ tokens: [RealtimeToken], targetLanguage: @autoclosure () -> String
+    ) -> [RealtimeToken] {
         let translatedStatuses: Set = [
             "translation",
             "translated",
@@ -389,9 +402,7 @@ extension AppDelegate {
         }
 
         // Additional fallback: prefer target-language tokens if status exists but format changed.
-        let targetLang = activeMeetingTranslationTargetLanguage
-            ?? activeMeetingTranslationLanguagePair?.languageB
-            ?? SettingsStorage.shared.voiceTranslationTargetLanguage
+        let targetLang = targetLanguage()
         let targetLanguageTokens = tokens.filter {
             $0.language?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == targetLang
         }
