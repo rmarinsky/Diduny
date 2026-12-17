@@ -442,7 +442,8 @@ final class ElevenLabsRealtimeServiceTests: XCTestCase {
         await service.disconnect()
     }
 
-    /// NET-3 safety net: today a drop gets one reconnect attempt; a refused attempt ends the session with `.network`.
+    /// NET-3 safety net, changed by the fix: before NET-3 the refused attempt ended the session with `.network`;
+    /// now a server error during a reconnect ends it with its mapped error, still after one attempt.
     func testDropThenFailedReconnectEndsSessionToday() async throws {
         var made: [FakeElevenLabsTransport] = []
         let service = ElevenLabsRealtimeService(apiKey: sentinel, maxReconnects: 2, reconnectOnDrop: true) { _ in
@@ -460,7 +461,7 @@ final class ElevenLabsRealtimeServiceTests: XCTestCase {
         await waitUntil { !errors.isEmpty }
         XCTAssertEqual(made.count, 2, "one reconnect attempt, then the session ends")
         XCTAssertEqual(errors.count, 1)
-        XCTAssertEqual(errors.first as? ElevenLabsError, .network)
+        XCTAssertEqual(errors.first as? ElevenLabsError, .rateLimited)
     }
 
     func testConformsToRealtimeProtocol() {

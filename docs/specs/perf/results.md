@@ -34,7 +34,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | DICT-3 | Keychain read once per recording in route resolution | medium | MEET-2 | silent-dictation | 7 | todo |
 | NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | todo |
 | NET-2 | One JSON decode per realtime frame | low | — | meeting | 4 | done |
-| NET-3 | ElevenLabs reconnect backoff | medium | — | meeting | 5 | todo |
+| NET-3 | ElevenLabs reconnect backoff | medium | — | meeting | 5 | done |
 | NET-4 | Cancel on every terminal path | low | NET-1 | silent-dictation | 5 | todo |
 | MOD-1 | Parakeet and speaker models unload when idle and under memory pressure | medium | — | idle (after batch) | 7 | todo |
 | MOD-2 | Block-wise audio conversion for long files | medium | — | batch | 7 | todo |
@@ -555,6 +555,31 @@ against them.
   session → owner.
 - Owner checks: spec 6 (stop within 0.3 s → no established proxy connection within 5 s; dictation and voice
   translation again at once work, with live words); spec 7 numbers.
+
+## NET-3 — ElevenLabs reconnect backoff
+
+- Assumptions: none beyond the spec. Two commits: the safety test (`353f2a4d`), then the fix.
+- Safety net (spec 3): `testDropThenFailedReconnectEndsSessionToday` passed on the unchanged code (one attempt,
+  refused, session ends with `.network`). **Changed expectation in the fix commit:** a server error during a
+  reconnect now ends the session with its mapped error (`.rateLimited`), still after one attempt.
+- Change: new `ReconnectBackoff` (first reconnect at once, then 1, 2, 4, 8, 16, 30 s cap, equal jitter) and
+  `NetworkPathTrigger` (`NWPathMonitor` only during a wait; the network coming back ends the wait early).
+  After a drop the service retries network failures until `maxReconnects` in a row, and the count starts again only
+  when the dropped session stayed up 30 s. `disconnect()` cancels the wait at once. The provider time-limit rollover
+  is unchanged (one immediate attempt, no delay).
+- Tests: `ElevenLabsReconnectBackoffTests` (8: delay schedule, unstable session backs off, stable session resets the
+  count, network failures retry until max, server error ends without retry, path trigger wakes the wait early,
+  disconnect during a wait stops the loop, the service is released after that disconnect) and
+  `ElevenLabsRealtimeServiceTests` (20, unchanged except the expectation above): 28 tests, green.
+- Leak check note: with `ManualTicker` as the keepalive sleep the service is never released, with or without a drop,
+  because `ManualTicker` ignores cancellation (test double only); the leak test uses a real cancellable keepalive sleep.
+- Guard: passes.
+- Measure (unit, from the tested delay schedule): reconnect attempts in the first minute of an open-then-drop loop:
+  before unbounded (no delay, the counter reset on every `session_started`), after 6 (`random = 1`) to 8
+  (`random = 0`). Idle (3-item cadence, MEET-4 + DICT-2 + NET-3, 1 run; labelled dirty only because the NET-4a test accessor was in the tree): cpu_avg_app 0.62 → 0.06, wakeups/s app 1.45 (baseline r2 4.12, median 1.90), footprint end 58.0 → 53.7 MB, busy_main 10 samples (clipboard poll timer). compare.sh flags only coreaudiod (346/s, the Mac).
+- Owner checks: spec 6 (own ElevenLabs key, meeting on ElevenLabs live, Wi-Fi off 20 s → "Reconnecting (n)", live
+  text continues about 1 s after Wi-Fi is back); open question Q2 (a meeting may retry for about 22 minutes with
+  `maxReconnects = 50`).
 
 ## Summary per scenario
 

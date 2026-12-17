@@ -289,6 +289,7 @@
 		72CF87B2D5A8C2BA20F6ACC5 /* BillingServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E486E3E8E143E1BD8E64A03 /* BillingServiceTests.swift */; };
 		733D324CBB0ADB12B3780BF8 /* WhisperTranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6206FCF30AD9AFE3530CB50 /* WhisperTranscriptionService.swift */; };
 		735B901BB42D0AA967110D94 /* AudioTrimEditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CA68D80B03C5B98EDEAE055 /* AudioTrimEditorTests.swift */; };
+		73A7F8C1EF847F2B6497F7D9 /* ReconnectBackoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B64CDC53C0332B9574350E3 /* ReconnectBackoff.swift */; };
 		74B96AB7A0E69BD46F30157F /* EdgeCommandTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EAB74C4DD7FBBD8B704A738 /* EdgeCommandTabView.swift */; };
 		761BD24F83B2C1A12BC8754D /* LanguageListPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E293C2939642AFC082B459ED /* LanguageListPopup.swift */; };
 		761F774229377E5A7A7A0A71 /* AgentSettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210ED6D30A7C6C59601339E7 /* AgentSettingsSync.swift */; };
@@ -501,6 +502,7 @@
 		C23F6830155468C581178868 /* SavedConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D73646890B3E7956455A0BA /* SavedConnection.swift */; };
 		C24B6F611448AF8CAD8E3DB9 /* MeetingSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA64DC6EAB5D1FB38CF7F517 /* MeetingSettingsView.swift */; };
 		C3609D4F60C357BFE05CA61A /* PressCounterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45A4CD65D51D1CDA652CE20 /* PressCounterTests.swift */; };
+		C36B093A71E3AADA4EDCD83A /* ElevenLabsReconnectBackoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 142FEA3E61AF977AA167988D /* ElevenLabsReconnectBackoffTests.swift */; };
 		C43534C0B528F618061169B2 /* LivePanelStateMeetingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3992FDB263BF2CDF36C29B70 /* LivePanelStateMeetingTests.swift */; };
 		C451E8FBB81B9954817ACE61 /* NotesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06FF9AD2A92A54CB48E933D7 /* NotesStoreTests.swift */; };
 		C45EF2E33AD9696DC87A6808 /* QuotaFallbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DF5A1311782A013A3062824 /* QuotaFallbackTests.swift */; };
@@ -797,6 +799,7 @@
 		1323BF1535174A074A4DF1F3 /* FloatingSurfacePanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingSurfacePanelTests.swift; sourceTree = "<group>"; };
 		13B22F4EF7049BE2B8270559 /* apple-meeting.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "apple-meeting.plist"; sourceTree = "<group>"; };
 		1423D45A8C77FF867E44A706 /* SharedLoadRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedLoadRegistry.swift; sourceTree = "<group>"; };
+		142FEA3E61AF977AA167988D /* ElevenLabsReconnectBackoffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevenLabsReconnectBackoffTests.swift; sourceTree = "<group>"; };
 		158C39D9362442B65F2948C6 /* RealtimeTranscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealtimeTranscription.swift; sourceTree = "<group>"; };
 		15E5289B27697670E50F8E3D /* NotesQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesQueueTests.swift; sourceTree = "<group>"; };
 		1695A067CB9B3F989FD8CA18 /* ProviderDefaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderDefaultsTests.swift; sourceTree = "<group>"; };
@@ -937,6 +940,7 @@
 		49F9FB267567904F05F9E141 /* ElevenLabsAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevenLabsAccount.swift; sourceTree = "<group>"; };
 		4A114AAF3A1A680B2F2BF389 /* AudioTrimEditorState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioTrimEditorState.swift; sourceTree = "<group>"; };
 		4B3844C40D10D1789CF6D466 /* ClipboardHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHistoryTests.swift; sourceTree = "<group>"; };
+		4B64CDC53C0332B9574350E3 /* ReconnectBackoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconnectBackoff.swift; sourceTree = "<group>"; };
 		4C5A21F6255692712508A475 /* Diduny.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Diduny.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C7164B6AC2CB82272C0389A /* NotesTriggerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesTriggerTests.swift; sourceTree = "<group>"; };
 		4CDE81820CACD577C91281C9 /* PushToTalkService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushToTalkService.swift; sourceTree = "<group>"; };
@@ -1567,6 +1571,7 @@
 				3BF4ED63D9F4EA387958865D /* ElevenLabsErrors.swift */,
 				08498CFF6A7A5E6FF34B5412 /* ElevenLabsModule.swift */,
 				9C785D8CFF80253E7C50A6BD /* ElevenLabsRealtimeService.swift */,
+				4B64CDC53C0332B9574350E3 /* ReconnectBackoff.swift */,
 			);
 			path = ElevenLabs;
 			sourceTree = "<group>";
@@ -2340,6 +2345,7 @@
 				E98CD0BB88DCD3E0C949B970 /* EffectiveEngineResolverTests.swift */,
 				30BB49D5A3301957E724BC89 /* ElevenLabsBatchServiceTests.swift */,
 				360D0D86CF7E7C7D149BCCF2 /* ElevenLabsRealtimeServiceTests.swift */,
+				142FEA3E61AF977AA167988D /* ElevenLabsReconnectBackoffTests.swift */,
 				620E69E1E41C7316D3223014 /* EngineCapabilitiesTests.swift */,
 				9F75D65F9110B2E6CC00D8A5 /* EngineCaptionsTests.swift */,
 				F9061BC822D53A7B619E454C /* EngineLanguagesTests.swift */,
@@ -3131,6 +3137,7 @@
 				9804314E3D17C27C8ACC5625 /* RealtimeFrame.swift in Sources */,
 				03BA270D9BB719167A7AA9B3 /* RealtimeTokenCoalescer.swift in Sources */,
 				8FA6B8A6240D6AE7AEA1754C /* RealtimeTranscription.swift in Sources */,
+				73A7F8C1EF847F2B6497F7D9 /* ReconnectBackoff.swift in Sources */,
 				E2A1278EF4D20EC10319BBF4 /* Recording.swift in Sources */,
 				572B04F3977C5BF9A6001B21 /* RecordingDetailView.swift in Sources */,
 				6B6EA4D239D9BC8D7CB2D802 /* RecordingFeedbackSurface.swift in Sources */,
@@ -3344,6 +3351,7 @@
 				89B4D507D2EF2E5E1AA70BAE /* EffectiveEngineResolverTests.swift in Sources */,
 				97B8B20E07E4327B1E8BA4CF /* ElevenLabsBatchServiceTests.swift in Sources */,
 				8EEB2723738AE191B5C3314A /* ElevenLabsRealtimeServiceTests.swift in Sources */,
+				C36B093A71E3AADA4EDCD83A /* ElevenLabsReconnectBackoffTests.swift in Sources */,
 				A02CE7D3335AD7AFBCE5BB04 /* EngineCapabilitiesTests.swift in Sources */,
 				AAE33D499F21862CFF298E72 /* EngineCaptionsTests.swift in Sources */,
 				E1C0DF15CA7EB033182B6D08 /* EngineLanguagesTests.swift in Sources */,

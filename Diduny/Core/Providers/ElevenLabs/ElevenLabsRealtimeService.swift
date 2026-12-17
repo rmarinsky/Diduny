@@ -50,6 +50,14 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
     private let reconnectOnDrop: Bool
     private let makeTransport: (URLRequest) -> ElevenLabsRealtimeTransport
     private let sleep: @Sendable (TimeInterval) async -> Void
+    /// NET-3: waits between reconnects after a drop (cancellable), its clock, jitter and the network trigger.
+    private let retrySleep: @Sendable (TimeInterval) async -> Void
+    private let now: @Sendable () -> TimeInterval
+    private let random: @Sendable () -> Double
+    private let pathTrigger: NetworkPathTrigger
+    /// A session that stayed up this long before a drop counts as stable: the retry count starts again.
+    private let stableAfter: TimeInterval
+    private let backoff = ReconnectBackoff()
     private let lock = NSLock()
 
     // State guarded by `lock`.
@@ -72,6 +80,10 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
     private var charactersAfterCommit = 0
     private var reconnectAttempts = 0
     private var sampleRate = 16000
+    /// `now()` when the current socket started its session.
+    private var connectedAt: TimeInterval = 0
+    /// The drop reconnect loop; `disconnect()` cancels it so a backoff wait ends at once.
+    private var dropReconnectTask: Task<Void, Never>?
 
     private var outgoing: AsyncStream<String>.Continuation?
     private var senderTask: Task<Void, Never>?
@@ -91,8 +103,18 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
         periodicCommitInterval: TimeInterval? = nil,
         reconnectOnDrop: Bool = false,
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) },
+        retrySleep: @escaping @Sendable (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) },
+        now: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        random: @escaping @Sendable () -> Double = { Double.random(in: 0 ... 1) },
+        pathTrigger: NetworkPathTrigger = NWPathMonitorTrigger(),
+        stableAfter: TimeInterval = 30,
         makeTransport: @escaping (URLRequest) -> ElevenLabsRealtimeTransport = { URLSessionElevenLabsTransport(request: $0) }
     ) {
+        self.retrySleep = retrySleep
+        self.now = now
+        self.random = random
+        self.pathTrigger = pathTrigger
+        self.stableAfter = stableAfter
         self.apiKey = apiKey
         self.commitStrategy = commitStrategy
         self.keepaliveInterval = keepaliveInterval
@@ -227,6 +249,7 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
             guard sessionActive else { return nil }
             self.transport = transport
             connected = true
+            connectedAt = now()
             var chunks: [Data] = []
             while let chunk = pendingAudio.removeFirst() { chunks.append(chunk) }
             return chunks
@@ -371,10 +394,64 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
         guard isCurrent else { return }
         Log.transcription.warning("ElevenLabs RT: socket dropped")
         guard reconnectOnDrop else { return endSession(with: .network) }
-        Task { [weak self] in
-            guard let self else { return }
-            if await reconnect() { return }
-            endSession(with: .network)
+        let task = Task { [weak self] () -> Void in
+            await self?.reconnectAfterDrop()
+        }
+        lock.withLock { dropReconnectTask = task }
+    }
+
+    /// NET-3: reconnects after a drop with backoff (the first attempt at once), until `maxReconnects` attempts in a
+    /// row failed or the session ended. A network failure tries again; a server error ends the session with it.
+    private func reconnectAfterDrop() async {
+        lock.withLock {
+            if now() - connectedAt >= stableAfter { reconnectAttempts = 0 }
+        }
+        while !Task.isCancelled {
+            let attempt: Int? = lock.withLock {
+                guard sessionActive, reconnectAttempts < maxReconnects else { return nil }
+                reconnectAttempts += 1
+                connected = false
+                transport?.close()
+                transport = nil
+                unansweredCommits = 0
+                previousTextForNextChunk = committedText.isEmpty
+                    ? nil : String(committedText.suffix(Self.previousTextLimit))
+                return reconnectAttempts
+            }
+            guard let attempt else {
+                if lock.withLock({ sessionActive }) { endSession(with: .network) }
+                return
+            }
+            onStatus?(.reconnecting(attempt: attempt))
+            let delay = backoff.delay(forAttempt: attempt, random: random)
+            if delay > 0 {
+                Log.transcription.info("ElevenLabs RT: reconnect \(attempt, privacy: .public) in \(delay, privacy: .public) s")
+                await waitBeforeRetry(delay)
+            }
+            guard !Task.isCancelled, lock.withLock({ sessionActive }) else { return }
+            do {
+                try await openSession()
+                onStatus?(.connected)
+                return
+            } catch ElevenLabsError.network {
+                Log.transcription.error("ElevenLabs RT: reconnect \(attempt, privacy: .public) failed")
+            } catch let error as ElevenLabsError {
+                return endSession(with: error)
+            } catch {
+                return // disconnect() ran during the handshake
+            }
+        }
+    }
+
+    /// The backoff delay, or less when the network path becomes satisfied again.
+    private func waitBeforeRetry(_ delay: TimeInterval) async {
+        let retrySleep = retrySleep
+        let trigger = pathTrigger
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await retrySleep(delay) }
+            group.addTask { await trigger.pathBecameSatisfied() }
+            await group.next()
+            group.cancelAll()
         }
     }
 
@@ -461,14 +538,16 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
     }
 
     func disconnect() async {
-        let transport: ElevenLabsRealtimeTransport? = lock.withLock {
+        let (transport, reconnecting): (ElevenLabsRealtimeTransport?, Task<Void, Never>?) = lock.withLock {
             connected = false
             sessionActive = false
             pendingAudio.removeAll()
             let current = self.transport
             self.transport = nil
-            return current
+            defer { dropReconnectTask = nil }
+            return (current, dropReconnectTask)
         }
+        reconnecting?.cancel()
         keepaliveTask?.cancel()
         receiveTask?.cancel()
         outgoing?.finish()
