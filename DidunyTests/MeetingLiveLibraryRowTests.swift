@@ -971,6 +971,10 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(
             atPath: appDirectory.appendingPathComponent("recordings_delete_recovery.json").path
         ))
+        // LIB-5: deletes write the format 2 journal; the rollback removes it too.
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: appDirectory.appendingPathComponent("recordings_delete_recovery.v2.json").path
+        ))
         XCTAssertTrue(storage.deleteRecordings(Set([id])))
     }
 

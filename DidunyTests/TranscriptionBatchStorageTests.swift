@@ -644,9 +644,14 @@ final class TranscriptionBatchStorageTests: XCTestCase {
         XCTAssertTrue(store.recordings.contains(where: { $0.id == recordingID }))
         XCTAssertTrue(FileManager.default.fileExists(atPath: store.audioFileURL(for: recording).path))
         XCTAssertEqual(batchStore.batches.first?.recordingIDs, [recordingID])
+        // The delete's own journal stays pending; deletes write format 2 (LIB-5), never the old name.
         XCTAssertTrue(FileManager.default.fileExists(
+            atPath: directory.appendingPathComponent("recordings_delete_recovery.v2.json").path
+        ))
+        XCTAssertFalse(FileManager.default.fileExists(
             atPath: directory.appendingPathComponent("recordings_delete_recovery.json").path
         ))
+        XCTAssertFalse(RecordingsLibraryStorage.allowsMutations(in: directory))
     }
 
     @MainActor

@@ -11,25 +11,63 @@ extension Notification.Name {
     static let recordingTranscriptCompleted = Notification.Name("ua.com.rmarinsky.diduny.recordingTranscriptCompleted")
 }
 
+/// The journal of one delete. Format 1 (builds before LIB-5) holds the whole library in `recordings`; format 2
+/// holds only the deleted rows and the order, and lives under other file names (`DeletionJournalFiles`).
 struct RecordingDeletionRecovery: Codable, Equatable {
     let recordings: [Recording]
     let batches: [TranscriptionBatch]?
     let stagedFiles: [RecordingDeletionStagedFile]
     let deferredBatchArtifactPaths: [String]?
     let rollbackApplied: Bool?
+    /// 2 in a format 2 journal (LIB-5); nil in format 1.
+    let format: Int?
+    /// Format 2: only the rows being deleted, with their full content.
+    let deletedRecordings: [Recording]?
+    /// Format 2: the order of this build's rows before the delete.
+    let orderedIDs: [UUID]?
 
     init(
         recordings: [Recording],
         batches: [TranscriptionBatch]? = nil,
         stagedFiles: [RecordingDeletionStagedFile],
         deferredBatchArtifactPaths: [String]? = nil,
-        rollbackApplied: Bool? = nil
+        rollbackApplied: Bool? = nil,
+        format: Int? = nil,
+        deletedRecordings: [Recording]? = nil,
+        orderedIDs: [UUID]? = nil
     ) {
         self.recordings = recordings
         self.batches = batches
         self.stagedFiles = stagedFiles
         self.deferredBatchArtifactPaths = deferredBatchArtifactPaths
         self.rollbackApplied = rollbackApplied
+        self.format = format
+        self.deletedRecordings = deletedRecordings
+        self.orderedIDs = orderedIDs
+    }
+}
+
+/// The three files of one delete-journal format (LIB-5).
+struct DeletionJournalFiles {
+    let recovery: URL
+    let cleanup: URL
+    let commit: URL
+
+    /// Format 1, written by builds before LIB-5. This build reads it (a delete an older build left pending) and
+    /// never writes it, so an older build finds exactly the files an older build would have left.
+    static func formatOne(in directory: URL) -> DeletionJournalFiles {
+        DeletionJournalFiles(recovery: directory.appendingPathComponent("recordings_delete_recovery.json"),
+                             cleanup: directory.appendingPathComponent("recordings_delete_cleanup.json"),
+                             commit: directory.appendingPathComponent("recordings_delete_commit.json"))
+    }
+
+    /// Format 2. Its own names: a build without LIB-5 never reads, marks or cleans a pending format 2 delete
+    /// (with the old cleanup name it would delete the staged audio of a delete that did not commit). Keep this
+    /// reader even if the format 2 writer is ever reverted (spec 04 LIB-5 §9).
+    static func formatTwo(in directory: URL) -> DeletionJournalFiles {
+        DeletionJournalFiles(recovery: directory.appendingPathComponent("recordings_delete_recovery.v2.json"),
+                             cleanup: directory.appendingPathComponent("recordings_delete_cleanup.v2.json"),
+                             commit: directory.appendingPathComponent("recordings_delete_commit.v2.json"))
     }
 }
 
@@ -263,9 +301,10 @@ final class RecordingsLibraryStorage {
     /// `recordings_metadata.json` of builds before SQLite, imported once at load.
     private let legacyMetadataURL: URL
     private let usageStatsArchiveURL: URL
-    private let deletionRecoveryURL: URL
-    private let deletionCleanupURL: URL
-    private let deletionCommitURL: URL
+    /// Read at launch and before changes, never written (LIB-5).
+    private let journalV1: DeletionJournalFiles
+    /// Every delete of this build writes these (LIB-5).
+    private let journalV2: DeletionJournalFiles
     private let deletionRecoveryRemover: (URL) throws -> Void
     private let deletionCommitWriter: (RecordingDeletionRecovery, URL) -> Bool
     /// Tests: may stop a delete at a step (LIB-5 crash matrix). Nil in the app.
@@ -325,9 +364,8 @@ final class RecordingsLibraryStorage {
         metadataWriteQueue = writeQueue
         legacyMetadataURL = appDir.appendingPathComponent(LibraryDatabase.legacyFileName)
         usageStatsArchiveURL = appDir.appendingPathComponent("usage_stats_archive.json")
-        deletionRecoveryURL = appDir.appendingPathComponent("recordings_delete_recovery.json")
-        deletionCleanupURL = appDir.appendingPathComponent("recordings_delete_cleanup.json")
-        deletionCommitURL = appDir.appendingPathComponent("recordings_delete_commit.json")
+        journalV1 = .formatOne(in: appDir)
+        journalV2 = .formatTwo(in: appDir)
         derivedPipeline = (derivedStore ?? { LibraryDerivedStore.fromSettings(url: $0) })(databaseURL).map {
             LibraryDerivedPipeline(store: $0, database: libraryDatabase, queue: writeQueue)
         }
@@ -858,11 +896,13 @@ final class RecordingsLibraryStorage {
         allowInProgressCapture: Bool = false,
         updateBatchMetadata: () throws -> [BatchTranscriptionItem]
     ) -> Bool {
-        if fileManager.fileExists(atPath: deletionCommitURL.path) {
-            _ = finishCommittedDeletion()
-            guard !fileManager.fileExists(atPath: deletionCommitURL.path) else { return false }
+        for journal in [journalV1, journalV2] where fileManager.fileExists(atPath: journal.commit.path) {
+            _ = finishCommittedDeletion(journal)
+            guard !fileManager.fileExists(atPath: journal.commit.path) else { return false }
         }
         guard allowsLibraryMutation() else { return false }
+        // A format 1 cleanup list an older build left (no format 1 delete pending) is retried, as each commit did.
+        retryIdleCleanup(journalV1)
         let previousRecordings = recordings
         let previousBatches = batchStorage.batches
         let targets = recordings.filter { ids.contains($0.id) }
@@ -901,13 +941,17 @@ final class RecordingsLibraryStorage {
             )
         }
         let stagedFiles = stagedAudioFiles + stagedInProgressDirectories
+        // Format 2 (LIB-5): the deleted rows and the order, not the whole library with every transcript.
         let recovery = RecordingDeletionRecovery(
-            recordings: previousRecordings,
+            recordings: [],
             batches: previousBatches,
-            stagedFiles: stagedFiles
+            stagedFiles: stagedFiles,
+            format: 2,
+            deletedRecordings: targets,
+            orderedIDs: previousRecordings.map(\.id)
         )
 
-        guard Self.writeDeletionRecovery(recovery, to: deletionRecoveryURL) else {
+        guard Self.writeDeletionRecovery(recovery, to: journalV2.recovery) else {
             return false
         }
         if stops(at: .recoveryWritten) { return false }
@@ -916,10 +960,10 @@ final class RecordingsLibraryStorage {
             guard restored,
                   Self.writeDeletionRecovery(
                       Self.appliedRollback(recovery),
-                      to: deletionRecoveryURL
+                      to: journalV2.recovery
                   )
             else { return }
-            try? deletionRecoveryRemover(deletionRecoveryURL)
+            try? deletionRecoveryRemover(journalV2.recovery)
         }
 
         func restoreStagedFiles() -> Bool {
@@ -953,7 +997,7 @@ final class RecordingsLibraryStorage {
             return false
         }
 
-        guard stagedFiles.isEmpty || writeDeletionCleanup(stagedFiles.map(\.stagedPath)) else {
+        guard stagedFiles.isEmpty || writeDeletionCleanup(stagedFiles.map(\.stagedPath), journal: journalV2) else {
             finishRollback(restoreStagedFiles())
             return false
         }
@@ -987,15 +1031,16 @@ final class RecordingsLibraryStorage {
         }
         if stops(at: .batchesUpdated) { return false }
 
+        // The commit needs no rows: it only lists what to remove.
         let committedRecovery = RecordingDeletionRecovery(
-            recordings: recovery.recordings,
-            batches: recovery.batches,
+            recordings: [],
             stagedFiles: recovery.stagedFiles,
             deferredBatchArtifactPaths: Array(Set(deferredBatchArtifacts.compactMap {
                 $0.downloadedAudioURL?.standardizedFileURL.path
-            })).sorted()
+            })).sorted(),
+            format: 2
         )
-        guard deletionCommitWriter(committedRecovery, deletionCommitURL) else {
+        guard deletionCommitWriter(committedRecovery, journalV2.commit) else {
             recordings = previousRecordings
             let restoredMetadata = saveMetadataSynchronously()
             let restoredBatches = (try? batchStorage.restoreSnapshot(previousBatches)) != nil
@@ -1008,7 +1053,7 @@ final class RecordingsLibraryStorage {
             return false
         }
         if stops(at: .commitWritten) { return false }
-        _ = finishCommittedDeletion(duringDelete: true)
+        _ = finishCommittedDeletion(journalV2, duringDelete: true)
         return true
     }
 
@@ -1573,9 +1618,12 @@ final class RecordingsLibraryStorage {
     // MARK: - Persistence
 
     private func loadAndPrune() {
-        let hasCommittedDeletion = finishCommittedDeletion()
+        // Each format finishes only its own committed delete and cleans only its own list (LIB-5).
+        let hasCommittedDeletion = finishCommittedDeletion(journalV1)
+        let hasCommittedV2Deletion = finishCommittedDeletion(journalV2)
         let database = database
-        let recoveryURL = deletionRecoveryURL
+        let recoveryURL = journalV1.recovery
+        let recoveryV2URL = journalV2.recovery
         let removeRecovery = deletionRecoveryRemover
         let recDir = recordingsDir
         let result: (recordings: [Recording], resetInterrupted: Bool, complete: Bool)? = {
@@ -1645,6 +1693,18 @@ final class RecordingsLibraryStorage {
                 guard let stored else { return nil }
                 loaded = stored.recordings
             }
+            // A format 2 delete that did not commit: its rows go back into the rows read above (LIB-5).
+            if !hasCommittedV2Deletion,
+               let recoveryData = try? Data(contentsOf: recoveryV2URL),
+               let recovery = try? Self.decodeDeletionRecovery(recoveryData)
+            {
+                if recovery.rollbackApplied == true {
+                    try? removeRecovery(recoveryV2URL)
+                } else {
+                    guard let restored = restoreFormatTwoDeletion(recovery, into: loaded) else { return nil }
+                    loaded = restored
+                }
+            }
             let resetInterrupted = Self.resetInterruptedProcessingStates(in: &loaded)
             // Rows a newer build wrote and this one cannot read make the load incomplete.
             var complete = (stored?.skipped ?? 0) == 0
@@ -1665,8 +1725,11 @@ final class RecordingsLibraryStorage {
             }
             return (loaded, resetInterrupted, complete)
         }()
-        if !hasCommittedDeletion && !fileManager.fileExists(atPath: deletionRecoveryURL.path) {
-            retryPendingDeletionCleanup()
+        if !hasCommittedDeletion && !fileManager.fileExists(atPath: journalV1.recovery.path) {
+            retryPendingDeletionCleanup(journalV1)
+        }
+        if !hasCommittedV2Deletion && !fileManager.fileExists(atPath: journalV2.recovery.path) {
+            retryPendingDeletionCleanup(journalV2)
         }
         if let result {
             recordings = result.recordings
@@ -1681,9 +1744,9 @@ final class RecordingsLibraryStorage {
 
     /// - Parameter duringDelete: true when a delete calls it right after its commit (the test hook may stop it).
     @discardableResult
-    private func finishCommittedDeletion(duringDelete: Bool = false) -> Bool {
-        guard fileManager.fileExists(atPath: deletionCommitURL.path) else { return false }
-        guard let data = try? Data(contentsOf: deletionCommitURL),
+    private func finishCommittedDeletion(_ journal: DeletionJournalFiles, duringDelete: Bool = false) -> Bool {
+        guard fileManager.fileExists(atPath: journal.commit.path) else { return false }
+        guard let data = try? Data(contentsOf: journal.commit),
               let commit = try? Self.decodeDeletionRecovery(data)
         else {
             Log.app.error("Failed to load committed recording deletion")
@@ -1698,36 +1761,36 @@ final class RecordingsLibraryStorage {
             return false
         }
 
-        guard paths.isEmpty || writeDeletionCleanup(paths) else { return true }
+        guard paths.isEmpty || writeDeletionCleanup(paths, journal: journal) else { return true }
         if duringDelete, stops(at: .commitCleanupWritten) { return true }
         do {
-            if fileManager.fileExists(atPath: deletionRecoveryURL.path) {
-                try deletionRecoveryRemover(deletionRecoveryURL)
+            if fileManager.fileExists(atPath: journal.recovery.path) {
+                try deletionRecoveryRemover(journal.recovery)
             }
         } catch {
             Log.app.warning("Failed to remove committed recording deletion journal: \(error.localizedDescription)")
         }
         if duringDelete, stops(at: .recoveryRemoved) { return true }
-        retryPendingDeletionCleanup()
+        retryPendingDeletionCleanup(journal)
         if duringDelete, stops(at: .stagedRemoved) { return true }
         let removedBatchArtifacts = batchStorage.removeDownloadedArtifacts(at: batchArtifactPaths)
-        if !fileManager.fileExists(atPath: deletionRecoveryURL.path),
+        if !fileManager.fileExists(atPath: journal.recovery.path),
            paths.allSatisfy({ !fileManager.fileExists(atPath: $0) }),
            removedBatchArtifacts
         {
-            try? fileManager.removeItem(at: deletionCommitURL)
+            try? fileManager.removeItem(at: journal.commit)
             if duringDelete, stops(at: .commitRemoved) { return true }
         }
         return true
     }
 
-    private func writeDeletionCleanup(_ paths: [String]) -> Bool {
+    private func writeDeletionCleanup(_ paths: [String], journal: DeletionJournalFiles) -> Bool {
         guard paths.allSatisfy(isOwnedStagedDeletionPath),
-              let pendingPaths = pendingDeletionCleanupPaths()
+              let pendingPaths = pendingDeletionCleanupPaths(journal)
         else { return false }
         let mergedPaths = Array(Set(pendingPaths + paths)).sorted()
         do {
-            try JSONEncoder().encode(mergedPaths).write(to: deletionCleanupURL, options: .atomic)
+            try JSONEncoder().encode(mergedPaths).write(to: journal.cleanup, options: .atomic)
             return true
         } catch {
             Log.app.error("Failed to persist pending recording cleanup: \(error.localizedDescription)")
@@ -1735,8 +1798,16 @@ final class RecordingsLibraryStorage {
         }
     }
 
-    private func retryPendingDeletionCleanup() {
-        guard let paths = pendingDeletionCleanupPaths() else { return }
+    /// Retries a format's cleanup list when no delete of that format is pending.
+    private func retryIdleCleanup(_ journal: DeletionJournalFiles) {
+        guard !fileManager.fileExists(atPath: journal.commit.path),
+              !fileManager.fileExists(atPath: journal.recovery.path)
+        else { return }
+        retryPendingDeletionCleanup(journal)
+    }
+
+    private func retryPendingDeletionCleanup(_ journal: DeletionJournalFiles) {
+        guard let paths = pendingDeletionCleanupPaths(journal) else { return }
 
         for path in paths where fileManager.fileExists(atPath: path) {
             do {
@@ -1745,12 +1816,12 @@ final class RecordingsLibraryStorage {
                 Log.app.warning("Failed to retry pending recording cleanup: \(error.localizedDescription)")
             }
         }
-        removeDeletionCleanupMarkerIfComplete(paths)
+        removeDeletionCleanupMarkerIfComplete(paths, journal: journal)
     }
 
-    private func pendingDeletionCleanupPaths() -> [String]? {
-        guard fileManager.fileExists(atPath: deletionCleanupURL.path) else { return [] }
-        guard let data = try? Data(contentsOf: deletionCleanupURL),
+    private func pendingDeletionCleanupPaths(_ journal: DeletionJournalFiles) -> [String]? {
+        guard fileManager.fileExists(atPath: journal.cleanup.path) else { return [] }
+        guard let data = try? Data(contentsOf: journal.cleanup),
               let paths = try? JSONDecoder().decode([String].self, from: data),
               paths.allSatisfy(isOwnedStagedDeletionPath)
         else {
@@ -1760,9 +1831,61 @@ final class RecordingsLibraryStorage {
         return paths
     }
 
-    private func removeDeletionCleanupMarkerIfComplete(_ paths: [String]) {
+    private func removeDeletionCleanupMarkerIfComplete(_ paths: [String], journal: DeletionJournalFiles) {
         guard paths.allSatisfy({ !fileManager.fileExists(atPath: $0) }) else { return }
-        try? fileManager.removeItem(at: deletionCleanupURL)
+        try? fileManager.removeItem(at: journal.cleanup)
+    }
+
+    /// Puts back a format 2 delete that did not commit (LIB-5): staged files move back (same rule as format 1),
+    /// batches are restored, and the deleted rows go back into `rows` in their old place.
+    /// - Returns: the rows to load; nil when the library is not loaded now (the journal stays pending).
+    private func restoreFormatTwoDeletion(_ recovery: RecordingDeletionRecovery, into rows: [Recording]) -> [Recording]? {
+        let fm = FileManager.default
+        for file in recovery.stagedFiles {
+            let original = URL(fileURLWithPath: file.originalPath)
+            let staged = URL(fileURLWithPath: file.stagedPath)
+            if fm.fileExists(atPath: staged.path), !fm.fileExists(atPath: original.path) {
+                try? fm.moveItem(at: staged, to: original)
+            }
+        }
+        let missing = recovery.stagedFiles.filter { !fm.fileExists(atPath: $0.originalPath) }
+        // A file still staged can be restored next time: keep the journal pending, so no cleanup deletes it.
+        guard !missing.contains(where: { fm.fileExists(atPath: $0.stagedPath) }) else {
+            Log.app.error("Recording deletion recovery could not move media files back; will retry")
+            return nil
+        }
+        if !missing.isEmpty {
+            Log.app.error("Recording deletion recovery has missing media files; restoring the rest")
+        }
+        if let batches = recovery.batches {
+            do {
+                try batchStorage.restoreSnapshot(batches)
+            } catch {
+                Log.app.error("Failed to restore batch deletion recovery: \(error.localizedDescription)")
+                return nil
+            }
+        }
+        let restored = Self.rowsRestoring(recovery.deletedRecordings ?? [], into: rows, order: recovery.orderedIDs ?? [])
+        do {
+            try database.restore(restored)
+            guard Self.writeDeletionRecovery(Self.appliedRollback(recovery), to: journalV2.recovery) else { return nil }
+            try deletionRecoveryRemover(journalV2.recovery)
+        } catch {
+            Log.app.error("Failed to restore recording deletion recovery: \(String(describing: error))")
+        }
+        Log.app.notice("Recording deletion rolled back: \(recovery.deletedRecordings?.count ?? 0, privacy: .public) rows restored")
+        return restored
+    }
+
+    /// `rows` plus the deleted rows they lack. Rows named in `order` take that order; rows it does not name (added
+    /// after the journal, for example by an older build) stay on top in their own order (LIB-5).
+    nonisolated static func rowsRestoring(_ deleted: [Recording], into rows: [Recording], order: [UUID]) -> [Recording] {
+        let present = Set(rows.map(\.id))
+        let all = rows + deleted.filter { !present.contains($0.id) }
+        let position = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let newer = all.filter { position[$0.id] == nil }
+        let known = all.filter { position[$0.id] != nil }.sorted { position[$0.id]! < position[$1.id]! }
+        return newer + known
     }
 
     private func isOwnedStagedDeletionPath(_ path: String) -> Bool {
@@ -1785,7 +1908,14 @@ final class RecordingsLibraryStorage {
     }
 
     nonisolated static func allowsMutations(in appDirectory: URL) -> Bool {
-        let commitURL = appDirectory.appendingPathComponent("recordings_delete_commit.json")
+        // A pending delete of either format blocks changes, each by the format 1 rules (LIB-5). Format 2 files hold
+        // no library rows, so reading them on every change is cheap.
+        allowsMutations(journal: .formatOne(in: appDirectory), in: appDirectory)
+            && allowsMutations(journal: .formatTwo(in: appDirectory), in: appDirectory)
+    }
+
+    private nonisolated static func allowsMutations(journal: DeletionJournalFiles, in appDirectory: URL) -> Bool {
+        let commitURL = journal.commit
         if FileManager.default.fileExists(atPath: commitURL.path) {
             guard let data = try? Data(contentsOf: commitURL),
                   let commit = try? decodeDeletionRecovery(data)
@@ -1796,7 +1926,7 @@ final class RecordingsLibraryStorage {
                 TranscriptionBatchStorage.isValidDownloadedArtifactPath
             )
         }
-        let recoveryURL = appDirectory.appendingPathComponent("recordings_delete_recovery.json")
+        let recoveryURL = journal.recovery
         guard FileManager.default.fileExists(atPath: recoveryURL.path) else { return true }
         guard let data = try? Data(contentsOf: recoveryURL),
               let recovery = try? decodeDeletionRecovery(data)
@@ -1971,7 +2101,10 @@ final class RecordingsLibraryStorage {
             batches: recovery.batches,
             stagedFiles: recovery.stagedFiles,
             deferredBatchArtifactPaths: recovery.deferredBatchArtifactPaths,
-            rollbackApplied: true
+            rollbackApplied: true,
+            format: recovery.format,
+            deletedRecordings: recovery.deletedRecordings,
+            orderedIDs: recovery.orderedIDs
         )
     }
 
