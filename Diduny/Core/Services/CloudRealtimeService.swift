@@ -653,13 +653,14 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
                     Log.transcription.info(
                         "Cloud RT: receive ended (\(nsError.domain, privacy: .public) \(nsError.code, privacy: .public))"
                     )
-                    // Note: server-initiated closes (including 1001) also fire
-                    // urlSession(_:webSocketTask:didCloseWith:reason:) on the delegate,
-                    // which calls handleDisconnect(closeCode:) with the actual code.
-                    // The receive loop fires a generic error without the close code,
-                    // so we call handleDisconnect with no code here to avoid a
-                    // double-reconnect race — the delegate path wins for close-code routing.
-                    self.handleDisconnect(closeCode: nil)
+                    // Server-initiated closes (including 1001) also fire
+                    // urlSession(_:webSocketTask:didCloseWith:reason:) on the delegate, and
+                    // handleDisconnect runs once for whichever path comes first. The receive
+                    // error does not carry the close code, but the task already holds it when
+                    // a close frame arrived: pass it, so a 1001 that reaches this path first
+                    // still ends the session instead of reconnecting (NET-4).
+                    let closeCode = task.closeCode
+                    self.handleDisconnect(closeCode: closeCode == .invalid ? nil : closeCode)
                     break
                 }
             }

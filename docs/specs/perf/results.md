@@ -604,6 +604,10 @@ against them.
   analyzer. No test is possible without a fake analyzer (spec 3c): code review only, stated in the PR. Tests:
   `AppleLiveTranscriptionServiceTests` and every class that uses the changed file (5 classes: 6 XCTest + 22 Swift
   Testing tests, green). Owner check: spec 6c on a macOS 26 Mac (unsupported language hint → error, no growing CPU).
+- Found bug (pre-existing, fixed in its own commit): a 1001 Going Away sometimes reconnected instead of ending the
+  session. The receive loop's error and the delegate's `didCloseWith` race; when the receive error came first,
+  `handleDisconnect` ran with no close code and reconnected (`test_pingLoopStopsAfter1001Close` failed 2 of 20 runs).
+  The receive loop now passes `task.closeCode` when a close frame arrived: 40 of 40 runs green.
 - Guard: passes.
 - Measure: correctness item; one wakeup per 30 s per leaked loop before, none after (spec 7: small). The idle
   checkpoint after item 19 is in NET-3.
