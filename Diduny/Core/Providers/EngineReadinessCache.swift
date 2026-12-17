@@ -15,7 +15,8 @@ final class EngineReadinessCache: EngineReadinessSource {
     /// Views that read readiness re-render when it changes.
     private(set) var revision = 0
 
-    @ObservationIgnored private let base: @MainActor () -> any EngineReadinessSource
+    /// Nil: the live source, asking this cache whether a key exists (one Keychain read per provider, DICT-3).
+    @ObservationIgnored private let base: (@MainActor () -> any EngineReadinessSource)?
     @ObservationIgnored private let hasKeyProbe: (String) -> Bool
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let appleLanguage: () -> String
@@ -27,7 +28,7 @@ final class EngineReadinessCache: EngineReadinessSource {
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
     init(
-        base: @escaping @MainActor () -> any EngineReadinessSource = { LiveEngineReadinessSource() },
+        base: (@MainActor () -> any EngineReadinessSource)? = nil,
         hasKey: @escaping (String) -> Bool = { ProviderKeyStore.shared.hasKey(for: $0) },
         now: @escaping () -> Date = Date.init,
         appleLanguage: @escaping () -> String = { BenchmarkRunner.defaultLanguage },
@@ -57,7 +58,8 @@ final class EngineReadinessCache: EngineReadinessSource {
             }
         }
         if let cached = table[engine] { return cached }
-        let value = base().readiness(of: engine)
+        let source = base?() ?? LiveEngineReadinessSource(hasKey: { [unowned self] in hasKey(for: $0) })
+        let value = source.readiness(of: engine)
         table[engine] = value
         return value
     }

@@ -35,11 +35,14 @@ extension AppDelegate {
     }
 
     var providerRoutingContext: RoutingContext {
+        Self.routingContext(hasKey: { EngineReadinessCache.shared.hasKey(for: $0) }, signedIn: AuthService.hasStoredSession)
+    }
+
+    /// The providers with a key, from `hasKey`, asked only for the key-based ones.
+    static func routingContext(hasKey: (String) -> Bool, signedIn: Bool) -> RoutingContext {
         RoutingContext(
-            providersWithKey: Set(ProviderRegistry.shared.modules.filter {
-                $0.requiresKey && EngineReadinessCache.shared.hasKey(for: $0.id)
-            }.map(\.id)),
-            didunyTranslationAvailable: AuthService.hasStoredSession
+            providersWithKey: Set(ProviderRegistry.shared.modules.filter { $0.requiresKey && hasKey($0.id) }.map(\.id)),
+            didunyTranslationAvailable: signedIn
         )
     }
 

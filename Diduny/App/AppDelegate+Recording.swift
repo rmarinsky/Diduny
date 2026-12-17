@@ -104,9 +104,10 @@ extension AppDelegate {
     }
 
     @objc func toggleRecording() {
-        // Start paths decide on fresh readiness (MEET-2).
-        EngineReadinessCache.shared.invalidate()
         let recordingState = appState.recordingState
+        // Start paths decide on fresh readiness (MEET-2). Stop keeps what the start read: one Keychain read of
+        // key presence per recording (DICT-3); a key changed in Settings drops the answers at once anyway.
+        if recordingState != .recording { EngineReadinessCache.shared.invalidate() }
         Log.app.info("toggleRecording called, current state: \(recordingState)")
         voicePipelineTask?.cancel()
         voicePipelineTask = Task {

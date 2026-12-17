@@ -38,7 +38,11 @@ final class ProviderKeyStore: @unchecked Sendable {
     }
 
     func key(for providerID: String) -> String? {
-        backend.read(key: Self.account(for: providerID))
+        #if DEBUG
+            // Measurement counter (DICT-3): one line per Keychain read. Never the key.
+            Log.app.debug("keychain.read provider=\(providerID, privacy: .public)")
+        #endif
+        return backend.read(key: Self.account(for: providerID))
     }
 
     func hasKey(for providerID: String) -> Bool {

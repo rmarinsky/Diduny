@@ -45,6 +45,11 @@ final class MeetingEngineController {
         var commitTranslation: (TranslationLanguagePair?) -> Void = { _ in }
         /// Panel state changed.
         var didChange: (MeetingSwitchMachine) -> Void
+        /// Delivers the panel tokens waiting in a coalescer (a Translate meeting, MEET-5): before a turn closes and
+        /// at the end of Stop.
+        var flushOverlay: () -> Void = {}
+        /// Drops them: nothing may write text after a cancel.
+        var dropOverlay: () -> Void = {}
     }
 
     static let tailCap: Duration = .seconds(2)
@@ -176,6 +181,8 @@ final class MeetingEngineController {
             sessions[id] = nil
             snapshot(session: id)
         }
+        // The current session is gone, so nothing adds after this: the panel has every token before Stop goes on.
+        env.flushOverlay()
         fanOut.setConsumer(nil)
         return confirmed
     }
@@ -183,6 +190,7 @@ final class MeetingEngineController {
     /// Sleep, capture error, Cancel: no tail, nothing may write status or text from here on.
     private func cancelEverything() async {
         isShutDown = true
+        env.dropOverlay()
         fanOut.setConsumer(nil)
         connectTasks.values.forEach { $0.cancel() }
         connectTasks = [:]
@@ -332,6 +340,8 @@ final class MeetingEngineController {
     private func tailFinished(_ id: UInt64) {
         guard !isShutDown || sessions[id] != nil else { return }
         sessions[id] = nil
+        // The old engine's panel tokens land before its turn closes (MEET-5).
+        env.flushOverlay()
         env.closeTurn()
         snapshot(session: id)
         _ = machine.handle(.tailFinished(turns: env.turns()))
