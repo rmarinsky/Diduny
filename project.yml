@@ -97,6 +97,8 @@ targets:
       - path: Diduny/Core/Calendar/CalendarConnection.swift
       - path: Diduny/Core/Calendar/CalendarBlocking.swift
       - path: Diduny/Core/Calendar/CalendarRefreshPolicy.swift
+      # CalendarConnection pauses store-triggered block passes that keep writing (CAL-2).
+      - path: Diduny/Core/Calendar/CalendarBlockLoopGuard.swift
       # CalendarConnection logs its reads and block passes (CAL-1).
       - path: Diduny/Core/Utilities/Logger.swift
       - path: Diduny/Core/Agents/AgentSettings.swift

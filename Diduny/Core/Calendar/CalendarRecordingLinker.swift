@@ -4,7 +4,8 @@ import Foundation
 /// calendar events they overlap. Runs after calendar reads; each recording is tried once per
 /// calendar selection, reading only the time around it.
 @MainActor final class CalendarRecordingLinker {
-    private var attempted = Set<UUID>()
+    /// Recordings already tried, with their start, so a calendar change retries only recent ones (CAL-2).
+    private var attempted: [UUID: Date] = [:]
     private var selection = ""
     private var running = false
 
@@ -12,8 +13,8 @@ import Foundation
         guard !running, connection.configuration.connected, connection.configuration.eventDetails,
               !connection.configuration.selected.isEmpty else { return }
         let key = connection.configuration.selected.sorted().joined(separator: ",")
-        if key != selection { attempted = []; selection = key }
-        let pending = Self.pending(in: storage).filter { !attempted.contains($0.id) }
+        if key != selection { attempted = [:]; selection = key }
+        let pending = Self.pending(in: storage).filter { attempted[$0.id] == nil }
         guard !pending.isEmpty else { return }
         running = true
         defer { running = false }
@@ -27,11 +28,15 @@ import Foundation
         for recording in pending {
             matches[recording.id] = CalendarMeeting.match(recordingStart: recording.start, recordingEnd: recording.end, events: events)
         }
-        if storage.applyCalendarMatches(matches) { attempted.formUnion(pending.map { $0.id }) }
+        if storage.applyCalendarMatches(matches) { attempted.merge(pending.map { ($0.id, $0.start) }) { $1 } }
     }
 
     /// Events were added or moved: recordings that matched nothing may match now.
-    func calendarChanged() { attempted = [] }
+    func calendarChanged() { attempted = [:] }
+
+    /// Events were added or moved: recordings that started at `since` or later are tried again.
+    /// Older ones wait for the next launch or calendar selection change (D-25).
+    func calendarChanged(since: Date) { attempted = attempted.filter { $0.value < since } }
 
     /// Unlinked, finished meeting recordings that are not waiting for the person to choose an event.
     private static func pending(in storage: RecordingsLibraryStorage) -> [(id: UUID, start: Date, end: Date)] {

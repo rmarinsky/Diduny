@@ -179,6 +179,7 @@ actor SystemCalendarSource {
                                             owner: request.owner, alive: request.owner == nil ? nil : alive)
         var result = CalendarBlockResult()
         result.failures = noteFailures
+        result.applied = noteChanges
         var removed = Set<String>()
         for change in changes {
             do {
@@ -195,16 +196,19 @@ actor SystemCalendarSource {
                     block.url = CalendarBlocking.markerURL(sourceKey: sourceKey, owner: request.owner)
                     block.notes = notes(block.url)
                     try store.save(block, span: .thisEvent, commit: false)
+                    result.applied += 1
                     result.blockedIn[sourceKey, default: []].insert(accountID)
                 case let .move(eventID, start, end):
                     guard let block = store.event(withIdentifier: eventID) else { result.failures += 1; continue }
                     block.startDate = start
                     block.endDate = end
                     try store.save(block, span: .thisEvent, commit: false)
+                    result.applied += 1
                 case let .delete(eventID):
                     // Counted as removed only once it is gone, so a refused delete still shows as placed.
                     if let block = store.event(withIdentifier: eventID) {
                         try store.remove(block, span: .thisEvent, commit: false)
+                        result.applied += 1
                     }
                     removed.insert(eventID)
                 }
@@ -218,7 +222,7 @@ actor SystemCalendarSource {
         }
         if !changes.isEmpty || noteChanges > 0 {
             do { try store.commit() } catch { store.reset(); throw error }
-            Log.app.info("[CalendarBlocks] applied \(changes.count, privacy: .public) changes, \(result.count, privacy: .public) blocks")
+            Log.app.info("[CalendarBlocks] applied \(result.applied, privacy: .public) changes, \(result.count, privacy: .public) blocks")
         }
         return result
     }

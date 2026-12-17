@@ -250,6 +250,34 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         XCTAssertEqual(reads, 2, "After a calendar change the unmatched recording is read again")
     }
 
+    /// CAL-2 §5: a calendar change retries the recordings of the last 30 days; older ones wait for a relaunch.
+    func testCalendarChangedSinceRetriesOnlyRecentRecordings() async throws {
+        let now = Date()
+        for days in [5.0, 40.0] {
+            let id = UUID(), start = now.addingTimeInterval(-days * 86400)
+            XCTAssertNotNil(storage.beginMeetingRecording(id: id, type: .meeting, createdAt: start))
+            let wav = directory.appendingPathComponent("\(id).wav")
+            try Data("RIFF....WAVEfmt ".utf8).write(to: wav)
+            XCTAssertTrue(storage.finalizeInProgressRecording(id: id, audioURL: wav, duration: 600,
+                          endedAt: start.addingTimeInterval(600), status: .unprocessed, forceSave: true))
+        }
+        var ranges: [(Date, Date)] = []
+        let connection = CalendarConnection(defaults: UserDefaults(suiteName: "CalendarLinkerSince-\(UUID())")!, authorize: { true },
+                                            read: { _ in ScheduledCalendarSnapshot(calendars: [.init(id: "work", title: "Work", source: "Test")], meetings: []) },
+                                            readRange: { _, from, to in ranges.append((from, to)); return [] })
+        defer { connection.disconnect() }
+        await connection.connect()
+        let linker = CalendarRecordingLinker()
+        await linker.run(storage: storage, connection: connection)
+        XCTAssertEqual(ranges.count, 2, "one window per recording")
+        linker.calendarChanged(since: now.addingTimeInterval(-30 * 86400))
+        await linker.run(storage: storage, connection: connection)
+        XCTAssertEqual(ranges.count, 3, "only the recent recording is read again")
+        XCTAssertGreaterThan(try XCTUnwrap(ranges.last).1, now.addingTimeInterval(-6 * 86400))
+        await CalendarRecordingLinker().run(storage: storage, connection: connection)
+        XCTAssertEqual(ranges.count, 5, "after a relaunch both are tried again")
+    }
+
     func test_beginMeetingRecording_createsRecordingStatusRowWithoutAudio() throws {
         let id = UUID()
         let started = Date(timeIntervalSince1970: 1_700_000_000)

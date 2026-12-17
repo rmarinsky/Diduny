@@ -287,5 +287,7 @@ struct CalendarBlockResult: Equatable, Sendable {
     /// Source key → accounts that hold its block now.
     var blockedIn: [String: Set<String>] = [:]
     var failures = 0
+    /// Saves and removals that went through in this pass (CAL-2 loop guard).
+    var applied = 0
     var count: Int { blockedIn.values.reduce(0) { $0 + $1.count } }
 }
