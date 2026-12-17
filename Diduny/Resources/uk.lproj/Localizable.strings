@@ -2022,6 +2022,8 @@
 "10 minutes" = "10 хвилин";
 "Keep loaded" = "Не вивантажувати";
 "Frees memory when you are not recording." = "Звільняє пам'ять, коли ви не записуєте.";
+"Unload local models after" = "Вивантажувати локальні моделі через";
+"Whisper, Parakeet and speaker models. Frees memory when you are not recording." = "Моделі Whisper, Parakeet і модель мовців. Звільняє пам'ять, коли ви не записуєте.";
 "%1$@. Memory: %2$@" = "%1$@. Пам'ять: %2$@";
 "Sort" = "Сортування";
 

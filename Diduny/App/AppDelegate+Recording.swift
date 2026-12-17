@@ -923,11 +923,14 @@ extension AppDelegate {
         }
 
         dictationRealtimeService = nil
+        localVoiceStreamingFeed?.finish()
+        localVoiceStreamingFeed = nil
         if onDeviceSelection(for: .dictation) == STTProviderID.appleSpeech {
             // Apple: live text while speaking; its final text is pasted on Stop.
             dictationRealtimeService = AppleLiveTranscriptionService()
         } else if onDeviceSelection(for: .dictation) != nil {
             // Parakeet: no live stream (like Handy); the whole capture is transcribed on Stop in ~0.1 s per 10 s.
+            holdAndPreloadParakeetIfReady(for: .dictation)
             audioRecorder.onRealtimeAudioData = speechGatedAudioDelivery(deliver: { _ in }, onNoSpeech: onNoSpeech)
             localVoiceStreamingService = nil
             voiceRealtimeSessionEnabled = false
@@ -981,9 +984,14 @@ extension AppDelegate {
             )
 
             localVoiceStreamingService = stream
+            // One ordered consumer instead of one Task per chunk; a stalled preview drops its oldest audio (D-2).
+            let feed = OrderedAudioFeed { [weak stream] pcmData in
+                await stream?.appendPCM16(pcmData)
+            }
+            localVoiceStreamingFeed = feed
             audioRecorder.onRealtimeAudioData = speechGatedAudioDelivery(
-                deliver: { [weak stream] pcmData in
-                    Task { await stream?.appendPCM16(pcmData) }
+                deliver: { pcmData in
+                    feed.yield(pcmData)
                 },
                 onNoSpeech: onNoSpeech
             )
@@ -1101,6 +1109,22 @@ extension AppDelegate {
         }
     }
 
+    /// The recording keeps Parakeet loaded (and loads it now) so Stop does not wait for a load after an idle
+    /// unload (MOD-1). Only a downloaded model: a preload never starts a download. Released in the state handlers.
+    func holdAndPreloadParakeetIfReady(for job: STTJob) {
+        guard onDeviceSelection(for: job) == STTProviderID.parakeet,
+              OnDeviceEngines.engine(id: STTProviderID.parakeet) != nil
+        else { return }
+        ParakeetModelStore.unloader.beginHold()
+        Task.detached(priority: .userInitiated) {
+            do {
+                _ = try await ParakeetModelStore.shared.loaded()
+            } catch {
+                Log.transcription.warning("Parakeet preload failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            }
+        }
+    }
+
     func speechGatedAudioDelivery(
         deliver: @escaping (Data) -> Void,
         onNoSpeech: @escaping () -> Void
@@ -1121,6 +1145,8 @@ extension AppDelegate {
         if let localVoiceStreamingService {
             audioRecorder.onRealtimeAudioData = nil
             self.localVoiceStreamingService = nil
+            localVoiceStreamingFeed?.finish()
+            localVoiceStreamingFeed = nil
             await localVoiceStreamingService.stop()
             updateRecordingFeedbackConnectionStatus(.disconnected, mode: .voice)
             return .empty

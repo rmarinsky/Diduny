@@ -773,6 +773,7 @@ extension AppDelegate {
                 translationRealtimeService = AppleLiveTranscriptionService()
             } else if onDeviceSelection(for: .dictationTranslation) != nil {
                 // Parakeet: the capture is transcribed on Stop, then translated.
+                holdAndPreloadParakeetIfReady(for: .dictationTranslation)
                 audioRecorder.onRealtimeAudioData = speechGatedAudioDelivery(deliver: { _ in }, onNoSpeech: onNoSpeech)
                 translationRealtimeSessionEnabled = false
                 translationRealtimeAccumulator = nil

@@ -8,6 +8,8 @@ import FluidAudio
 /// Intel runtime is unverified (spec FR-3).
 actor LocalSpeakerDiarizer {
     static let shared = LocalSpeakerDiarizer()
+    /// Frees the models after the "Unload local models after" interval and on memory pressure (MOD-1).
+    static let unloader = IdleModelUnloader(name: "diarizer") { await LocalSpeakerDiarizer.shared.unloadIfIdle() }
 
     /// Approximate size of the one-time model download (offline segmentation, embedding, fbank, PLDA).
     static let modelDownloadMegabytes = 22
@@ -50,28 +52,55 @@ actor LocalSpeakerDiarizer {
     #if arch(arm64)
     /// One shared preparation: Settings and the queue may ask at the same time.
     private var preparation: Task<OfflineDiarizerManager, Error>?
+    /// The preparation finished: its models are in memory.
+    private var isPrepared = false
 
     private func preparedManager() async throws -> OfflineDiarizerManager {
         guard Self.isSupported else { throw DiarizerError.unsupported }
         if preparation == nil {
+            isPrepared = false
             preparation = Task {
                 let manager = OfflineDiarizerManager()
                 try await manager.prepareModels()
                 return manager
             }
         }
+        let current = preparation!
         do {
-            return try await preparation!.value
+            let manager = try await current.value
+            if preparation == current { isPrepared = true }
+            return manager
         } catch {
-            preparation = nil // allow a retry after a failed download
+            if preparation == current { preparation = nil } // allow a retry after a failed download
             throw error
         }
     }
     #endif
 
+    /// Frees the prepared models when nothing uses them (idle timer, memory pressure); a preparation in
+    /// progress is kept. The next use prepares again (from disk, no download).
+    func unloadIfIdle() {
+        #if arch(arm64)
+        guard Self.unloader.isIdle, isPrepared, preparation != nil else { return }
+        preparation = nil
+        isPrepared = false
+        Log.transcription.info("Speaker model unloaded after inactivity")
+        #endif
+    }
+
+    var isPreparedForTesting: Bool {
+        #if arch(arm64)
+        isPrepared
+        #else
+        false
+        #endif
+    }
+
     /// Downloads (first time) and loads the models.
     func prepareModels() async throws {
         #if arch(arm64)
+        Self.unloader.beginUse()
+        defer { Self.unloader.endUse() }
         _ = try await preparedManager()
         #else
         throw DiarizerError.unsupported
@@ -81,6 +110,8 @@ actor LocalSpeakerDiarizer {
     /// Speaker turns and voice fingerprints in a mono audio file (any format; converted to 16 kHz).
     func diarize(fileURL: URL) async throws -> SpeakerLabeling.Diarization {
         #if arch(arm64)
+        Self.unloader.beginUse()
+        defer { Self.unloader.endUse() }
         let result = try await preparedManager().process(fileURL)
         return SpeakerLabeling.Diarization(
             turns: result.segments.map {
@@ -100,6 +131,8 @@ actor LocalSpeakerDiarizer {
     /// Normalised voice fingerprint of the person who talks most in `samples` (16 kHz mono), for enrollment.
     func dominantVoiceEmbedding(samples: [Float]) async throws -> [Float]? {
         #if arch(arm64)
+        Self.unloader.beginUse()
+        defer { Self.unloader.endUse() }
         let result = try await preparedManager().process(audio: samples)
         let diarization = SpeakerLabeling.Diarization(
             turns: result.segments.map {
