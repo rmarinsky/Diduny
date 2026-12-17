@@ -264,29 +264,42 @@ enum MeetingTranscriptLines {
     struct Turn: Equatable {
         let speaker: String?
         let text: String
+        /// Stable identity of the turn (the segment id; "provisional" for the unfinished one). Nil: its index.
+        var id: String? = nil
+    }
+
+    /// A line with an id that stays the same while later turns arrive (MEET-1), so the view keeps its rows.
+    struct Row: Identifiable, Equatable {
+        let id: String
+        let line: Line
     }
 
     static func make(turns: [Turn], speakerLabels: Bool, markers: [MeetingSwitchMarker] = [], translateMeeting: Bool = false) -> [Line] {
-        var lines: [Line] = []
+        rows(turns: turns, speakerLabels: speakerLabels, markers: markers, translateMeeting: translateMeeting).map(\.line)
+    }
+
+    static func rows(turns: [Turn], speakerLabels: Bool, markers: [MeetingSwitchMarker] = [], translateMeeting: Bool = false) -> [Row] {
+        var rows: [Row] = []
         var lastSpeaker: String?
         func addMarkers(where isDue: (MeetingSwitchMarker) -> Bool) {
-            for marker in markers where isDue(marker) {
-                lines.append(.marker(MeetingSwitchText.marker(marker, translateMeeting: translateMeeting)))
-                if let note = MeetingSwitchText.gapNote(marker) { lines.append(.note(note)) }
+            for (index, marker) in markers.enumerated() where isDue(marker) {
+                rows.append(Row(id: "marker-\(index)", line: .marker(MeetingSwitchText.marker(marker, translateMeeting: translateMeeting))))
+                if let note = MeetingSwitchText.gapNote(marker) { rows.append(Row(id: "note-\(index)", line: .note(note))) }
             }
         }
         for (index, turn) in turns.enumerated() {
             addMarkers { $0.afterTurnCount == index }
             let text = turn.text.trimmingCharacters(in: .whitespaces)
             guard !text.isEmpty else { continue }
+            let id = turn.id ?? String(index)
             if speakerLabels, let speaker = turn.speaker, speaker != lastSpeaker {
-                lines.append(.speaker(label(speaker)))
+                rows.append(Row(id: "speaker-\(id)", line: .speaker(label(speaker))))
                 lastSpeaker = speaker
             }
-            lines.append(.text(text))
+            rows.append(Row(id: "text-\(id)", line: .text(text)))
         }
         addMarkers { $0.afterTurnCount >= turns.count }
-        return lines
+        return rows
     }
 
     static func label(_ speaker: String) -> String {
@@ -301,7 +314,7 @@ enum MeetingTranscriptLines {
 /// header (status from `state.status`) and the controls (Copy enabled from `state.isCopyEnabled`).
 struct MeetingLiveContent<Waveform: View>: View {
     let state: MeetingPanelState
-    let lines: [MeetingTranscriptLines.Line]
+    let lines: [MeetingTranscriptLines.Row]
     @Binding var segment: MeetingSegment
     let onPickEngine: (EngineID) -> Void
     let onDownloadParakeet: () -> Void
@@ -329,7 +342,8 @@ struct MeetingLiveContent<Waveform: View>: View {
                 )
             } else {
                 TranscriptBox(height: DS.Size.transcriptMeeting) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in lineView(line) }
+                    // Stable ids (MEET-1): rows already shown keep their views while new turns arrive.
+                    ForEach(lines) { row in MeetingLineView(line: row.line).equatable() }
                         // Selected text gets the selection button (Translate, Copy, Add to vocabulary).
                         .textSelection(.enabled)
                 }
@@ -424,7 +438,13 @@ struct MeetingLiveContent<Waveform: View>: View {
         }
     }
 
-    @ViewBuilder private func lineView(_ line: MeetingTranscriptLines.Line) -> some View {
+}
+
+/// One line of the meeting transcript; equal lines skip their body (MEET-1).
+struct MeetingLineView: View, Equatable {
+    let line: MeetingTranscriptLines.Line
+
+    var body: some View {
         switch line {
         case let .speaker(label):
             Text(verbatim: label)

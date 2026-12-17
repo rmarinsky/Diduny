@@ -6,32 +6,101 @@ import os
 @MainActor
 final class LiveTranscriptStore {
     let createdAt = Date()
-    var segments: [TranscriptSegment] = []
-    var provisionalText: String = ""
-    var provisionalSpeaker: String?
+    /// Written only here (MEET-1): the cached text below relies on it.
+    private(set) var segments: [TranscriptSegment] = [] {
+        didSet {
+            finalTextRevision &+= 1
+            revision &+= 1
+        }
+    }
+
+    var provisionalText: String = "" {
+        didSet { revision &+= 1 }
+    }
+
+    var provisionalSpeaker: String? {
+        didSet { revision &+= 1 }
+    }
+
     var isActive: Bool = false
     var connectionStatus: RealtimeConnectionStatus = .disconnected
     /// False for engines without diarization: lines carry no "Unknown" speaker label.
-    var speakerLabels = true
+    var speakerLabels = true {
+        didSet {
+            invalidateFinalText()
+            finalTextRevision &+= 1
+            revision &+= 1
+        }
+    }
+
     private var forceNewSegmentForNextFinalToken = false
+
+    /// Changes whenever anything the live panel reads changes: segments, the provisional text or speaker,
+    /// speaker labels (MEET-1).
+    private(set) var revision = 0
+    /// Changes when the saved text can change: segments or speaker labels, not provisional-only batches.
+    private(set) var finalTextRevision = 0
+
+    // The final text, built once per segment (MEET-1). Only the last segment can still grow; the blocks of
+    // the segments before it never change while a later segment exists.
+    @ObservationIgnored private var closedBlocks = ""
+    @ObservationIgnored private var closedCount = 0
+    @ObservationIgnored private var finalTextMemo: (revision: Int, text: String)?
+    /// A segment before the last one has text (so the final text is not empty).
+    @ObservationIgnored private var closedHasText = false
+
+    #if DEBUG
+        /// Blocks formatted so far, for tests.
+        nonisolated(unsafe) static var blockBuilds = 0
+    #endif
 
     private(set) var wordCount: Int = 0
     private var _provisionalWordCount: Int = 0
 
+    /// The saved transcript: every segment with text as "[mm:ss] Speaker n: text", blank lines between.
+    /// Same bytes as building it from all segments on each read; cached per `finalTextRevision`.
     var finalTranscriptText: String {
-        var result = ""
-        for segment in segments {
-            let text = segment.text.trimmingCharacters(in: .whitespaces)
-            guard !text.isEmpty else { continue }
-
-            guard speakerLabels else {
-                result += "[\(segment.timestamp)] \(text)\n\n"
-                continue
-            }
-            let speakerLabel = segment.speaker.map { "Speaker \($0)" } ?? "Unknown"
-            result += "[\(segment.timestamp)] \(speakerLabel): \(text)\n\n"
+        let current = finalTextRevision
+        if let finalTextMemo, finalTextMemo.revision == current { return finalTextMemo.text }
+        let closedEnd = max(0, segments.count - 1)
+        if closedCount > closedEnd { invalidateFinalText() }
+        while closedCount < closedEnd {
+            closedBlocks += block(segments[closedCount])
+            closedCount += 1
         }
-        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = (closedBlocks + (segments.last.map(block) ?? "")).trimmingCharacters(in: .whitespacesAndNewlines)
+        finalTextMemo = (current, text)
+        return text
+    }
+
+    /// Whether `finalTranscriptText` is not empty, without building it.
+    var hasFinalText: Bool {
+        guard let last = segments.last else { return false }
+        return closedHasText || !last.text.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// One segment's part of the final text (the loop body before MEET-1).
+    private func block(_ segment: TranscriptSegment) -> String {
+        #if DEBUG
+            Self.blockBuilds += 1
+        #endif
+        let text = segment.text.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return "" }
+        guard speakerLabels else { return "[\(segment.timestamp)] \(text)\n\n" }
+        let speakerLabel = segment.speaker.map { "Speaker \($0)" } ?? "Unknown"
+        return "[\(segment.timestamp)] \(speakerLabel): \(text)\n\n"
+    }
+
+    private func invalidateFinalText() {
+        closedBlocks = ""
+        closedCount = 0
+        finalTextMemo = nil
+    }
+
+    /// A new segment closes the one before it.
+    private func appendSegment(_ segment: TranscriptSegment) {
+        if let last = segments.last, !last.text.trimmingCharacters(in: .whitespaces).isEmpty { closedHasText = true }
+        segments.append(segment)
     }
 
     // MARK: - Process Tokens
@@ -70,7 +139,7 @@ final class LiveTranscriptStore {
                 tokens: [token],
                 startMs: token.startMs
             )
-            segments.append(segment)
+            appendSegment(segment)
             return
         }
 
@@ -86,7 +155,7 @@ final class LiveTranscriptStore {
                 tokens: [token],
                 startMs: token.startMs
             )
-            segments.append(segment)
+            appendSegment(segment)
         }
     }
 
@@ -108,6 +177,8 @@ final class LiveTranscriptStore {
     // MARK: - Reset
 
     func reset() {
+        closedHasText = false
+        invalidateFinalText()
         segments = []
         provisionalText = ""
         provisionalSpeaker = nil

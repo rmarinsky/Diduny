@@ -23,7 +23,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | CAL-2 | Debounce calendar store notifications, no lost refresh, loop guard, linker scope | high | CAL-1 | calendar | 8 | todo |
 | CAL-3 | Busy block rewrite loop when a provider drops the URL | high | CAL-2 | calendar | 8 | todo |
 | CAL-4 | Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory | medium | — | idle (browser calendar) | 7 | done |
-| MEET-1 | Live meeting panel cost stays flat over a 3-hour meeting | medium | LiveTranscriptStore cache, T2 | live-replay | 7 | todo |
+| MEET-1 | Live meeting panel cost stays flat over a 3-hour meeting | medium | LiveTranscriptStore cache, T2 | live-replay | 7 | 4.1-4.3-done/4.4-4.5-held |
 | MEET-2 | EngineReadinessCache: no Keychain or Speech probe per view body | medium | — | meeting, settings-open | 6 | done |
 | MEET-3 | Meeting level meter: one threshold, nothing while minimized | low | — | meeting --minimized | 4 | done |
 | MEET-4 | Meeting capture releases everything when start or stop fails | medium | — | none (tests) | 5 | done |
@@ -991,6 +991,45 @@ against them.
 - Owner checks: spec 6 steps 1–4. UNVERIFIED (spec 4.3): whether Google Calendar and Outlook web change the
   window title or the URL when the shown week changes (step 2 decides; if neither changes, the 5 min cap
   still bounds staleness, D-24).
+
+## MEET-1 — Live meeting panel cost stays flat over a 3-hour meeting
+
+- Assumptions: `revision` is bumped in the `didSet` of `segments`, `provisionalText`, `provisionalSpeaker`
+  and `speakerLabels` instead of one `touch()` per method (same or more bumps, never fewer; a bump only
+  re-evaluates a memo). The reference builder stays test-side (`ReferenceLiveTranscript` in
+  `MeetingReplayGenerator.swift`) instead of a DEBUG app method. `markSegmentBoundary` changes no text and
+  bumps nothing, as the spec says.
+- Commits: safety net already in main (`LiveTranscriptStoreGoldenTests` 3.1 and 3.2,
+  `MeetingTranscriptLinesGoldenTests` 3.3, `Support/MeetingReplayGenerator.swift`); the fix in one commit.
+- Change (4.1–4.3): `LiveTranscriptStore.segments` is `private(set)`; `finalTranscriptText` keeps the blocks
+  of closed segments and rebuilds only the last one (only the last segment can still grow), memoized per
+  `finalTextRevision`; `hasFinalText` answers without building the text; `hasText` and `hasNewSinceCopy`
+  (memo keyed by revision, copy time, phase and mode) use them in a meeting; `MeetingTranscriptLines.rows`
+  gives lines stable ids (segment id, `provisional`, marker index), `meetingRows` is memoized per revision,
+  markers and labels, and `MeetingLiveContent` renders `ForEach(rows)` with an Equatable `MeetingLineView`.
+  `make` and `meetingLines` stay (`rows(...).map(\.line)`).
+- Held: 4.4 lazy box (the bottom anchor jump is UNVERIFIED and the UI test 5.4 and manual step 6.3 need the
+  screen) and 4.5 minimized panel (the `meeting --minimized` run that decides it needs Screen Recording,
+  Microphone and a local engine) → owner. UI test 5.4 not added for the same reason.
+- Tests: `LiveTranscriptReplayTests` (3-hour replay: cached text equals the full rebuild after every
+  checked batch and across 2 label switches; block builds ≤ segments × 3 + batches, a second read builds
+  nothing; overlay `displayText`, `hasText`, `hasNewSinceCopy` equal the reference),
+  `MeetingTranscriptRowsTests` (unique ids, the first rows keep their ids as turns arrive, `make` equals
+  `rows.map(\.line)`), the golden tests and every class that uses the changed files (28 classes: 31 XCTest +
+  182 Swift Testing tests, green). The replay test's size check expected more than 1 500 segments; the
+  generator makes 1 489 (a speaker's next turn can join the same segment), so the bound is now 1 000.
+  UI tests `MeetingLivePanelUITests`, `TranslateMeetingPanelUITests`, `LiveDictationPanelUITests` take
+  over the screen and were not run here (CI or owner).
+- Guard: passes.
+- Measure: `live-replay` (`replay_meeting_tokens.sh 3 60`, Perf identity, 1 run, `live-replay-4c56c31a73-MEET-1.txt`):
+  `handle_ms` p95 turns 0–100 / 500–700 / 1 600–1 800 = 4.13 / 5.04 / 4.24 ms (baseline median 3.13 / 3.05 / 3.46):
+  flat over the length of the meeting, as in the baseline; `footprint_end_mb` 556 (baseline 545); `cpu_avg_app`
+  43.7 (baseline 45.0). `handle_ms` times only `processTokens`, not the panel render that 4.3 saves, and the
+  baseline already showed no growth (baseline.md), so the spec's "≥ 5× today" does not apply here. The
+  ≈ 1 ms higher handle time and `busy_main_samples` 625 (baseline 0, a sample whose main thread sat in the run
+  loop) need a same-day before run: started on the parent commit and stopped when the owner moved the
+  remaining items to parallel agents; it runs in the final measurement batch.
+- Owner checks: spec 6 steps 1–5 (a real meeting with a local engine).
 
 ## Summary per scenario
 
