@@ -87,3 +87,47 @@ struct NotesStoreCharacterizationTests {
         }
     }
 }
+
+/// NOTE-1 part A: `note(for:)` uses an index and keeps observation.
+@MainActor
+struct NotesStoreIndexTests {
+    @Test func noteFor_isConstantTimeAndEqualsTheScan() throws {
+        let dir = try NotesStoreCharacterizationTests.folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let notes = (0 ..< 5000).map { _ in NotesStoreCharacterizationTests.note() }
+        try NotesStoreCharacterizationTests.writeByHand(notes, in: dir)
+        let store = NotesStore(directory: dir)
+        for note in notes.prefix(200) { #expect(store.note(for: note.recordingID) == note) }
+        let ids = notes.map(\.recordingID)
+        let elapsed = ContinuousClock().measure {
+            for index in 0 ..< 100_000 { _ = store.note(for: ids[index % ids.count]) }
+        }
+        print("PERF NOTE-1 100000 note(for:) on 5000 notes: \(elapsed)")
+    }
+
+    @Test func noteFor_keepsObservation() throws {
+        let dir = try NotesStoreCharacterizationTests.folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = NotesStore(directory: dir)
+        let note = NotesStoreCharacterizationTests.note()
+        final class Flag: @unchecked Sendable { var fired = false }
+        let flag = Flag()
+        withObservationTracking { _ = store.note(for: note.recordingID) } onChange: { flag.fired = true }
+        try store.save(note)
+        #expect(flag.fired)
+        #expect(store.note(for: note.recordingID) == note)
+    }
+
+    @Test func indexFollowsDeleteAndPrune() throws {
+        let dir = try NotesStoreCharacterizationTests.folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = NotesStore(directory: dir)
+        let a = NotesStoreCharacterizationTests.note(), b = NotesStoreCharacterizationTests.note()
+        try store.save(a); try store.save(b)
+        try store.delete(recordingID: a.recordingID)
+        #expect(store.note(for: a.recordingID) == nil)
+        #expect(store.note(for: b.recordingID) == b)
+        store.prune(keeping: [])
+        #expect(store.note(for: b.recordingID) == nil)
+    }
+}

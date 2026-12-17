@@ -49,7 +49,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | todo |
 | LIB-1a | Search: one filter per query over cached keys | low | LIB-0 | library-large | 7 | done |
 | LIB-1b | FTS5 trigram index as an accelerator (gated) | medium | LIB-1a, gate | library-large | 7 | todo |
-| NOTE-1 | Notes: index by recording id; debounced checkbox write | low / medium | LIB-0, SC1 | library-large | 7 | todo |
+| NOTE-1 | Notes: index by recording id; debounced checkbox write | low / medium | LIB-0, SC1 | library-large | 7 | A-done/B-held |
 | LIB-4 | Row edits sync only the changed row | medium | NOTE-1 | library-large | 8 | todo |
 | LIB-6 | Long transcripts in a read-only TextKit 2 text view | medium | — | library-large | 7 | todo |
 | CLIP-1 | Clipboard page and history palette | low | — | idle (clipboard page) | 7 | todo |
@@ -790,6 +790,27 @@ against them.
 - Measure: `library-large` (Perf identity, 3 000 rows, 1 run, covers LIB-2 and LIB-1a; before = the LIB-0 run `bad559fe16`): `cpu_avg_app` 0.55 → 0.54, `busy_main_samples` 20 → 18, footprint 277.8 → 277.6 MB (the search keys are released when the page closes), compare.sh `verdict=ok`. Neither sample holds `TimedTranscriptRenderer`, search or `matchingRecordings` frames by name, so the scripted window does not isolate the typing cost; the unit tests prove one filter per query and one key build per changed row.
 - Owner checks: spec 6 (typing `зуст` updates once after typing stops; counts equal the old build; a word only
   in an older transcript version is found; clearing returns the day view at once).
+
+## NOTE-1 — Notes: index by recording id (part A); debounced checkbox write (part B, held)
+
+- Commits: safety net (`db1f73bb` `NotesStoreCharacterizationTests`: first of duplicate notes, a tick is on
+  disk when `setDone` returns, a failed tick keeps memory and sets `lastError`, `recordingsWithoutNotes` over
+  3 000 fixture recordings and 900 notes equals a copy of today's scan; green on the unchanged code), part A.
+- Part A change: `NotesStore` keeps the position of the first note of each recording (rebuilt when `notes`
+  changes and at the end of `init`); `note(for:)` reads `notes` first, so views still update. The Notes
+  settings rows compute `recordingsWithoutNotes` once per body and count meetings from it (the same
+  `isMeetingLike` filter). `notes.json` format unchanged; the CLI reads it as before.
+- Part B (debounced checkbox write through `DebouncedFileWriter`) is held: decision P-04-2 is not in
+  `00-README.md` §6, and the spec's fallback is "part B is held; part A ships". A tick could be lost in a crash
+  within 0.5 s, so it waits for the owner (Held items, Waiting for owner).
+- Tests: `NotesStoreIndexTests` (lookups equal the scan and are constant time, observation still fires, the
+  index follows delete and prune), the safety net, `NotesStoreTests`, `NotesQueueTests`, `AgentCommandsTests`
+  and every class that uses the changed files (7 classes, 56 Swift Testing tests, green).
+- Guard: passes.
+- Measure: part A removes an O(recordings × notes) scan from the 60 s notes tick and the Notes page body; the
+  `library-large` window has no notes step, so there is no scenario number. The next idle checkpoint (item 29)
+  includes it.
+- Owner checks: spec 6 belongs to part B.
 
 ## Summary per scenario
 

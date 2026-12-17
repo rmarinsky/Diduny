@@ -10,7 +10,12 @@ import UserNotifications
 final class NotesStore {
     static let shared = NotesStore()
 
-    private(set) var notes: [RecordingNote] = []
+    private(set) var notes: [RecordingNote] = [] {
+        didSet { rebuildIndex() }
+    }
+
+    /// Position of the first note of each recording (NOTE-1): `note(for:)` was a scan per call, in loops.
+    @ObservationIgnored private var byRecordingID: [UUID: Int] = [:]
     /// Shown under the notes when a change could not be saved.
     private(set) var lastError: String?
     /// False when notes.json exists but could not be read or moved aside: saving would
@@ -27,6 +32,8 @@ final class NotesStore {
         decoder.dateDecodingStrategy = .iso8601
         if let data = try? Data(contentsOf: fileURL), let decoded = try? decoder.decode([RecordingNote].self, from: data) {
             notes = decoded
+            // An assignment in `init` does not run `didSet`.
+            rebuildIndex()
             return
         }
         // Keep an unreadable file (for example from a newer build) instead of overwriting it.
@@ -38,8 +45,19 @@ final class NotesStore {
         }
     }
 
+    /// The first note of the recording (a file may hold two from an old or edited copy).
     func note(for recordingID: UUID) -> RecordingNote? {
-        notes.first { $0.recordingID == recordingID }
+        let all = notes // tracked read: views that call this still update
+        return byRecordingID[recordingID].map { all[$0] }
+    }
+
+    private func rebuildIndex() {
+        var index: [UUID: Int] = [:]
+        index.reserveCapacity(notes.count)
+        for (position, note) in notes.enumerated() where index[note.recordingID] == nil {
+            index[note.recordingID] = position
+        }
+        byRecordingID = index
     }
 
     /// Throws when the file could not be written; the notes in memory stay as they were.
