@@ -32,7 +32,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | DICT-1 | Speech gate analyses only the new chunk | low-medium | — | silent-dictation | 4 | done |
 | DICT-2 | Realtime session closed when Stop beats the handshake | medium | NET-1 | silent-dictation | 5 | done |
 | DICT-3 | Keychain read once per recording in route resolution | medium | MEET-2 | silent-dictation | 7 | todo |
-| NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | todo |
+| NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | done |
 | NET-2 | One JSON decode per realtime frame | low | — | meeting | 4 | done |
 | NET-3 | ElevenLabs reconnect backoff | medium | — | meeting | 5 | done |
 | NET-4 | Cancel on every terminal path | low | NET-1 | silent-dictation | 5 | done |
@@ -652,6 +652,30 @@ against them.
 - Owner checks: D-5 answer (turn `RemoteMediaTempSweeper.isEnabled` on if yes); spec 6.1–6.3 (Stop during
   "Retrieving captions" → Cancelled, no new temp folder, `pgrep yt-dlp` empty within 1 s; a completed item removes its
   folder; a failed item keeps it and Retry reuses it), 6.4 only with D-5 approved.
+
+## NET-1 — Shared long-lived URLSessions
+
+- Assumptions: none beyond the spec. Two commits: safety net (`a7352e8e`), then the change.
+- Safety net: `test_serverClose1001EndsSessionWithoutReconnect` (proves `didCloseWith` routing; 10 of 10 runs green
+  after the NET-4 close-code fix) and `test_twoConnectsOnOneServiceWork`, green on the unchanged code.
+- Change: every `CloudRealtimeService` uses one process-wide WebSocket session (`RealtimeSocketSession.shared`, no
+  session delegate) and is its own task's delegate (macOS 12+ task delegate: open and close still arrive, proven by
+  the 1001 test), so a service is released after its last task ends; `deinit` cancels its tasks. Uploads and async
+  jobs use two process-wide sessions (`LongRunningSessions.upload` 1200 s, `.job` 1200 s / 7200 s) instead of one
+  lazy session per instance; the ElevenLabs settings check reuses one ephemeral 10 s session.
+  `URLSessionWebSocketTask` stays (spec 4.6, TN3151 reasons).
+- Tests: `CloudRealtimeSessionTests` (7: service released after disconnect and after a 1001 close, all instances share
+  one session, long-running timeouts and identity, ElevenLabs settings session reused; 10 iterations: 70 of 70 green)
+  and every class that uses the changed files (26 classes: 309 XCTest + 48 Swift Testing tests; the only failure is
+  the known environment one).
+- Unused after this change (kept, listed for the owner): `CloudRealtimeService._sharedSession` / `sharedSession()`,
+  `AsyncTranscriptionJobService.longRunningSession` and `longRunningSessionBodyThresholdBytes`,
+  `CloudTranscriptionService.longRunningSession`.
+- Guard: passes; allowlist +4 lines (`urlsession`: the three shared sessions in `RealtimeSocketSession.swift`, the
+  ElevenLabs settings session), −1 stale line.
+- Measure: the `heap` counts after 5 cloud meetings (before 1 + 5 `CloudRealtimeService`, after 1) need Screen
+  Recording and a signed-in session → owner (spec 7); the release tests show the same thing in unit form. Idle (3-item cadence, MOD-3 + MEET-2 type + NET-1, 1 run): cpu_avg_app 0.62 → 0.06, wakeups/s app 1.85 (baseline r2 4.12, median 1.90), footprint end 58.0 → 54.3 MB, busy_main 6 samples. compare.sh flags only coreaudiod (the Mac).
+- Owner checks: spec 6 (five cloud meetings; Settings → Engines key test "Works"; a > 10 MB cloud file).
 
 ## Summary per scenario
 

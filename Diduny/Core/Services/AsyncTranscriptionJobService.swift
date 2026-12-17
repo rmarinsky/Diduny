@@ -146,7 +146,7 @@ final class AsyncTranscriptionJobService {
         let (data, httpResponse) = try await AuthService.shared.performUploadWithAuth(
             request,
             bodyFileURL: multipart.fileURL,
-            session: longRunningSession,
+            session: LongRunningSessions.job,
             delegate: onUploadProgress.map(UploadProgressDelegate.init)
         )
         return try decodeSubmissionResponse(data: data, httpResponse: httpResponse, diagnostics: diagnostics)
@@ -469,8 +469,12 @@ final class AsyncTranscriptionJobService {
     // MARK: - HTTP Helpers
 
     private func session(for request: URLRequest) -> URLSession {
-        let bodySize = request.httpBody?.count ?? 0
-        return bodySize > longRunningSessionBodyThresholdBytes ? longRunningSession : URLSession.shared
+        Self.session(forBodySize: request.httpBody?.count ?? 0)
+    }
+
+    /// Bodies over 10 MB use the shared long-running job session (NET-1), the rest `URLSession.shared`.
+    static func session(forBodySize bodySize: Int) -> URLSession {
+        bodySize > 10 * 1024 * 1024 ? LongRunningSessions.job : URLSession.shared
     }
 
     private func performDataRequest(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -505,7 +509,7 @@ final class AsyncTranscriptionJobService {
             return (bytes, httpResponse)
         }
 
-        let session = longRunningSession
+        let session = LongRunningSessions.job
         let (bytes, httpResponse) = try await performAttempt(for: request, session: session)
         if httpResponse.statusCode == 401 {
             Log.transcription.info("streamJobResult: 401 — refreshing token and retrying")

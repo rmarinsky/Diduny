@@ -72,6 +72,7 @@
 		195273016DFD9FA94A568865 /* MeetingAudioFanOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65090DCDD288EC0592DFF592 /* MeetingAudioFanOut.swift */; };
 		19B81159DB04138CF1B83773 /* AppleLiveTranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF40894A493C54FD30164D7 /* AppleLiveTranscriptionService.swift */; };
 		19BC26AA68044CC9D6F38A74 /* ClipboardHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B534719226866F1773F10C6D /* ClipboardHistoryStore.swift */; };
+		19EA0E320254719A09B819D4 /* RealtimeSocketSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E7491D52AAF87ECED3514F1 /* RealtimeSocketSession.swift */; };
 		1A52F0AEE54BDCE63844A168 /* GapSliderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF4A99A1B46DBD289DCC947 /* GapSliderTests.swift */; };
 		1ADC29F78E981C69D7AF06FB /* ClipboardHistoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19D44FC393FCC45ABD6DC9B /* ClipboardHistoryService.swift */; };
 		1B1E2C256B0FA14FED6AE1DC /* DiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D87385FAB4A3CFC0965F8003 /* DiagnosticLog.swift */; };
@@ -958,6 +959,7 @@
 		4D565A9A8B4273D7EE639C5B /* BrowserCalendarConnectionTimerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserCalendarConnectionTimerTests.swift; sourceTree = "<group>"; };
 		4E2842216446CCAE9169506D /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		4E5E0CC22FD7FC0DA86702AF /* MeetingChunkStitcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingChunkStitcherTests.swift; sourceTree = "<group>"; };
+		4E7491D52AAF87ECED3514F1 /* RealtimeSocketSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealtimeSocketSession.swift; sourceTree = "<group>"; };
 		4EBA5C9ECA19F2C0B1D93641 /* live-recorded-inflated-duration.m4a */ = {isa = PBXFileReference; path = "live-recorded-inflated-duration.m4a"; sourceTree = "<group>"; };
 		4ED04ECB3F6616C3E998CB8C /* AgentSettingsSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSettingsSyncTests.swift; sourceTree = "<group>"; };
 		4FF65CD0E57BD3E6AA596A90 /* PermissionGuideTrackingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionGuideTrackingTests.swift; sourceTree = "<group>"; };
@@ -1809,6 +1811,7 @@
 				77B87E828DD9B8BA776B96B9 /* QueueJournal.swift */,
 				7FFD0704BD4C6E81B5711AE5 /* QueueProgress.swift */,
 				F30657E7212D85248B84D7CE /* RealtimeFrame.swift */,
+				4E7491D52AAF87ECED3514F1 /* RealtimeSocketSession.swift */,
 				1297828B8BD8BEDBAFD9F235 /* RealtimeTokenCoalescer.swift */,
 				E819431AE3C66AA9B422954A /* RecordingQueueService.swift */,
 				19F035A8C41ED17FF8BA309F /* RecordingStorageCompactor.swift */,
@@ -3161,6 +3164,7 @@
 				6F81FB686F1FBA99ACD74248 /* QuotaFallback.swift in Sources */,
 				90AA891C9E5582A61DE05301 /* ReadAccess.swift in Sources */,
 				9804314E3D17C27C8ACC5625 /* RealtimeFrame.swift in Sources */,
+				19EA0E320254719A09B819D4 /* RealtimeSocketSession.swift in Sources */,
 				03BA270D9BB719167A7AA9B3 /* RealtimeTokenCoalescer.swift in Sources */,
 				8FA6B8A6240D6AE7AEA1754C /* RealtimeTranscription.swift in Sources */,
 				73A7F8C1EF847F2B6497F7D9 /* ReconnectBackoff.swift in Sources */,

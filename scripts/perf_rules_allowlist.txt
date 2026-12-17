@@ -82,7 +82,10 @@ task-per-buffer|Diduny/App/AppDelegate+Recording.swift|Task { await stream?.appe
 urlsession|Diduny/Core/Services/AsyncTranscriptionJobService.swift|return URLSession(configuration: config)
 urlsession|Diduny/Core/Services/CloudRealtimeService.swift|let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
 urlsession|Diduny/Core/Services/CloudTranscriptionService.swift|return URLSession(configuration: config)
-urlsession|Diduny/Features/Settings/Providers/ElevenLabsKeyModel.swift|return ElevenLabsAccountService(session: URLSession(configuration: config))
+urlsession|Diduny/Core/Services/RealtimeSocketSession.swift|return URLSession(configuration: config)
+urlsession|Diduny/Core/Services/RealtimeSocketSession.swift|return URLSession(configuration: config)
+urlsession|Diduny/Core/Services/RealtimeSocketSession.swift|static let shared = URLSession(configuration: .default)
+urlsession|Diduny/Features/Settings/Providers/ElevenLabsKeyModel.swift|return URLSession(configuration: config)
 view-init-default-arg|Diduny/Features/Settings/ProvidersSettingsView.swift|init(hasKey: Bool = ProviderKeyStore.shared.hasKey(for: STTProviderID.elevenLabs)) {
 view-init-work|Diduny/Features/Calendar/CalendarSettingsSection.swift|@State private var browsers = InstalledBrowser.discover()
 view-init-work|Diduny/Features/Clipboard/ClipboardHistoryService.swift|let urls = (entry.filePaths ?? []).filter(FileManager.default.fileExists(atPath:)).map(URL.init(fileURLWithPath:))

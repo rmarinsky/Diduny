@@ -432,7 +432,7 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
         HTTPLogger.logRequest(request, requestId: requestId)
 
         let session = (request.httpBody?.count ?? 0) > longRunningSessionBodyThresholdBytes
-            ? longRunningSession
+            ? LongRunningSessions.upload
             : URLSession.shared
 
         let startTime = ContinuousClock.now

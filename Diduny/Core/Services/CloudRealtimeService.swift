@@ -5,16 +5,28 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
     private let loadProxyBaseURL: () -> String
     private let loadAccessToken: () async -> String?
     private let loadUsage: () async -> UsageResponse?
+    /// The process-wide WebSocket session (NET-1). Each task has this service as its delegate, so the service
+    /// is released after its last task ends instead of living as long as the app.
+    let session: URLSession
 
     init(
         proxyBaseURL: @escaping () -> String = { SettingsStorage.shared.proxyBaseURL },
         accessToken: @escaping () async -> String? = { await AuthService.shared.getAccessToken() },
-        cachedUsage: @escaping () async -> UsageResponse? = { await UsageService.shared.cachedUsage }
+        cachedUsage: @escaping () async -> UsageResponse? = { await UsageService.shared.cachedUsage },
+        session: URLSession = RealtimeSocketSession.shared
     ) {
         loadProxyBaseURL = proxyBaseURL
         loadAccessToken = accessToken
         loadUsage = cachedUsage
+        self.session = session
         super.init()
+    }
+
+    deinit {
+        pingTask?.cancel()
+        receiveTask?.cancel()
+        reconnectTask?.cancel()
+        proxyReadyTimeoutTask?.cancel()
     }
 
     private var wsURL: String {
@@ -226,7 +238,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         defer { metrics.finish() }
 
         try throwIfSessionEnded()
-        let session = sharedSession()
+        let session = self.session
 
         metrics.begin(.tokenFetch)
         let accessToken = await loadAccessToken()
@@ -259,6 +271,8 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         }
 
         self.webSocketTask = task
+        // Task-level delegate (macOS 12+): open and close reach this service; the shared session keeps none.
+        task.delegate = self
         metrics.begin(.wsUpgrade) // ended by didOpenWithProtocol on the delegate queue
         task.resume()
 
