@@ -501,7 +501,14 @@ For each item, in the order of section 3:
 4. **Class tests**:
    `xcodebuild test … -only-testing:DidunyTests/<ClassName>` with the flags of 4.2, for every test class
    the spec names and every class you added.
-5. **Full suite** with the CI command of 4.2. It must end with `** TEST SUCCEEDED **`.
+5. **Related tests only.** Do not run the full suite after each item. Run, with `-only-testing`, the
+   test classes of step 4 plus every test class that uses a type or file the item changed
+   (`grep -rl '<TypeName>' DidunyTests DidunyUITests`). Run the related UI test only when the item
+   changes a UI flow. The **full suite** (CI command of 4.2, must end with `** TEST SUCCEEDED **`) runs
+   only: after every 10th item, before each merge of `origin/main`, for each phase 8 item, and once
+   before the final push. If a full run fails, find the item that broke it (bisect the last 10 commits)
+   and fix it before the next item. CI on each push also runs the full suite: a red CI run stops the
+   next item until it is fixed.
 6. **Guard**: `bash scripts/check_perf_rules.sh` exits 0. Remove allowlist lines that the item made stale.
 7. **Measure**: install the new build of the identity the scenario uses, run
    `scripts/perf/measure.sh <item scenario> 0 --label <ITEM-ID>` (3 runs if the result is within the
@@ -515,7 +522,7 @@ For each item, in the order of section 3:
 9. **Commit** (format below). Update the item's status in the index table of `results.md` in the same
    commit.
 10. **Push**: `git push origin fix/calendar-duplicate-invites` (fast-forward only). If the push is
-    rejected, `git fetch` and `git merge origin/fix/calendar-duplicate-invites`, run the suite, push.
+    rejected, `git fetch` and `git merge origin/fix/calendar-duplicate-invites`, run the related tests, push.
 11. **Every 5 items, or once a day**: `git fetch origin && git merge origin/main`, run the full suite and
     the guard, push.
 
@@ -580,7 +587,7 @@ perf(<area>): <what changed, plain words, ≤ 72 chars> [<ITEM-ID>[, <ITEM-ID>]]
 <2–6 lines: what was slow or leaked, what the code does now, what stays the same.>
 Removed because unused after this change: <symbols> (or "none").
 
-Tests: <test classes run>; full suite passed (<N> tests).
+Tests: <test classes run>; full suite: <passed (<N> tests) | not run, next at item <k>>.
 Guard: check_perf_rules.sh clean; allowlist −<n> lines.
 Measure (<scenario>, median of <k>): <metric> <before> → <after>; <metric> <before> → <after>.
 Owner checks: <none | listed in results.md>
