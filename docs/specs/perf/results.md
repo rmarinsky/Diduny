@@ -22,7 +22,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | CAL-1 | Calendar reads only when something can change; one block pass per change | medium | — | calendar | 7 | done |
 | CAL-2 | Debounce calendar store notifications, no lost refresh, loop guard, linker scope | high | CAL-1 | calendar | 8 | todo |
 | CAL-3 | Busy block rewrite loop when a provider drops the URL | high | CAL-2 | calendar | 8 | todo |
-| CAL-4 | Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory | medium | — | idle (browser calendar) | 7 | todo |
+| CAL-4 | Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory | medium | — | idle (browser calendar) | 7 | done |
 | MEET-1 | Live meeting panel cost stays flat over a 3-hour meeting | medium | LiveTranscriptStore cache, T2 | live-replay | 7 | todo |
 | MEET-2 | EngineReadinessCache: no Keychain or Speech probe per view body | medium | — | meeting, settings-open | 6 | done |
 | MEET-3 | Meeting level meter: one threshold, nothing while minimized | low | — | meeting --minimized | 4 | done |
@@ -956,6 +956,41 @@ against them.
   Diduny, and Diduny's own wakeups stay at 0.50/s, so this is the Mac's display activity during the run.
   The per-click cost needs a click/scroll scenario (owner).
 - Owner checks: spec 6 matrix (Teams, Slack, Chrome, VS Code, Notes; the offer with the feature off; ⌘⇧4).
+
+## CAL-4 — Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory
+
+- Assumptions: the 30-day memory prune ships (item spec 4.4 and the brief: browser calendar memory keeps 30
+  days; D-27 is listed for the owner, and the spec's rollback is "ship without 4.4's prune" if the answer is
+  no). The cutoff is 31 days back from the start of today, so every event the 30-day linker window asks for
+  stays. The formatter cache key also holds the calendar's locale, first weekday and minimum days, so two
+  calendars that differ only there never share a formatter (stricter than the spec key; same parse results).
+  `Failure.unchanged` has no `errorDescription`; the connection handles it before the message code.
+- Commits: safety net already in main (`BrowserCalendarParsingGoldenTests` 3.1, `BrowserEventMemoryTests`,
+  `Support/ReferenceBrowserCalendar.swift`); the fix in one commit.
+- Change: `CalendarExtraction` keeps the Google and Microsoft regexes as `static let` and `groups` takes an
+  `NSRegularExpression`; `BrowserCalendarMeetings` keeps one clock regex and a lock-protected formatter cache
+  (same formats × locales loop order, so the first match is the same). `BrowserReader.walk` is the walk loop,
+  generic over the node; it reads the page URL for the first button or link and then every 32nd (the final
+  check after the walk stays), so a navigation still throws `.changed` and rows of two pages never mix. New
+  `BrowserReadSkipPolicy`: a background read with the same window title and URL as the last 3 full reads that
+  found no change, less than 5 min after the last full read, with the browser not in front, is skipped
+  (`Failure.unchanged`); forced reads (wake, launch, turning on) never skip; the policy resets on connect,
+  disconnect and turning off. `remember` returns whether the remembered events changed and writes
+  `meetings.json` only then; restore at launch and on turning on prunes once and saves only if days were
+  dropped. Logs: `[BrowserCalendar] read skipped` (debug) and `full read nodes= changed=` (info, counts only).
+  File format unchanged.
+- Tests: `BrowserReadSkipPolicyTests`, `BrowserReaderWalkTests` (5 000 nodes, 1 000 buttons: URL reads ≤ 33,
+  a change at element 500 throws, a lost URL keeps the rows before it, same nodes as a check-every-element
+  reference walk), `BrowserEventMemoryPruneTests` (prune keeps newer days; a repeated read neither changes
+  memory nor rewrites the file), the golden parsing table and every class that uses the changed files
+  (13 classes: 29 XCTest + 18 Swift Testing tests, green).
+- Guard: passes; allowlist −2 stale `formatter` lines for `CalendarSnapshot.swift`.
+- Measure: the spec 7 scenario needs a connected browser calendar (Accessibility permission and a signed-in
+  Google or Outlook web calendar); the DEV and Perf identities have neither on this Mac, so full reads,
+  browser CPU and `meetings.json` writes wait for the owner.
+- Owner checks: spec 6 steps 1–4. UNVERIFIED (spec 4.3): whether Google Calendar and Outlook web change the
+  window title or the URL when the shown week changes (step 2 decides; if neither changes, the 5 min cap
+  still bounds staleness, D-24).
 
 ## Summary per scenario
 

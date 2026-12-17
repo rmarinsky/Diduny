@@ -31,6 +31,8 @@ enum BrowserCalendarTimerPolicy {
     private var observer: NSObjectProtocol?
     private var connectionKey: String?
     private var memory = BrowserEventMemory()
+    /// Whether a background read may skip the walk (CAL-4).
+    private var skipPolicy = BrowserReadSkipPolicy()
     private var launchRetries = 0
     private let settings: SettingsStorage
     /// A cold accessibility walk of a week view outlasts the 12-second budget used to name a window.
@@ -44,7 +46,7 @@ enum BrowserCalendarTimerPolicy {
             saved = try store.load()
             if let saved {
                 connected = true; connectionKey = saved.windowName; session.connect(source: saved.windowName)
-                if let stored = try? store.loadMeetings() { memory.restore(stored) }
+                if let stored = try? store.loadMeetings() { restoreMemory(stored) }
                 message = String(localized: "Connection restored. Looking for the named calendar window…")
             }
         } catch { message = String(localized: "Could not restore the connection. Reading is paused: \(error.localizedDescription)") }
@@ -59,7 +61,7 @@ enum BrowserCalendarTimerPolicy {
     func connect(browserID: String, profileName: String) {
         guard enabled, !busy, !connected, !profileName.isEmpty else { return }
         let key = UUID().uuidString
-        connectionKey = key; session.connect(source: key)
+        connectionKey = key; session.connect(source: key); skipPolicy = BrowserReadSkipPolicy()
         guard let request = session.begin(source: key, now: ProcessInfo.processInfo.systemUptime, force: true) else { return }
         let readAccess = ReadAccess(seconds: Self.pageReadSeconds); access = readAccess; busy = true; lastAttempt = Date()
         message = String(localized: "Checking the profile and naming the calendar window…")
@@ -93,7 +95,7 @@ enum BrowserCalendarTimerPolicy {
     }
     func disconnect() {
         access?.cancel(); access = nil; session.disconnect(); connected = false; busy = false; connectionKey = nil
-        target = nil; result = nil; lastAttempt = nil; successes = 0; memory.clear()
+        target = nil; result = nil; lastAttempt = nil; successes = 0; memory.clear(); skipPolicy = BrowserReadSkipPolicy()
         do { try store.clear(); saved = nil; message = String(localized: "Disconnected. Saved consent was removed, reading stopped and in-memory calendar data cleared.") }
         catch { message = String(localized: "Reading stopped, but saved consent could not be removed. It may return after restart. Retry disconnecting: \(error.localizedDescription)") }
         updateTimer()
@@ -103,15 +105,27 @@ enum BrowserCalendarTimerPolicy {
               let request = session.begin(source: key, now: ProcessInfo.processInfo.systemUptime, force: force) else { return }
         let bound = target, readAccess = ReadAccess(seconds: Self.pageReadSeconds)
         access = readAccess; busy = true; lastAttempt = Date()
+        // A copy: the reader runs detached.
+        let skip: (String, URL, Bool) -> Bool = { [policy = skipPolicy] title, url, frontmost in
+            policy.shouldSkip(probe: .init(title: title, url: url), frontmost: frontmost, forced: force,
+                              now: ProcessInfo.processInfo.systemUptime)
+        }
         Task {
             let outcome = await Task.detached(priority: .utility) {
-                Result { try BrowserReader(access: readAccess).read(bundleID: saved.browserID, approved: true, target: bound, saved: saved) }
+                Result { try BrowserReader(access: readAccess).read(bundleID: saved.browserID, approved: true, target: bound, saved: saved, skip: skip) }
             }.value
             guard session.finish(request, now: ProcessInfo.processInfo.systemUptime) else { return }
             busy = false; access = nil
             switch outcome {
+            case .failure(let failure as BrowserReader.Failure) where failure == .unchanged:
+                // The same page as the last full reads: the shown result, target and message stay.
+                Log.app.debug("[BrowserCalendar] read skipped")
             case .success(let value):
-                target = value.target; result = value; successes += 1; remember(value)
+                target = value.target; result = value; successes += 1
+                let changed = remember(value)
+                skipPolicy.recordFullRead(probe: .init(title: value.title, url: value.target.url), eventsChanged: changed,
+                                          now: ProcessInfo.processInfo.systemUptime)
+                Log.app.info("[BrowserCalendar] full read nodes=\(value.inspectedNodes, privacy: .public) changed=\(changed, privacy: .public)")
                 message = String(localized: "Background reading is active · next check in one minute")
             case .failure(let error):
                 target = nil
@@ -153,12 +167,12 @@ enum BrowserCalendarTimerPolicy {
         enabled = on
         if on {
             if connected, let connectionKey { session.connect(source: connectionKey) }
-            if let stored = try? store.loadMeetings() { memory.restore(stored) }
+            if let stored = try? store.loadMeetings() { restoreMemory(stored) }
             launchRetries = 0
             read(force: true)
         } else {
             access?.cancel(); access = nil; session.disconnect(); busy = false
-            target = nil; result = nil; lastAttempt = nil; successes = 0; memory.clear()
+            target = nil; result = nil; lastAttempt = nil; successes = 0; memory.clear(); skipPolicy = BrowserReadSkipPolicy()
         }
         updateTimer()
     }
@@ -169,13 +183,28 @@ enum BrowserCalendarTimerPolicy {
         return memory.overlapping(from: from, to: to)
     }
 
-    private func remember(_ value: BrowserReadResult) {
-        guard let saved else { return }
+    /// Adds a read to the remembered days and writes `meetings.json` only when they changed (CAL-4).
+    /// - Returns: whether the remembered events changed.
+    @discardableResult
+    func remember(_ value: BrowserReadResult) -> Bool {
+        guard let saved else { return false }
         let source = CalendarPage.provider(for: saved.calendarURL) == .google ? "Google Calendar" : "Outlook"
         let parsed = BrowserCalendarMeetings.make(events: value.snapshot.events, windowName: saved.windowName,
                                                   sourceTitle: source, from: .distantPast, to: .distantFuture)
+        let before = memory
         if value.incomplete { memory.add(parsed) } else { memory.replace(parsed) }
+        memory.prune(before: BrowserEventMemory.pruneCutoff(now: Date()))
+        guard memory != before else { return false }
         try? store.saveMeetings(memory.stored())
+        return true
+    }
+
+    /// The saved days, without those older than the kept window; the file is rewritten once if some were dropped.
+    private func restoreMemory(_ stored: [CalendarMeeting]) {
+        memory.restore(stored)
+        if memory.prune(before: BrowserEventMemory.pruneCutoff(now: Date())) {
+            try? store.saveMeetings(memory.stored())
+        }
     }
 
     /// The interval of the running timer, nil when none runs. For tests.

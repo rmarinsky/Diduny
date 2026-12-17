@@ -5,8 +5,6 @@ defaults-observer|Diduny/Features/Main/SidebarView.swift|.onReceive(Notification
 defaults-observer|Diduny/Features/Settings/GeneralSettingsView.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
 defaults-observer|Diduny/Features/Settings/Modes/ModeRow.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
 defaults-observer|Diduny/Features/Settings/Shortcuts/ShortcutsSettingsView.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
-formatter|Diduny/Core/Calendar/Browser/CalendarSnapshot.swift|guard let regex = try? NSRegularExpression(pattern: pattern),
-formatter|Diduny/Core/Calendar/Browser/CalendarSnapshot.swift|let formatter = DateFormatter()
 formatter|Diduny/Core/Services/Diagnostics/DiagnosticLog.swift|"ts": ISO8601DateFormatter().string(from: date),
 formatter|Diduny/Core/Services/Diagnostics/DiagnosticsExporter.swift|"generatedAt": ISO8601DateFormatter().string(from: Date()),
 formatter|Diduny/Core/Services/Diagnostics/DiagnosticsExporter.swift|let formatter = DateFormatter()
