@@ -8,12 +8,13 @@
 set -u
 [ $# -eq 2 ] || { echo "usage: $0 <before> <after>" >&2; exit 2; }
 exec python3 - "$1" "$2" <<'PY'
-import glob, os, statistics, sys
+import glob, os, re, statistics, sys
 
 def files(arg):
     if os.path.isfile(arg):
         return [arg]
-    found = sorted(glob.glob(arg + "-r[0-9]*.txt"))
+    # Only the summaries ("…-r2.txt"), not the samples ("…-r2.sample.txt").
+    found = sorted(f for f in glob.glob(arg + "-r[0-9]*.txt") if re.search(r"-r[0-9]+\.txt$", f))
     if not found and os.path.isfile(arg + ".txt"):
         found = [arg + ".txt"]
     return found
