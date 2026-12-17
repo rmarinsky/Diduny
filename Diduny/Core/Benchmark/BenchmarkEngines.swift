@@ -54,29 +54,41 @@ struct DidunyBenchmarkEngine: BenchmarkEngine {
         AuthService.shared.isLoggedIn ? .ready : .signedOut
     }
 
+    /// The realtime service per clip (a fake in tests).
+    var makeService: @Sendable () -> RealtimeTranscriptionProtocol = { CloudRealtimeService() }
+
     /// Replays the clip over the realtime socket exactly like live dictation:
     /// 100ms PCM chunks at real-time pace, then Stop. `seconds` is Stop → final
     /// text, the wait the user feels; the text is raw tokens before server cleanup.
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
         let samples = try AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url, options: .mappedIfSafe))
-        let service = CloudRealtimeService()
+        let service = makeService()
         let collector = TokenCollector()
         service.onTokensReceived = { collector.add($0) }
-        try await service.connect(languageHints: language == BenchmarkRun.autoLanguage ? [] : [language], enableSpeakerDiarization: false)
-        let chunk = 1600 // 100ms at 16kHz
-        var index = 0
-        let clock = ContinuousClock()
-        let start = clock.now
-        while index < samples.count {
-            try Task.checkCancellation()
-            // Real-time pacing against the clock, so the tail is still in flight at Stop like live dictation.
-            try await clock.sleep(until: start + .milliseconds(100 * (index / chunk)))
-            let end = min(index + chunk, samples.count)
-            service.sendAudioData(Self.pcm16(samples[index ..< end]))
-            index = end
+        let text: String
+        let seconds: TimeInterval
+        do {
+            try await service.connect(languageHints: language == BenchmarkRun.autoLanguage ? [] : [language], enableSpeakerDiarization: false)
+            let chunk = 1600 // 100ms at 16kHz
+            var index = 0
+            let clock = ContinuousClock()
+            let start = clock.now
+            while index < samples.count {
+                try Task.checkCancellation()
+                // Real-time pacing against the clock, so the tail is still in flight at Stop like live dictation.
+                try await clock.sleep(until: start + .milliseconds(100 * (index / chunk)))
+                let end = min(index + chunk, samples.count)
+                service.sendAudioData(Self.pcm16(samples[index ..< end]))
+                index = end
+            }
+            let timed = await timedAsync { await service.finalize(profile: .dictationFast) }
+            seconds = timed.1
+            text = collector.text
+        } catch {
+            // NET-4d: a cancelled or failed clip leaves no socket or ping loop behind.
+            await service.disconnect()
+            throw error
         }
-        let (_, seconds) = await timedAsync { await service.finalize(profile: .dictationFast) }
-        let text = collector.text
         await service.disconnect()
         guard !text.isEmpty else { throw TranscriptionError.emptyTranscription }
         return BenchmarkOutput(text: text, seconds: seconds, loadSeconds: 0, detectedLanguage: collector.language)

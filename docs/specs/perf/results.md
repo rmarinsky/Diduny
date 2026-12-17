@@ -608,6 +608,12 @@ against them.
   session. The receive loop's error and the delegate's `didCloseWith` race; when the receive error came first,
   `handleDisconnect` ran with no close code and reconnected (`test_pingLoopStopsAfter1001Close` failed 2 of 20 runs).
   The receive loop now passes `task.closeCode` when a close frame arrived: 40 of 40 runs green.
+- d. Benchmark socket: every exit of a Diduny benchmark clip (cancel, failed connect, failed pacing) disconnects the
+  realtime service once; `makeService` is the test seam. No safety net possible before (no seam, spec 3d). New:
+  `test_cancelledBenchmarkClipDisconnects`, `test_benchmarkConnectFailureDisconnects`. Tests: `NetTerminalPathTests`
+  and every class that uses the benchmark engines (15 classes with the close-code fix: 182 XCTest + 30 Swift Testing
+  tests; the only failure is the known environment one). Owner check: spec 6d (Stop during the first clip → no proxy
+  connection 5 s later).
 - Guard: passes.
 - Measure: correctness item; one wakeup per 30 s per leaked loop before, none after (spec 7: small). The idle
   checkpoint after item 19 is in NET-3.

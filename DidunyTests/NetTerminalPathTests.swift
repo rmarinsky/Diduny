@@ -1,3 +1,4 @@
+import AVFoundation
 @testable import Diduny
 import XCTest
 
@@ -71,5 +72,48 @@ final class NetTerminalPathTests: XCTestCase {
         XCTAssertFalse(service.isPingLoopRunningForTesting, "a session closed with 1001 pings nothing")
         XCTAssertEqual(server.configsReceived, 1, "no reconnect after 1001")
         await service.disconnect()
+    }
+
+    // MARK: d. Benchmark socket
+
+    private func silentWAV(seconds: Double) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("net4-\(UUID().uuidString).wav")
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16000.0, AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
+        ]
+        let file = try AVAudioFile(forWriting: url, settings: settings)
+        let frames = AVAudioFrameCount(16000 * seconds)
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames))
+        buffer.frameLength = frames
+        try file.write(from: buffer)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    func test_cancelledBenchmarkClipDisconnects() async throws {
+        let url = try silentWAV(seconds: 2)
+        let fake = SuspendingRealtimeService()
+        fake.immediateConnect = .success(())
+        var engine = DidunyBenchmarkEngine()
+        engine.makeService = { fake }
+        let run = Task { try await engine.transcribe(url, language: "uk") }
+        try await Task.sleep(for: .milliseconds(150))
+        run.cancel()
+        _ = try? await run.value
+        XCTAssertEqual(fake.disconnectCalls, 1)
+    }
+
+    func test_benchmarkConnectFailureDisconnects() async throws {
+        let url = try silentWAV(seconds: 1)
+        let fake = SuspendingRealtimeService()
+        fake.immediateConnect = .failure(URLError(.cannotConnectToHost))
+        var engine = DidunyBenchmarkEngine()
+        engine.makeService = { fake }
+        do {
+            _ = try await engine.transcribe(url, language: "uk")
+            XCTFail("the connect failed")
+        } catch {}
+        XCTAssertEqual(fake.disconnectCalls, 1)
     }
 }

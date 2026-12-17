@@ -16,6 +16,8 @@ final class SuspendingRealtimeService: RealtimeTranscriptionProtocol, @unchecked
     var disconnectCalls: Int { lock.withLock { _disconnectCalls } }
     var clearCallbacksCalls: Int { lock.withLock { _clearCallbacksCalls } }
     var isWaitingInConnect: Bool { lock.withLock { waiter != nil } }
+    /// When set, `connect` returns (or throws) at once instead of waiting.
+    var immediateConnect: Result<Void, Error>?
 
     func setConnectionHandlers(onError _: ((Error) -> Void)?, onConnectionStatusChanged _: ((RealtimeConnectionStatus) -> Void)?) {}
 
@@ -23,6 +25,10 @@ final class SuspendingRealtimeService: RealtimeTranscriptionProtocol, @unchecked
         languageHints _: [String], strictLanguageHints _: Bool, audioConfig _: RealtimeAudioConfig,
         translationConfig _: RealtimeTranslationConfig?, enableSpeakerDiarization _: Bool
     ) async throws {
+        if let immediateConnect {
+            lock.withLock { _connectCalls += 1 }
+            return try immediateConnect.get()
+        }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             lock.withLock {
                 _connectCalls += 1
