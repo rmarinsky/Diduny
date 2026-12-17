@@ -715,6 +715,28 @@ struct MeetingAudioFanOutTests {
         await task.value
         #expect(seen.last == 0)
     }
+
+    @MainActor
+    @Test("The level pump carries silence after a tone as 0, and zeroes it on cancel")
+    func levelPumpDeliversSilenceAsZero() async throws {
+        let fanOut = MeetingAudioFanOut()
+        var seen: [Float] = []
+        let task = MeetingAudioFanOut.startLevelPump(fanOut, interval: .milliseconds(5)) { seen.append($0) }
+        fanOut.deliver(Self.tone(Int16.max / 10))
+        for _ in 0 ..< 200 where !seen.contains(where: { $0 > 0.5 }) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(seen.contains { $0 > 0.5 })
+        let loudAt = seen.lastIndex { $0 > 0.5 } ?? 0
+        fanOut.deliver(Self.tone(0))
+        for _ in 0 ..< 200 where !seen[(loudAt + 1)...].contains(0) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(seen[(loudAt + 1)...].contains(0))
+        task.cancel()
+        await task.value
+        #expect(seen.last == 0)
+    }
 }
 
 @MainActor

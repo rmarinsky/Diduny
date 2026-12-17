@@ -140,4 +140,17 @@ final class RemoteDeletionQueueTests: XCTestCase {
         let pending = await makeQueue(FakeDeleter([])).pending
         XCTAssertTrue(pending.isEmpty)
     }
+
+    // IDLE-12 safety net: the pending list says whether a retry is needed (today's API).
+    func test_hasPendingReflectsTheQueue() async {
+        let queue = makeQueue(FakeDeleter([.deleted]))
+        let empty = await queue.hasPending
+        XCTAssertFalse(empty)
+        await queue.enqueue(providerID: provider, remoteID: "tx_pending")
+        let waiting = await queue.hasPending
+        XCTAssertTrue(waiting)
+        await queue.process()
+        let drained = await queue.hasPending
+        XCTAssertFalse(drained)
+    }
 }

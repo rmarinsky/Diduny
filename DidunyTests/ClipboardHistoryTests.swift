@@ -834,4 +834,23 @@ final class ClipboardHistoryTests {
         #expect(palette.visibleRows == 5)
         #expect(palette.entries.count == 3)
     }
+
+    // MARK: - Polling (IDLE-3 safety)
+
+    @Test("retention Never stops the polling and another value starts it again")
+    func retentionStartsAndStopsPolling() {
+        let watcher = makeService(store: ClipboardHistoryStore(directory: directory.appendingPathComponent("Poll")), isActive: false)
+        defer { watcher.stop() }
+        box.settings.clipboardRetention = .oneWeek
+        watcher.start()
+        #expect(watcher.activePollInterval == ClipboardHistoryService.pollInterval)
+
+        box.settings.clipboardRetention = .never
+        watcher.retentionChanged()
+        #expect(watcher.activePollInterval == nil)
+
+        box.settings.clipboardRetention = .oneWeek
+        watcher.retentionChanged()
+        #expect(watcher.activePollInterval == ClipboardHistoryService.pollInterval)
+    }
 }

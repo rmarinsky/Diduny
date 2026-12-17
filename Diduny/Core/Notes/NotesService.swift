@@ -228,22 +228,51 @@ final class NotesService {
         guard NotesSettings.writer != .off else { return }
         // Only once a writer is set up, so choosing one never sends meetings recorded before it.
         NotesSettings.startDefaultMeetingNotes()
+        let meetingTiming = NotesSettings.meetingTiming
+        let voiceTiming = NotesSettings.voiceTiming
+        let meetingSince = NotesSettings.meetingAutoSince
+        let voiceSince = NotesSettings.voiceAutoSince
         for recording in library.recordings where Self.isReady(recording) && store.note(for: recording.id) == nil {
-            if case .failed = states[recording.id], failures.isRetryDue(recording.id) {
+            let retryDue = failures.isRetryDue(recording.id)
+            if case .failed = states[recording.id], retryDue {
                 states[recording.id] = nil
             }
-            guard states[recording.id] == nil, failures.isRetryDue(recording.id) else { continue }
-            if recording.type.isMeetingLike {
-                let timing = NotesSettings.meetingTiming
-                guard timing != .onRequest, Self.isCoveredByAutomaticNotes(recording, since: NotesSettings.meetingAutoSince) else { continue }
-                enqueue(Job(recordingID: recording.id, automatic: true, waitsForIdle: timing == .whenIdle))
-            } else if let minimum = NotesSettings.voiceTiming.minimumSeconds,
-                      Self.isCoveredByAutomaticNotes(recording, since: NotesSettings.voiceAutoSince),
-                      recording.effectiveDurationSeconds > minimum {
-                enqueue(Job(recordingID: recording.id, automatic: true, waitsForIdle: false))
-            }
+            guard let job = Self.automaticJob(
+                for: recording, hasNote: false, state: states[recording.id], retryDue: retryDue,
+                meetingTiming: meetingTiming, voiceTiming: voiceTiming,
+                meetingSince: meetingSince, voiceSince: voiceSince
+            ) else { continue }
+            enqueue(Job(recordingID: recording.id, automatic: true, waitsForIdle: job.waitsForIdle))
         }
         runNext()
+    }
+
+    /// An automatic notes job the scan would queue.
+    struct AutomaticJob: Equatable {
+        let waitsForIdle: Bool
+    }
+
+    /// Whether the scan queues automatic notes for one recording, and whether that job waits for idle.
+    /// nil: no automatic job (not ready, has notes, busy or failed, retry not due, timing or date excludes it).
+    nonisolated static func automaticJob(
+        for recording: Recording,
+        hasNote: Bool,
+        state: JobState?,
+        retryDue: Bool,
+        meetingTiming: NotesMeetingTiming,
+        voiceTiming: NotesVoiceTiming,
+        meetingSince: Date?,
+        voiceSince: Date?
+    ) -> AutomaticJob? {
+        guard isReady(recording), !hasNote, state == nil, retryDue else { return nil }
+        if recording.type.isMeetingLike {
+            guard meetingTiming != .onRequest, isCoveredByAutomaticNotes(recording, since: meetingSince) else { return nil }
+            return AutomaticJob(waitsForIdle: meetingTiming == .whenIdle)
+        }
+        guard let minimum = voiceTiming.minimumSeconds,
+              isCoveredByAutomaticNotes(recording, since: voiceSince),
+              recording.effectiveDurationSeconds > minimum else { return nil }
+        return AutomaticJob(waitsForIdle: false)
     }
 
     /// Automatic notes cover a recording whose transcript was finished after they were turned on.
@@ -706,6 +735,14 @@ final class AutomaticNotesFailures {
     /// 5, 10, then 20 minutes after the latest failure.
     static func delay(afterAttempts attempts: Int) -> TimeInterval {
         300 * pow(2, Double(max(attempts - 1, 0)))
+    }
+
+    /// When the earliest failed recording may be tried again; nil when none will be.
+    static func nextRetryDue(_ failures: [UUID: Failure], now: Date) -> Date? {
+        failures.values
+            .filter { $0.attempts < maxAttempts }
+            .map { $0.failedAt.addingTimeInterval(delay(afterAttempts: $0.attempts)) }
+            .min()
     }
 
     static func isRetryDue(_ failure: Failure?, now: Date) -> Bool {

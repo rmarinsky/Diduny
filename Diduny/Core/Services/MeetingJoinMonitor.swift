@@ -182,14 +182,22 @@ final class MeetingJoinMonitor {
 }
 
 extension MeetingJoinMonitor {
-    private struct CoreAudioScan {
+    struct CoreAudioScan {
         let processes: [MeetingAudioProcessSnapshot]
         let supportsProcessActivity: Bool
         let systemInputActive: Bool
     }
 
     private nonisolated static func captureSignals() async -> [MeetingSignal] {
-        let audio = readCoreAudioActivity()
+        await captureSignals(readAudio: readCoreAudioActivity, readWindows: readMeetingWindows)
+    }
+
+    /// One scan: CoreAudio first; the windows are read only when a supported app has audio.
+    nonisolated static func captureSignals(
+        readAudio: () -> CoreAudioScan,
+        readWindows: () async -> [MeetingWindowSnapshot]
+    ) async -> [MeetingSignal] {
+        let audio = readAudio()
         let hasAudioCandidate = audio.supportsProcessActivity
             ? audio.processes.contains {
                 ($0.isInputActive || $0.isOutputActive)
@@ -200,7 +208,7 @@ extension MeetingJoinMonitor {
 
         return await signals(
             audio: audio.processes,
-            windows: readMeetingWindows(),
+            windows: readWindows(),
             supportsProcessActivity: audio.supportsProcessActivity,
             systemInputActive: audio.systemInputActive
         )

@@ -1,0 +1,200 @@
+# Performance results
+
+Branch `fix/calendar-duplicate-invites` (PR #148). Numbers come from `scripts/perf/measure.sh` on the
+machine described in `baseline.md`; `compare.sh` compares medians of 3 runs against the baseline.
+
+## Item index
+
+| id | title | spec risk | depends on | scenario | phase | status |
+|---|---|---|---|---|---|---|
+| IDLE-1 | Call detection: CoreAudio listeners instead of a 1 s poll | medium | IDLE-2 same PR | idle | 7 | todo |
+| IDLE-2 | Call detection reads windows only after a trigger | low-medium | IDLE-1 | idle | 7 | todo |
+| IDLE-3 | Clipboard history: slower poll when the user is away | low | — | idle | 4 | todo |
+| IDLE-4 | Edge tab reveal without a global mouse-move monitor | medium | SC3 | mouse (owner) | 7 | todo |
+| IDLE-5 | Selection button: monitors only when they can act | medium | SC4 | idle | 7 | todo |
+| IDLE-6 | One listen-only CGEventTap for keys | high | — | idle | — | deferred by spec |
+| IDLE-7 | Vocabulary evidence written at most every 30 s (SC1 DebouncedFileWriter) | low | SC1 | typing (owner) | 7 | todo |
+| IDLE-8 | agent_status.json only when the queue changes | low | — | idle | 4 | todo |
+| IDLE-9 | Browser-calendar timer only while enabled and connected | low | — | idle | 4 | todo |
+| IDLE-10 | AgentSettingsSync: KVO on its keys, folder watch kept | low | — | idle | 4 | todo |
+| IDLE-11 | Automatic notes on events instead of a 60 s scan | medium | — | idle | 7 | todo |
+| IDLE-12 | Compaction and remote-deletion retries on the system scheduler | low | SC5 | idle | 4 | todo |
+| CAL-1 | Calendar reads only when something can change; one block pass per change | medium | — | calendar | 7 | todo |
+| CAL-2 | Debounce calendar store notifications, no lost refresh, loop guard, linker scope | high | CAL-1 | calendar | 8 | todo |
+| CAL-3 | Busy block rewrite loop when a provider drops the URL | high | CAL-2 | calendar | 8 | todo |
+| CAL-4 | Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory | medium | — | idle (browser calendar) | 7 | todo |
+| MEET-1 | Live meeting panel cost stays flat over a 3-hour meeting | medium | LiveTranscriptStore cache, T2 | live-replay | 7 | todo |
+| MEET-2 | EngineReadinessCache: no Keychain or Speech probe per view body | medium | — | meeting, settings-open | 6 | todo |
+| MEET-3 | Meeting level meter: one threshold, nothing while minimized | low | — | meeting --minimized | 4 | todo |
+| MEET-4 | Meeting capture releases everything when start or stop fails | medium | — | none (tests) | 5 | todo |
+| MEET-5 | Coalesce live tokens in meeting translation without changing saved text | medium | MEET-1 | meeting (translate) | 7 | todo |
+| MEET-6 | Measure ScreenCaptureKit vs Core Audio process tap (no switch) | low | — | audio-playing + bench | after 7 | todo |
+| DICT-1 | Speech gate analyses only the new chunk | low-medium | — | silent-dictation | 4 | todo |
+| DICT-2 | Realtime session closed when Stop beats the handshake | medium | NET-1 | silent-dictation | 5 | todo |
+| DICT-3 | Keychain read once per recording in route resolution | medium | MEET-2 | silent-dictation | 7 | todo |
+| NET-1 | Shared long-lived URLSessions | medium | — | batch --sockets | 6 | todo |
+| NET-2 | One JSON decode per realtime frame | low | — | meeting | 4 | todo |
+| NET-3 | ElevenLabs reconnect backoff | medium | — | meeting | 5 | todo |
+| NET-4 | Cancel on every terminal path | low | NET-1 | silent-dictation | 5 | todo |
+| MOD-1 | Parakeet and speaker models unload when idle and under memory pressure | medium | — | idle (after batch) | 7 | todo |
+| MOD-2 | Block-wise audio conversion for long files | medium | — | batch | 7 | todo |
+| MOD-3 | YouTube: cancel, pipe readers, temp audio sweep | low / medium | owner approval for the sweep | batch | 5 | todo |
+| MOD-4 | Batch persistence: checkpoints now, progress debounced | medium | IDLE-7, MOD-3 | batch | 7 | todo |
+| SMALL-1 | One AVAudioConverter per Apple live session | low | — | silent-dictation | 4 | todo |
+| SMALL-2 | One ordered consumer for Whisper live preview audio | low | — | silent-dictation | 7 | todo |
+| SMALL-3 | Benchmark summary counts errors with two rows | low | — | none (tests) | 4 | todo |
+| SMALL-4 | Benchmark loads Whisper once per run | — | decision | — | — | deferred by spec |
+| LIB-0 | Library caching layer | low-medium | — | library-large | 6 | todo |
+| LIB-2 | Cheap "has a transcript" | low | LIB-0 | library-large | 7 | todo |
+| LIB-3 | Stored word counts; usage archive upsert by id | medium | LIB-0 | library-large | 7 | todo |
+| LIB-1a | Search: one filter per query over cached keys | low | LIB-0 | library-large | 7 | todo |
+| LIB-1b | FTS5 trigram index as an accelerator (gated) | medium | LIB-1a, gate | library-large | 7 | todo |
+| NOTE-1 | Notes: index by recording id; debounced checkbox write | low / medium | LIB-0, SC1 | library-large | 7 | todo |
+| LIB-4 | Row edits sync only the changed row | medium | NOTE-1 | library-large | 8 | todo |
+| LIB-6 | Long transcripts in a read-only TextKit 2 text view | medium | — | library-large | 7 | todo |
+| CLIP-1 | Clipboard page and history palette | low | — | idle (clipboard page) | 7 | todo |
+| SET-1 | Settings and library views do no work in init / body | low-medium | LIB-0, LIB-3 | settings-open | 7 | todo |
+| SET-2 | Permission guide tracking loop | low | — | permission-guide (owner) | 4 | todo |
+| SET-3 | Audio settings mic test | low-medium | — | settings-open | 4 | todo |
+| SET-4 | Typing test timer only while a test runs | low | — | typing (owner) | 4 | todo |
+| LIB-5 | Delete journal format 2 under new file names (last, alone) | high | all storage items | library-large | 8 | todo |
+
+## Pre-checks
+
+### Environment of this run
+
+- macOS 27.2.1 (26B131), Xcode 27.3 (27C47), MacBookPro18,1, on AC power.
+- No signing certificate for team 8JL9TM5WLG on this Mac: every identity (`Diduny DEV`, `Diduny Perf`,
+  `Diduny PermCheck`) is built ad hoc (`DEV_ADHOC_SIGN=1 ./scripts/dev_install.sh`, new opt-in flag; the
+  default path is unchanged).
+- No passwordless sudo: no `powermetrics` or `fs_usage`; wakeups come from `top` (IDLEW per interval).
+- The screen is locked during the run (`CGSSessionScreenIsLocked = 1`) and the runner has no Automation
+  or Accessibility rights (`osascript` to System Events hangs).
+- No identity has Microphone, Screen Recording or Accessibility: nobody is present to grant them, and
+  ad-hoc signed builds lose grants on rebuild. So the `meeting` and `silent-dictation` scenarios are
+  **blocked** (see `baseline.md`), and so are all manual checks.
+- The system language is Ukrainian. Locally the suite runs with `-testLanguage en -testRegion US` (CI is
+  English). Six tests fail on unchanged code on this Mac only, all from the environment:
+  `SettingsStorageProviderTests.test_appLanguageUsesSystemUnlessAnAppOverrideIsSelected` (system language)
+  and five key-window tests (locked screen): `FloatingSurfacePanelTests` "A menu takes key…",
+  `ShortcutsSettingsHitTestingTests` ×4. They are treated as known environment failures; every other
+  test must pass.
+- Four self-hosted GitHub runners live on this Mac (papuga, organizer-ios, diduny, appcat). `measure.sh`
+  notes when a `Runner.Worker` is active during a run.
+
+### 5.1 Permission onboarding on macOS 27
+
+- `Diduny PermCheck` (`ua.com.rmarinsky.diduny.dev.permcheck`) built, installed and launched; it ran
+  without a crash and was quit afterwards.
+- Logs: first run; `[Auth] No stored session`; permission checks report Microphone `Unknown`,
+  Screen Recording and Accessibility `preflight_unknown` (not granted). Push-to-talk reported ready.
+- Not checkable here: the onboarding window and which System Settings pane each link opens (locked
+  screen, no Automation). The settings URLs the app uses are `Privacy_Accessibility`,
+  `Privacy_Calendars`, `Privacy_ListenEvent`, `Privacy_Microphone`, `Privacy_ScreenCapture`,
+  `Privacy_SpeechRecognition` and `Internet-Accounts` (listed under Owner checks).
+
+### 5.2 Apple DictationTranscriber and Ukrainian
+
+`swift` script in `$TMPDIR`, no asset download:
+
+```
+dictation supported: true
+dictation equivalent: uk_UA
+dictation installed: false
+speech transcriber uk: nil
+```
+
+As the research expected: DictationTranscriber lists `uk_UA` (not installed on this Mac);
+SpeechTranscriber has no Ukrainian.
+
+### Release build check (T2)
+
+`xcodebuild -scheme Diduny -configuration Release` (ad hoc) builds; `strings` on the binary finds no
+`perf-bridge`, `perf.meeting`, `perf-library-fixture`, `perf-replay-meeting` or `PerfBridge`: the bridge
+and fixtures are DEBUG only.
+
+## C1 — characterization tests
+
+Safety tests that pass on the unchanged code (seams only, no behaviour change). Each fix later runs
+against them.
+
+- Seams: `AgentSettingsSync` (injectable defaults and folder), `NotesService.automaticJob` and
+  `AutomaticNotesFailures.nextRetryDue` (pure), `RemoteDeletionQueue`, `MeetingJoinMonitor`,
+  `ClipboardHistoryService`, `PermissionNavigatorController`, SC4 `GlobalEventMonitoring` (the three
+  `NSEvent` monitors of `SelectionActionsController` go through it; same masks).
+- Tests: `AgentSettingsSyncTests`, `BrowserCalendarConnectionTimerTests`, `PermissionGuideTrackingTests`,
+  additions to `AgentCommandsTests`, `ClipboardHistoryTests`, `MeetingJoinMonitorTests`,
+  `MeetingSwitchingTests`, `NotesQueueTests`, `RemoteDeletionQueueTests`, `VocabularyLearningTests`;
+  `SpeechGateEquivalenceTests` (DICT-1), `EngineReadinessMatrixTests` (MEET-2),
+  `LibraryCachingCharacterizationTests` + `ReferenceLibrary` (LIB-0), `CalendarRefreshCharacterizationTests`
+  and `CalendarRefreshTodayTests` (CAL-1), `HasTranscriptCharacterizationTests` (LIB-2),
+  `LibrarySearchCharacterizationTests` (LIB-1a), `ClipboardSearchCharacterizationTests` (CLIP-1),
+  `SelectionActionsMonitorCharacterizationTests` (IDLE-5), `BrowserCalendarParsingGoldenTests`,
+  `BrowserEventMemoryTests` + `ReferenceBrowserCalendar` (CAL-4), `LiveTranscriptStoreGoldenTests`,
+  `MeetingTranscriptLinesGoldenTests` + `MeetingReplayGenerator` (MEET-1).
+- Golden values recorded on this code: the DICT-1 gate open/timeout indices per fixture, and the MEET-1
+  SHA-256 of the saved meeting text after every step of the 30-minute replay.
+- Where a spec asked for a hand-captured golden table, the tests compare against a verbatim copy of
+  today's code instead (`Reference*` in `DidunyTests/Support`): the same check, and it stays meaningful
+  after the change.
+- Not in C1, and why: `NotesStoreCharacterizationTests` needs the injectable `NotesService` of IDLE-11,
+  so it lands with NOTE-1 and runs on the code before NOTE-1 first; the cache half of
+  `EngineReadinessMatrixTests` lands with MEET-2 (the type does not exist yet); the LIB-3 archive test
+  needs the archive API that LIB-3 opens, so it lands with LIB-3.
+- Full suite on this commit: XCTest 820, Swift Testing 1 318; only the 6 known environment failures
+  (see Pre-checks). The three C1 classes that needed their expectations fixed
+  (`LibrarySearchCharacterizationTests`, `LiveTranscriptStoreGoldenTests`, `SpeechGateEquivalenceTests`)
+  were run again alone: green.
+
+## Summary per scenario
+
+(filled in at the end)
+
+## Waiting for owner
+
+Steps that need the owner. Work continued with the next independent package in each case.
+
+1. **Permissions and real devices** (no person at the Mac, screen locked, ad-hoc signing): the `meeting`
+   and `silent-dictation` baselines and after-numbers, every "Manual check (DEV app)" step of the specs,
+   and the 5.1 onboarding steps. See Owner checks.
+2. **Real calendars**: CAL-2 / CAL-3 need a check against a real Exchange and Google calendar (they
+   write busy blocks into the user's calendars).
+3. **Release GIF and article** (R1): need screen recording of the real app.
+4. **Features that delete user files** (implemented OFF or not built, waiting for an owner yes):
+   YouTube temp-folder sweep (MOD-3, D-5), deleting backup files (D-12), deleting empty in-progress
+   meeting folders (MEET-4, D-4), deleting AgentResults older than 24 h (D-15).
+
+## Owner checks
+
+- 5.1: grant Accessibility (or its macOS 27 name) and Input Monitoring to "Diduny PermCheck"; check
+  that holding Right Option starts dictation and that auto-paste pastes into TextEdit. Open each of
+  the settings URLs above and confirm the pane exists.
+- `meeting` (600 s, `--minimized` too) and `silent-dictation` scenarios: run
+  `scripts/perf/measure.sh meeting 0 --label <id> --run N` on a Mac with permissions granted to
+  `Diduny DEV`.
+- `typing`, `mouse`, `permission-guide` scenarios (README 2.6): steps are in each item's section below.
+
+## Held items
+
+None yet.
+
+## Stopped items
+
+None yet.
+
+## Found bugs
+
+- `RecordingStorageCompactor.runPass` calls `compactionCandidates()` (O(rows)) twice per compacted file
+  (IDLE-12 / A12 area). Not fixed here.
+- `AutomaticNotesFailures.all` decodes its JSON from UserDefaults on every `isRetryDue` call, once per
+  ready recording per notes scan (IDLE-11 point 3 keeps it in memory).
+
+## Unused code (not removed)
+
+The list X1–X12 in `00-README.md` stays in the code; nothing was deleted. Code that becomes unused after an item is named in that item's section and commit.
+
+## Rows created by measurements
+
+None in the owner's library. `library-large` writes its 3 000 fixture rows only into the separate test identity
+`Diduny Perf` (`ua.com.rmarinsky.diduny.dev.perf`, marker file `perf-fixture.marker`). `meeting` and
+`silent-dictation` were blocked (see Pre-checks), so no rows were created in `Diduny DEV`.

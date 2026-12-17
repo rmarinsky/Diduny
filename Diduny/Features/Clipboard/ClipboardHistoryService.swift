@@ -105,6 +105,9 @@ final class ClipboardHistoryService {
     /// Set by `start()`; a service built active for a test is ticked by hand.
     private var usesTimer = false
 
+    /// The interval the pasteboard is polled at, or nil when nothing polls it. A read-only probe for tests.
+    var activePollInterval: TimeInterval? { timer?.timeInterval }
+
     init(
         store: ClipboardHistoryStore? = nil,
         pasteboard: ClipboardPasteboard? = nil,

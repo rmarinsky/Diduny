@@ -14,7 +14,10 @@ final class AgentSettingsSync {
     static let shared = AgentSettingsSync()
 
     private let logger = Logger(subsystem: "ua.com.rmarinsky.diduny", category: "Agents")
-    private let url = AgentSettings.fileURL(bundleIdentifier: Bundle.main.bundleIdentifier ?? "ua.com.rmarinsky.diduny")
+    private let url: URL
+    private let settings: SettingsStorage
+    private let defaults: UserDefaults
+    private let debounce: TimeInterval
     private let lastWrittenKey = "agents.settingsFile.lastWritten"
     private var source: DispatchSourceFileSystemObject?
     private var defaultsObserver: NSObjectProtocol?
@@ -23,6 +26,18 @@ final class AgentSettingsSync {
     private var lastProblems: [String] = []
 
     var fileURL: URL { url }
+
+    init(
+        url: URL = AgentSettings.fileURL(bundleIdentifier: Bundle.main.bundleIdentifier ?? "ua.com.rmarinsky.diduny"),
+        settings: SettingsStorage = .shared,
+        defaults: UserDefaults = .standard,
+        debounce: TimeInterval = 0.3
+    ) {
+        self.url = url
+        self.settings = settings
+        self.defaults = defaults
+        self.debounce = debounce
+    }
 
     func start() {
         // An edit made while Diduny was closed differs from what Diduny last wrote.
@@ -39,11 +54,20 @@ final class AgentSettingsSync {
         }
     }
 
+    /// Stops watching (tests; the app keeps it running).
+    func stop() {
+        source?.cancel()
+        source = nil
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+        defaultsObserver = nil
+        pendingCheck?.cancel()
+        pendingCheck = nil
+    }
+
     // MARK: - Values
 
     /// Current values from SettingsStorage, as JSON values.
-    static func currentValues() -> [String: Any] {
-        let storage = SettingsStorage.shared
+    static func currentValues(_ storage: SettingsStorage = .shared) -> [String: Any] {
         return [
             "whisperPrompt": storage.whisperPrompt,
             "whisperLanguage": storage.whisperLanguage,
@@ -62,8 +86,7 @@ final class AgentSettingsSync {
 
     /// Writes one validated value through SettingsStorage, so the app reacts as if the user
     /// changed it in Settings.
-    static func apply(_ name: String, _ value: Any) {
-        let storage = SettingsStorage.shared
+    static func apply(_ name: String, _ value: Any, storage: SettingsStorage = .shared) {
         switch name {
         case "whisperPrompt": if let text = value as? String { storage.whisperPrompt = text }
         case "whisperLanguage": if let code = value as? String { storage.whisperLanguage = code }
@@ -84,12 +107,12 @@ final class AgentSettingsSync {
 
     /// Validates every key of an edited file and applies the valid ones that differ.
     /// Returns the problems, one line each.
-    static func applyEdits(_ settings: [String: Any], current: [String: Any]) -> [String] {
+    static func applyEdits(_ settings: [String: Any], current: [String: Any], storage: SettingsStorage = .shared) -> [String] {
         var problems: [String] = []
         for (name, raw) in settings {
             switch AgentSettings.validate(name, raw) {
             case let .success(value):
-                if !Self.same(value, current[name]) { apply(name, value) }
+                if !Self.same(value, current[name]) { apply(name, value, storage: storage) }
             case let .failure(error):
                 problems.append(error.description)
             }
@@ -105,25 +128,25 @@ final class AgentSettingsSync {
     // MARK: - File
 
     private var lastWritten: Data? {
-        get { UserDefaults.standard.data(forKey: lastWrittenKey) }
-        set { UserDefaults.standard.set(newValue, forKey: lastWrittenKey) }
+        get { defaults.data(forKey: lastWrittenKey) }
+        set { defaults.set(newValue, forKey: lastWrittenKey) }
     }
 
     private func applyFile() {
         guard let data = try? Data(contentsOf: url) else { return writeFile() }
         guard data != lastWritten else { return }
-        guard let settings = AgentSettings.readSettings(at: url) else {
+        guard let edited = AgentSettings.readSettings(at: url) else {
             lastProblems = ["The file is not valid JSON with a \"settings\" object, so it was rewritten with the settings in use."]
             logger.error("Agent settings file was not readable; rewriting it")
             return writeFile()
         }
-        lastProblems = Self.applyEdits(settings, current: Self.currentValues())
+        lastProblems = Self.applyEdits(edited, current: Self.currentValues(settings), storage: settings)
         if !lastProblems.isEmpty { logger.info("Agent settings: \(self.lastProblems.count) values ignored") }
         writeFile()
     }
 
     private func writeFile() {
-        let data = AgentSettings.fileData(settings: Self.currentValues(), problems: lastProblems)
+        let data = AgentSettings.fileData(settings: Self.currentValues(settings), problems: lastProblems)
         guard data != (try? Data(contentsOf: url)) else {
             // Setting UserDefaults posts didChangeNotification, which calls this again, so only
             // a real change may write it.
@@ -168,6 +191,6 @@ final class AgentSettingsSync {
             if fileChanged { applyFile() } else { writeFile() }
         }
         pendingCheck = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + debounce, execute: work)
     }
 }

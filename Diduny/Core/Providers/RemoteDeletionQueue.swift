@@ -35,6 +35,8 @@ actor RemoteDeletionQueue {
     private let onAuthFailure: @Sendable (String) -> Void
     private var notifiedProviders: Set<String> = []
     private(set) var pending: [PendingRemoteDelete]
+    /// True while a delete still waits for its retry.
+    var hasPending: Bool { !pending.isEmpty }
 
     init(
         fileURL: URL,

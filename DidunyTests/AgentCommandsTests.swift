@@ -208,4 +208,29 @@ struct AgentCommandsTests {
         #expect(result.ok)
         #expect(words == ["Diduny"])
     }
+
+    // MARK: - agent_status.json (IDLE-8 safety net, written against today's API)
+
+    @Test func writeStatusListsWorkAndRewritesOnlyOnChange() throws {
+        let f = try fixture()
+        let center = center(f)
+        let statusURL = f.folder.appendingPathComponent(AgentCommandProtocol.statusFile)
+        let board = ProcessingBoard.shared
+        defer { board.finish(f.id, kind: .transcription) }
+        board.start(f.id, kind: .transcription, lane: .cloud)
+        center.writeStatus()
+        let first = try AgentCommandProtocol.decoder.decode(AgentCommandProtocol.Status.self, from: Data(contentsOf: statusURL))
+        #expect(first.working.map(\.recordingID).contains(f.id))
+        let written = try FileManager.default.attributesOfItem(atPath: statusURL.path)[.modificationDate] as? Date
+        // Nothing changed: the file is not written again.
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1)], ofItemAtPath: statusURL.path)
+        center.writeStatus()
+        let untouched = try FileManager.default.attributesOfItem(atPath: statusURL.path)[.modificationDate] as? Date
+        #expect(untouched == Date(timeIntervalSince1970: 1))
+        #expect(written != nil)
+        board.finish(f.id, kind: .transcription)
+        center.writeStatus()
+        let after = try AgentCommandProtocol.decoder.decode(AgentCommandProtocol.Status.self, from: Data(contentsOf: statusURL))
+        #expect(!after.working.map(\.recordingID).contains(f.id))
+    }
 }

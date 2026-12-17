@@ -501,4 +501,96 @@ final class MeetingJoinMonitorTests: XCTestCase {
             [.zoom]
         )
     }
+
+    // MARK: - IDLE-1 / IDLE-2 safety (pass on the 1 s poll)
+
+    /// Runs a started monitor on a fake clock: every injected sleep advances one fake second.
+    private func runStarted(
+        seconds: Int,
+        signals: @escaping (Int) -> [MeetingSignal]
+    ) async -> (monitor: MeetingJoinMonitor, events: [(tick: Int, event: MeetingPresenceEvent)]) {
+        let startedAt = Date(timeIntervalSince1970: 7000)
+        var tick = 0
+        var events: [(tick: Int, event: MeetingPresenceEvent)] = []
+        let monitor = MeetingJoinMonitor(
+            snapshot: { signals(tick) },
+            now: { startedAt.addingTimeInterval(TimeInterval(tick)) },
+            sleep: { seconds in
+                tick += Int(seconds.rounded(.up))
+                if tick >= 1000 { throw CancellationError() }
+            }
+        )
+        monitor.start { events.append((tick, $0)) }
+        for _ in 0 ..< 20000 where tick < seconds {
+            await Task.yield()
+        }
+        return (monitor, events)
+    }
+
+    private func withSuggestionsOn(_ body: () async -> Void) async {
+        let key = "meetingSuggestionsEnabled"
+        let storedValue = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let storedValue {
+                UserDefaults.standard.set(storedValue, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+        }
+        SettingsStorage.shared.meetingSuggestionsEnabled = true
+        await body()
+    }
+
+    private var zoomSignal: MeetingSignal {
+        MeetingSignal(client: .zoom, source: .native, isInputActive: true, isOutputActive: true,
+                      hasCallWindow: false, isFrontmostCallWindow: false)
+    }
+
+    func test_promptedSessionStaysAliveWhileScansSeeTheCall() async {
+        await withSuggestionsOn {
+            let signal = zoomSignal
+            let run = await runStarted(seconds: 40) { _ in [signal] }
+            defer { run.monitor.stop() }
+            let joined = run.events.filter { if case .joined = $0.event { return true }; return false }
+            let ended = run.events.filter { if case .ended = $0.event { return true }; return false }
+            XCTAssertEqual(joined.count, 1)
+            XCTAssertEqual(ended.count, 0)
+            XCTAssertTrue(run.monitor.isCallActive)
+        }
+    }
+
+    func test_endedFiresThirtySecondsAfterLastValidScan() async {
+        await withSuggestionsOn {
+            let signal = zoomSignal
+            let run = await runStarted(seconds: 45) { tick in tick <= 10 ? [signal] : [] }
+            defer { run.monitor.stop() }
+            let ended = run.events.filter { if case .ended = $0.event { return true }; return false }
+            XCTAssertEqual(ended.count, 1)
+            XCTAssertEqual(ended.first?.tick, 40, "ended comes at the first scan 30 s after the last valid one")
+        }
+    }
+
+    func test_windowsAreReadOnlyWhenASupportedAppHasAudio() async {
+        var windowReads = 0
+        let readWindows: () async -> [MeetingWindowSnapshot] = {
+            windowReads += 1
+            return []
+        }
+        func scan(_ processes: [MeetingAudioProcessSnapshot], supports: Bool = true, input: Bool = false)
+            -> MeetingJoinMonitor.CoreAudioScan
+        {
+            MeetingJoinMonitor.CoreAudioScan(processes: processes, supportsProcessActivity: supports, systemInputActive: input)
+        }
+
+        let spotify = MeetingAudioProcessSnapshot(bundleIdentifier: "com.spotify.client", isInputActive: false, isOutputActive: true)
+        _ = await MeetingJoinMonitor.captureSignals(readAudio: { scan([spotify]) }, readWindows: readWindows)
+        XCTAssertEqual(windowReads, 0)
+
+        let chrome = MeetingAudioProcessSnapshot(bundleIdentifier: "com.google.Chrome", isInputActive: false, isOutputActive: true)
+        _ = await MeetingJoinMonitor.captureSignals(readAudio: { scan([chrome]) }, readWindows: readWindows)
+        XCTAssertEqual(windowReads, 1)
+
+        _ = await MeetingJoinMonitor.captureSignals(readAudio: { scan([], supports: false, input: false) }, readWindows: readWindows)
+        XCTAssertEqual(windowReads, 1)
+    }
 }

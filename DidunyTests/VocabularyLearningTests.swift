@@ -102,6 +102,28 @@ final class VocabularyLearningTests {
         #expect(store.extras.pending.isEmpty)
     }
 
+    // MARK: - IDLE-7 safety (the evidence file is written today on each sighting)
+
+    @Test("counters survive a relaunch")
+    func countersSurviveARelaunch() {
+        let first = makeStore()
+        typed(first, "Supabase", times: 2)
+        let relaunched = makeStore()
+        clock += 86400
+        typed(relaunched, "Supabase", times: 1)
+        #expect(box.settings.speechVocabularyTerms == ["Supabase"])
+    }
+
+    @Test("the evidence file holds the counters")
+    func evidenceFileHoldsTheCounters() throws {
+        let store = makeStore()
+        typed(store, "Supabase", times: 2)
+        let data = try Data(contentsOf: directory.appendingPathComponent("vocabulary_evidence.json"))
+        let counters = try JSONDecoder().decode([String: VocabularyCounter].self, from: data)
+        let counter = try #require(counters.values.first { $0.spelling == "Supabase" })
+        #expect(counter.count == 2)
+    }
+
     @Test("undo: proposed at 3, but not when the fix gave a real word")
     func undoSignal() {
         known = ["привіт"]

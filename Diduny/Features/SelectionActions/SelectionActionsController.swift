@@ -59,6 +59,7 @@ final class SelectionActionsController {
     }
 
     private let settings: SettingsStorage
+    private let monitors: GlobalEventMonitoring
     private let model = SelectionActionsModel()
     private var monitor: Any?
     private var localMonitor: Any?
@@ -96,25 +97,26 @@ final class SelectionActionsController {
     /// Each show and hide takes a new number, so a finished fade-out of an old button drops itself.
     private var generation = 0
 
-    init(settings: SettingsStorage = .shared) {
+    init(settings: SettingsStorage = .shared, monitors: GlobalEventMonitoring = NSEventMonitoring()) {
         self.settings = settings
+        self.monitors = monitors
     }
 
     func start() {
         guard monitor == nil else { return }
-        monitor = NSEvent.addGlobalMonitorForEvents(
-            matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown, .scrollWheel]
+        monitor = monitors.addGlobal(
+            [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown, .scrollWheel]
         ) { [weak self] event in
             MainActor.assumeIsolated { self?.handleMouse(event) }
         }
         // The live panel's transcript: a global monitor never sees Diduny's own windows.
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
+        localMonitor = monitors.addLocal([.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
             if event.window is EdgeCommandPanel {
                 MainActor.assumeIsolated { self?.handleMouse(event, inDiduny: true) }
             }
             return event
         }
-        keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
+        keyMonitor = monitors.addGlobal([.keyDown, .flagsChanged]) { [weak self] event in
             MainActor.assumeIsolated { self?.handleKeyForSelection(event) }
         }
         // Another app or Space: the selection the button belongs to is no longer in front.

@@ -142,6 +142,53 @@ struct NotesQueueTests {
 
     // MARK: - Fix 8: failed automatic notes retry with growing pauses, then stop
 
+    // MARK: - IDLE-11 safety: the scan decision and the next retry time (pure)
+
+    @Test func tickCandidatesMatchToday() {
+        let since = Date(timeIntervalSince1970: 500)
+        func job(_ recording: Recording, hasNote: Bool = false, state: NotesService.JobState? = nil, retryDue: Bool = true,
+                 meeting: NotesMeetingTiming = .afterRecording, voice: NotesVoiceTiming = .over2) -> Bool? {
+            NotesService.automaticJob(for: recording, hasNote: hasNote, state: state, retryDue: retryDue,
+                                      meetingTiming: meeting, voiceTiming: voice,
+                                      meetingSince: since, voiceSince: since)?.waitsForIdle
+        }
+        let meeting = recording()
+        #expect(job(meeting) == false)
+        #expect(job(meeting, meeting: .whenIdle) == true)
+        #expect(job(meeting, meeting: .onRequest) == nil)
+        #expect(job(meeting, hasNote: true) == nil)
+        #expect(job(meeting, state: .failed("x")) == nil)
+        #expect(job(meeting, retryDue: false) == nil)
+        #expect(job(recording(processedAt: Date(timeIntervalSince1970: 100))) == nil, "transcribed before notes were on")
+        #expect(job(recording(text: nil)) == nil, "no transcript")
+
+        func voice(_ seconds: TimeInterval) -> Recording {
+            Recording(id: UUID(), createdAt: Date(), type: .voice, audioFileName: "v.m4a", durationSeconds: seconds,
+                      fileSizeBytes: 10, status: .transcribed, transcriptionText: "Hello.",
+                      processedAt: Date(timeIntervalSince1970: 1000), sourceDevice: nil)
+        }
+        let long = voice(600)
+        let short = voice(60)
+        #expect(job(long) == false)
+        #expect(job(short) == nil, "too short")
+        #expect(job(long, voice: .onRequest) == nil)
+        #expect(job(long, voice: .over5) == false)
+    }
+
+    @Test func nextRetryDueIsTheEarliestFailurePlusItsDelay() {
+        let t0 = Date(timeIntervalSince1970: 10000)
+        typealias Failure = AutomaticNotesFailures.Failure
+        #expect(AutomaticNotesFailures.nextRetryDue([:], now: t0) == nil)
+        let failures: [UUID: Failure] = [
+            UUID(): Failure(failedAt: t0, attempts: 1),                          // due t0 + 300
+            UUID(): Failure(failedAt: t0.addingTimeInterval(-500), attempts: 2), // due t0 + 100
+            UUID(): Failure(failedAt: t0.addingTimeInterval(-9000), attempts: AutomaticNotesFailures.maxAttempts),
+        ]
+        #expect(AutomaticNotesFailures.nextRetryDue(failures, now: t0) == t0.addingTimeInterval(100))
+        let exhausted: [UUID: Failure] = [UUID(): Failure(failedAt: t0, attempts: AutomaticNotesFailures.maxAttempts)]
+        #expect(AutomaticNotesFailures.nextRetryDue(exhausted, now: t0) == nil)
+    }
+
     @Test func failedAutomaticNotesBackOffAndStop() throws {
         let suite = "NotesQueueTests-\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
