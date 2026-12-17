@@ -739,6 +739,53 @@ struct MeetingAudioFanOutTests {
     }
 }
 
+extension MeetingAudioFanOutTests {
+    @MainActor
+    @Test("MEET-3: a steady level reaches the sink a few times, silence once, and 0 at the end")
+    func levelPumpSkipsUnchangedLevels() async throws {
+        let fanOut = MeetingAudioFanOut()
+        var seen: [Float] = []
+        fanOut.deliver(Self.tone(Int16.max / 10))
+        let task = MeetingAudioFanOut.startLevelPump(fanOut, interval: .milliseconds(5)) { seen.append($0) }
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(seen.count <= 3)
+        #expect(seen.contains { $0 > 0.5 })
+        let beforeSilence = seen.count
+        fanOut.deliver(Self.tone(0))
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(seen[beforeSilence...].filter { $0 == 0 }.count == 1)
+        task.cancel()
+        await task.value
+        #expect(seen.last == 0)
+    }
+
+    @Test("MEET-3: a change above 0.01 passes, a smaller one does not")
+    func levelPumpPassesSmallChangesAboveThreshold() {
+        #expect(MeetingAudioFanOut.shouldSend(0.30, after: nil))
+        #expect(!MeetingAudioFanOut.shouldSend(0.305, after: 0.30))
+        #expect(MeetingAudioFanOut.shouldSend(0.32, after: 0.30))
+        #expect(MeetingAudioFanOut.shouldSend(0, after: 0.005))
+        #expect(!MeetingAudioFanOut.shouldSend(0, after: 0))
+    }
+}
+
+/// MEET-3: the panel meter is not written while the panel is minimized, and comes back at once.
+@MainActor
+struct DictationOverlayControllerLevelTests {
+    @Test func minimizedPanelKeepsTheMeterAtZeroAndRestoreShowsTheLatestLevel() {
+        var minimized = true
+        let controller = DictationOverlayController(isMinimized: { minimized })
+        controller.updateAudioLevel(0.6)
+        controller.updateAudioLevel(0.7)
+        #expect(controller.store.audioLevel == 0)
+        minimized = false
+        controller.restoreAudioLevel()
+        #expect(controller.store.audioLevel == 0.7)
+        controller.updateAudioLevel(0.4)
+        #expect(controller.store.audioLevel == 0.4)
+    }
+}
+
 @MainActor
 struct LiveTranscriptCommitTests {
     @Test("Whisper's provisional text stays at a cut and the next batch does not replace it")

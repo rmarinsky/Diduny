@@ -242,6 +242,7 @@ final class EdgeCommandPanelController: NSObject {
         guard model?.isLiveFeedbackMinimized == true else { return }
         liveFeedbackRestoredByUser = true
         model?.isLiveFeedbackMinimized = false
+        DictationOverlayController.shared.restoreAudioLevel()
         refreshTabRootView()
         showLiveFeedback(mode: DictationOverlayController.shared.store.mode)
     }

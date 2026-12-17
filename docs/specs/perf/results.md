@@ -25,7 +25,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | CAL-4 | Browser calendar: skip unchanged AX walks, cheaper parsing, bounded memory | medium | — | idle (browser calendar) | 7 | todo |
 | MEET-1 | Live meeting panel cost stays flat over a 3-hour meeting | medium | LiveTranscriptStore cache, T2 | live-replay | 7 | todo |
 | MEET-2 | EngineReadinessCache: no Keychain or Speech probe per view body | medium | — | meeting, settings-open | 6 | todo |
-| MEET-3 | Meeting level meter: one threshold, nothing while minimized | low | — | meeting --minimized | 4 | todo |
+| MEET-3 | Meeting level meter: one threshold, nothing while minimized | low | — | meeting --minimized | 4 | done |
 | MEET-4 | Meeting capture releases everything when start or stop fails | medium | — | none (tests) | 5 | todo |
 | MEET-5 | Coalesce live tokens in meeting translation without changing saved text | medium | MEET-1 | meeting (translate) | 7 | todo |
 | MEET-6 | Measure ScreenCaptureKit vs Core Audio process tap (no switch) | low | — | audio-playing + bench | after 7 | todo |
@@ -292,6 +292,27 @@ against them.
 - Measure: idle 300 s, 1 run after IDLE-12, IDLE-11 and SET-4 (`idle-553f0540c4-SET-4.txt`): cpu_avg_app 0.62 → 0.53; wakeups/s app 4.12 → 0.81 against baseline r2 (same coreaudiod state, 342/s), 1.09 after IDLE-3; footprint end 58.0 → 56.9 MB; busy_main 2 samples (clipboard poll). The coreaudiod flag in compare.sh is the Mac, as before.
 - Owner checks: spec 6 (page open and untouched 10 s → Elapsed stays 0:00; typing ticks; a mistake ticks
   Fix time; completion freezes; Reset zeros) and the `typing` scenario (owner-only in the README).
+
+## MEET-3 — Meeting level meter: one threshold, nothing while minimized
+
+- Assumptions: `@Observable` notifies on every write, also of an equal value, so a 20/s pump re-rendered
+  the panel 20 times a second, in silence and while minimized. The dictation meter already uses a 0.01
+  threshold. `DictationOverlayController` is not `@Observable`, so its new stored level needs no
+  `@ObservationIgnored`.
+- Change: `MeetingAudioFanOut.startLevelPump` sends a level only when it moved by more than 0.01, the first
+  value, and silence (0) once; the last value is still 0 (`shouldSend(_:after:)`, `levelThreshold`).
+  `DictationOverlayController.updateAudioLevel` keeps the newest level and writes 0 once while the panel
+  is minimized (the edge tab shows no meter); `restoreAudioLevel()` shows the newest level as soon as the
+  panel is restored (owner note U18). The minimized check is injected (`isMinimized:`) for tests. The
+  notch meter is unchanged.
+- Tests: `MeetingSwitchingTests` (`levelPumpReachesSink`; safety net `levelPumpDeliversSilenceAsZero`,
+  C1), `MeetingAudioFanOutTests` `levelPumpSkipsUnchangedLevels`, `levelPumpPassesSmallChangesAboveThreshold`;
+  `DictationOverlayControllerLevelTests.minimizedPanelKeepsTheMeterAtZeroAndRestoreShowsTheLatestLevel`
+  (same file).
+- Guard: passes.
+- Measure: `meeting --minimized` needs Screen Recording permission (blocked here, see baseline) → owner.
+- Owner checks: spec 6.1–6.3 (meter moves and drops to 0 when audio pauses; restore after 30 s minimized
+  shows the level at once; notch meter as before) and the `meeting --minimized` numbers.
 
 ## Summary per scenario
 
