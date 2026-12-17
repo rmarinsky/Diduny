@@ -52,7 +52,7 @@ machine described in `baseline.md`; `compare.sh` compares medians of 3 runs agai
 | NOTE-1 | Notes: index by recording id; debounced checkbox write | low / medium | LIB-0, SC1 | library-large | 7 | A-done/B-held |
 | LIB-4 | Row edits sync only the changed row | medium | NOTE-1 | library-large | 8 | todo |
 | LIB-6 | Long transcripts in a read-only TextKit 2 text view | medium | — | library-large | 7 | todo |
-| CLIP-1 | Clipboard page and history palette | low | — | idle (clipboard page) | 7 | todo |
+| CLIP-1 | Clipboard page and history palette | low | — | idle (clipboard page) | 7 | done |
 | SET-1 | Settings and library views do no work in init / body | low-medium | LIB-0, LIB-3 | settings-open | 7 | todo |
 | SET-2 | Permission guide tracking loop | low | — | permission-guide (owner) | 4 | done |
 | SET-3 | Audio settings mic test | low-medium | — | settings-open | 4 | done |
@@ -813,6 +813,29 @@ against them.
   `library-large` window has no notes step, so there is no scenario number. The next idle checkpoint (item 29)
   includes it.
 - Owner checks: spec 6 belongs to part B.
+
+## CLIP-1 — Clipboard page and history palette
+
+- Commits: safety net in the characterization commit (`e84d1be7` `ClipboardSearchCharacterizationTests`
+  `searchEquivalence_onGeneratedEntries`: 5 000 generated entries × 288 queries × every filter against a copy of
+  today's `days(...)`, green on the unchanged code), the fix.
+- Change: `ClipboardHistoryStore.entriesRevision` (+1 on every change of `entries`) and an in-memory search key per
+  entry (never on disk: the caption is localized); `ClipboardPageModel.days` is a memo keyed by revision, filter,
+  query and today, so a "Copied" flash re-renders without regrouping; `HistoryPaletteModel.entries` is a memo by
+  revision and query, so selection and Up/Down read it; the palette preview decodes the image at the size it is
+  shown with `ImageThumbnailLoader` (ImageIO thumbnail, off the main actor) and drops a decode for a row left
+  behind. Store format, retention and caps unchanged.
+- P-04-3 (select a hovered row after an 80 ms rest) is not in `00-README.md` §6: the spec's fallback keeps
+  immediate hover selection; listed under Waiting for owner.
+- Tests: `ClipboardCachingTests` (page days equal the reference through the memo; 10 reads → 1 build, a Copied
+  flash → 0, a new capture → 1; 100 palette moves → 1 filter; a 4000×3000 PNG decodes to ≤ 1200 px, a text file
+  to nil), the safety net, `ClipboardHistoryTests`, `HistoryPaletteWindowTests` (4 suites, 59 Swift Testing
+  tests, green).
+- Guard: passes; allowlist −1 stale line (`image-full-decode` palette preview).
+- Measure: `clipboard` (Perf identity, 120 s, 200 copies at 2/s then the page opens, 1 run each; before = the LIB-1a build): `cpu_avg_app` 0.41 → 0.43, `cpu_max_app` 4.7 → 6.6, wakeups 0 → 0, footprint 277.8 MB both, `busy_main_samples` 0 → 0 (after the `reduce_sample.py` fix; the old reducer printed 1863 for the after run, all of it run-loop waits), compare.sh `verdict=ok`. The scenario has 200 short texts and no typing or image sweep, so it cannot show the memo or thumbnail gains; no regression. The system clipboard holds the last generated text after a run, so the agent cleared it.
+- Owner checks: spec 6 (type a query letter by letter on a few hundred entries; an app name finds its copies;
+  sweep the pointer over 20 image rows in the palette → memory about flat; rest on a row → it selects and shows
+  the image; arrow keys as before).
 
 ## Summary per scenario
 

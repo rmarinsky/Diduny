@@ -31,7 +31,6 @@ global-monitor|Diduny/Features/EdgeCommandPanel/EdgeCommandPanelController.swift
 image-full-decode|Diduny/Features/Clipboard/ClipboardMenuList.swift|image = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
 image-full-decode|Diduny/Features/Clipboard/ClipboardView.swift|image = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
 image-full-decode|Diduny/Features/HistoryPalette/HistoryPaletteView.swift|image = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
-image-full-decode|Diduny/Features/HistoryPalette/HistoryPaletteView.swift|let loaded = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: imageURL) }.value
 launchservices-in-view|Diduny/Features/Settings/AccountSignInView.swift|} else if let mailto = URL(string: "mailto:"), let app = NSWorkspace.shared.urlForApplication(toOpen: mailto) {
 launchservices-in-view|Diduny/Features/Settings/Typing/TypingSettingsModel.swift|guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
 meeting-segments-write|Diduny/Core/Models/JobModels.swift|self.segments = segments

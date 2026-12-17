@@ -252,6 +252,7 @@
 		5CC5754191FB75CCCB6336B0 /* MeetingLiveLibraryRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 182AC9A53900248957496A43 /* MeetingLiveLibraryRowTests.swift */; };
 		5CDE731642A1373BAB6AB017 /* PickerMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 590A8BDF972CD5FCDB6259E0 /* PickerMenu.swift */; };
 		5D47A6C97F9794C2AC9C478F /* PapugaKit in Frameworks */ = {isa = PBXBuildFile; productRef = 9C3ACF28459D248CD332575A /* PapugaKit */; };
+		5D84085F188B05253B302DF5 /* ClipboardCachingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2787528B0592288F5F5D6FB9 /* ClipboardCachingTests.swift */; };
 		5E19BD971514D120D45C56FE /* Banner.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB79067AA8AF06A01E737F48 /* Banner.swift */; };
 		5E4781AFF2D1395A449B8366 /* CalendarRefreshPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6027CEB9C594E45C7E9919D8 /* CalendarRefreshPolicyTests.swift */; };
 		5EF72F7CCFA2429B1F12F670 /* LocalModelStores.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA42A72CD979B12E31C18978 /* LocalModelStores.swift */; };
@@ -273,6 +274,7 @@
 		6714EFD87502A88E18B6F7EE /* UsageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A09F4B066D5CA8FBA776EB /* UsageService.swift */; };
 		6741A99926DFFEA67F1EBC20 /* LiveModesSettingsSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D2862ECA7B550F1E8D49AFC /* LiveModesSettingsSource.swift */; };
 		68907D48DCFBA4174CB50D8D /* RecordingTrimNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 264384B85BF3DDB51B80093F /* RecordingTrimNavigation.swift */; };
+		69146B9CEC0985FD879E9C8E /* ImageThumbnailLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22FDE64731EADD3BD44AAF84 /* ImageThumbnailLoader.swift */; };
 		6947A364CF4E8E1A7AC3018C /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31E7F6FB04A54A9F5A3F9A8F /* AuthService.swift */; };
 		6B51BF4552C63B1101E75D9B /* elevenlabs-meeting.plist in Resources */ = {isa = PBXBuildFile; fileRef = 913C2902DBD068F606ADD842 /* elevenlabs-meeting.plist */; };
 		6B541509BA62F8B7B86C3CC9 /* AccountMergeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 597B43DDFC01F1D8B1C89B33 /* AccountMergeSheet.swift */; };
@@ -858,6 +860,7 @@
 		22A436A9766F14D32C5BF6EB /* VoiceProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceProfileStore.swift; sourceTree = "<group>"; };
 		22C51B7D0DA1E1D7A2E828FC /* MeetingJoinMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingJoinMonitor.swift; sourceTree = "<group>"; };
 		22ECCCBC345EE579CFE2AD5F /* InProgressRecordingStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InProgressRecordingStoreTests.swift; sourceTree = "<group>"; };
+		22FDE64731EADD3BD44AAF84 /* ImageThumbnailLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageThumbnailLoader.swift; sourceTree = "<group>"; };
 		23817C14EEF281B536DD90D9 /* ShortcutCaptureField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutCaptureField.swift; sourceTree = "<group>"; };
 		23E0F88540ECD8E447C630B8 /* AudioUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioUITests.swift; sourceTree = "<group>"; };
 		240A2ED0C6271BB4D961EC86 /* ProcessPipeRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessPipeRunner.swift; sourceTree = "<group>"; };
@@ -875,6 +878,7 @@
 		268D49F3DE850563CE2C0032 /* CalendarConnectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarConnectionTests.swift; sourceTree = "<group>"; };
 		26EB5CB0C15E2F11E1B556B1 /* BenchmarkEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkEngines.swift; sourceTree = "<group>"; };
 		2752BC326A64A4F46EE3724E /* DidunyFloatingShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DidunyFloatingShell.swift; sourceTree = "<group>"; };
+		2787528B0592288F5F5D6FB9 /* ClipboardCachingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardCachingTests.swift; sourceTree = "<group>"; };
 		288F8771F07733A21757F037 /* OverviewTypingAndUpdateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewTypingAndUpdateTests.swift; sourceTree = "<group>"; };
 		29443D743A90EE086932BADD /* SettingsLineRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLineRow.swift; sourceTree = "<group>"; };
 		298751E978154202F71D6B8D /* CalendarMeeting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarMeeting.swift; sourceTree = "<group>"; };
@@ -2331,6 +2335,7 @@
 				332BBD8E4C8417B91DC57137 /* HistoryPaletteModel.swift */,
 				EED41A85ABE10582EF485F5D /* HistoryPaletteView.swift */,
 				9357A98372102BF3B285A2AD /* HistoryPaletteWindowController.swift */,
+				22FDE64731EADD3BD44AAF84 /* ImageThumbnailLoader.swift */,
 			);
 			path = HistoryPalette;
 			sourceTree = "<group>";
@@ -2369,6 +2374,7 @@
 				A9FCE5F140EB5B3D73368A0A /* CalendarMeetingTests.swift */,
 				3300184C8763DBFCC64B7856 /* CalendarRefreshCharacterizationTests.swift */,
 				6027CEB9C594E45C7E9919D8 /* CalendarRefreshPolicyTests.swift */,
+				2787528B0592288F5F5D6FB9 /* ClipboardCachingTests.swift */,
 				4B3844C40D10D1789CF6D466 /* ClipboardHistoryTests.swift */,
 				C90A152951D0A33AEC823BD9 /* ClipboardSearchCharacterizationTests.swift */,
 				3FFDC10EF23A7387DE6194F7 /* ClipboardSyntheticEventTests.swift */,
@@ -3064,6 +3070,7 @@
 				48D234DA0A725C503B5DEA75 /* HistoryPaletteView.swift in Sources */,
 				B11EF2458AEAF401E1A03FD2 /* HistoryPaletteWindowController.swift in Sources */,
 				D6203B3BADF3AA7E40186F11 /* HotkeyService.swift in Sources */,
+				69146B9CEC0985FD879E9C8E /* ImageThumbnailLoader.swift in Sources */,
 				4F524DAA20F9810670C48ECB /* ImportedMediaAudioPreparer.swift in Sources */,
 				BBADC47A055725DC6323CDF5 /* InProgressRecordingManifest.swift in Sources */,
 				E49E98100BDACA9804603BC6 /* InProgressRecordingStore.swift in Sources */,
@@ -3393,6 +3400,7 @@
 				D9FB87AB83AD61ABFEA2AAD4 /* CalendarMeetingTests.swift in Sources */,
 				2D71245CD9DC669A8AB13CCD /* CalendarRefreshCharacterizationTests.swift in Sources */,
 				5E4781AFF2D1395A449B8366 /* CalendarRefreshPolicyTests.swift in Sources */,
+				5D84085F188B05253B302DF5 /* ClipboardCachingTests.swift in Sources */,
 				0EDB8B66DD6C96FA44870EEF /* ClipboardHistoryTests.swift in Sources */,
 				BA964C22BF55638FD7E62EED /* ClipboardSearchCharacterizationTests.swift in Sources */,
 				D61B60BE590D49726576C421 /* ClipboardSyntheticEventTests.swift in Sources */,
