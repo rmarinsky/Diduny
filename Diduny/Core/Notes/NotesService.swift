@@ -22,11 +22,27 @@ final class NotesStore {
     /// replace notes that are still on disk.
     private var isWritable = true
     private let fileURL: URL
+    /// NOTE-1 part B (`perfDebouncedNoteWrites`, off by default): checkbox ticks reach the file up to `tickDelay`
+    /// later, one write per burst. nil while the flag is off: every tick is written before `setDone` returns.
+    @ObservationIgnored private var tickWriter: DebouncedFileWriter?
+    @ObservationIgnored private let ticks = TickState()
 
-    init(directory: URL? = nil) {
+    init(
+        directory: URL? = nil,
+        debouncedTicks: Bool? = nil,
+        tickDelay: TimeInterval = 0.5,
+        tickScheduler: DelayScheduler = TaskDelayScheduler(),
+        tickFileSystem: DebouncedFileSystem = .live
+    ) {
         let appDirectory = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
             .first!.appendingPathComponent(Bundle.main.bundleIdentifier ?? "Diduny")
         fileURL = appDirectory.appendingPathComponent("notes.json")
+        defer {
+            ticks.reset(to: notes)
+            if debouncedTicks ?? SettingsStorage.shared.perfDebouncedNoteWrites {
+                tickWriter = makeTickWriter(delay: tickDelay, scheduler: tickScheduler, fileSystem: tickFileSystem)
+            }
+        }
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -87,8 +103,66 @@ final class NotesStore {
               let itemIndex = notes[noteIndex].actionItems.firstIndex(where: { $0.id == item }) else { return }
         var next = notes
         next[noteIndex].actionItems[itemIndex].done = done
+        if let tickWriter {
+            // NOTE-1 B: memory first, the file within `tickDelay`; a failed write puts the checkbox back.
+            guard isWritable else { return }
+            notes = next
+            let state = ticks
+            state.changed(next)
+            tickWriter.schedule { try state.dataForWrite() }
+            return
+        }
         try? commit(next)
         // The checkbox snaps back; lastError says why.
+    }
+
+    /// Writes a waiting checkbox tick now (NOTE-1 B). On failure memory goes back to the file's state.
+    func flushPendingTicks() throws {
+        guard let tickWriter else { return }
+        do {
+            try tickWriter.flush()
+        } catch {
+            notes = ticks.written
+            lastError = String(localized: "Diduny could not save the notes: \(error.localizedDescription)")
+            throw error
+        }
+    }
+
+    private func makeTickWriter(delay: TimeInterval, scheduler: DelayScheduler, fileSystem: DebouncedFileSystem) -> DebouncedFileWriter {
+        let state = ticks
+        let written = DebouncedFileSystem(
+            write: { [weak self] data, url in
+                try fileSystem.write(data, url)
+                let sequence = state.didWrite()
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { self?.tickWriteSucceeded(sequence: sequence) }
+                }
+            },
+            remove: fileSystem.remove
+        )
+        return DebouncedFileWriter(
+            url: fileURL, delay: delay, label: "notes", scheduler: scheduler, fileSystem: written,
+            onFailure: { [weak self] error in
+                let failed = state.inflightSequence
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { self?.tickWriteFailed(sequence: failed, error: error) }
+                }
+            }
+        )
+    }
+
+    /// The newest change is on disk: an old error no longer applies (an immediate write clears it too).
+    private func tickWriteSucceeded(sequence: Int) {
+        guard sequence == ticks.latestSequence, lastError != nil else { return }
+        lastError = nil
+    }
+
+    /// A debounced tick did not reach the file. When nothing newer waits, memory goes back to the file's state
+    /// and the checkbox snaps back, as a failed immediate write did; a newer change will write all ticks anyway.
+    private func tickWriteFailed(sequence: Int, error: Error) {
+        guard sequence == ticks.latestSequence else { return }
+        notes = ticks.written
+        lastError = String(localized: "Diduny could not save the notes: \(error.localizedDescription)")
     }
 
     /// Drops notes whose recording was deleted.
@@ -101,8 +175,11 @@ final class NotesStore {
     /// Writes first, then updates memory, so a failed write changes nothing.
     private func commit(_ next: [RecordingNote]) throws {
         guard isWritable else { throw CocoaError(.fileWriteNoPermission) }
+        // A waiting tick goes first, so the file never loses it behind this change (NOTE-1 B).
+        try flushPendingTicks()
         do {
             try write(next)
+            ticks.wroteNow(next)
             lastError = nil
         } catch {
             lastError = String(localized: "Diduny could not save the notes: \(error.localizedDescription)")
@@ -117,6 +194,67 @@ final class NotesStore {
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: fileURL, options: .atomic)
         notes = next
+    }
+}
+
+/// What a debounced notes writer last wrote and what waits (NOTE-1 B). Thread-safe: the writer's queue reads and
+/// updates it while the main actor changes notes.
+private final class TickState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var latest: [RecordingNote] = []
+    private var sequence = 0
+    private var inflight: (notes: [RecordingNote], sequence: Int)?
+    private var lastWritten: (notes: [RecordingNote], sequence: Int) = ([], 0)
+
+    func reset(to notes: [RecordingNote]) {
+        lock.withLock {
+            latest = notes
+            lastWritten = (notes, sequence)
+        }
+    }
+
+    /// Main: memory changed and waits for the writer.
+    func changed(_ notes: [RecordingNote]) {
+        lock.withLock {
+            sequence += 1
+            latest = notes
+        }
+    }
+
+    /// Main: an immediate write of `notes` succeeded.
+    func wroteNow(_ notes: [RecordingNote]) {
+        lock.withLock {
+            sequence += 1
+            latest = notes
+            lastWritten = (notes, sequence)
+        }
+    }
+
+    var latestSequence: Int { lock.withLock { sequence } }
+    var inflightSequence: Int { lock.withLock { inflight?.sequence ?? sequence } }
+    /// The notes as the file holds them.
+    var written: [RecordingNote] { lock.withLock { lastWritten.notes } }
+
+    /// Writer queue: the newest notes, encoded as the immediate path does.
+    func dataForWrite() throws -> Data {
+        let snapshot = lock.withLock {
+            inflight = (latest, sequence)
+            return latest
+        }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(snapshot)
+    }
+
+    /// Writer queue: the snapshot taken by `dataForWrite` is on disk.
+    @discardableResult
+    func didWrite() -> Int {
+        lock.withLock {
+            let written = inflight?.sequence ?? lastWritten.sequence
+            if let inflight, inflight.sequence > lastWritten.sequence { lastWritten = inflight }
+            inflight = nil
+            return written
+        }
     }
 }
 

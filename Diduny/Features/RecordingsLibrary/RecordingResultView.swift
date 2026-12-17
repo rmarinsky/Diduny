@@ -105,12 +105,10 @@ struct RecordingResultView: View {
                     Text("This transcript was created for a different audio range. Its timestamps refer to that version.")
                         .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
                 }
-                Text(shown.displayText)
-                    .font(DS.Font.body)
-                    .lineSpacing(3)
-                    .textSelection(.enabled)
+                // TextKit 2, laid out only when the text or the width changes (LIB-6).
+                SelectableTextView(text: shown.displayText, font: DS.Font.bodyNSFont, color: .labelColor, lineSpacing: 3,
+                                   accessibilityIdentifier: "recordings.result.text")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("recordings.result.text")
             }
         }
     }

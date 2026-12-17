@@ -162,10 +162,8 @@ struct RecordingsNotesInspector: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.top, DS.Space.sm)
-                    Text(note.displayTranscriptText ?? RecordingsStatusText.short(note))
-                        .font(DS.Font.body)
-                        .foregroundStyle(note.hasDisplayTranscript ? DS.Palette.text : DS.Palette.secondary)
-                        .textSelection(.enabled)
+                    SelectableTextView(text: note.displayTranscriptText ?? RecordingsStatusText.short(note),
+                                       color: note.hasDisplayTranscript ? DS.Palette.textNSColor : DS.Palette.secondaryNSColor)
                 }
             }
             .accessibilityIdentifier("recordings.notes.list")

@@ -450,10 +450,8 @@ extension RecordingsLibraryView {
                     Text(verbatim: "\(String(localized: "Part \(index + 1)")), \(recording.createdAt.formatted(date: .omitted, time: .shortened))")
                         .font(.system(size: 11, weight: .semibold)).foregroundStyle(DS.Palette.secondary)
                         .padding(.top, DS.Space.sm)
-                    Text(recording.displayTranscriptText ?? String(localized: "Not transcribed yet."))
-                        .font(DS.Font.body)
-                        .foregroundStyle(recording.hasDisplayTranscript ? DS.Palette.text : DS.Palette.secondary)
-                        .textSelection(.enabled)
+                    SelectableTextView(text: recording.displayTranscriptText ?? String(localized: "Not transcribed yet."),
+                                       color: recording.hasDisplayTranscript ? DS.Palette.textNSColor : DS.Palette.secondaryNSColor)
                 }
                 Text("The recordings stay as they are. Ungroup at any time; nothing is lost.")
                     .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary).padding(.top, DS.Space.md)

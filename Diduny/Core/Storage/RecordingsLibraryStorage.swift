@@ -67,6 +67,7 @@ final class RecordingsLibraryStorage {
     private(set) var recordings: [Recording] = [] {
         didSet {
             libraryRevision &+= 1
+            ownRevision &+= 1
             cachedLibrary = nil
             cachedUsageRows = nil
             cachedIDIndex = nil
@@ -79,6 +80,18 @@ final class RecordingsLibraryStorage {
     @ObservationIgnored private var cachedUsageRows: [UsageStatRow]?
     @ObservationIgnored private var cachedIDIndex: [UUID: Int]?
     @ObservationIgnored let derived = RecordingDerivedCache()
+    /// +1 on every change of `recordings` (not of the other build's rows); the search index is used only while it
+    /// holds the rows of the current own revision (LIB-1b).
+    @ObservationIgnored private var ownRevision = 0
+    /// The own revision the search index holds; nil until the first full catch-up.
+    @ObservationIgnored private var searchIndexRevision: Int?
+    @ObservationIgnored private var searchIndexReader: LibrarySearchIndexReader?
+    #if DEBUG
+        /// Tests: searches answered through the index and by the scan.
+        private(set) var searchRoutes = (index: 0, scan: 0)
+        /// Tests: the index holds the rows in memory.
+        var searchIndexReadyForTests: Bool { searchIndexRevision == ownRevision && searchIndexReader != nil }
+    #endif
 
     /// True once the metadata file was read and decoded. While false, `recordings` being empty
     /// says nothing about what is on disk, so nothing may treat it as "every recording was deleted".
@@ -149,9 +162,60 @@ final class RecordingsLibraryStorage {
     func search(_ query: String) -> Set<UUID>? {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !needle.isEmpty else { return nil }
+        if let hits = searchThroughIndex(needle) { return hits }
+        #if DEBUG
+            searchRoutes.scan += 1
+        #endif
         var hits = Set<UUID>()
         for row in libraryRecordings where derived.searchKey(for: row).contains(needle) { hits.insert(row.id) }
         return hits
+    }
+
+    /// LIB-1b (`perfSearchIndex`): own rows from the trigram index, each checked with the same `contains` on its
+    /// search key (the index only narrows), plus the other build's rows by the scan (they are not in this file).
+    /// nil = use the scan: no index, the index is behind the rows in memory, or a query the index cannot answer
+    /// without missing a row.
+    private func searchThroughIndex(_ needle: String) -> Set<UUID>? {
+        guard let indexed = searchIndexRevision, indexed == ownRevision, let reader = searchIndexReader,
+              let phrase = Self.indexQuery(needle) else { return nil }
+        let candidates: Set<UUID>
+        do {
+            candidates = try reader.candidates(phrase)
+        } catch {
+            Log.app.error("[LibraryDerived] search index unavailable for this session: \(String(describing: error))")
+            searchIndexReader = nil
+            return nil
+        }
+        #if DEBUG
+            searchRoutes.index += 1
+        #endif
+        let positions = idIndex
+        var hits = Set<UUID>()
+        for id in candidates {
+            guard let position = positions[id] else { continue }
+            if derived.searchKey(for: recordings[position]).contains(needle) { hits.insert(id) }
+        }
+        for row in otherBuildRecordings where positions[row.id] == nil && derived.searchKey(for: row).contains(needle) {
+            hits.insert(row.id)
+        }
+        return hits
+    }
+
+    /// The FTS5 phrase for a trimmed, lowercased query, or nil when the index could miss a match: fewer than 3
+    /// scalars (trigrams), or a Character that is not one scalar, a combining mark or a control character. Under
+    /// these rules a `contains` match of the query implies its NFC scalars occur in the NFC indexed text.
+    nonisolated static func indexQuery(_ needle: String) -> String? {
+        let normalized = needle.precomposedStringWithCanonicalMapping
+        guard normalized.unicodeScalars.count >= 3 else { return nil }
+        for character in normalized {
+            guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first,
+                  scalar.value >= 0x20, scalar.value != 0x7F else { return nil }
+            switch scalar.properties.generalCategory {
+            case .nonspacingMark, .spacingMark, .enclosingMark: return nil
+            default: continue
+            }
+        }
+        return "\"" + normalized.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
     /// The Recordings page closed: drop the lowercased copies; the next search builds them again.
@@ -202,7 +266,13 @@ final class RecordingsLibraryStorage {
     private var usageStatsArchiveWritable = true
     private let audioCompressor: (URL) async -> URL
     private let batchStorage: TranscriptionBatchStorage
-    private let metadataWriteQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.recordings-metadata")
+    private let metadataWriteQueue: DispatchQueue
+    /// Stored word counts in side tables (LIB-3); nil while `perfStoredWordCounts` is off.
+    @ObservationIgnored private let derivedPipeline: LibraryDerivedPipeline?
+    #if DEBUG
+        /// Tests: the stored stats reached the cache.
+        private(set) var storedStatsDelivered = false
+    #endif
 
     init(
         baseDirectory: URL? = nil,
@@ -214,7 +284,8 @@ final class RecordingsLibraryStorage {
         metadataWriteFails: (() -> Bool)? = nil,
         usageStatsArchiveWriter: (([UsageStatRow], URL) -> Bool)? = nil,
         audioCompressor: ((URL) async -> URL)? = nil,
-        otherBuildDirectory: URL? = nil
+        otherBuildDirectory: URL? = nil,
+        derivedStore: ((URL) -> LibraryDerivedStoring?)? = nil
     ) {
         let fm = FileManager.default
         let appDir = baseDirectory ?? Self.defaultAppDirectory
@@ -234,20 +305,60 @@ final class RecordingsLibraryStorage {
         recordingsDir = recDir
 
         try? fm.createDirectory(at: appDir, withIntermediateDirectories: true)
-        database = LibraryDatabase(url: appDir.appendingPathComponent(LibraryDatabase.fileName))
+        let databaseURL = appDir.appendingPathComponent(LibraryDatabase.fileName)
+        let libraryDatabase = LibraryDatabase(url: databaseURL)
+        database = libraryDatabase
+        let writeQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.recordings-metadata")
+        metadataWriteQueue = writeQueue
         legacyMetadataURL = appDir.appendingPathComponent(LibraryDatabase.legacyFileName)
         usageStatsArchiveURL = appDir.appendingPathComponent("usage_stats_archive.json")
         deletionRecoveryURL = appDir.appendingPathComponent("recordings_delete_recovery.json")
         deletionCleanupURL = appDir.appendingPathComponent("recordings_delete_cleanup.json")
         deletionCommitURL = appDir.appendingPathComponent("recordings_delete_commit.json")
+        derivedPipeline = (derivedStore ?? { LibraryDerivedStore.fromSettings(url: $0) })(databaseURL).map {
+            LibraryDerivedPipeline(store: $0, database: libraryDatabase, queue: writeQueue)
+        }
 
         if let archived = Self.loadUsageStatsArchive(from: usageStatsArchiveURL) {
             archivedUsageStats = archived
         } else {
             usageStatsArchiveWritable = false
         }
+        derivedPipeline?.onStats = { [weak self] seeded in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.seedStoredStats(seeded) }
+            }
+        }
+        derivedPipeline?.onIndexed = { [weak self] revision in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.searchIndexCaughtUp(revision) }
+            }
+        }
         loadAndPrune()
+        if hasLoadedLibrary { derivedPipeline?.start(revision: ownRevision) }
         reloadOtherBuildLibrary()
+    }
+
+    /// Stored counts (LIB-3) of rows still in memory; each is used only while the row's text equals the text
+    /// it was counted from, the same rule as a computed count.
+    private func seedStoredStats(_ seeded: [UUID: (text: String?, stats: UsageStatRow.TextStats)]) {
+        let index = idIndex
+        derived.seed(textStats: seeded.filter { index[$0.key] != nil })
+        #if DEBUG
+            storedStatsDelivered = true
+        #endif
+    }
+
+    private func searchIndexCaughtUp(_ revision: Int) {
+        searchIndexRevision = revision
+        if searchIndexReader == nil {
+            searchIndexReader = LibrarySearchIndexReader(url: appSupportDir.appendingPathComponent(LibraryDatabase.fileName))
+        }
+    }
+
+    /// Tests: waits until the side tables caught up and the stored stats were handed to the cache.
+    func drainDerivedForTests() {
+        derivedPipeline?.drainForTests()
     }
 
     // MARK: - Other build's library (read-only)
@@ -659,7 +770,7 @@ final class RecordingsLibraryStorage {
             speakerNames: previous.speakerNames
             )
         }
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             return false
         }
@@ -670,7 +781,7 @@ final class RecordingsLibraryStorage {
         guard allowsLibraryMutation() else { return }
         guard let index = position(of: id) else { return }
         recordings[index].statusDetail = detail
-        saveMetadata()
+        saveMetadata(changed: id)
     }
 
     func hasPlayableAudio(for recording: Recording) -> Bool {
@@ -971,7 +1082,7 @@ final class RecordingsLibraryStorage {
         recordings[index].calendarCandidates = nil
         // Unlinking means "no calendar event": automatic linking must not undo it.
         recordings[index].calendarLinkDeclined = meeting == nil ? true : nil
-        guard saveMetadataSynchronously() else { recordings[index] = previous; return false }
+        guard saveMetadataSynchronously(changed: id) else { recordings[index] = previous; return false }
         return true
     }
 
@@ -1013,7 +1124,7 @@ final class RecordingsLibraryStorage {
         recordings[index].calendarMeeting = meeting
         recordings[index].calendarCandidates = nil
         recordings[index].calendarLinkDeclined = meeting == nil ? true : nil
-        guard saveMetadataSynchronously() else { recordings[index] = previous; return false }
+        guard saveMetadataSynchronously(changed: id) else { recordings[index] = previous; return false }
         return true
     }
 
@@ -1040,7 +1151,7 @@ final class RecordingsLibraryStorage {
         recordings[index].calendarMeeting = state.meeting
         recordings[index].calendarCandidates = state.candidates
         recordings[index].calendarLinkDeclined = state.declined
-        guard saveMetadataSynchronously() else { recordings[index] = previous; return false }
+        guard saveMetadataSynchronously(changed: id) else { recordings[index] = previous; return false }
         return true
     }
 
@@ -1051,7 +1162,7 @@ final class RecordingsLibraryStorage {
               recordings[index].type.isMeetingLike else { return false }
         let previous = recordings[index]
         recordings[index].calendarCandidates = candidates.isEmpty ? nil : candidates
-        guard saveMetadataSynchronously() else { recordings[index] = previous; return false }
+        guard saveMetadataSynchronously(changed: id) else { recordings[index] = previous; return false }
         return true
     }
 
@@ -1064,7 +1175,7 @@ final class RecordingsLibraryStorage {
         let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
         recordings[index].title = trimmedTitle.isEmpty ? nil : trimmedTitle
         recordings[index].description = trimmedDescription.isEmpty ? nil : trimmedDescription
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             return false
         }
@@ -1086,7 +1197,7 @@ final class RecordingsLibraryStorage {
             .mapValues { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.value.isEmpty }
         recordings[index].speakerNames = speakers.isEmpty ? nil : speakers
         guard recordings[index] != previous else { return true }
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             return false
         }
@@ -1117,7 +1228,7 @@ final class RecordingsLibraryStorage {
         // Materialize a legacy scalar transcript before changing its source selection.
         recordings[index].transcriptHistory = previous.resolvedTranscriptHistory
         recordings[index].trimRange = normalizedRange
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             return false
         }
@@ -1142,7 +1253,7 @@ final class RecordingsLibraryStorage {
         if status == .transcribed || status == .translated {
             recordings[index].processedAt = Date()
         }
-        saveMetadata()
+        saveMetadata(changed: id)
     }
 
     func updateRemoteArtifacts(
@@ -1162,7 +1273,7 @@ final class RecordingsLibraryStorage {
         if let generatedTranscriptProvenance {
             recordings[index].generatedTranscriptProvenance = generatedTranscriptProvenance
         }
-        saveMetadata()
+        saveMetadata(changed: id)
     }
 
     func completeTranscription(
@@ -1202,7 +1313,7 @@ final class RecordingsLibraryStorage {
         recordings[index].transcriptSegments = segments
         recordings[index].translationTargetLanguageCode = translationTargetLanguageCode
         recordings[index].generatedTranscriptProvenance = generatedTranscriptProvenance
-        if !saveMetadataSynchronously() {
+        if !saveMetadataSynchronously(changed: id) {
             recordings[index] = previous
             return
         }
@@ -1350,7 +1461,7 @@ final class RecordingsLibraryStorage {
         }
         recordings[index].audioFileName = target.lastPathComponent
         recordings[index].fileSizeBytes = (try? fileManager.attributesOfItem(atPath: target.path)[.size] as? Int64) ?? 0
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             try? fileManager.removeItem(at: target)
             return .failed
@@ -1730,13 +1841,24 @@ final class RecordingsLibraryStorage {
         return didReset
     }
 
-    private func saveMetadata() {
+    /// `changed`: the one row this change touched (LIB-4); the write compares and writes only that row. nil =
+    /// compare every row (inserts, deletes, multi-row changes).
+    private func saveMetadata(changed: UUID? = nil) {
         let snapshot = recordings
+        let revision = ownRevision
+        let hint = changeHint(changed)
         let database = database
         let legacyURL = legacyMetadataURL
+        let pipeline = derivedPipeline
         metadataWriteQueue.async {
-            _ = Self.persist(snapshot, to: database, legacyURL: legacyURL)
+            _ = Self.persist(snapshot, revision: revision, hint: hint, to: database, legacyURL: legacyURL, pipeline: pipeline)
         }
+    }
+
+    /// The changed id and its position in the snapshot about to be written.
+    private func changeHint(_ id: UUID?) -> (ids: Set<UUID>, index: [UUID: Int])? {
+        guard let id else { return nil }
+        return ([id], position(of: id).map { [id: $0] } ?? [:])
     }
 
     /// Waits for metadata writes already queued, on quit, so the last change reaches the disk.
@@ -1744,26 +1866,46 @@ final class RecordingsLibraryStorage {
         metadataWriteQueue.sync {}
     }
 
-    private func saveMetadataSynchronously() -> Bool {
+    #if DEBUG
+        /// Tests: the rows the last library write wrote (after `flushPendingWrites` for async saves).
+        var lastSyncStatsForTests: LibraryDatabase.SyncStats {
+            let database = database
+            return metadataWriteQueue.sync { database.lastSyncStats }
+        }
+
+        /// Tests: rows the last library write compared (LIB-4).
+        var lastRowsComparedForTests: Int {
+            let database = database
+            return metadataWriteQueue.sync { database.lastRowsCompared }
+        }
+    #endif
+
+    private func saveMetadataSynchronously(changed: UUID? = nil) -> Bool {
         let snapshot = recordings
+        let revision = ownRevision
+        let hint = changeHint(changed)
         let database = database
         let legacyURL = legacyMetadataURL
         let writeFails = metadataWriteFails
+        let pipeline = derivedPipeline
         return metadataWriteQueue.sync {
             guard !writeFails() else { return false }
-            return Self.persist(snapshot, to: database, legacyURL: legacyURL)
+            return Self.persist(snapshot, revision: revision, hint: hint, to: database, legacyURL: legacyURL, pipeline: pipeline)
         }
     }
 
     /// Writes the rows that changed since the last write. Runs on `metadataWriteQueue`.
-    private nonisolated static func persist(_ snapshot: [Recording], to database: LibraryDatabase, legacyURL: URL) -> Bool {
+    private nonisolated static func persist(_ snapshot: [Recording], revision: Int, hint: (ids: Set<UUID>, index: [UUID: Int])? = nil,
+                                            to database: LibraryDatabase, legacyURL: URL,
+                                            pipeline: LibraryDerivedPipeline?) -> Bool {
         // A JSON library that was not imported (it did not decode) must not be hidden behind a new index.
         guard database.fileExists || !FileManager.default.fileExists(atPath: legacyURL.path) else {
             Log.app.error("Recordings library not saved: the JSON library was not imported yet")
             return false
         }
         do {
-            try database.sync(snapshot)
+            try database.sync(snapshot, changed: hint?.ids, snapshotIndex: hint?.index ?? [:])
+            pipeline?.afterPersist(revision: revision)
             return true
         } catch {
             Log.app.error("Failed to save recordings library: \(String(describing: error))")
@@ -1882,7 +2024,7 @@ final class RecordingsLibraryStorage {
                 people: recording.people,
                 speakerNames: recording.speakerNames
             )
-            saveMetadata()
+            saveMetadata(changed: id)
 
             Log.app.info(
                 "Recording storage optimized: \(recording.audioFileName) → \(replacementFileName), \(recording.fileSizeBytes) → \(replacementFileSize) bytes"
