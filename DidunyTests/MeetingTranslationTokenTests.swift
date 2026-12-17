@@ -153,4 +153,164 @@ final class MeetingTranslationTokenTests: XCTestCase {
         XCTAssertEqual(merged.provisionalText, perMessage.provisionalText)
         XCTAssertEqual(merged.provisionalSpeaker, perMessage.provisionalSpeaker)
     }
+
+    /// 4.2: the panel's merge is `RealtimeTokenCoalescer`'s: per run, every final in order, then the last
+    /// message's non-finals. (Compared with the rule, not with a second coalescer: `RealtimeTokenCoalescer`'s
+    /// cancelled timer still delivers, so its run borders move by timing.)
+    func testMainActorCoalescerMergesLikeTheSessionCoalescer() {
+        var panelRuns: [[String]] = []
+        var expected: [[String]] = []
+        var finals: [String] = [], nonFinals: [String] = [], open = false
+        let panel = MainActorTokenCoalescer(interval: .seconds(60)) { panelRuns.append($0.map(\.text)) }
+        var random = MeetingReplayGenerator.Random(state: 7)
+        func close() {
+            if open { expected.append(finals + nonFinals) }
+            finals = []; nonFinals = []; open = false
+        }
+        for message in messages() {
+            panel.add(message)
+            if !message.isEmpty {
+                finals += message.filter(\.isFinal).map(\.text)
+                nonFinals = message.filter { !$0.isFinal }.map(\.text)
+                open = true
+            }
+            if random.chance(20) {
+                panel.flush()
+                close()
+            }
+        }
+        panel.flush()
+        close()
+        XCTAssertGreaterThan(panelRuns.count, 50)
+        XCTAssertEqual(panelRuns, expected)
+    }
+
+    /// 4.2: the Translate meeting panel fed merged runs: the committed turns equal per-message delivery at every
+    /// flush; the provisional turns too, unless the run's last message has only empty-text non-finals (spec 2.3).
+    func testOverlayCoalescedEqualsPerMessageAtFlushPoints() {
+        let pair = TranslationLanguagePair(languageA: "en", languageB: "uk")
+        var perMessage = TranslateMeetingTranscript(pair: pair)
+        var merged = TranslateMeetingTranscript(pair: pair)
+        let panel = MainActorTokenCoalescer(interval: .seconds(60)) { merged.process($0) }
+        var random = MeetingReplayGenerator.Random(state: 13)
+        var checked = 0, provisionalChecked = 0
+        var lastMessage: [RealtimeToken] = []
+        func shape(_ turns: [TranslateMeetingTurn]) -> [String] {
+            // Provisional ids count the committed turns at the token's place in its batch, and a merged run
+            // carries its finals first: compare the content.
+            turns.map { "\($0.speaker ?? "-")|\($0.spokenLanguage ?? "-")|\($0.shownLanguage ?? "-")|\($0.original)|\($0.translation)" }
+        }
+        for message in messages() {
+            perMessage.process(message)
+            panel.add(message)
+            if !message.isEmpty { lastMessage = message }
+            if random.chance(20) {
+                panel.flush()
+                checked += 1
+                XCTAssertEqual(merged.committed, perMessage.committed)
+                if lastMessage.contains(where: { !$0.isFinal && !$0.text.isEmpty }) || !lastMessage.contains(where: { !$0.isFinal }) {
+                    provisionalChecked += 1
+                    XCTAssertEqual(shape(merged.provisional), shape(perMessage.provisional))
+                }
+            }
+        }
+        panel.flush()
+        XCTAssertEqual(merged.committed, perMessage.committed)
+        XCTAssertGreaterThan(checked, 50)
+        XCTAssertGreaterThan(provisionalChecked, 40)
+        XCTAssertFalse(perMessage.committed.isEmpty)
+    }
+
+    /// 4.2: 200 messages within about a second reach the panel in a dozen updates, not 200.
+    func testFlushCount() async throws {
+        var flushes = 0
+        var words = 0
+        let panel = MainActorTokenCoalescer { flushes += 1; words += $0.count }
+        let start = ContinuousClock.now
+        for index in 0 ..< 200 {
+            panel.add([RealtimeToken(text: " w\(index)", isFinal: true)])
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let elapsed = ContinuousClock.now - start
+        try await Task.sleep(for: .milliseconds(250))
+        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        XCTAssertEqual(words, 200)
+        // ≤ 12 for one second; a busy test machine stretches the second, so the bound follows the clock.
+        XCTAssertLessThanOrEqual(flushes, Int((seconds / 0.1).rounded(.up)) + 2)
+        XCTAssertLessThan(flushes, 50)
+    }
+
+    /// 4.2: Cancel drops what waits; nothing is delivered later.
+    func testDiscardDropsPending() async throws {
+        var flushes = 0
+        let panel = MainActorTokenCoalescer(interval: .milliseconds(50)) { _ in flushes += 1 }
+        panel.add([RealtimeToken(text: " a", isFinal: true), RealtimeToken(text: " b", isFinal: false)])
+        panel.discard()
+        try await Task.sleep(for: .milliseconds(100))
+        panel.flush()
+        XCTAssertEqual(flushes, 0)
+        panel.add([RealtimeToken(text: " c", isFinal: true)])
+        panel.flush()
+        XCTAssertEqual(flushes, 1)
+    }
+
+    // MARK: - Controller order (4.2)
+
+    private final class Order {
+        var log: [String] = []
+        var sessions: [MeetingEngineControllerTests.FakeSession] = []
+    }
+
+    private func controller(_ order: Order, start: MeetingEngineTarget = .live(.didunyCloud)) -> MeetingEngineController {
+        MeetingEngineController(start: start, afterStopEngine: .parakeet, environment: .init(
+            readFrame: { 100 }, elapsed: { 10 }, turns: { 0 }, finalText: { "" },
+            readiness: { _ in nil },
+            makeSession: { _, callbacks in
+                let session = MeetingEngineControllerTests.FakeSession(callbacks: callbacks)
+                order.sessions.append(session)
+                return session
+            },
+            applyTokens: { _ in order.log.append("tokens") },
+            applyStatus: { _ in }, applyError: { _ in },
+            closeTurn: { order.log.append("closeTurn") },
+            didCut: { _ in }, didChange: { _ in },
+            flushOverlay: { order.log.append("flush finished=\(order.sessions.map(\.finished))") },
+            dropOverlay: { order.log.append("drop") }
+        ))
+    }
+
+    private func settle() async {
+        for _ in 0 ..< 50 { await Task.yield() }
+    }
+
+    /// Stop: the panel's queue is delivered after the engine finished and before `shutdown` returns, so before
+    /// `stopMeetingTranslationRecording` reads the text or the panel shows the result.
+    func testStopFlushesThePanelAfterTheEngineFinished() async {
+        let order = Order()
+        let controller = controller(order)
+        await controller.startInitial(wait: true)
+        order.sessions[0].callbacks.tokens([.tokens([RealtimeToken(text: "a", isFinal: true)])])
+        await controller.shutdown(finalize: true)
+        XCTAssertEqual(order.log, ["tokens", "flush finished=[1]"])
+    }
+
+    /// A switch: the old engine's queued panel tokens land before its turn closes.
+    func testSwitchFlushesThePanelBeforeTheTurnCloses() async {
+        let order = Order()
+        let controller = controller(order)
+        await controller.startInitial(wait: true)
+        controller.click(.live(.elevenLabs))
+        await settle()
+        XCTAssertEqual(order.sessions.count, 2)
+        XCTAssertEqual(order.log, ["flush finished=[1, 0]", "closeTurn"])
+    }
+
+    /// Cancel drops the queue; nothing is flushed.
+    func testCancelDropsThePanelQueue() async {
+        let order = Order()
+        let controller = controller(order)
+        await controller.startInitial(wait: true)
+        await controller.shutdown(finalize: false)
+        XCTAssertEqual(order.log, ["drop"])
+    }
 }

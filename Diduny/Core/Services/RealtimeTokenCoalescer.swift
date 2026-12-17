@@ -103,3 +103,59 @@ final class RealtimeTokenCoalescer: @unchecked Sendable {
         await onFlush(toDeliver)
     }
 }
+
+/// `RealtimeTokenCoalescer`'s merge for a consumer fed on the main actor (MEET-5: the panel of a Translate
+/// meeting, whose saved text stays per message). Finals accumulate, the latest message's non-finals win, at most
+/// one delivery per `interval`. `flush()` is synchronous, so the caller orders it before what comes next: the
+/// turn close at an engine switch, the end of Stop.
+@MainActor
+final class MainActorTokenCoalescer {
+    private var finals: [RealtimeToken] = []
+    private var latestNonFinals: [RealtimeToken] = []
+    private var hasRun = false
+    private var flushTask: Task<Void, Never>?
+    private let interval: Duration
+    private let onFlush: @MainActor ([RealtimeToken]) -> Void
+
+    init(interval: Duration = .milliseconds(100), onFlush: @escaping @MainActor ([RealtimeToken]) -> Void) {
+        self.interval = interval
+        self.onFlush = onFlush
+    }
+
+    /// Queues a message's tokens; the first one of a run schedules a delivery `interval` from now.
+    func add(_ tokens: [RealtimeToken]) {
+        guard !tokens.isEmpty else { return }
+        finals.append(contentsOf: tokens.filter(\.isFinal))
+        // Snapshot semantics, as `RealtimeTokenCoalescer.add`: an all-final message clears the non-finals.
+        latestNonFinals = tokens.filter { !$0.isFinal }
+        hasRun = true
+        guard flushTask == nil else { return }
+        let interval = interval
+        flushTask = Task { [weak self] in
+            try? await Task.sleep(for: interval)
+            guard !Task.isCancelled else { return }
+            self?.flush()
+        }
+    }
+
+    /// Delivers the queued run now.
+    func flush() {
+        flushTask?.cancel()
+        flushTask = nil
+        guard hasRun else { return }
+        let run = finals + latestNonFinals
+        finals = []
+        latestNonFinals = []
+        hasRun = false
+        if !run.isEmpty { onFlush(run) }
+    }
+
+    /// Drops the queued run without delivering it (Cancel, sleep, capture error).
+    func discard() {
+        flushTask?.cancel()
+        flushTask = nil
+        finals = []
+        latestNonFinals = []
+        hasRun = false
+    }
+}

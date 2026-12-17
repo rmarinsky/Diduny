@@ -183,6 +183,10 @@ extension AppDelegate {
     ) -> MeetingEngineController {
         let translating = translation != nil || activeMeetingTranslateTarget != nil
         let overlay = DictationOverlayController.shared
+        // A Translate meeting's panel at ≤ 10 updates a second; its saved text below stays per message (MEET-5).
+        let overlayTokens = translating ? MainActorTokenCoalescer { [weak self] tokens in
+            self?.updateRecordingFeedbackTokens(tokens, mode: .meetingTranslation)
+        } : nil
         return MeetingEngineController(start: start, afterStopEngine: afterStop, environment: .init(
             readFrame: { [weak self] in self?.meetingRecorderService.writtenFrames ?? 0 },
             elapsed: { [weak self] in
@@ -190,7 +194,11 @@ extension AppDelegate {
                 let started = appState.meetingRecordingStartTime ?? appState.meetingTranslationRecordingStartTime
                 return started.map { Date().timeIntervalSince($0) } ?? 0
             },
-            turns: { overlay.store.meetingTurnCount },
+            // A marker counts every turn the controller has taken, queued panel tokens included.
+            turns: {
+                overlayTokens?.flush()
+                return overlay.store.meetingTurnCount
+            },
             finalText: { [weak store] in store?.finalTranscriptText ?? "" },
             readiness: { target in
                 MeetingEngineController.failure(from: MeetingEngineReadiness.live().readiness(of: target.engine), engine: target.engine)
@@ -223,7 +231,7 @@ extension AppDelegate {
                         if translating {
                             let translated = filterMeetingTranslatedTokens(tokens)
                             if !translated.isEmpty { store?.processTokens(translated) }
-                            updateRecordingFeedbackTokens(tokens, mode: .meetingTranslation)
+                            overlayTokens?.add(tokens)
                         } else {
                             store?.processTokens(tokens)
                             updateRecordingFeedbackTokens(tokens, mode: .meeting)
@@ -262,7 +270,9 @@ extension AppDelegate {
                 self?.meetingTranslationTimestampBackfill.reset()
                 overlay.store.meetingLiveTranslation = pair
             },
-            didChange: { machine in overlay.store.applyMeetingSwitch(machine) }
+            didChange: { machine in overlay.store.applyMeetingSwitch(machine) },
+            flushOverlay: { overlayTokens?.flush() },
+            dropOverlay: { overlayTokens?.discard() }
         ))
     }
 
