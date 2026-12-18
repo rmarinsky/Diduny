@@ -43,6 +43,25 @@ final class LiveDictationOverlayStore {
     var copiedAt: Date?
     /// Copy new (Roman, 2026-11-17): the settled text at the last copy and the unfinished line copied with it.
     private(set) var copyMark: (settled: String, tail: String)?
+
+    /// What `hasNewSinceCopy` depends on in a meeting (MEET-1).
+    struct HasNewKey: Equatable {
+        let revision: Int
+        let copiedAt: Date?
+        let phase: LiveDictationOverlayPhase
+        let mode: RecordingMode
+    }
+
+    @ObservationIgnored private var hasNewMemo: (key: HasNewKey, value: Bool)?
+
+    /// What the meeting rows depend on (MEET-1).
+    struct MeetingRowsKey: Equatable {
+        let revision: Int
+        let markers: [MeetingSwitchMarker]
+        let speakerLabels: Bool
+    }
+
+    @ObservationIgnored var meetingRowsMemo: (key: MeetingRowsKey, rows: [MeetingTranscriptLines.Row])?
     /// Meeting panel segment and engine per segment (WP-31). Seeded from Settings > Modes once WP-13 lands.
     var meetingSegment: MeetingSegment = .cloud
     var meetingEngines: [MeetingSegment: EngineID] = MeetingPanelState.defaultEngines
@@ -189,8 +208,18 @@ final class LiveDictationOverlayStore {
     }
 
     var hasText: Bool {
-        !displayText.isEmpty || untranslatedTail != nil
+        // Meeting text: `displayText` is not empty when the transcript has final text (MEET-1: no build).
+        if mode == .meeting, meetingTranscript.hasFinalText { return true }
+        return !displayText.isEmpty || untranslatedTail != nil
     }
+
+    /// The start was refused because nobody is signed in: the message to show with the Sign in button.
+    var signInRefusal: String? {
+        guard case let .error(message) = phase, RunTimeRouting.offersSignIn(message) else { return nil }
+        return message
+    }
+
+    var needsSignIn: Bool { signInRefusal != nil }
 
     var canStop: Bool {
         phase == .recording || phase == .starting
@@ -424,6 +453,17 @@ final class LiveDictationOverlayStore {
 
     /// False when Copy new would copy nothing, or only the same unfinished line again.
     var hasNewSinceCopy: Bool {
+        // Meeting panel with final text (MEET-1): the text then comes only from the transcript, so the
+        // answer holds until the transcript, the copy or the phase changes.
+        guard mode == .meeting, meetingTranscript.hasFinalText else { return computeHasNewSinceCopy() }
+        let key = HasNewKey(revision: meetingTranscript.revision, copiedAt: copiedAt, phase: phase, mode: mode)
+        if let hasNewMemo, hasNewMemo.key == key { return hasNewMemo.value }
+        let value = computeHasNewSinceCopy()
+        hasNewMemo = (key, value)
+        return value
+    }
+
+    private func computeHasNewSinceCopy() -> Bool {
         let text = textSinceCopy
         return !text.isEmpty && text != copyMark?.tail
     }

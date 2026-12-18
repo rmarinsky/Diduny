@@ -35,13 +35,35 @@ enum WordDiff {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    static func compare(_ hypothesis: String, reference: String, strict: Bool = true) -> Result {
-        let pairs: (String) -> [(word: String, key: String)] = { text in
-            words(text).compactMap { word in
-                strict ? (word, word) : key(word).map { (word, $0) }
-            }
+    /// Words as compared: the original and its comparison key (the word itself when strict).
+    private static func pairs(_ text: String, strict: Bool) -> [(word: String, key: String)] {
+        words(text).compactMap { word in
+            strict ? (word, word) : key(word).map { (word, $0) }
         }
-        let refPairs = pairs(reference), hypPairs = pairs(hypothesis)
+    }
+
+    /// Only the error count of `compare` (substitutions + deletions + insertions) and the reference word
+    /// count, with two rows of the distance table instead of all of it and no ops (SMALL-3).
+    static func errorCount(_ hypothesis: String, reference: String, strict: Bool = true) -> (errors: Int, referenceWords: Int) {
+        let ref = pairs(reference, strict: strict).map(\.key)
+        let hyp = pairs(hypothesis, strict: strict).map(\.key)
+        let n = ref.count, m = hyp.count
+        guard n > 0, m > 0 else { return (max(n, m), n) }
+        var previous = Array(0 ... m)
+        var current = [Int](repeating: 0, count: m + 1)
+        for i in 1 ... n {
+            current[0] = i
+            for j in 1 ... m {
+                let cost = ref[i - 1] == hyp[j - 1] ? 0 : 1
+                current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+            }
+            swap(&previous, &current)
+        }
+        return (previous[m], n)
+    }
+
+    static func compare(_ hypothesis: String, reference: String, strict: Bool = true) -> Result {
+        let refPairs = pairs(reference, strict: strict), hypPairs = pairs(hypothesis, strict: strict)
         let ref = refPairs.map(\.key), hyp = hypPairs.map(\.key)
         let n = ref.count, m = hyp.count
         var dist = Array(repeating: Array(repeating: 0, count: m + 1), count: n + 1)

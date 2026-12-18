@@ -15,6 +15,8 @@ final class ProviderKeyStore: @unchecked Sendable {
     }()
 
     private let backend: AuthTokenStore
+    /// Posted after a key is saved or deleted (MEET-2: readiness answers are dropped).
+    static let didChange = Notification.Name("ProviderKeyStore.didChange")
 
     init(backend: AuthTokenStore = KeychainManager.shared) {
         self.backend = backend
@@ -32,10 +34,15 @@ final class ProviderKeyStore: @unchecked Sendable {
         } catch {
             throw ProviderKeyStoreError.keychainFailed
         }
+        NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 
     func key(for providerID: String) -> String? {
-        backend.read(key: Self.account(for: providerID))
+        #if DEBUG
+            // Measurement counter (DICT-3): one line per Keychain read. Never the key.
+            Log.app.debug("keychain.read provider=\(providerID, privacy: .public)")
+        #endif
+        return backend.read(key: Self.account(for: providerID))
     }
 
     func hasKey(for providerID: String) -> Bool {
@@ -53,6 +60,7 @@ final class ProviderKeyStore: @unchecked Sendable {
     /// Deletes the key only; jobs keep their engine (a key that was just rejected on save).
     func delete(for providerID: String) {
         backend.delete(key: Self.account(for: providerID))
+        NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 
     /// Shows at most the last 4 characters; short keys show none.

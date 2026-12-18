@@ -80,6 +80,8 @@ final class ActionMenuItem: NSMenuItem {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        // A copy made since the last (idle-rate) tick is listed at once.
+        ClipboardHistoryService.shared.poll()
         menu.removeAllItems()
         var menuBuilder = builder()
         menuBuilder.reusedRecordingItems = recordingItems

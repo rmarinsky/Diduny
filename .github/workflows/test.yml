@@ -37,6 +37,17 @@ jobs:
           echo "Mac files changed: $(printf '%s\n' "$mac" | grep -c . || true)"
           if [ -n "$mac" ]; then echo "mac=true" >> "$GITHUB_OUTPUT"; else echo "mac=false" >> "$GITHUB_OUTPUT"; fi
 
+  # Performance guard rules (docs/specs/perf/00-README.md section 2.8). Not behind the changes filter,
+  # so it also runs on PRs that change only docs.
+  perf-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Performance guard rules
+        run: |
+          bash scripts/test_check_perf_rules.sh
+          bash scripts/check_perf_rules.sh
+
   unit-tests:
     needs: changes
     if: needs.changes.outputs.mac == 'true'

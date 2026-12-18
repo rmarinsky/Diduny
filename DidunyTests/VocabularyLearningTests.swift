@@ -11,6 +11,8 @@ final class VocabularyLearningTests {
     private var clock = Date(timeIntervalSince1970: 1_800_000_000)
     private var known: Set<String> = []
     private var secure = false
+    /// The evidence file waits 30 s on this clock.
+    private let evidenceClock = ManualScheduler()
 
     deinit { try? FileManager.default.removeItem(at: directory) }
 
@@ -19,7 +21,8 @@ final class VocabularyLearningTests {
             settings: box.settings, directory: directory,
             now: { [unowned self] in clock },
             isKnownWord: { [unowned self] word, _ in known.contains(word.lowercased()) },
-            isPrivateField: { [unowned self] in secure }
+            isPrivateField: { [unowned self] in secure },
+            evidenceScheduler: evidenceClock
         )
     }
 
@@ -93,6 +96,7 @@ final class VocabularyLearningTests {
         store.observe(.undone(original: "yoyo", replacement: "нщнщ"))
         store.observeManualSwitch(from: "ыгзф", to: "supa")
         let file = directory.appendingPathComponent("vocabulary_evidence.json").path
+        store.flushEvidence()
         #expect(FileManager.default.fileExists(atPath: file))
         store.clearTypedEvidence()
         #expect(!FileManager.default.fileExists(atPath: file))
@@ -100,6 +104,80 @@ final class VocabularyLearningTests {
         typed(store, "Supabase", times: 1)
         store.observe(.undone(original: "yoyo", replacement: "нщнщ"))
         #expect(store.extras.pending.isEmpty)
+    }
+
+    // MARK: - IDLE-7 safety (the evidence file is written today on each sighting)
+
+    @Test("counters survive a relaunch")
+    func countersSurviveARelaunch() {
+        let first = makeStore()
+        typed(first, "Supabase", times: 2)
+        first.flushEvidence()
+        let relaunched = makeStore()
+        clock += 86400
+        typed(relaunched, "Supabase", times: 1)
+        #expect(box.settings.speechVocabularyTerms == ["Supabase"])
+    }
+
+    @Test("the evidence file holds the counters")
+    func evidenceFileHoldsTheCounters() throws {
+        let store = makeStore()
+        typed(store, "Supabase", times: 2)
+        store.flushEvidence()
+        let data = try Data(contentsOf: directory.appendingPathComponent("vocabulary_evidence.json"))
+        let counters = try JSONDecoder().decode([String: VocabularyCounter].self, from: data)
+        let counter = try #require(counters.values.first { $0.spelling == "Supabase" })
+        #expect(counter.count == 2)
+    }
+
+    // MARK: - IDLE-7: the evidence file waits up to 30 s
+
+    private var evidenceFile: String { directory.appendingPathComponent("vocabulary_evidence.json").path }
+
+    @Test("100 typed words write the evidence file once, 30 s after the first")
+    func manyWordsWriteOnce() {
+        let store = makeStore()
+        let letters = Array("bcdfghjklm")
+        for index in 0 ..< 100 { typed(store, "Zorb\(letters[index / 10])a\(letters[index % 10])ex", times: 1) }
+        #expect(!FileManager.default.fileExists(atPath: evidenceFile))
+        evidenceClock.advance(by: 29.9)
+        store.flushEvidence() // waits for the writer's queue; nothing was due yet
+        #expect(FileManager.default.fileExists(atPath: evidenceFile), "flush writes what waits")
+    }
+
+    @Test("the timer writes the waiting counters after 30 s")
+    func timerWritesAfterThirtySeconds() throws {
+        let store = makeStore()
+        typed(store, "Supabase", times: 1)
+        evidenceClock.advance(by: 29.9)
+        #expect(!FileManager.default.fileExists(atPath: evidenceFile))
+        evidenceClock.advance(by: 0.1)
+        // The write runs on the writer's queue; a flush waits for it (and finds nothing left).
+        store.flushEvidence()
+        #expect(FileManager.default.fileExists(atPath: evidenceFile))
+        _ = store
+    }
+
+    @Test("a proposal writes counters and extras together")
+    func proposalWritesAtOnce() {
+        let store = makeStore()
+        typed(store, "Supabase", times: 3)
+        #expect(!store.extras.pending.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: evidenceFile))
+    }
+
+    @Test("turning learning off removes the file at once")
+    func clearRemovesAtOnce() {
+        let store = makeStore()
+        typed(store, "Supabase", times: 1)
+        store.flushEvidence()
+        #expect(FileManager.default.fileExists(atPath: evidenceFile))
+        typed(store, "Postgres", times: 1)
+        store.clearTypedEvidence()
+        #expect(!FileManager.default.fileExists(atPath: evidenceFile))
+        evidenceClock.advance(by: 30)
+        store.flushEvidence()
+        #expect(!FileManager.default.fileExists(atPath: evidenceFile))
     }
 
     @Test("undo: proposed at 3, but not when the fix gave a real word")

@@ -39,7 +39,15 @@ final class DictationOverlayController {
         currentSurface == .notch
     }
 
-    private init() {}
+    /// Whether the live panel is minimized to the edge tab, which shows no meter.
+    private let isMinimized: @MainActor () -> Bool
+    /// The newest level, shown at once when the minimized panel comes back.
+    private var latestLevel: Float = 0
+
+    /// `nil`: the shared edge panel decides.
+    init(isMinimized: (@MainActor () -> Bool)? = nil) {
+        self.isMinimized = isMinimized ?? { EdgeCommandPanelController.shared.isLiveFeedbackMinimized }
+    }
 
     func setStopHandler(_ handler: (@MainActor () async -> Void)?) {
         onStopRequested = handler
@@ -104,6 +112,7 @@ final class DictationOverlayController {
         }
         store.phase = .finalizing
         store.audioLevel = 0
+        latestLevel = 0
         if !mode.isMeeting, SettingsStorage.shared.autoPaste {
             PasteMarkController.shared.beginWaiting { [weak self] in
                 // No caret: the full landing plays in the header (Roman, 2026-11-10).
@@ -132,6 +141,7 @@ final class DictationOverlayController {
         let resultText = text.isEmpty ? store.finalText : text
         store.phase = .pasted
         store.audioLevel = 0
+        latestLevel = 0
         if !store.mode.isMeeting {
             showDictationSuccess(resultText: resultText, recordingID: recordingID)
             return
@@ -169,6 +179,7 @@ final class DictationOverlayController {
         cancelOutputPreview()
         store.backgroundHandoffDetail = nil
         store.audioLevel = 0
+        latestLevel = 0
         if EdgeCommandPanelController.shared.isLiveFeedbackMinimized {
             dismiss()
             return
@@ -200,6 +211,7 @@ final class DictationOverlayController {
         store.headerLanding = nil
         store.backgroundHandoffDetail = nil
         store.audioLevel = 0
+        latestLevel = 0
         recordOutcome(resultText: "", recordingID: nil, notice: message, isError: isError)
         store.phase = .pasted
         showPanel()
@@ -333,13 +345,15 @@ final class DictationOverlayController {
         cancelOutputPreview()
         store.phase = .error(message)
         store.audioLevel = 0
+        latestLevel = 0
         if usesNotch {
             NotchManager.shared.showError(message: message)
             endSurfaceSession()
             return
         }
         showPanel()
-        scheduleAutoHide(delay: 3.0)
+        // Time to read the message and click Sign in.
+        scheduleAutoHide(delay: store.needsSignIn ? 12 : 3)
     }
 
     func showInfo(message: String, duration: TimeInterval = 1.5) {
@@ -354,6 +368,7 @@ final class DictationOverlayController {
         store.headerLanding = nil
         store.phase = .info(message)
         store.audioLevel = 0
+        latestLevel = 0
         if usesNotch {
             NotchManager.shared.showInfo(message: message, duration: duration)
             endSurfaceSession()
@@ -378,6 +393,7 @@ final class DictationOverlayController {
         autoHideTask?.cancel()
         cancelOutputPreview()
         store.audioLevel = 0
+        latestLevel = 0
         if usesNotch {
             NotchManager.shared.showInfo(message: message, duration: duration)
             endSurfaceSession()
@@ -474,6 +490,7 @@ final class DictationOverlayController {
         autoHideTask = nil
         isNotchHandoffShowing = false
         store.audioLevel = 0
+        latestLevel = 0
         store.backgroundHandoffDetail = nil
         store.headerLanding = nil
         if usesNotch {
@@ -487,11 +504,21 @@ final class DictationOverlayController {
 
     func updateAudioLevel(_ level: Float) {
         let clamped = max(0, min(level, 1))
+        latestLevel = clamped
         if usesNotch {
             NotchManager.shared.audioLevel = clamped
+        } else if isMinimized() {
+            // Nobody sees the meter: no panel render per level.
+            if store.audioLevel != 0 { store.audioLevel = 0 }
         } else {
             store.audioLevel = clamped
         }
+    }
+
+    /// The minimized panel is back: show the current level at once (the pump sends only changes).
+    func restoreAudioLevel() {
+        guard !usesNotch else { return }
+        store.audioLevel = latestLevel
     }
 
     /// Shows (or with nil hides) the "Stop after silence" countdown on the active surface.

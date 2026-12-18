@@ -136,13 +136,26 @@ extension String {
 }
 
 extension CalendarMeeting {
+    // Built once (CAL-1): these ran for the url, location and notes of every event on every read.
+    // NSRegularExpression and NSDataDetector are safe to share for matching.
+    private static let lineBreakTags = try? NSRegularExpression(pattern: #"(?i)<br\s*/?>|</p>|</div>|</li>"#)
+    // Only HTML tags: plain-text invites put emails and links in angle brackets.
+    private static let htmlTags = try? NSRegularExpression(
+        pattern: #"(?i)</?(?:a|b|blockquote|body|br|code|div|em|font|h[1-6]|head|hr|html|i|img|li|meta|ol|p|pre|small|span|strong|style|sub|sup|table|tbody|td|th|thead|tr|u|ul)(?=[\s/>])[^>]*>"#)
+    private static let separatorLine = try? NSRegularExpression(pattern: #"^[_\-─━=]{10,}$"#)
+    private static let blankRuns = try? NSRegularExpression(pattern: #"\n{3,}"#)
+    private static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
+    /// `replacingOccurrences(of:with:options: .regularExpression)` with a prebuilt expression.
+    private static func replacing(_ regex: NSRegularExpression?, in text: String, with template: String) -> String {
+        guard let regex else { return text }
+        return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template)
+    }
+
     /// Event description as an agenda: markup removed and the provider's join block cut off.
     static func cleanedNotes(_ notes: String?) -> String? {
         guard var text = notes else { return nil }
-        text = text.replacingOccurrences(of: #"(?i)<br\s*/?>|</p>|</div>|</li>"#, with: "\n", options: .regularExpression)
-            // Only HTML tags: plain-text invites put emails and links in angle brackets.
-            .replacingOccurrences(of: #"(?i)</?(?:a|b|blockquote|body|br|code|div|em|font|h[1-6]|head|hr|html|i|img|li|meta|ol|p|pre|small|span|strong|style|sub|sup|table|tbody|td|th|thead|tr|u|ul)(?=[\s/>])[^>]*>"#,
-                                  with: "", options: .regularExpression)
+        text = replacing(htmlTags, in: replacing(lineBreakTags, in: text, with: "\n"), with: "")
         for (entity, value) in [("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&amp;", "&")] {
             text = text.replacingOccurrences(of: entity, with: value)
         }
@@ -152,17 +165,18 @@ extension CalendarMeeting {
         for line in text.components(separatedBy: .newlines) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             let lower = trimmed.lowercased()
-            if boilerplate.contains(where: { lower.hasPrefix($0) }) || trimmed.range(of: #"^[_\-─━=]{10,}$"#, options: .regularExpression) != nil {
+            if boilerplate.contains(where: { lower.hasPrefix($0) })
+                || separatorLine?.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)) != nil {
                 break
             }
             kept.append(trimmed)
         }
-        let joined = kept.joined(separator: "\n").replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
+        let joined = replacing(blankRuns, in: kept.joined(separator: "\n"), with: "\n\n")
         return joined.nilIfBlank
     }
 
     static func joinURL(in text: String) -> URL? {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        guard let detector = linkDetector else { return nil }
         return detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap(\.url)
             .compactMap { url -> URL? in
                 guard isJoinURL(url) else { return nil }

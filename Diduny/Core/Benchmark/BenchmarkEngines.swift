@@ -54,29 +54,41 @@ struct DidunyBenchmarkEngine: BenchmarkEngine {
         AuthService.shared.isLoggedIn ? .ready : .signedOut
     }
 
+    /// The realtime service per clip (a fake in tests).
+    var makeService: @Sendable () -> RealtimeTranscriptionProtocol = { CloudRealtimeService() }
+
     /// Replays the clip over the realtime socket exactly like live dictation:
     /// 100ms PCM chunks at real-time pace, then Stop. `seconds` is Stop → final
     /// text, the wait the user feels; the text is raw tokens before server cleanup.
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
-        let samples = try AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url, options: .mappedIfSafe))
-        let service = CloudRealtimeService()
+        let samples = try AudioConverter.samples(from: url)
+        let service = makeService()
         let collector = TokenCollector()
         service.onTokensReceived = { collector.add($0) }
-        try await service.connect(languageHints: language == BenchmarkRun.autoLanguage ? [] : [language], enableSpeakerDiarization: false)
-        let chunk = 1600 // 100ms at 16kHz
-        var index = 0
-        let clock = ContinuousClock()
-        let start = clock.now
-        while index < samples.count {
-            try Task.checkCancellation()
-            // Real-time pacing against the clock, so the tail is still in flight at Stop like live dictation.
-            try await clock.sleep(until: start + .milliseconds(100 * (index / chunk)))
-            let end = min(index + chunk, samples.count)
-            service.sendAudioData(Self.pcm16(samples[index ..< end]))
-            index = end
+        let text: String
+        let seconds: TimeInterval
+        do {
+            try await service.connect(languageHints: language == BenchmarkRun.autoLanguage ? [] : [language], enableSpeakerDiarization: false)
+            let chunk = 1600 // 100ms at 16kHz
+            var index = 0
+            let clock = ContinuousClock()
+            let start = clock.now
+            while index < samples.count {
+                try Task.checkCancellation()
+                // Real-time pacing against the clock, so the tail is still in flight at Stop like live dictation.
+                try await clock.sleep(until: start + .milliseconds(100 * (index / chunk)))
+                let end = min(index + chunk, samples.count)
+                service.sendAudioData(Self.pcm16(samples[index ..< end]))
+                index = end
+            }
+            let timed = await timedAsync { await service.finalize(profile: .dictationFast) }
+            seconds = timed.1
+            text = collector.text
+        } catch {
+            // NET-4d: a cancelled or failed clip leaves no socket or ping loop behind.
+            await service.disconnect()
+            throw error
         }
-        let (_, seconds) = await timedAsync { await service.finalize(profile: .dictationFast) }
-        let text = collector.text
         await service.disconnect()
         guard !text.isEmpty else { throw TranscriptionError.emptyTranscription }
         return BenchmarkOutput(text: text, seconds: seconds, loadSeconds: 0, detectedLanguage: collector.language)
@@ -167,7 +179,7 @@ struct WhisperBenchmarkEngine: BenchmarkEngine {
     }
 
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
-        let samples = try AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url, options: .mappedIfSafe))
+        let samples = try AudioConverter.samples(from: url)
         let path = WhisperModelManager.shared.modelPath(for: model)
         let (context, load) = try await timed { try WhisperContext(modelPath: path) }
         let (transcript, seconds) = try await timed { try await context.transcribe(samples: samples, language: language) }
@@ -179,6 +191,8 @@ struct WhisperBenchmarkEngine: BenchmarkEngine {
 
 actor ParakeetModelStore {
     static let shared = ParakeetModelStore()
+    /// Frees the model after the "Unload local models after" interval and on memory pressure (MOD-1).
+    static let unloader = IdleModelUnloader(name: "parakeet") { await ParakeetModelStore.shared.unloadIfIdle() }
     static var isSupportedHardware: Bool {
         #if arch(arm64)
             true
@@ -209,8 +223,23 @@ actor ParakeetModelStore {
         try await manager.loadModels(models)
         loadedModel = (model, manager)
         Log.transcription.info("Parakeet model loaded: \(model.engineID, privacy: .public)")
+        // A load outside a use (preload) starts the idle timer; inside a use, the use's end does.
+        Self.unloader.modelLoaded()
         return (manager, Date().timeIntervalSince(start))
     }
+
+    /// Frees the model and the vocabulary rescoring models when nothing uses them (idle timer, memory pressure).
+    func unloadIfIdle() async {
+        guard Self.unloader.isIdle, let loaded = loadedModel else { return }
+        // Cleared before the await: a request during cleanup loads a fresh manager.
+        loadedModel = nil
+        ctcModels = nil
+        boosting = nil
+        await loaded.manager.cleanup()
+        Log.transcription.info("Parakeet model unloaded after inactivity: \(loaded.model.engineID, privacy: .public)")
+    }
+
+    var isLoadedForTesting: Bool { loadedModel != nil }
 
     /// Frees the model in memory unless it is `model` (the selection changed).
     func unload(keeping model: ParakeetModel) {
@@ -293,7 +322,10 @@ struct ParakeetBenchmarkEngine: BenchmarkEngine {
     }
 
     func transcribe(_ url: URL, language: String) async throws -> BenchmarkOutput {
-        let samples = try AudioConverter.convertToWhisperFormat(audioData: Data(contentsOf: url, options: .mappedIfSafe))
+        // In use from the load to the last rescoring: the idle timer and memory pressure never free it meanwhile.
+        ParakeetModelStore.unloader.beginUse()
+        defer { ParakeetModelStore.unloader.endUse() }
+        let samples = try AudioConverter.samples(from: url)
         let (manager, load) = try await ParakeetModelStore.shared.loaded(model)
         let hint = Language(rawValue: language)
         var state = TdtDecoderState.make()
@@ -315,10 +347,8 @@ struct AppleBenchmarkEngine: BenchmarkEngine {
     let defaultSelection: JobProviderSelection? = nil
 
     @MainActor func availability() -> BenchmarkAvailability {
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: BenchmarkRunner.defaultLanguage)), recognizer.supportsOnDeviceRecognition else {
-            return .notOnThisMac
-        }
-        return .ready
+        // One recognizer per language until the readiness cache is dropped (MEET-2).
+        SpeechRecognizerCache.supportsOnDevice(BenchmarkRunner.defaultLanguage) ? .ready : .notOnThisMac
     }
 
     /// macOS 26+: SpeechAnalyzer's DictationTranscriber (its newer SpeechTranscriber has no Ukrainian).

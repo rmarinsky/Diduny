@@ -20,8 +20,24 @@ final class ClipboardHistoryStore {
     /// Longest side of a thumbnail in pixels: the 132 x 78 pt frame at 2x, with room for scale-to-fill.
     static let thumbnailPixelSize = 320
 
-    /// Newest first.
-    private(set) var entries: [ClipboardEntry] = []
+    /// Newest first. Entries are never changed in place: only inserted, removed or replaced as a whole.
+    private(set) var entries: [ClipboardEntry] = [] {
+        didSet {
+            entriesRevision &+= 1
+            // Keys of removed entries are dropped only when there are more keys than entries (cheap check).
+            if searchKeys.count > entries.count {
+                let ids = Set(entries.map(\.id))
+                searchKeys = searchKeys.filter { ids.contains($0.key) }
+            }
+        }
+    }
+
+    /// +1 on every change of `entries`. Observable: lists derived from the entries are rebuilt on it (CLIP-1).
+    private(set) var entriesRevision = 0
+
+    /// Lowercased search text per entry, built on first search and kept in memory only (CLIP-1): the
+    /// source line is localized, so it is never written to disk.
+    @ObservationIgnored private var searchKeys: [UUID: String] = [:]
 
     @ObservationIgnored let directory: URL
     @ObservationIgnored let imageBytesCap: Int
@@ -38,6 +54,14 @@ final class ClipboardHistoryStore {
         self.directory = directory
         self.imageBytesCap = imageBytesCap
         entries = Self.readIndex(at: directory.appendingPathComponent("index.jsonl"))
+    }
+
+    /// `ClipboardPageModel.searchText(for:)`, once per entry.
+    func searchKey(for entry: ClipboardEntry) -> String {
+        if let key = searchKeys[entry.id] { return key }
+        let key = ClipboardPageModel.searchText(for: entry)
+        searchKeys[entry.id] = key
+        return key
     }
 
     // MARK: - Add

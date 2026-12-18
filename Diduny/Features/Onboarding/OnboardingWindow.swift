@@ -134,13 +134,16 @@ private struct OnboardingFlowView: View {
     @State private var microphoneGranted = false
     @State private var accessibilityGranted = false
     @State private var permissionInFlight: PermissionType?
+    @State private var calendar = CalendarConnection.shared
+    @State private var showCalendarConsent = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `--ui-testing-open=onboarding.ready` or `onboarding.signIn` (Test build) opens that screen.
+    /// `--ui-testing-open=onboarding.ready`, `onboarding.signIn` or `onboarding.permissions` (Test build) opens that screen.
     private static var initialScreen: OnboardingScreen {
         #if DEBUG
             if UITestHarness.openTarget == "onboarding.ready" { return .ready }
             if UITestHarness.openTarget == "onboarding.signIn" { return .signIn }
+            if UITestHarness.openTarget == "onboarding.permissions" { return .permissions }
         #endif
         return .welcome
     }
@@ -298,6 +301,28 @@ private struct OnboardingFlowView: View {
                     action: { request(.accessibility) }
                 )
             }
+
+            // Not needed to continue: the calendar can also be connected later in Settings.
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Optional").font(.caption).foregroundStyle(.secondary)
+                OnboardingPermissionRow(
+                    icon: "calendar",
+                    title: "Calendar",
+                    detail: "Reminds you 5 minutes before a meeting and when it starts.",
+                    isGranted: calendar.configuration.connected,
+                    isLoading: calendar.busy,
+                    action: { showCalendarConsent = true }
+                )
+                .accessibilityIdentifier("onboarding.permission.calendar")
+                if let error = calendar.error {
+                    Text(error).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .sheet(isPresented: $showCalendarConsent) {
+            CalendarConsentSheet(onCancel: { showCalendarConsent = false },
+                                 onConnect: { showCalendarConsent = false; Task { await calendar.connect() } })
         }
     }
 

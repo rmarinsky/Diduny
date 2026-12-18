@@ -33,7 +33,7 @@ struct MeetingLiveSection: View {
     var body: some View {
         MeetingLiveContent(
             state: store.meetingPanelState,
-            lines: store.meetingLines,
+            lines: store.meetingRows,
             segment: Binding(get: { store.meetingSegment }, set: { store.pickMeetingSegment($0) }),
             onPickEngine: store.pickMeetingEngine,
             onDownloadParakeet: { ParakeetModelController.shared.download() },

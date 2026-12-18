@@ -6,10 +6,9 @@ struct AudioSettingsView: View {
     @Environment(AppState.self) private var appState
     @Environment(AudioDeviceManager.self) private var deviceManager
 
-    @StateObject private var micRecorder = AudioRecorderService()
+    /// Owns the recorder; level updates re-render only `MicTestLevelBar`, not the page (SET-3).
+    @State private var micTest = MicTestController()
     @State private var micPlayback = AudioTestPlayback()
-    @State private var micClipURL: URL?
-    @State private var micStatus = ""
     @State private var systemTester = SystemAudioTester()
 
     @State private var audioSource = SettingsStorage.shared.meetingAudioSource
@@ -27,7 +26,7 @@ struct AudioSettingsView: View {
             audioSource = SettingsStorage.shared.meetingAudioSource
             micGain = SettingsStorage.shared.meetingMicGain
             systemGain = SettingsStorage.shared.meetingSystemGain
-            micPlayback.onFinish = { micStatus = String(localized: "Playback finished") }
+            micPlayback.onFinish = { [micTest] in micTest.status = String(localized: "Playback finished") }
         }
         .onDisappear {
             cleanUpMicTest()
@@ -65,18 +64,22 @@ struct AudioSettingsView: View {
             if AudioSettingsText.showsMicrophoneLevel(audioSource) {
                 gainRow(
                     "Microphone level", value: $micGain, identifier: "audio.meeting.micLevel",
-                    caption: statusCaption(micStatus),
+                    caption: statusCaption(micTest.status),
                     save: { SettingsStorage.shared.meetingMicGain = $0 }
                 ) {
-                    AudioLevelBar(level: micRecorder.isRecording ? micRecorder.audioLevel : 0)
+                    if let recorder = micTest.recorder as? AudioRecorderService {
+                        MicTestLevelBar(recorder: recorder)
+                    } else {
+                        AudioLevelBar(level: 0)
+                    }
                 } trailing: {
-                    Button(micRecorder.isRecording ? "Stop" : "Test") {
-                        if micRecorder.isRecording { stopMicTest() } else { startMicTest() }
+                    Button(micTest.isTesting ? "Stop" : "Test") {
+                        if micTest.isTesting { micTest.stop() } else { startMicTest() }
                     }
                     .buttonStyle(.bordered)
                     .disabled(micPlayback.isPlaying)
                     .accessibilityIdentifier("audio.mic.record")
-                    if micClipURL != nil, !micRecorder.isRecording {
+                    if micTest.clipURL != nil, !micTest.isTesting {
                         Button(micPlayback.isPlaying ? "Stop" : "Play") { toggleMicPlayback() }
                             .buttonStyle(.bordered)
                             .accessibilityIdentifier("audio.mic.play")
@@ -194,52 +197,36 @@ struct AudioSettingsView: View {
 
     private func startMicTest() {
         let (device, _) = deviceManager.resolveDevice(preferredUID: appState.preferredDeviceUID)
-        micStatus = String(localized: "Recording... speak into your microphone")
-        Task { @MainActor in
-            do {
-                try await micRecorder.startRecording(device: device)
-            } catch {
-                micStatus = String(localized: "Error: \(error.localizedDescription)")
-            }
-        }
-    }
-
-    private func stopMicTest() {
-        Task { @MainActor in
-            do {
-                let data = try await micRecorder.stopRecording()
-                let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("test_recording_\(UUID().uuidString).wav")
-                try data.write(to: url, options: .atomic)
-                if let micClipURL { try? FileManager.default.removeItem(at: micClipURL) }
-                micClipURL = url
-                micStatus = String(localized: "Recording saved. Press Play to listen.")
-            } catch {
-                micStatus = String(localized: "Error: \(error.localizedDescription)")
-            }
-        }
+        micTest.start(device: device)
     }
 
     private func toggleMicPlayback() {
         if micPlayback.isPlaying {
             micPlayback.stop()
-            micStatus = ""
+            micTest.status = ""
             return
         }
-        guard let micClipURL else { return }
+        guard let clipURL = micTest.clipURL else { return }
         do {
-            try micPlayback.play(micClipURL)
-            micStatus = String(localized: "Playing recording...")
+            try micPlayback.play(clipURL)
+            micTest.status = String(localized: "Playing recording...")
         } catch {
-            micStatus = String(localized: "Playback error: \(error.localizedDescription)")
+            micTest.status = String(localized: "Playback error: \(error.localizedDescription)")
         }
     }
 
     private func cleanUpMicTest() {
-        micRecorder.cancelRecording()
+        micTest.cleanUp()
         micPlayback.stop()
-        if let micClipURL { try? FileManager.default.removeItem(at: micClipURL) }
-        micClipURL = nil
+    }
+}
+
+/// The microphone test's level: the only view that follows the recorder's ~20 level updates a second.
+private struct MicTestLevelBar: View {
+    @ObservedObject var recorder: AudioRecorderService
+
+    var body: some View {
+        AudioLevelBar(level: recorder.isRecording ? recorder.audioLevel : 0)
     }
 }
 

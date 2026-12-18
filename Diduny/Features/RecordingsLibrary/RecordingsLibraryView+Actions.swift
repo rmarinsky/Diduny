@@ -442,7 +442,7 @@ extension RecordingsLibraryView {
                         queueService.enqueue((missing.isEmpty ? members : missing).map(\.id), action: .transcribe)
                     }
                     Button("Copy all") { ClipboardService.shared.copy(text: RecordingsTranscriptText.joined(members), behavior: .raw) }
-                        .disabled(members.allSatisfy { $0.displayTranscriptText == nil })
+                        .disabled(members.allSatisfy { !$0.hasDisplayTranscript })
                 }
                 .padding(.vertical, DS.Space.sm)
                 RecordingsSectionHeading(title: String(localized: "Transcript"))
@@ -450,10 +450,8 @@ extension RecordingsLibraryView {
                     Text(verbatim: "\(String(localized: "Part \(index + 1)")), \(recording.createdAt.formatted(date: .omitted, time: .shortened))")
                         .font(.system(size: 11, weight: .semibold)).foregroundStyle(DS.Palette.secondary)
                         .padding(.top, DS.Space.sm)
-                    Text(recording.displayTranscriptText ?? String(localized: "Not transcribed yet."))
-                        .font(DS.Font.body)
-                        .foregroundStyle(recording.displayTranscriptText == nil ? DS.Palette.secondary : DS.Palette.text)
-                        .textSelection(.enabled)
+                    SelectableTextView(text: recording.displayTranscriptText ?? String(localized: "Not transcribed yet."),
+                                       color: recording.hasDisplayTranscript ? DS.Palette.textNSColor : DS.Palette.secondaryNSColor)
                 }
                 Text("The recordings stay as they are. Ungroup at any time; nothing is lost.")
                     .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary).padding(.top, DS.Space.md)

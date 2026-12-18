@@ -22,13 +22,16 @@ final class VocabularyStore {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let isKnownWord: (String, String?) -> Bool
     @ObservationIgnored private let isPrivateField: () -> Bool
+    /// `vocabulary_evidence.json` is written at most every 30 s while typing (IDLE-7); a crash may lose 30 s of counters.
+    @ObservationIgnored private let evidenceWriter: DebouncedFileWriter
 
     init(
         settings: SettingsStorage = .shared,
         directory: URL = RecordingsLibraryStorage.defaultAppDirectory,
         now: @escaping () -> Date = Date.init,
         isKnownWord: @escaping (String, String?) -> Bool = VocabularyStore.systemSpellerKnows,
-        isPrivateField: @escaping () -> Bool = { TypingEngine.focusedFieldIsPrivate() }
+        isPrivateField: @escaping () -> Bool = { TypingEngine.focusedFieldIsPrivate() },
+        evidenceScheduler: DelayScheduler = TaskDelayScheduler()
     ) {
         self.settings = settings
         self.now = now
@@ -36,6 +39,7 @@ final class VocabularyStore {
         self.isPrivateField = isPrivateField
         extrasURL = directory.appendingPathComponent("vocabulary_extras.json")
         evidenceURL = directory.appendingPathComponent("vocabulary_evidence.json")
+        evidenceWriter = DebouncedFileWriter(url: evidenceURL, delay: 30, label: "vocabulary evidence", scheduler: evidenceScheduler)
         if let data = try? Data(contentsOf: extrasURL), let loaded = try? JSONDecoder().decode(VocabularyExtras.self, from: data) {
             extras = loaded
         }
@@ -91,11 +95,17 @@ final class VocabularyStore {
             from: from, to: to, counter: counter,
             existingSources: settings.typingCustomReplaceRules.map(\.source), extras: extras
         )
+        let proposed: Bool
         if case let .propose(evidence) = decision {
             extras.pending.insert(.init(kind: .replacement(from: from, to: to), evidence: evidence, proposedAt: now()), at: 0)
             saveExtras()
+            proposed = true
+        } else {
+            proposed = false
         }
         saveEvidence()
+        // Counters and the proposal land on disk together.
+        if proposed { flushEvidence() }
     }
 
     private func learnWord(_ raw: String, signal: VocabularySignal, language: String?) {
@@ -108,19 +118,24 @@ final class VocabularyStore {
         // Ask the speller only once the count could matter.
         let isKnown = counter.count >= VocabularyRules.strongCount && isKnownWord(word, language)
         let terms = settings.speechVocabularyTerms
+        var extrasChanged = false
         switch VocabularyRules.decideWord(word, signal: signal, counter: counter, terms: terms, extras: extras, isKnown: isKnown) {
         case let .addAutomatically(evidence):
             settings.speechVocabularyTerms = terms + [word]
             extras.meta[word.lowercased()] = .init(source: .addedAutomatically, addedAt: now(), evidence: evidence)
             counters[key] = nil
             changed()
+            extrasChanged = true
         case let .propose(evidence):
             extras.pending.insert(.init(kind: .word(word), evidence: evidence, proposedAt: now()), at: 0)
             changed()
+            extrasChanged = true
         case .none:
             break
         }
         saveEvidence()
+        // Counters and the word list or proposal land on disk together.
+        if extrasChanged { flushEvidence() }
     }
 
     // MARK: The page
@@ -216,7 +231,13 @@ final class VocabularyStore {
     /// "Add words I keep typing to Vocabulary" was turned off: every counter goes, with its file.
     func clearTypedEvidence() {
         counters = [:]
-        saveEvidence()
+        // Privacy: the file goes now, not 30 s later.
+        try? evidenceWriter.writeNow { nil }
+    }
+
+    /// Writes waiting counters now (tests; the app flushes every writer at quit and sleep).
+    func flushEvidence() {
+        try? evidenceWriter.flush()
     }
 
     // MARK: Files
@@ -232,11 +253,8 @@ final class VocabularyStore {
 
     private func saveEvidence() {
         counters = VocabularyRules.pruned(counters, now: now())
-        if counters.isEmpty {
-            try? FileManager.default.removeItem(at: evidenceURL)
-        } else {
-            write(counters, to: evidenceURL)
-        }
+        let snapshot = counters
+        evidenceWriter.schedule { snapshot.isEmpty ? nil : try JSONEncoder().encode(snapshot) }
     }
 
     private func write(_ value: some Encodable, to url: URL) {

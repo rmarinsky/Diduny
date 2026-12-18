@@ -69,10 +69,12 @@ final class ClipboardHistoryTests {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    /// The user counts as active (no idle input), so the poll rate does not depend on the Mac running the tests.
     private func makeService(store: ClipboardHistoryStore, isActive: Bool = true) -> ClipboardHistoryService {
         ClipboardHistoryService(
             store: store, pasteboard: pasteboard, settings: box.settings,
-            frontmostApp: { [unowned self] in frontmost }, now: { [unowned self] in now }, isActive: isActive
+            frontmostApp: { [unowned self] in frontmost }, now: { [unowned self] in now }, isActive: isActive,
+            secondsSinceInput: { 0 }
         )
     }
 
@@ -833,5 +835,85 @@ final class ClipboardHistoryTests {
         #expect(palette.isOff)
         #expect(palette.visibleRows == 5)
         #expect(palette.entries.count == 3)
+    }
+
+    // MARK: - Polling (IDLE-3 safety)
+
+    @Test("retention Never stops the polling and another value starts it again")
+    func retentionStartsAndStopsPolling() {
+        let watcher = makeService(store: ClipboardHistoryStore(directory: directory.appendingPathComponent("Poll")), isActive: false)
+        defer { watcher.stop() }
+        box.settings.clipboardRetention = .oneWeek
+        watcher.start()
+        #expect(watcher.activePollInterval == ClipboardHistoryService.pollInterval)
+
+        box.settings.clipboardRetention = .never
+        watcher.retentionChanged()
+        #expect(watcher.activePollInterval == nil)
+
+        box.settings.clipboardRetention = .oneWeek
+        watcher.retentionChanged()
+        #expect(watcher.activePollInterval == ClipboardHistoryService.pollInterval)
+    }
+
+    // MARK: - IDLE-3: slower poll while the user is away
+
+    @Test("poll interval: 0.35 s while the user is active, 2 s after 30 s without input")
+    func pollIntervalByIdleTime() {
+        #expect(ClipboardHistoryService.pollInterval(idleSeconds: 0) == 0.35)
+        #expect(ClipboardHistoryService.pollInterval(idleSeconds: 29.9) == 0.35)
+        #expect(ClipboardHistoryService.pollInterval(idleSeconds: 30) == 2)
+        #expect(ClipboardHistoryService.pollInterval(idleSeconds: 600) == 2)
+    }
+
+    @Test("the timer slows down after 30 s idle and speeds up on input")
+    func timerFollowsIdleTime() {
+        var idle: TimeInterval = 0
+        var canWake = true
+        let watcher = ClipboardHistoryService(
+            store: ClipboardHistoryStore(directory: directory.appendingPathComponent("Idle")), pasteboard: pasteboard,
+            settings: box.settings, frontmostApp: { .unknown }, now: { Date() }, isActive: false,
+            secondsSinceInput: { idle }, canWakeOnInput: { canWake }
+        )
+        defer { watcher.stop() }
+        watcher.start()
+        #expect(watcher.activePollInterval == 0.35)
+        idle = 40
+        watcher.tick()
+        #expect(watcher.activePollInterval == 2)
+        idle = 1
+        watcher.tick()
+        #expect(watcher.activePollInterval == 0.35)
+        // The first input ends the slow rate at once, not at the next slow tick.
+        idle = 40
+        watcher.tick()
+        #expect(watcher.activePollInterval == 2)
+        watcher.userReturned()
+        #expect(watcher.activePollInterval == 0.35)
+        // Input that cannot be seen: never slow.
+        canWake = false
+        watcher.tick()
+        #expect(watcher.activePollInterval == 0.35)
+    }
+
+    @Test("a copy made just before a suspension is recorded after resume")
+    func copyBeforeSuspensionIsKept() {
+        pasteboard.put(text: "user copy", types: ["public.utf8-plain-text"])
+        service.withoutCapture {
+            pasteboard.put(text: "Diduny paste", types: ["public.utf8-plain-text"])
+        }
+        service.poll()
+        let texts = store.entries.compactMap(\.text)
+        #expect(texts.contains("user copy"))
+        #expect(!texts.contains("Diduny paste"))
+    }
+
+    @Test("polling twice with no change adds nothing")
+    func pollIsIdempotent() {
+        copyText("alpha")
+        let count = store.entries.count
+        service.poll()
+        service.poll()
+        #expect(store.entries.count == count)
     }
 }

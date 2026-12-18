@@ -73,7 +73,7 @@ struct LivePanelView: View {
                         id: "livePanel.cloudLimit", linkID: "livePanel.cloudLimitAction"
                     )
                 }
-                content
+                panelBody
                     .reveal(store.contentRevealed, step: 1, reduceMotion: reduceMotion)
                 if store.phase == .recording, let notice = store.micNotice {
                     Text(notice)
@@ -108,6 +108,21 @@ struct LivePanelView: View {
         case .translation: "livePanel.dictationTranslation"
         case .meeting: "livePanel.meeting"
         case .meetingTranslation: "livePanel.meetingTranslation"
+        }
+    }
+
+    @ViewBuilder
+    private var panelBody: some View {
+        if let message = store.signInRefusal {
+            Text(message)
+                .font(DS.Font.body)
+                .foregroundStyle(DS.Palette.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("livePanel.signInMessage")
+        } else {
+            content
         }
     }
 
@@ -160,7 +175,7 @@ struct LivePanelView: View {
             titleID: "livePanel.title",
             statusID: "livePanel.status"
         ) {
-            if store.phase != .pasted {
+            if store.phase != .pasted, !store.needsSignIn {
                 LivePanelTimer(store: store)
                 PanelIconButton(kind: .minimize, action: onMinimize)
                     .help("Hide to edge tab")
@@ -179,6 +194,7 @@ struct LivePanelView: View {
     /// While recording a meeting: WP-31's status (segment and connection), or WP-32's status
     /// without live text. Otherwise the shell's.
     private func status(_ state: LivePanelState) -> PanelStatus {
+        if store.needsSignIn { return .error("Sign in to use Diduny Cloud") }
         guard store.phase == .recording else { return Self.panelStatus(state.status) }
         switch store.mode {
         case .meeting:
@@ -205,6 +221,16 @@ struct LivePanelView: View {
     private func controls(_ state: LivePanelState) -> some View {
         if let line = state.progressLine {
             LiveProgressRow(line: line)
+        } else if store.needsSignIn {
+            PanelControlsLayout(weights: [1, 1.2]) {
+                PanelButton(title: "Close", action: onDismiss)
+                    .accessibilityIdentifier("livePanel.close")
+                PanelButton(title: "Sign in", role: .primary) {
+                    onDismiss()
+                    AppDelegate.current?.openMainWindow(section: .account)
+                }
+                .accessibilityIdentifier("livePanel.signIn")
+            }
         } else {
             PanelControlsLayout(weights: [1, 1.2]) {
                 if store.mode.isMeeting {

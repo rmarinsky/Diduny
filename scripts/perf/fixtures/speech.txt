@@ -1,0 +1,63 @@
+Good morning, everyone. Thank you for joining the weekly planning call. Today we will look at three topics: the release schedule, the support queue, and the small changes we want to make to the onboarding screens. Please keep your questions until the end of each topic, and write them in the chat if the line is busy.
+
+Let us start with the release schedule. The last build went out on Tuesday, and so far the reports look calm. We saw two crash reports on older machines, both in the same place, and the fix is already in review. If the review is done by Thursday, we can ship a small update on Friday morning. Nobody needs to work late for this.
+
+The second topic is the support queue. We received forty two messages this week. Most of them ask how to change the shortcut for dictation, and a few ask where the recordings are stored. I think we can answer both questions in the help page with two short pictures. Anna offered to draft the text, and Mark will make the pictures.
+
+Some people also wrote that the meeting summary arrives too late when the meeting is long. We measured it on a three hour recording, and the summary came after about four minutes. That is longer than we want. The plan is to start the summary while the meeting is still running, so only the last part waits at the end.
+
+The third topic is onboarding. The first screen asks for three permissions at once, and people find that confusing. The new design asks for each permission at the moment it is needed. For example, the microphone question appears when you start the first dictation, not when you open the app for the first time.
+
+We tested the new flow with six people last week. Five of them finished it without help. One person did not see the button that opens the system settings, because it was below the fold on a small screen. We moved the button up and made it larger. We will test again with another group next week.
+
+Before we close, a few words about the office. The heating will be checked on Monday, so the meeting room on the second floor will be closed until noon. If you have a call that morning, please book the small room near the kitchen, or join from home. The coffee machine is fixed, by the way.
+
+That is all from my side. Does anyone have a question about the release, the support queue, or onboarding? If not, we can end early today. Thank you all, and see you next week at the same time. Have a good day, and remember to take a short walk between your calls.
+
+Good morning, everyone. Thank you for joining the weekly planning call. Today we will look at three topics: the release schedule, the support queue, and the small changes we want to make to the onboarding screens. Please keep your questions until the end of each topic, and write them in the chat if the line is busy.
+
+Let us start with the release schedule. The last build went out on Tuesday, and so far the reports look calm. We saw two crash reports on older machines, both in the same place, and the fix is already in review. If the review is done by Thursday, we can ship a small update on Friday morning. Nobody needs to work late for this.
+
+The second topic is the support queue. We received forty two messages this week. Most of them ask how to change the shortcut for dictation, and a few ask where the recordings are stored. I think we can answer both questions in the help page with two short pictures. Anna offered to draft the text, and Mark will make the pictures.
+
+Some people also wrote that the meeting summary arrives too late when the meeting is long. We measured it on a three hour recording, and the summary came after about four minutes. That is longer than we want. The plan is to start the summary while the meeting is still running, so only the last part waits at the end.
+
+The third topic is onboarding. The first screen asks for three permissions at once, and people find that confusing. The new design asks for each permission at the moment it is needed. For example, the microphone question appears when you start the first dictation, not when you open the app for the first time.
+
+We tested the new flow with six people last week. Five of them finished it without help. One person did not see the button that opens the system settings, because it was below the fold on a small screen. We moved the button up and made it larger. We will test again with another group next week.
+
+Before we close, a few words about the office. The heating will be checked on Monday, so the meeting room on the second floor will be closed until noon. If you have a call that morning, please book the small room near the kitchen, or join from home. The coffee machine is fixed, by the way.
+
+That is all from my side. Does anyone have a question about the release, the support queue, or onboarding? If not, we can end early today. Thank you all, and see you next week at the same time. Have a good day, and remember to take a short walk between your calls.
+
+Good morning, everyone. Thank you for joining the weekly planning call. Today we will look at three topics: the release schedule, the support queue, and the small changes we want to make to the onboarding screens. Please keep your questions until the end of each topic, and write them in the chat if the line is busy.
+
+Let us start with the release schedule. The last build went out on Tuesday, and so far the reports look calm. We saw two crash reports on older machines, both in the same place, and the fix is already in review. If the review is done by Thursday, we can ship a small update on Friday morning. Nobody needs to work late for this.
+
+The second topic is the support queue. We received forty two messages this week. Most of them ask how to change the shortcut for dictation, and a few ask where the recordings are stored. I think we can answer both questions in the help page with two short pictures. Anna offered to draft the text, and Mark will make the pictures.
+
+Some people also wrote that the meeting summary arrives too late when the meeting is long. We measured it on a three hour recording, and the summary came after about four minutes. That is longer than we want. The plan is to start the summary while the meeting is still running, so only the last part waits at the end.
+
+The third topic is onboarding. The first screen asks for three permissions at once, and people find that confusing. The new design asks for each permission at the moment it is needed. For example, the microphone question appears when you start the first dictation, not when you open the app for the first time.
+
+We tested the new flow with six people last week. Five of them finished it without help. One person did not see the button that opens the system settings, because it was below the fold on a small screen. We moved the button up and made it larger. We will test again with another group next week.
+
+Before we close, a few words about the office. The heating will be checked on Monday, so the meeting room on the second floor will be closed until noon. If you have a call that morning, please book the small room near the kitchen, or join from home. The coffee machine is fixed, by the way.
+
+That is all from my side. Does anyone have a question about the release, the support queue, or onboarding? If not, we can end early today. Thank you all, and see you next week at the same time. Have a good day, and remember to take a short walk between your calls.
+
+Good morning, everyone. Thank you for joining the weekly planning call. Today we will look at three topics: the release schedule, the support queue, and the small changes we want to make to the onboarding screens. Please keep your questions until the end of each topic, and write them in the chat if the line is busy.
+
+Let us start with the release schedule. The last build went out on Tuesday, and so far the reports look calm. We saw two crash reports on older machines, both in the same place, and the fix is already in review. If the review is done by Thursday, we can ship a small update on Friday morning. Nobody needs to work late for this.
+
+The second topic is the support queue. We received forty two messages this week. Most of them ask how to change the shortcut for dictation, and a few ask where the recordings are stored. I think we can answer both questions in the help page with two short pictures. Anna offered to draft the text, and Mark will make the pictures.
+
+Some people also wrote that the meeting summary arrives too late when the meeting is long. We measured it on a three hour recording, and the summary came after about four minutes. That is longer than we want. The plan is to start the summary while the meeting is still running, so only the last part waits at the end.
+
+The third topic is onboarding. The first screen asks for three permissions at once, and people find that confusing. The new design asks for each permission at the moment it is needed. For example, the microphone question appears when you start the first dictation, not when you open the app for the first time.
+
+We tested the new flow with six people last week. Five of them finished it without help. One person did not see the button that opens the system settings, because it was below the fold on a small screen. We moved the button up and made it larger. We will test again with another group next week.
+
+Before we close, a few words about the office. The heating will be checked on Monday, so the meeting room on the second floor will be closed until noon. If you have a call that morning, please book the small room near the kitchen, or join from home. The coffee machine is fixed, by the way.
+
+That is all from my side. Does anyone have a question about the release, the support queue, or onboarding? If not, we can end early today. Thank you all, and see you next week at the same time. Have a good day, and remember to take a short walk between your calls.

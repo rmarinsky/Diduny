@@ -105,6 +105,9 @@ extension AppDelegate {
 
     @objc func toggleRecording() {
         let recordingState = appState.recordingState
+        // Start paths decide on fresh readiness (MEET-2). Stop keeps what the start read: one Keychain read of
+        // key presence per recording (DICT-3); a key changed in Settings drops the answers at once anyway.
+        if recordingState != .recording { EngineReadinessCache.shared.invalidate() }
         Log.app.info("toggleRecording called, current state: \(recordingState)")
         voicePipelineTask?.cancel()
         voicePipelineTask = Task {
@@ -301,6 +304,8 @@ extension AppDelegate {
     }
 
     func startRecording() async {
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         voiceStopRequestedDuringStart = false
         isStartingVoiceRecording = true
         await beginVoiceRecording()
@@ -918,11 +923,14 @@ extension AppDelegate {
         }
 
         dictationRealtimeService = nil
+        localVoiceStreamingFeed?.finish()
+        localVoiceStreamingFeed = nil
         if onDeviceSelection(for: .dictation) == STTProviderID.appleSpeech {
             // Apple: live text while speaking; its final text is pasted on Stop.
             dictationRealtimeService = AppleLiveTranscriptionService()
         } else if onDeviceSelection(for: .dictation) != nil {
             // Parakeet: no live stream (like Handy); the whole capture is transcribed on Stop in ~0.1 s per 10 s.
+            holdAndPreloadParakeetIfReady(for: .dictation)
             audioRecorder.onRealtimeAudioData = speechGatedAudioDelivery(deliver: { _ in }, onNoSpeech: onNoSpeech)
             localVoiceStreamingService = nil
             voiceRealtimeSessionEnabled = false
@@ -976,9 +984,14 @@ extension AppDelegate {
             )
 
             localVoiceStreamingService = stream
+            // One ordered consumer instead of one Task per chunk; a stalled preview drops its oldest audio (D-2).
+            let feed = OrderedAudioFeed { [weak stream] pcmData in
+                await stream?.appendPCM16(pcmData)
+            }
+            localVoiceStreamingFeed = feed
             audioRecorder.onRealtimeAudioData = speechGatedAudioDelivery(
-                deliver: { [weak stream] pcmData in
-                    Task { await stream?.appendPCM16(pcmData) }
+                deliver: { pcmData in
+                    feed.yield(pcmData)
                 },
                 onNoSpeech: onNoSpeech
             )
@@ -1066,10 +1079,17 @@ extension AppDelegate {
                     enableSpeakerDiarization: false
                 )
 
-                await MainActor.run {
-                    guard self.voiceRealtimeConnectToken == connectToken else { return }
+                let current = await MainActor.run {
+                    guard self.voiceRealtimeConnectToken == connectToken else { return false }
                     self.voiceRealtimeSessionEnabled = true
                     self.updateRecordingFeedbackConnectionStatus(.connected, mode: .voice)
+                    return true
+                }
+                guard current else {
+                    // Stop came first. A per-recording service (Apple, ElevenLabs) is closed here; the shared cloud
+                    // service is not, as the next recording may already use it (its own guards close it).
+                    if rtService !== self.realtimeTranscriptionService { await rtService.disconnect() }
+                    return
                 }
                 Log.transcription.info("Dictation RT connected")
             } catch {
@@ -1085,6 +1105,22 @@ extension AppDelegate {
                 Log.transcription.warning(
                     "Dictation RT connection failed: \(error.localizedDescription)"
                 )
+            }
+        }
+    }
+
+    /// The recording keeps Parakeet loaded (and loads it now) so Stop does not wait for a load after an idle
+    /// unload (MOD-1). Only a downloaded model: a preload never starts a download. Released in the state handlers.
+    func holdAndPreloadParakeetIfReady(for job: STTJob) {
+        guard onDeviceSelection(for: job) == STTProviderID.parakeet,
+              OnDeviceEngines.engine(id: STTProviderID.parakeet) != nil
+        else { return }
+        ParakeetModelStore.unloader.beginHold()
+        Task.detached(priority: .userInitiated) {
+            do {
+                _ = try await ParakeetModelStore.shared.loaded()
+            } catch {
+                Log.transcription.warning("Parakeet preload failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
             }
         }
     }
@@ -1109,6 +1145,8 @@ extension AppDelegate {
         if let localVoiceStreamingService {
             audioRecorder.onRealtimeAudioData = nil
             self.localVoiceStreamingService = nil
+            localVoiceStreamingFeed?.finish()
+            localVoiceStreamingFeed = nil
             await localVoiceStreamingService.stop()
             updateRecordingFeedbackConnectionStatus(.disconnected, mode: .voice)
             return .empty
@@ -1129,8 +1167,14 @@ extension AppDelegate {
         }
 
         guard wasEnabled else {
-            // Stop beat the handshake: make sure a late session_started doesn't leave a live session behind.
-            await dictationRealtimeService?.disconnect()
+            // Stop beat the handshake (DICT-2): invalidate the connect first, then close the session, also the shared
+            // cloud one, so a late proxy_ready leaves no live socket behind.
+            // Only when this recording started a connect: paths without a live stream leave the service alone.
+            let startedConnect = voiceRealtimeConnectToken != nil || voiceRealtimeConnectTask != nil
+            voiceRealtimeConnectToken = nil
+            voiceRealtimeConnectTask?.cancel()
+            voiceRealtimeConnectTask = nil
+            if startedConnect || dictationRealtimeService != nil { await rtService.disconnect() }
             return .empty
         }
 

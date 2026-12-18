@@ -90,9 +90,12 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         }
         let segment = TimedTranscriptSegment(startMilliseconds: 65_000, speaker: "1", text: "Ship it")
 
-        XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.transcribed, text: "Ship it")), .copy("Ship it"))
-        XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.transcribed, text: "Ship it", segments: [segment])),
-                       .copy("[01:05] Speaker 1: Ship it"), "Copies the transcript as shown, with time and speaker")
+        // LIB-2: the action no longer carries the text; Copy builds it at press time with `copyText(for:)`.
+        XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.transcribed, text: "Ship it")), .copy)
+        XCTAssertEqual(RecordingRowView.copyText(for: recording(.transcribed, text: "Ship it")), "Ship it")
+        XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.transcribed, text: "Ship it", segments: [segment])), .copy)
+        XCTAssertEqual(RecordingRowView.copyText(for: recording(.transcribed, text: "Ship it", segments: [segment])),
+                       "[01:05] Speaker 1: Ship it", "Copies the transcript as shown, with time and speaker")
         XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.unprocessed)), .transcribe,
                        "Without a transcript the button still transcribes")
         XCTAssertEqual(RecordingRowView.primaryAction(for: recording(.failed, text: "")), .transcribe)
@@ -221,6 +224,58 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         XCTAssertTrue(restored.chooseCalendarMeeting(id: double, meeting: second))
         XCTAssertEqual(restored.recordings.first { $0.id == double }?.calendarMeeting, second)
         XCTAssertNil(restored.recordings.first { $0.id == double }?.calendarCandidates)
+    }
+
+    /// CAL-2 §3.2: a recording that matched nothing is read again after a calendar change.
+    func testCalendarChangedRetriesUnmatchedRecordings() async throws {
+        let id = UUID(), start = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertNotNil(storage.beginMeetingRecording(id: id, type: .meeting, createdAt: start))
+        let wav = directory.appendingPathComponent("\(id).wav")
+        try Data("RIFF....WAVEfmt ".utf8).write(to: wav)
+        XCTAssertTrue(storage.finalizeInProgressRecording(id: id, audioURL: wav, duration: 600,
+                      endedAt: start.addingTimeInterval(600), status: .unprocessed, forceSave: true))
+        var reads = 0
+        let connection = CalendarConnection(defaults: UserDefaults(suiteName: "CalendarLinkerRetry-\(UUID())")!, authorize: { true },
+                                            read: { _ in ScheduledCalendarSnapshot(calendars: [.init(id: "work", title: "Work", source: "Test")], meetings: []) },
+                                            readRange: { _, _, _ in reads += 1; return [] })
+        defer { connection.disconnect() }
+        await connection.connect()
+        let linker = CalendarRecordingLinker()
+        await linker.run(storage: storage, connection: connection)
+        XCTAssertEqual(reads, 1)
+        await linker.run(storage: storage, connection: connection)
+        XCTAssertEqual(reads, 1, "No change: not read again")
+        linker.calendarChanged()
+        await linker.run(storage: storage, connection: connection)
+        XCTAssertEqual(reads, 2, "After a calendar change the unmatched recording is read again")
+    }
+
+    /// CAL-2 §5: a calendar change retries the recordings of the last 30 days; older ones wait for a relaunch.
+    func testCalendarChangedSinceRetriesOnlyRecentRecordings() async throws {
+        let now = Date()
+        for days in [5.0, 40.0] {
+            let id = UUID(), start = now.addingTimeInterval(-days * 86400)
+            XCTAssertNotNil(storage.beginMeetingRecording(id: id, type: .meeting, createdAt: start))
+            let wav = directory.appendingPathComponent("\(id).wav")
+            try Data("RIFF....WAVEfmt ".utf8).write(to: wav)
+            XCTAssertTrue(storage.finalizeInProgressRecording(id: id, audioURL: wav, duration: 600,
+                          endedAt: start.addingTimeInterval(600), status: .unprocessed, forceSave: true))
+        }
+        var ranges: [(Date, Date)] = []
+        let connection = CalendarConnection(defaults: UserDefaults(suiteName: "CalendarLinkerSince-\(UUID())")!, authorize: { true },
+                                            read: { _ in ScheduledCalendarSnapshot(calendars: [.init(id: "work", title: "Work", source: "Test")], meetings: []) },
+                                            readRange: { _, from, to in ranges.append((from, to)); return [] })
+        defer { connection.disconnect() }
+        await connection.connect()
+        let linker = CalendarRecordingLinker()
+        await linker.run(storage: storage, connection: connection)
+        XCTAssertEqual(ranges.count, 2, "one window per recording")
+        linker.calendarChanged(since: now.addingTimeInterval(-30 * 86400))
+        await linker.run(storage: storage, connection: connection)
+        XCTAssertEqual(ranges.count, 3, "only the recent recording is read again")
+        XCTAssertGreaterThan(try XCTUnwrap(ranges.last).1, now.addingTimeInterval(-6 * 86400))
+        await CalendarRecordingLinker().run(storage: storage, connection: connection)
+        XCTAssertEqual(ranges.count, 5, "after a relaunch both are tried again")
     }
 
     func test_beginMeetingRecording_createsRecordingStatusRowWithoutAudio() throws {
@@ -915,6 +970,10 @@ final class MeetingLiveLibraryRowTests: XCTestCase {
         XCTAssertFalse(storage.deleteRecordings(Set([id])))
         XCTAssertFalse(FileManager.default.fileExists(
             atPath: appDirectory.appendingPathComponent("recordings_delete_recovery.json").path
+        ))
+        // LIB-5: deletes write the format 2 journal; the rollback removes it too.
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: appDirectory.appendingPathComponent("recordings_delete_recovery.v2.json").path
         ))
         XCTAssertTrue(storage.deleteRecordings(Set([id])))
     }

@@ -2022,6 +2022,8 @@
 "10 minutes" = "10 хвилин";
 "Keep loaded" = "Не вивантажувати";
 "Frees memory when you are not recording." = "Звільняє пам'ять, коли ви не записуєте.";
+"Unload local models after" = "Вивантажувати локальні моделі через";
+"Whisper, Parakeet and speaker models. Frees memory when you are not recording." = "Моделі Whisper, Parakeet і модель мовців. Звільняє пам'ять, коли ви не записуєте.";
 "%1$@. Memory: %2$@" = "%1$@. Пам'ять: %2$@";
 "Sort" = "Сортування";
 
@@ -2979,3 +2981,5 @@
 "After the text is pasted, Diduny offers these styles next to it. Press → to open them." = "Після вставлення тексту Diduny пропонує ці стилі поруч із ним. Натисни →, щоб відкрити їх.";
 "Offer after voice translation" = "Пропонувати після перекладу голосом";
 "The same offer after a voice translation is pasted." = "Така сама пропозиція після вставлення перекладу голосом.";
+"Optional" = "Необов'язково";
+"Reminds you 5 minutes before a meeting and when it starts." = "Нагадує за 5 хвилин до зустрічі та коли вона починається.";

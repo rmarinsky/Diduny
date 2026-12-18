@@ -204,6 +204,28 @@ enum EdgeCommandPanelPlacement {
     }
 }
 
+/// The hot zones of a hidden tab, worked out once when it hides (IDLE-4 plan B): the mouse-move handler
+/// first asks this cheap check, so a move far from the edge does no screen search.
+struct EdgeRevealZones: Equatable {
+    struct Zone: Equatable {
+        let screenFrame: NSRect
+        let sharedEdges: Set<EdgeCommandPanelDockEdge>
+    }
+
+    let edge: EdgeCommandPanelDockEdge
+    let zones: [Zone]
+
+    /// Whether the move can matter: the pointer is in a hot zone, or a dwell already started (the move
+    /// that leaves the zone must still reach the dwell to reset it).
+    func shouldTrack(_ location: NSPoint, dwellStarted: Bool) -> Bool {
+        dwellStarted || zones.contains { zone in
+            EdgeCommandPanelPlacement.edgeHotZoneContains(
+                location, screenFrame: zone.screenFrame, edge: edge, sharedEdges: zone.sharedEdges
+            )
+        }
+    }
+}
+
 enum EdgeCommandPanelHoverPolicy {
     /// - Parameter openSurfaceFrame: an open picker menu or popup; the panel never collapses under it (ADR-0012 D7).
     static func shouldCollapse(

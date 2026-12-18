@@ -187,6 +187,28 @@ struct CalendarConfiguration: Codable, Equatable {
     private(set) var blockError: String?
     private(set) var blockSyncing = false
     private var blockSyncAgain = false
+    /// +1 whenever calendar data may differ: a read with a different snapshot, a store change, a browser
+    /// calendar change, or a block pass that changed blocks. Views reload on it instead of on every read (CAL-1).
+    private(set) var changeRevision = 0
+    @ObservationIgnored private var lastSnapshot: SnapshotKey?
+    @ObservationIgnored private var lastBlockPassAt: Date?
+    @ObservationIgnored private var lastBlockPassFailed = false
+    @ObservationIgnored private let clock: () -> Date
+    /// Quiet time after the last `EKEventStoreChanged` of a burst before one read and one pass (CAL-2).
+    @ObservationIgnored private let storeChangeDelay: Duration
+    @ObservationIgnored private var storeChangeTask: Task<Void, Never>?
+    /// A refresh was asked for while a read ran: one more read follows it (CAL-2). `force` is kept.
+    @ObservationIgnored private var refreshAgain = false
+    @ObservationIgnored private var refreshAgainForced = false
+    @ObservationIgnored private var blockLoopGuard = CalendarBlockLoopGuard()
+
+    /// What a read shows; an equal key means nothing visible changed.
+    private struct SnapshotKey: Equatable {
+        var calendars: [CalendarChoice]
+        var defaultCalendarID: String?
+        var meetings: [CalendarMeeting]
+        var selected: Set<String>
+    }
     /// Counts note edits, so a pass clears `blockNotePending` only for the note it applied.
     private var blockNoteRevision = 0
     /// Meeting, record, and the reminder's per-meeting pick (nil: Settings › Modes decides, 8A).
@@ -203,8 +225,11 @@ struct CalendarConfiguration: Codable, Equatable {
     /// This copy of Diduny in the blocks it places, so DEV, the release build and another Mac each
     /// change only their own blocks. Random, so it says nothing about the Mac to people who see a block.
     @ObservationIgnored let blockOwner: String
-    /// Called after each successful calendar read.
+    /// Called after a calendar read that counted as a change.
     var onRefresh: (() -> Void)?
+    /// Called once per burst of calendar store changes, after its read, changed or not: the change may be
+    /// outside the 8 days a read compares (the app runs the recording linker on it, CAL-2).
+    var onStoreChange: (() -> Void)?
     /// Called every 15 seconds while the connection runs.
     var onTick: (() -> Void)?
     /// Browser-calendar events for a date range. The app wires this; tests leave it empty.
@@ -220,9 +245,12 @@ struct CalendarConfiguration: Codable, Equatable {
          read: @escaping (Set<String>?) async throws -> ScheduledCalendarSnapshot,
          readRange: @escaping (Set<String>, Date, Date) async throws -> [CalendarMeeting] = { _, _, _ in [] },
          syncBlocks: @escaping (CalendarBlockRequest) async throws -> CalendarBlockResult = { _ in CalendarBlockResult() },
-         removeBlocks: @escaping (String?) async throws -> Int = { _ in 0 }) {
+         removeBlocks: @escaping (String?) async throws -> Int = { _ in 0 },
+         clock: @escaping () -> Date = Date.init,
+         storeChangeDelay: Duration = .milliseconds(1500)) {
         self.defaults = defaults; self.authorize = authorize; self.read = read; self.readRange = readRange
-        self.syncBlocks = syncBlocks; self.removeBlocks = removeBlocks
+        self.syncBlocks = syncBlocks; self.removeBlocks = removeBlocks; self.clock = clock
+        self.storeChangeDelay = storeChangeDelay
         if let owner = defaults.string(forKey: Self.ownerKey) {
             blockOwner = owner
         } else {
@@ -272,6 +300,9 @@ struct CalendarConfiguration: Codable, Equatable {
         blockedIn = [:]; blockCount = 0; blockError = nil
         persist()
         meetings = []; calendars = []; fetchedAt = nil; busy = true; error = nil
+        lastSnapshot = nil; lastBlockPassAt = nil; lastBlockPassFailed = false
+        storeChangeTask?.cancel(); storeChangeTask = nil
+        refreshAgain = false; refreshAgainForced = false
         Task { [removeBlocks, blockOwner] in
             await waitForBlockSync()
             var failed = false
@@ -300,35 +331,89 @@ struct CalendarConfiguration: Codable, Equatable {
         persist()
     }
 
-    func refresh(selectInitialCalendars: Bool = false) async {
-        guard configuration.connected, !busy else { return }
+    /// Reads the calendar. Only a read that shows something different (or `force`, or the first
+    /// selection) re-assigns the rows, runs the linker hook and plans Busy blocks again (CAL-1).
+    /// Returns whether it counted as a change; false on every early return and on failure.
+    /// A call during a running read is not lost: one more read runs after it (CAL-2).
+    @discardableResult
+    func refresh(selectInitialCalendars: Bool = false, force: Bool = false) async -> Bool {
+        guard configuration.connected else { return false }
+        if busy {
+            refreshAgain = true
+            refreshAgainForced = refreshAgainForced || force
+            return false
+        }
         let request = generation
         busy = true
         do {
             let snapshot = try await read(selectInitialCalendars ? nil : configuration.selected)
-            guard request == generation, configuration.connected else { return }
-            calendars = snapshot.calendars
-            defaultCalendarID = snapshot.defaultCalendarID
-            fetchedAt = Date(); error = nil; busy = false
+            guard request == generation, configuration.connected else { return false }
+            // Assigned only when different: observers of these re-render on every assignment.
+            if calendars != snapshot.calendars { calendars = snapshot.calendars }
+            if defaultCalendarID != snapshot.defaultCalendarID { defaultCalendarID = snapshot.defaultCalendarID }
+            fetchedAt = clock(); error = nil; busy = false
             if selectInitialCalendars {
                 configuration.selected = Set(calendars.filter(\.suggested).map(\.id)); persist()
             }
             migrateNoBlockAccountsIfNeeded()
             keepMainCalendars()
-            meetings = snapshot.meetings.filter { configuration.selected.contains($0.calendarID) }.map(allowedDetails)
+            let shown = snapshot.meetings.filter { configuration.selected.contains($0.calendarID) }.map(allowedDetails)
+            let key = SnapshotKey(calendars: snapshot.calendars, defaultCalendarID: snapshot.defaultCalendarID,
+                                  meetings: shown, selected: configuration.selected)
+            let changed = force || selectInitialCalendars || key != lastSnapshot
+            if changed {
+                meetings = shown
+                lastSnapshot = key
+                changeRevision += 1
+            }
             deliverReminders()
-            onRefresh?()
-            Task { await self.syncBlocksNow() }
+            Log.app.info("[Calendar] read changed=\(changed, privacy: .public) meetings=\(shown.count, privacy: .public)")
+            if changed {
+                onRefresh?()
+                Task { await self.syncBlocksNow() }
+            }
+            let again = await refreshIfAskedAgain()
+            return changed || again
         } catch {
-            guard request == generation else { return }
+            guard request == generation else { return false }
             busy = false; self.error = error.localizedDescription
             fetchedAt = nil // Old rows remain visible, but cannot trigger reminders or Join.
+            lastSnapshot = nil // The next good read counts as a change.
+            return await refreshIfAskedAgain()
+        }
+    }
+
+    /// The read asked for while the last one ran.
+    private func refreshIfAskedAgain() async -> Bool {
+        guard refreshAgain else { return false }
+        let force = refreshAgainForced
+        refreshAgain = false; refreshAgainForced = false
+        return await refresh(force: force)
+    }
+
+    /// The browser calendar has other events: views reload.
+    func browserMeetingsChanged() { changeRevision += 1 }
+
+    /// `EKEventStoreChanged`: one read and one Busy block pass after the burst ends (CAL-2).
+    /// The pass runs also when the 8-day read is equal, since the change may be weeks ahead. It is
+    /// skipped while `CalendarBlockLoopGuard` pauses store-triggered passes.
+    func storeChanged() {
+        changeRevision += 1
+        storeChangeTask?.cancel()
+        storeChangeTask = Task { [weak self, storeChangeDelay] in
+            do { try await Task.sleep(for: storeChangeDelay) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            await self.refresh()
+            if self.blockLoopGuard.allowsStoreTriggeredPass(now: self.clock()) {
+                await self.syncBlocksNow()
+            }
+            self.onStoreChange?()
         }
     }
 
     var hasFreshSnapshot: Bool {
         guard configuration.connected, let fetchedAt else { return false }
-        return (0...300).contains(Date().timeIntervalSince(fetchedAt))
+        return (0...300).contains(clock().timeIntervalSince(fetchedAt))
     }
 
     var currentMeetings: [CalendarMeeting] {
@@ -434,24 +519,38 @@ struct CalendarConfiguration: Codable, Equatable {
         guard polling == nil else { return }
         polling = Task { [weak self] in
             while !Task.isCancelled {
-                if let self {
-                    self.menuClock = Date()
-                    if self.fetchedAt == nil || Date().timeIntervalSince(self.fetchedAt!) >= 60 {
-                        await self.refresh()
-                        self.refreshBrowserCalendar?()
-                    }
-                    self.deliverReminders()
-                    self.onTick?()
-                }
+                if let self { await self.tick() }
                 do { try await Task.sleep(for: .seconds(15)) } catch { return }
             }
         }
     }
-    func stop() { polling?.cancel(); polling = nil; generation = UUID(); busy = false }
+
+    /// One 15 s step: reads when due (60 s near a meeting, else 240 s), a fallback block pass,
+    /// reminders and the tick hook.
+    func tick() async {
+        let now = clock()
+        menuClock = now
+        let interval = CalendarRefreshPolicy.readInterval(meetings, now: now, reminderMinutes: configuration.reminderMinutes)
+        let changed = CalendarRefreshPolicy.readDue(fetchedAt: fetchedAt, now: now, interval: interval) ? await refresh() : false
+        // Every tick: the browser read has its own one-minute gate.
+        refreshBrowserCalendar?()
+        // A changed read already started a pass; no second one in the same tick.
+        if !changed, CalendarRefreshPolicy.blockPassDue(lastPass: lastBlockPassAt, lastPassFailed: lastBlockPassFailed, now: clock()) {
+            await syncBlocksNow()
+        }
+        deliverReminders()
+        onTick?()
+    }
+
+    func stop() {
+        polling?.cancel(); polling = nil; generation = UUID(); busy = false; lastSnapshot = nil
+        storeChangeTask?.cancel(); storeChangeTask = nil
+        refreshAgain = false; refreshAgainForced = false
+    }
 
     private func deliverReminders() {
         guard !isScreenLocked else { return }
-        let now = Date()
+        let now = clock()
         let early = onEarlyReminder == nil ? [] : configuration.ledger.dueEarly(
             meetings, selected: configuration.selected, now: now, fetchedAt: fetchedAt,
             leadMinutes: configuration.reminderMinutes)
@@ -721,18 +820,27 @@ struct CalendarConfiguration: Codable, Equatable {
         repeat {
             blockSyncAgain = false
             do {
-                let request = blockRequest()
+                let request = blockRequest(now: clock())
                 let revision = blockNoteRevision
                 let result = try await syncBlocks(request)
                 if request.rewriteNotes, result.failures == 0, revision == blockNoteRevision {
                     configuration.blockNotePending = false; persist()
                 }
+                lastBlockPassAt = clock(); lastBlockPassFailed = result.failures > 0
+                Log.app.info("[CalendarBlocks] pass failures=\(result.failures, privacy: .public) blocks=\(result.count, privacy: .public)")
+                if blockLoopGuard.record(applied: result.applied, at: clock()) {
+                    Log.app.notice("[CalendarBlocks] loop guard: store-triggered passes paused 30 min")
+                }
                 guard configuration.blocking, configuration.connected else { return }
+                // The pass wrote something, or the placed blocks differ (another Mac, a removal by hand):
+                // views that show blocks reload.
+                if result.applied > 0 || result.count != blockCount || result.blockedIn != blockedIn { changeRevision += 1 }
                 blockedIn = result.blockedIn
                 blockCount = result.count
                 blockError = result.failures > 0
                     ? String(localized: "Some Busy blocks could not be saved. Diduny will try again in a minute.") : nil
             } catch {
+                lastBlockPassAt = clock(); lastBlockPassFailed = true
                 blockError = error.localizedDescription
             }
         } while blockSyncAgain && configuration.blocking && configuration.connected

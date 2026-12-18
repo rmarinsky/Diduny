@@ -21,7 +21,7 @@ extension LiveDictationOverlayStore {
             engines: meetingEngines,
             isConnecting: meetingSwitch.isConnecting,
             runningIsLive: meetingSwitch.runningIsLive,
-            readiness: LiveEngineReadinessSource(),
+            readiness: EngineReadinessCache.shared,
             isOnBattery: powerSource.isOnBattery,
             connection: connectionStatus,
             segmentsEnabled: meetingSwitchHandler != nil
@@ -29,17 +29,29 @@ extension LiveDictationOverlayStore {
     }
 
     var meetingLines: [MeetingTranscriptLines.Line] {
-        var turns = meetingTranscript.segments.map { MeetingTranscriptLines.Turn(speaker: $0.speaker, text: $0.text) }
+        meetingRows.map(\.line)
+    }
+
+    /// The meeting panel's lines with stable ids, built once per transcript change (MEET-1).
+    var meetingRows: [MeetingTranscriptLines.Row] {
+        let key = MeetingRowsKey(revision: meetingTranscript.revision, markers: meetingSwitch.markers,
+                                 speakerLabels: meetingTranscript.speakerLabels)
+        if let meetingRowsMemo, meetingRowsMemo.key == key { return meetingRowsMemo.rows }
+        var turns = meetingTranscript.segments.map {
+            MeetingTranscriptLines.Turn(speaker: $0.speaker, text: $0.text, id: $0.id.uuidString)
+        }
         let provisional = meetingTranscript.provisionalText
         if !provisional.trimmingCharacters(in: .whitespaces).isEmpty {
-            turns.append(.init(speaker: meetingTranscript.provisionalSpeaker, text: provisional))
+            turns.append(.init(speaker: meetingTranscript.provisionalSpeaker, text: provisional, id: "provisional"))
         }
-        return MeetingTranscriptLines.make(turns: turns, speakerLabels: meetingTranscript.speakerLabels,
-                                           markers: meetingSwitch.markers, translateMeeting: false)
+        let rows = MeetingTranscriptLines.rows(turns: turns, speakerLabels: meetingTranscript.speakerLabels,
+                                               markers: meetingSwitch.markers, translateMeeting: false)
+        meetingRowsMemo = (key, rows)
+        return rows
     }
 
     var translateMeetingPanelModel: TranslateMeetingPanelModel? {
-        let readiness = LiveEngineReadinessSource()
+        let readiness = EngineReadinessCache.shared
         // Meeting translation runs in the cloud only: engines on this Mac cannot translate a meeting.
         let options = EngineID.allCases.compactMap { id -> TranslateMeetingEngineOption? in
             MeetingPanelState.registryCapabilities(id).flatMap { $0.traits.runsOn == .cloud ? $0 : nil }.map {
@@ -117,8 +129,8 @@ extension LiveDictationOverlayStore {
     var meetingSwitchLine: MeetingSwitchText.Line? {
         MeetingSwitchText.line(
             meetingSwitch, translateMeeting: mode == .meetingTranslation,
-            canUseAppleSpeech: LiveEngineReadinessSource().readiness(of: .appleSpeech) == .ready,
-            canUseElevenLabs: LiveEngineReadinessSource().readiness(of: .elevenLabs) == .ready
+            canUseAppleSpeech: EngineReadinessCache.shared.readiness(of: .appleSpeech) == .ready,
+            canUseElevenLabs: EngineReadinessCache.shared.readiness(of: .elevenLabs) == .ready
         )
     }
 

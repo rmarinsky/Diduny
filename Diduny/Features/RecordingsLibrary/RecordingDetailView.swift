@@ -262,7 +262,7 @@ struct RecordingDetailView: View {
                 isEditingDescription = true
             }
             Button("Save transcript as TXT…") { saveTranscript() }
-                .disabled(currentRecording.displayTranscriptText == nil)
+                .disabled(!currentRecording.hasDisplayTranscript)
             if currentRecording.calendarMeeting != nil, let calendarActions {
                 Button("Detach from event") { calendarActions.detach() }
             }
@@ -386,12 +386,9 @@ struct RecordingDetailView: View {
                     .font(DS.Font.caption.weight(.semibold))
                     .foregroundStyle(DS.Palette.secondary)
                     .padding(.top, DS.Space.xs)
-                Text(text)
-                    .font(DS.Font.body)
-                    .foregroundStyle(DS.Palette.secondary)
-                    .textSelection(.enabled)
+                SelectableTextView(text: text, color: DS.Palette.secondaryNSColor,
+                                   accessibilityIdentifier: "recordings.detail.previousText")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("recordings.detail.previousText")
             }
         } else if recording.status == .failed {
             Label(recording.errorMessage ?? String(localized: "Transcription failed"), systemImage: "exclamationmark.triangle.fill")
@@ -453,7 +450,7 @@ struct RecordingDetailView: View {
                     .tint(DS.Palette.accent)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: fraction)
             }
-            Text(currentRecording.displayTranscriptText == nil
+            Text(!currentRecording.hasDisplayTranscript
                 ? String(localized: "\(formattedDuration) of audio. The transcript appears here when it is ready. You can leave this screen.")
                 : String(localized: "You can leave this screen."))
                 .font(DS.Font.caption).foregroundStyle(DS.Palette.secondary)
@@ -542,11 +539,9 @@ struct RecordingDetailView: View {
                         Button("Copy Captions") { ClipboardService.shared.copy(text: artifact.text, behavior: .raw) }
                     }
                     .controlSize(.small)
-                    ScrollView {
-                        Text(artifact.text).textSelection(.enabled).font(DS.Font.body)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 190)
+                    // Scrolls by itself, with the find bar (LIB-6).
+                    SelectableTextView(text: artifact.text, color: .labelColor, sizing: .scrolls)
+                        .frame(maxWidth: .infinity, maxHeight: 190, alignment: .leading)
                 }
                 .padding(10)
                 .background(DS.Palette.box, in: RoundedRectangle(cornerRadius: DS.Radius.box))

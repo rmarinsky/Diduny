@@ -40,16 +40,32 @@ final class MeetingAudioFanOut: @unchecked Sendable {
         return max(0, min(1, (db + 60) / 60))
     }
 
-    /// Pushes `level` to `sink` on the main actor about 20 times a second until the fan-out is released
-    /// (capture clears its callback and the controller goes) or the task is cancelled.
+    /// Smallest change of the 0…1 level the meter is told about (the dictation meter uses the same).
+    static let levelThreshold: Float = 0.01
+
+    /// Whether the pump passes `level` on, after `last` was sent: the first value, a change above the
+    /// threshold, and silence (0) once.
+    nonisolated static func shouldSend(_ level: Float, after last: Float?) -> Bool {
+        guard let last else { return true }
+        return abs(level - last) > levelThreshold || (level == 0 && last != 0)
+    }
+
+    /// Pushes `level` to `sink` on the main actor, checked about 20 times a second, when it changed (MEET-3),
+    /// until the fan-out is released (capture clears its callback and the controller goes) or the task is
+    /// cancelled. The last value is always 0.
     @MainActor
     static func startLevelPump(
         _ fanOut: MeetingAudioFanOut, interval: Duration = .milliseconds(50), sink: @escaping @MainActor (Float) -> Void
     ) -> Task<Void, Never> {
         weak var weakFanOut = fanOut
         return Task { @MainActor in
+            var last: Float?
             while !Task.isCancelled, let fanOut = weakFanOut {
-                sink(fanOut.level)
+                let level = fanOut.level
+                if shouldSend(level, after: last) {
+                    sink(level)
+                    last = level
+                }
                 try? await Task.sleep(for: interval)
             }
             sink(0)

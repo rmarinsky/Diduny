@@ -17,41 +17,62 @@
 // account, account-merge (--ui-testing-account-merge=sample, demo accounts at example.com).
 // 2.31 frames: selection-offer, selection-offer-styles, selection-offer-done (the demo "Notes" window with the
 // offer after a pasted dictation, its styles with digit keys, and the replaced text).
+// 2.32 frames: perm, consent, consent-ok (the onboarding permissions screen of the Test build,
+// --ui-testing-open=onboarding.permissions, and the calendar consent it opens), week (calendar-week fixture),
+// signin (the live panel signed out, rendered from LivePanelView; padded to the canvas).
 // `section` names the article GIF a scene belongs to (release-article/<section>.gif).
-// Preview: open release-demo/player.html. Render: python3 scripts/render_release_gif.py --fps 9 (47 s; 10 fps is over 6 MB),
+// Preview: open release-demo/player.html. Render: python3 scripts/render_release_gif.py --fps 9 (a 47 s montage at 10 fps is over 6 MB),
 // article GIFs: python3 scripts/render_release_gif.py --section <name> --out release-article/<name>.gif
 //
 // Rects are [x, y, w, h] in the 1000×712 window space of the frames. "full" = whole window.
-const NOTES = [50, 50, 740, 518];
-const OFFER = [180, 110, 540, 378];
+const ROWS = [190, 100, 620, 300];
+const CALENDAR_ROW = [195, 303, 603, 78];
+const CONSENT_END = [240, 400, 520, 230];
+const SIGN_IN = [240, 140, 520, 432];
 window.SCENARIO = {
   title: "Diduny",
   scenes: [
     {
-      card: "Rewrite after dictation", duration: 1300,
-      uk: "Перефразуйте щойно надиктоване однією клавішею",
-      en: "Rewrite what you just dictated, with one key",
-      section: "rewrite-offer",
+      card: "Calendar from the start", duration: 1300, section: "onboarding-calendar",
+      uk: "Календар можна під’єднати одразу, під час налаштування",
+      en: "Connect your calendar during setup",
     },
     {
-      frame: "offer", duration: 2100, enter: "fade", section: "rewrite-offer",
-      camera: [[0, NOTES], [350, OFFER]],
-      keys: { keys: ["→"], at: 800 },
-      uk: "Дідуня питає «Перефразувати?». Натисніть →",
-      en: "Diduny asks “Rewrite?” after the paste. Press →",
+      frame: "perm", duration: 2900, enter: "fade", section: "onboarding-calendar",
+      camera: [[0, "full"], [500, ROWS]],
+      highlight: { rect: CALENDAR_ROW, at: 1100 },
+      uk: "Нагадування за 5 хвилин до зустрічі й на її початку",
+      en: "Reminders 5 minutes before a meeting and when it starts",
     },
     {
-      frame: "offer-styles", duration: 2100, section: "rewrite-offer",
-      camera: [[0, OFFER]],
-      keys: { keys: ["3"], at: 800 },
-      uk: "Ваші стилі для диктовки. Оберіть цифрою або стрілками",
-      en: "Your styles for dictation. Choose with a digit or the arrows",
+      frame: "consent", duration: 2200, enter: "fade", section: "onboarding-calendar",
+      camera: [[0, "full"], [700, CONSENT_END]],
+      uk: "Спершу видно, що саме читає Diduny",
+      en: "First you see what Diduny reads",
     },
     {
-      frame: "offer-done", duration: 2200, section: "rewrite-offer",
-      camera: [[0, OFFER], [300, NOTES]],
-      uk: "Вставлений текст переписано у стилі зумера",
-      en: "The pasted text is rewritten the Gen Z way",
+      frame: "consent-ok", duration: 1900, section: "onboarding-calendar",
+      camera: [[0, CONSENT_END]],
+      tap: { x: 693, y: 585, at: 900 },
+      uk: "Погодьтеся і натисніть «Під’єднати»",
+      en: "Agree and press Connect",
+    },
+    {
+      frame: "week", duration: 2400, enter: "slide", section: "onboarding-calendar",
+      camera: [[0, "full"]],
+      uk: "Ваш тиждень у Diduny",
+      en: "Your week in Diduny",
+    },
+    {
+      card: "Sign in from the panel", duration: 1300, section: "sign-in",
+      uk: "Потрібен акаунт? Кнопка входу вже в панелі",
+      en: "Need an account? Sign in is in the panel",
+    },
+    {
+      frame: "signin", duration: 2600, enter: "fade", section: "sign-in",
+      camera: [[0, "full"], [400, SIGN_IN]],
+      uk: "Панель пояснює, що зробити, і відкриває вхід",
+      en: "The panel says what to do and opens sign-in",
     },
     { end: true, duration: 1400, uk: "Онови Diduny → Check for Updates…", en: "Update: Diduny → Check for Updates…" },
   ],

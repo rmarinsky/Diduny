@@ -980,88 +980,52 @@ final class BundledRemoteMediaExtractor: RemoteMediaExtracting {
         )
         defer { try? FileManager.default.removeItem(at: processTemporaryDirectory) }
 
-        let process = Process()
-        process.executableURL = executableURL
-        process.arguments = arguments
-        process.currentDirectoryURL = processTemporaryDirectory
-        process.environment = [
-            "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
-            "LANG": "en_US.UTF-8",
-            "LC_ALL": "en_US.UTF-8",
-            "PATH": "/usr/bin:/bin",
-            "TMPDIR": processTemporaryDirectory.path
-        ]
-        let outputPipe = Pipe()
-        let errorPipe = Pipe()
-        process.standardOutput = outputPipe
-        process.standardError = errorPipe
-
-        return try await withTaskCancellationHandler {
-            let outputTask = Task.detached(priority: .utility) {
-                Self.readAll(from: outputPipe.fileHandleForReading, onProgress: onProgress)
-            }
-            let errorTask = Task.detached(priority: .utility) {
-                Self.readAll(from: errorPipe.fileHandleForReading, onProgress: onProgress)
-            }
-
-            let terminationStatus: Int32
-            do {
-                terminationStatus = try await withCheckedThrowingContinuation {
-                    (continuation: CheckedContinuation<Int32, Error>) in
-                    process.terminationHandler = { terminatedProcess in
-                        continuation.resume(returning: terminatedProcess.terminationStatus)
-                    }
-                    do {
-                        try process.run()
-                    } catch {
-                        process.terminationHandler = nil
-                        try? outputPipe.fileHandleForWriting.close()
-                        try? errorPipe.fileHandleForWriting.close()
-                        continuation.resume(
-                            throwing: RemoteMediaExtractorError.runtimeUnavailable
-                        )
-                    }
-                }
-            } catch {
-                outputTask.cancel()
-                errorTask.cancel()
-                throw error
-            }
-
-            let output = await outputTask.value
-            let error = await errorTask.value
-            try Task.checkCancellation()
-            guard terminationStatus == 0 else {
-                if allowsPublicFallback,
-                   Self.isBrowserCookieDatabaseFailure(error),
-                   let publicArguments = Self.removingBrowserSession(from: arguments)
-                {
-                    Log.app.warning(
-                        "Selected browser session cookies are unavailable; retrying public YouTube access"
-                    )
-                    do {
-                        return try await run(
-                            executableURL: executableURL,
-                            arguments: publicArguments,
-                            onProgress: onProgress,
-                            allowsPublicFallback: false
-                        )
-                    } catch let fallbackError as RemoteMediaExtractorError where fallbackError.requiresBrowserRecovery {
-                        throw RemoteMediaExtractorError.browserCookiesUnavailable
-                    }
-                }
-                let failure = Self.classifyFailure(error)
-                Log.app.error(
-                    "Remote media extractor failed with status \(terminationStatus, privacy: .public), category \(String(describing: failure), privacy: .public)"
-                )
-                throw failure
-            }
-            return ProcessResult(standardOutput: output, standardError: error)
-        } onCancel: {
-            if process.isRunning {
-                process.terminate()
-            }
+        let result: ProcessPipeRunner.Output
+        do {
+            result = try await ProcessPipeRunner.run(
+                executableURL: executableURL,
+                arguments: arguments,
+                environment: [
+                    "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
+                    "LANG": "en_US.UTF-8",
+                    "LC_ALL": "en_US.UTF-8",
+                    "PATH": "/usr/bin:/bin",
+                    "TMPDIR": processTemporaryDirectory.path
+                ],
+                currentDirectory: processTemporaryDirectory,
+                onLine: onProgress.map { callback in { Self.reportProgress(in: $0, callback: callback) } }
+            )
+        } catch is ProcessPipeRunner.LaunchFailed {
+            throw RemoteMediaExtractorError.runtimeUnavailable
         }
+        let terminationStatus = result.status
+        let error = result.standardError
+        guard terminationStatus == 0 else {
+            if allowsPublicFallback,
+               Self.isBrowserCookieDatabaseFailure(error),
+               let publicArguments = Self.removingBrowserSession(from: arguments)
+            {
+                Log.app.warning(
+                    "Selected browser session cookies are unavailable; retrying public YouTube access"
+                )
+                do {
+                    return try await run(
+                        executableURL: executableURL,
+                        arguments: publicArguments,
+                        onProgress: onProgress,
+                        allowsPublicFallback: false
+                    )
+                } catch let fallbackError as RemoteMediaExtractorError where fallbackError.requiresBrowserRecovery {
+                    throw RemoteMediaExtractorError.browserCookiesUnavailable
+                }
+            }
+            let failure = Self.classifyFailure(error)
+            Log.app.error(
+                "Remote media extractor failed with status \(terminationStatus, privacy: .public), category \(String(describing: failure), privacy: .public)"
+            )
+            throw failure
+        }
+        return ProcessResult(standardOutput: result.standardOutput, standardError: error)
     }
 
     private nonisolated static func isBrowserCookieDatabaseFailure(_ data: Data) -> Bool {

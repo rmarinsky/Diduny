@@ -11,27 +11,74 @@ extension Notification.Name {
     static let recordingTranscriptCompleted = Notification.Name("ua.com.rmarinsky.diduny.recordingTranscriptCompleted")
 }
 
+/// The journal of one delete. Format 1 (builds before LIB-5) holds the whole library in `recordings`; format 2
+/// holds only the deleted rows and the order, and lives under other file names (`DeletionJournalFiles`).
 struct RecordingDeletionRecovery: Codable, Equatable {
     let recordings: [Recording]
     let batches: [TranscriptionBatch]?
     let stagedFiles: [RecordingDeletionStagedFile]
     let deferredBatchArtifactPaths: [String]?
     let rollbackApplied: Bool?
+    /// 2 in a format 2 journal (LIB-5); nil in format 1.
+    let format: Int?
+    /// Format 2: only the rows being deleted, with their full content.
+    let deletedRecordings: [Recording]?
+    /// Format 2: the order of this build's rows before the delete.
+    let orderedIDs: [UUID]?
 
     init(
         recordings: [Recording],
         batches: [TranscriptionBatch]? = nil,
         stagedFiles: [RecordingDeletionStagedFile],
         deferredBatchArtifactPaths: [String]? = nil,
-        rollbackApplied: Bool? = nil
+        rollbackApplied: Bool? = nil,
+        format: Int? = nil,
+        deletedRecordings: [Recording]? = nil,
+        orderedIDs: [UUID]? = nil
     ) {
         self.recordings = recordings
         self.batches = batches
         self.stagedFiles = stagedFiles
         self.deferredBatchArtifactPaths = deferredBatchArtifactPaths
         self.rollbackApplied = rollbackApplied
+        self.format = format
+        self.deletedRecordings = deletedRecordings
+        self.orderedIDs = orderedIDs
     }
 }
+
+/// The three files of one delete-journal format (LIB-5).
+struct DeletionJournalFiles {
+    let recovery: URL
+    let cleanup: URL
+    let commit: URL
+
+    /// Format 1, written by builds before LIB-5. This build reads it (a delete an older build left pending) and
+    /// never writes it, so an older build finds exactly the files an older build would have left.
+    static func formatOne(in directory: URL) -> DeletionJournalFiles {
+        DeletionJournalFiles(recovery: directory.appendingPathComponent("recordings_delete_recovery.json"),
+                             cleanup: directory.appendingPathComponent("recordings_delete_cleanup.json"),
+                             commit: directory.appendingPathComponent("recordings_delete_commit.json"))
+    }
+
+    /// Format 2. Its own names: a build without LIB-5 never reads, marks or cleans a pending format 2 delete
+    /// (with the old cleanup name it would delete the staged audio of a delete that did not commit). Keep this
+    /// reader even if the format 2 writer is ever reverted (spec 04 LIB-5 §9).
+    static func formatTwo(in directory: URL) -> DeletionJournalFiles {
+        DeletionJournalFiles(recovery: directory.appendingPathComponent("recordings_delete_recovery.v2.json"),
+                             cleanup: directory.appendingPathComponent("recordings_delete_cleanup.v2.json"),
+                             commit: directory.appendingPathComponent("recordings_delete_commit.v2.json"))
+    }
+}
+
+/// The steps of a delete, for the crash-matrix tests (LIB-5). Test seam: the app passes no hook.
+enum DeletionStep: Equatable {
+    case recoveryWritten, fileStaged(Int), cleanupWritten, rowsSynced, batchesUpdated, commitWritten
+    case commitCleanupWritten, recoveryRemoved, stagedRemoved, commitRemoved
+}
+
+/// `crash` stops the delete at that step at once, with no rollback: a simulated process death (tests only).
+enum DeletionHookAction { case proceed, crash }
 
 @Observable
 @MainActor
@@ -59,7 +106,40 @@ final class RecordingsLibraryStorage {
         return appSupport.appendingPathComponent(bundleID)
     }
 
-    private(set) var recordings: [Recording] = []
+    /// +1 on every change of own or other-build rows. Observable: views may `onChange(of:)` it
+    /// instead of comparing whole arrays.
+    private(set) var libraryRevision = 0
+
+    // `didSet` must not read `oldValue`: that would copy the whole array on every in-place row write.
+    private(set) var recordings: [Recording] = [] {
+        didSet {
+            libraryRevision &+= 1
+            ownRevision &+= 1
+            cachedLibrary = nil
+            cachedUsageRows = nil
+            cachedIDIndex = nil
+        }
+    }
+
+    // Derived values, rebuilt on the first read after a change. Not tracked: the getters read the
+    // tracked arrays first, so views still observe those.
+    @ObservationIgnored private var cachedLibrary: [Recording]?
+    @ObservationIgnored private var cachedUsageRows: [UsageStatRow]?
+    @ObservationIgnored private var cachedIDIndex: [UUID: Int]?
+    @ObservationIgnored let derived = RecordingDerivedCache()
+    /// +1 on every change of `recordings` (not of the other build's rows); the search index is used only while it
+    /// holds the rows of the current own revision (LIB-1b).
+    @ObservationIgnored private var ownRevision = 0
+    /// The own revision the search index holds; nil until the first full catch-up.
+    @ObservationIgnored private var searchIndexRevision: Int?
+    @ObservationIgnored private var searchIndexReader: LibrarySearchIndexReader?
+    #if DEBUG
+        /// Tests: searches answered through the index and by the scan.
+        private(set) var searchRoutes = (index: 0, scan: 0)
+        /// Tests: the index holds the rows in memory.
+        var searchIndexReadyForTests: Bool { searchIndexRevision == ownRevision && searchIndexReader != nil }
+    #endif
+
     /// True once the metadata file was read and decoded. While false, `recordings` being empty
     /// says nothing about what is on disk, so nothing may treat it as "every recording was deleted".
     private(set) var hasLoadedLibrary = false
@@ -67,29 +147,147 @@ final class RecordingsLibraryStorage {
     /// whole library. Rows hidden because their audio is missing make it false.
     private(set) var loadIsComplete = false
     /// The other build's library (production ↔ DEV), read-only: never written, pruned or deleted from here.
-    private(set) var otherBuildRecordings: [Recording] = []
+    private(set) var otherBuildRecordings: [Recording] = [] {
+        didSet {
+            libraryRevision &+= 1
+            cachedLibrary = nil
+        }
+    }
+
     private var otherBuildIDs: Set<UUID> = []
 
     /// This build's recordings plus the other build's; an ID present in both shows this build's row.
+    /// Built once per change (LIB-0); the same input order and sort as before, so the same rows.
     var libraryRecordings: [Recording] {
-        guard !otherBuildRecordings.isEmpty else { return recordings }
-        let ownIDs = Set(recordings.map(\.id))
-        return (recordings + otherBuildRecordings.filter { !ownIDs.contains($0.id) })
-            .sorted { $0.createdAt > $1.createdAt }
+        let own = recordings
+        let other = otherBuildRecordings
+        if let cachedLibrary { return cachedLibrary }
+        let merged: [Recording]
+        if other.isEmpty {
+            merged = own
+        } else {
+            let ownIDs = Set(own.map(\.id))
+            merged = (own + other.filter { !ownIDs.contains($0.id) })
+                .sorted { $0.createdAt > $1.createdAt }
+        }
+        cachedLibrary = merged
+        return merged
     }
 
     /// True for a row that lives in the other build's library and cannot be changed from here.
     func isOtherBuildRecording(_ id: UUID) -> Bool {
-        otherBuildIDs.contains(id) && !recordings.contains { $0.id == id }
+        otherBuildIDs.contains(id) && idIndex[id] == nil
     }
+
+    /// This build's row with this id.
+    func recording(id: UUID) -> Recording? {
+        idIndex[id].map { recordings[$0] }
+    }
+
+    /// Row position by id, built once per change of `recordings`; the first row of an id wins.
+    private var idIndex: [UUID: Int] {
+        let own = recordings
+        if let cachedIDIndex { return cachedIDIndex }
+        var index: [UUID: Int] = [:]
+        index.reserveCapacity(own.count)
+        for (position, recording) in own.enumerated() where index[recording.id] == nil {
+            index[recording.id] = position
+        }
+        cachedIDIndex = index
+        return index
+    }
+
+    /// Position of the row for a mutator: the index when it is already built, else a scan
+    /// (never more work than the scan it replaces). Use it before any other change of `recordings`.
+    private func position(of id: UUID) -> Int? {
+        if let cachedIDIndex { return cachedIDIndex[id] }
+        return recordings.firstIndex { $0.id == id }
+    }
+
+    /// Ids of `libraryRecordings` rows that match the query; nil means no filter (blank query).
+    /// The same rule as `Recording.matchesSearch`, over each row's cached search key (LIB-1a).
+    func search(_ query: String) -> Set<UUID>? {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return nil }
+        if let hits = searchThroughIndex(needle) { return hits }
+        #if DEBUG
+            searchRoutes.scan += 1
+        #endif
+        var hits = Set<UUID>()
+        for row in libraryRecordings where derived.searchKey(for: row).contains(needle) { hits.insert(row.id) }
+        return hits
+    }
+
+    /// LIB-1b (`perfSearchIndex`): own rows from the trigram index, each checked with the same `contains` on its
+    /// search key (the index only narrows), plus the other build's rows by the scan (they are not in this file).
+    /// nil = use the scan: no index, the index is behind the rows in memory, or a query the index cannot answer
+    /// without missing a row.
+    private func searchThroughIndex(_ needle: String) -> Set<UUID>? {
+        guard let indexed = searchIndexRevision, indexed == ownRevision, let reader = searchIndexReader,
+              let phrase = Self.indexQuery(needle) else { return nil }
+        let candidates: Set<UUID>
+        do {
+            candidates = try reader.candidates(phrase)
+        } catch {
+            Log.app.error("[LibraryDerived] search index unavailable for this session: \(String(describing: error))")
+            searchIndexReader = nil
+            return nil
+        }
+        #if DEBUG
+            searchRoutes.index += 1
+        #endif
+        let positions = idIndex
+        var hits = Set<UUID>()
+        for id in candidates {
+            guard let position = positions[id] else { continue }
+            if derived.searchKey(for: recordings[position]).contains(needle) { hits.insert(id) }
+        }
+        for row in otherBuildRecordings where positions[row.id] == nil && derived.searchKey(for: row).contains(needle) {
+            hits.insert(row.id)
+        }
+        return hits
+    }
+
+    /// The FTS5 phrase for a trimmed, lowercased query, or nil when the index could miss a match: fewer than 3
+    /// scalars (trigrams), or a Character that is not one scalar, a combining mark or a control character. Under
+    /// these rules a `contains` match of the query implies its NFC scalars occur in the NFC indexed text.
+    nonisolated static func indexQuery(_ needle: String) -> String? {
+        let normalized = needle.precomposedStringWithCanonicalMapping
+        guard normalized.unicodeScalars.count >= 3 else { return nil }
+        for character in normalized {
+            guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first,
+                  scalar.value >= 0x20, scalar.value != 0x7F else { return nil }
+            switch scalar.properties.generalCategory {
+            case .nonspacingMark, .spacingMark, .enclosingMark: return nil
+            default: continue
+            }
+        }
+        return "\"" + normalized.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
+    /// The Recordings page closed: drop the lowercased copies; the next search builds them again.
+    func releaseSearchKeys() {
+        derived.releaseSearchKeys()
+    }
+
     /// Stats of recordings that were deleted (by retention or by hand) or never saved (see `UsageStatRow`).
-    private(set) var archivedUsageStats: [UsageStatRow] = []
+    private(set) var archivedUsageStats: [UsageStatRow] = [] {
+        didSet { cachedUsageRows = nil }
+    }
 
     /// Rows for Overview: saved recordings plus those retention already removed.
     /// An archived row is written before its recording is deleted, so a saved recording wins.
+    /// Built once per change; a row's word count is reused while its text is unchanged.
     var usageStatRows: [UsageStatRow] {
-        let savedIDs = Set(recordings.map(\.id))
-        return recordings.map(UsageStatRow.init(recording:)) + archivedUsageStats.filter { !savedIDs.contains($0.id) }
+        let own = recordings
+        let archived = archivedUsageStats
+        if let cachedUsageRows { return cachedUsageRows }
+        let savedIDs = Set(own.map(\.id))
+        if derived.statsCount > own.count { derived.prune(keeping: savedIDs) }
+        let rows = own.map { UsageStatRow(recording: $0, textStats: derived.textStats(for: $0)) }
+            + archived.filter { !savedIDs.contains($0.id) }
+        cachedUsageRows = rows
+        return rows
     }
 
     private let fileManager = FileManager.default
@@ -103,11 +301,14 @@ final class RecordingsLibraryStorage {
     /// `recordings_metadata.json` of builds before SQLite, imported once at load.
     private let legacyMetadataURL: URL
     private let usageStatsArchiveURL: URL
-    private let deletionRecoveryURL: URL
-    private let deletionCleanupURL: URL
-    private let deletionCommitURL: URL
+    /// Read at launch and before changes, never written (LIB-5).
+    private let journalV1: DeletionJournalFiles
+    /// Every delete of this build writes these (LIB-5).
+    private let journalV2: DeletionJournalFiles
     private let deletionRecoveryRemover: (URL) throws -> Void
     private let deletionCommitWriter: (RecordingDeletionRecovery, URL) -> Bool
+    /// Tests: may stop a delete at a step (LIB-5 crash matrix). Nil in the app.
+    private let deletionStepHook: ((DeletionStep) -> DeletionHookAction)?
     /// Tests: returns true to make the next synchronous index write fail.
     private let metadataWriteFails: () -> Bool
     private let usageStatsArchiveWriter: ([UsageStatRow], URL) -> Bool
@@ -115,7 +316,13 @@ final class RecordingsLibraryStorage {
     private var usageStatsArchiveWritable = true
     private let audioCompressor: (URL) async -> URL
     private let batchStorage: TranscriptionBatchStorage
-    private let metadataWriteQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.recordings-metadata")
+    private let metadataWriteQueue: DispatchQueue
+    /// Stored word counts in side tables (LIB-3); nil while `perfStoredWordCounts` is off.
+    @ObservationIgnored private let derivedPipeline: LibraryDerivedPipeline?
+    #if DEBUG
+        /// Tests: the stored stats reached the cache.
+        private(set) var storedStatsDelivered = false
+    #endif
 
     init(
         baseDirectory: URL? = nil,
@@ -127,7 +334,9 @@ final class RecordingsLibraryStorage {
         metadataWriteFails: (() -> Bool)? = nil,
         usageStatsArchiveWriter: (([UsageStatRow], URL) -> Bool)? = nil,
         audioCompressor: ((URL) async -> URL)? = nil,
-        otherBuildDirectory: URL? = nil
+        otherBuildDirectory: URL? = nil,
+        derivedStore: ((URL) -> LibraryDerivedStoring?)? = nil,
+        deletionStepHook: ((DeletionStep) -> DeletionHookAction)? = nil
     ) {
         let fm = FileManager.default
         let appDir = baseDirectory ?? Self.defaultAppDirectory
@@ -136,6 +345,7 @@ final class RecordingsLibraryStorage {
         self.batchStorage = batchStorage ?? .shared
         self.deletionRecoveryRemover = deletionRecoveryRemover
         self.deletionCommitWriter = deletionCommitWriter ?? Self.writeDeletionRecovery
+        self.deletionStepHook = deletionStepHook
         self.metadataWriteFails = metadataWriteFails ?? { false }
         self.usageStatsArchiveWriter = usageStatsArchiveWriter ?? Self.writeUsageStatsArchive
         self.audioCompressor = audioCompressor ?? {
@@ -147,20 +357,59 @@ final class RecordingsLibraryStorage {
         recordingsDir = recDir
 
         try? fm.createDirectory(at: appDir, withIntermediateDirectories: true)
-        database = LibraryDatabase(url: appDir.appendingPathComponent(LibraryDatabase.fileName))
+        let databaseURL = appDir.appendingPathComponent(LibraryDatabase.fileName)
+        let libraryDatabase = LibraryDatabase(url: databaseURL)
+        database = libraryDatabase
+        let writeQueue = DispatchQueue(label: "ua.com.rmarinsky.diduny.recordings-metadata")
+        metadataWriteQueue = writeQueue
         legacyMetadataURL = appDir.appendingPathComponent(LibraryDatabase.legacyFileName)
         usageStatsArchiveURL = appDir.appendingPathComponent("usage_stats_archive.json")
-        deletionRecoveryURL = appDir.appendingPathComponent("recordings_delete_recovery.json")
-        deletionCleanupURL = appDir.appendingPathComponent("recordings_delete_cleanup.json")
-        deletionCommitURL = appDir.appendingPathComponent("recordings_delete_commit.json")
+        journalV1 = .formatOne(in: appDir)
+        journalV2 = .formatTwo(in: appDir)
+        derivedPipeline = (derivedStore ?? { LibraryDerivedStore.fromSettings(url: $0) })(databaseURL).map {
+            LibraryDerivedPipeline(store: $0, database: libraryDatabase, queue: writeQueue)
+        }
 
         if let archived = Self.loadUsageStatsArchive(from: usageStatsArchiveURL) {
             archivedUsageStats = archived
         } else {
             usageStatsArchiveWritable = false
         }
+        derivedPipeline?.onStats = { [weak self] seeded in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.seedStoredStats(seeded) }
+            }
+        }
+        derivedPipeline?.onIndexed = { [weak self] revision in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.searchIndexCaughtUp(revision) }
+            }
+        }
         loadAndPrune()
+        if hasLoadedLibrary { derivedPipeline?.start(revision: ownRevision) }
         reloadOtherBuildLibrary()
+    }
+
+    /// Stored counts (LIB-3) of rows still in memory; each is used only while the row's text equals the text
+    /// it was counted from, the same rule as a computed count.
+    private func seedStoredStats(_ seeded: [UUID: (text: String?, stats: UsageStatRow.TextStats)]) {
+        let index = idIndex
+        derived.seed(textStats: seeded.filter { index[$0.key] != nil })
+        #if DEBUG
+            storedStatsDelivered = true
+        #endif
+    }
+
+    private func searchIndexCaughtUp(_ revision: Int) {
+        searchIndexRevision = revision
+        if searchIndexReader == nil {
+            searchIndexReader = LibrarySearchIndexReader(url: appSupportDir.appendingPathComponent(LibraryDatabase.fileName))
+        }
+    }
+
+    /// Tests: waits until the side tables caught up and the stored stats were handed to the cache.
+    func drainDerivedForTests() {
+        derivedPipeline?.drainForTests()
     }
 
     // MARK: - Other build's library (read-only)
@@ -399,7 +648,7 @@ final class RecordingsLibraryStorage {
             return nil
         }
 
-        if let index = recordings.firstIndex(where: { $0.id == id }) {
+        if let index = position(of: id) {
             let previous = recordings[index]
             recordings[index].status = .recording
             recordings[index].endedAt = nil
@@ -445,7 +694,7 @@ final class RecordingsLibraryStorage {
         forceSave: Bool = true
     ) -> Bool {
         guard allowsLibraryMutation() else { return false }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return false }
+        guard let index = position(of: id) else { return false }
 
         let ext = audioURL.pathExtension.isEmpty ? "wav" : audioURL.pathExtension
         let fileName = "\(id.uuidString).\(ext)"
@@ -527,7 +776,7 @@ final class RecordingsLibraryStorage {
         recoverySource: RecoverySource = .orphanedSession
     ) -> Bool {
         guard allowsLibraryMutation() else { return false }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return false }
+        guard let index = position(of: id) else { return false }
         let previous = recordings[index]
         recordings[index].status = .needsRecovery
         recordings[index].endedAt = endedAt
@@ -572,7 +821,7 @@ final class RecordingsLibraryStorage {
             speakerNames: previous.speakerNames
             )
         }
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             return false
         }
@@ -581,9 +830,9 @@ final class RecordingsLibraryStorage {
 
     func updateStatusDetail(id: UUID, detail: String?) {
         guard allowsLibraryMutation() else { return }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = position(of: id) else { return }
         recordings[index].statusDetail = detail
-        saveMetadata()
+        saveMetadata(changed: id)
     }
 
     func hasPlayableAudio(for recording: Recording) -> Bool {
@@ -614,7 +863,9 @@ final class RecordingsLibraryStorage {
     func deleteRecordings(_ ids: Set<UUID>) -> Bool {
         guard !ids.isEmpty else { return true }
         // Archived first: a crash after the delete commits must not lose the numbers.
-        guard archiveUsageStats(recordings.filter { ids.contains($0.id) }.map(UsageStatRow.init(recording:))) else {
+        // Word counts come from the cache when the text is unchanged (LIB-0).
+        guard archiveUsageStats(recordings.filter { ids.contains($0.id) }
+            .map { UsageStatRow(recording: $0, textStats: derived.textStats(for: $0)) }) else {
             return false
         }
         return deleteStoredRecordings(ids) {
@@ -645,11 +896,13 @@ final class RecordingsLibraryStorage {
         allowInProgressCapture: Bool = false,
         updateBatchMetadata: () throws -> [BatchTranscriptionItem]
     ) -> Bool {
-        if fileManager.fileExists(atPath: deletionCommitURL.path) {
-            _ = finishCommittedDeletion()
-            guard !fileManager.fileExists(atPath: deletionCommitURL.path) else { return false }
+        for journal in [journalV1, journalV2] where fileManager.fileExists(atPath: journal.commit.path) {
+            _ = finishCommittedDeletion(journal)
+            guard !fileManager.fileExists(atPath: journal.commit.path) else { return false }
         }
         guard allowsLibraryMutation() else { return false }
+        // A format 1 cleanup list an older build left (no format 1 delete pending) is retried, as each commit did.
+        retryIdleCleanup(journalV1)
         let previousRecordings = recordings
         let previousBatches = batchStorage.batches
         let targets = recordings.filter { ids.contains($0.id) }
@@ -688,24 +941,29 @@ final class RecordingsLibraryStorage {
             )
         }
         let stagedFiles = stagedAudioFiles + stagedInProgressDirectories
+        // Format 2 (LIB-5): the deleted rows and the order, not the whole library with every transcript.
         let recovery = RecordingDeletionRecovery(
-            recordings: previousRecordings,
+            recordings: [],
             batches: previousBatches,
-            stagedFiles: stagedFiles
+            stagedFiles: stagedFiles,
+            format: 2,
+            deletedRecordings: targets,
+            orderedIDs: previousRecordings.map(\.id)
         )
 
-        guard Self.writeDeletionRecovery(recovery, to: deletionRecoveryURL) else {
+        guard Self.writeDeletionRecovery(recovery, to: journalV2.recovery) else {
             return false
         }
+        if stops(at: .recoveryWritten) { return false }
 
         func finishRollback(_ restored: Bool) {
             guard restored,
                   Self.writeDeletionRecovery(
                       Self.appliedRollback(recovery),
-                      to: deletionRecoveryURL
+                      to: journalV2.recovery
                   )
             else { return }
-            try? deletionRecoveryRemover(deletionRecoveryURL)
+            try? deletionRecoveryRemover(journalV2.recovery)
         }
 
         func restoreStagedFiles() -> Bool {
@@ -726,11 +984,12 @@ final class RecordingsLibraryStorage {
         }
 
         do {
-            for file in stagedFiles {
+            for (index, file) in stagedFiles.enumerated() {
                 try fileManager.moveItem(
                     at: URL(fileURLWithPath: file.originalPath),
                     to: URL(fileURLWithPath: file.stagedPath)
                 )
+                if stops(at: .fileStaged(index)) { return false }
             }
         } catch {
             finishRollback(restoreStagedFiles())
@@ -738,10 +997,11 @@ final class RecordingsLibraryStorage {
             return false
         }
 
-        guard stagedFiles.isEmpty || writeDeletionCleanup(stagedFiles.map(\.stagedPath)) else {
+        guard stagedFiles.isEmpty || writeDeletionCleanup(stagedFiles.map(\.stagedPath), journal: journalV2) else {
             finishRollback(restoreStagedFiles())
             return false
         }
+        if stops(at: .cleanupWritten) { return false }
 
         recordings.removeAll { ids.contains($0.id) }
         guard saveMetadataSynchronously() else {
@@ -751,6 +1011,7 @@ final class RecordingsLibraryStorage {
             finishRollback(restoredMetadata && restoredFiles)
             return false
         }
+        if stops(at: .rowsSynced) { return false }
 
         let deferredBatchArtifacts: [BatchTranscriptionItem]
         do {
@@ -768,16 +1029,18 @@ final class RecordingsLibraryStorage {
             Log.app.error("Failed to update transcription batches during deletion: \(error.localizedDescription)")
             return false
         }
+        if stops(at: .batchesUpdated) { return false }
 
+        // The commit needs no rows: it only lists what to remove.
         let committedRecovery = RecordingDeletionRecovery(
-            recordings: recovery.recordings,
-            batches: recovery.batches,
+            recordings: [],
             stagedFiles: recovery.stagedFiles,
             deferredBatchArtifactPaths: Array(Set(deferredBatchArtifacts.compactMap {
                 $0.downloadedAudioURL?.standardizedFileURL.path
-            })).sorted()
+            })).sorted(),
+            format: 2
         )
-        guard deletionCommitWriter(committedRecovery, deletionCommitURL) else {
+        guard deletionCommitWriter(committedRecovery, journalV2.commit) else {
             recordings = previousRecordings
             let restoredMetadata = saveMetadataSynchronously()
             let restoredBatches = (try? batchStorage.restoreSnapshot(previousBatches)) != nil
@@ -789,8 +1052,14 @@ final class RecordingsLibraryStorage {
             }
             return false
         }
-        _ = finishCommittedDeletion()
+        if stops(at: .commitWritten) { return false }
+        _ = finishCommittedDeletion(journalV2, duringDelete: true)
         return true
+    }
+
+    /// Tests: true when the hook stops the delete at `step` (LIB-5 crash matrix); always false in the app.
+    private func stops(at step: DeletionStep) -> Bool {
+        deletionStepHook?(step) == .crash
     }
 
     func pruneExpiredRecordings(now: Date = Date()) {
@@ -813,12 +1082,20 @@ final class RecordingsLibraryStorage {
     }
 
     /// Persists the rows; a delete goes ahead only when this returns true, so stats are never lost.
+    /// Internal (not private) only so tests can upsert directly (LIB-3).
     @discardableResult
-    private func archiveUsageStats(_ rows: [UsageStatRow]) -> Bool {
+    func archiveUsageStats(_ rows: [UsageStatRow]) -> Bool {
         // Upsert: a row archived by an earlier, refused delete is replaced with current values.
         var updated = archivedUsageStats
+        // One index instead of a scan per row (LIB-3); the first row of an id wins, as `firstIndex` did.
+        var indexByID = Dictionary(updated.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         for row in rows {
-            if let index = updated.firstIndex(where: { $0.id == row.id }) { updated[index] = row } else { updated.append(row) }
+            if let index = indexByID[row.id] {
+                updated[index] = row
+            } else {
+                indexByID[row.id] = updated.count
+                updated.append(row)
+            }
         }
         guard updated != archivedUsageStats else { return true }
         guard usageStatsArchiveWritable, usageStatsArchiveWriter(updated, usageStatsArchiveURL) else {
@@ -866,7 +1143,7 @@ final class RecordingsLibraryStorage {
     /// An existing association cannot be silently replaced by another meeting.
     @discardableResult
     func linkCalendarMeeting(id: UUID, meeting: CalendarMeeting?) -> Bool {
-        guard allowsLibraryMutation(), let index = recordings.firstIndex(where: { $0.id == id }),
+        guard allowsLibraryMutation(), let index = position(of: id),
               recordings[index].type.isMeetingLike else { return false }
         let previous = recordings[index]
         guard meeting == nil || previous.calendarMeeting == nil || previous.calendarMeeting?.reminderKey == meeting?.reminderKey else { return false }
@@ -874,7 +1151,7 @@ final class RecordingsLibraryStorage {
         recordings[index].calendarCandidates = nil
         // Unlinking means "no calendar event": automatic linking must not undo it.
         recordings[index].calendarLinkDeclined = meeting == nil ? true : nil
-        guard saveMetadataSynchronously() else { recordings[index] = previous; return false }
+        guard saveMetadataSynchronously(changed: id) else { recordings[index] = previous; return false }
         return true
     }
 
@@ -885,8 +1162,10 @@ final class RecordingsLibraryStorage {
         guard allowsLibraryMutation() else { return false }
         let previous = recordings
         var changed = false
+        // Built once: the loop only assigns fields, it never adds or removes rows.
+        let positions = idIndex
         for (id, match) in matches {
-            guard let index = recordings.firstIndex(where: { $0.id == id }), recordings[index].type.isMeetingLike,
+            guard let index = positions[id], recordings[index].type.isMeetingLike,
                   recordings[index].calendarMeeting == nil, recordings[index].calendarLinkDeclined != true else { continue }
             switch match {
             case .none:
@@ -908,13 +1187,13 @@ final class RecordingsLibraryStorage {
     /// The person's choice: link this event, or (nil) keep the recording without one.
     @discardableResult
     func chooseCalendarMeeting(id: UUID, meeting: CalendarMeeting?) -> Bool {
-        guard allowsLibraryMutation(), let index = recordings.firstIndex(where: { $0.id == id }),
+        guard allowsLibraryMutation(), let index = position(of: id),
               recordings[index].type.isMeetingLike else { return false }
         let previous = recordings[index]
         recordings[index].calendarMeeting = meeting
         recordings[index].calendarCandidates = nil
         recordings[index].calendarLinkDeclined = meeting == nil ? true : nil
-        guard saveMetadataSynchronously() else { recordings[index] = previous; return false }
+        guard saveMetadataSynchronously(changed: id) else { recordings[index] = previous; return false }
         return true
     }
 
@@ -926,7 +1205,7 @@ final class RecordingsLibraryStorage {
     }
 
     func calendarLinkState(id: UUID) -> CalendarLinkState? {
-        recordings.first(where: { $0.id == id }).map {
+        self.recording(id: id).map {
             CalendarLinkState(meeting: $0.calendarMeeting, candidates: $0.calendarCandidates, declined: $0.calendarLinkDeclined)
         }
     }
@@ -935,37 +1214,37 @@ final class RecordingsLibraryStorage {
     /// imported files never. Automatic matching (`applyCalendarMatches`) still touches meetings only.
     @discardableResult
     func setCalendarLink(id: UUID, _ state: CalendarLinkState) -> Bool {
-        guard allowsLibraryMutation(), let index = recordings.firstIndex(where: { $0.id == id }),
+        guard allowsLibraryMutation(), let index = position(of: id),
               recordings[index].type.canAttachCalendarEvent else { return false }
         let previous = recordings[index]
         recordings[index].calendarMeeting = state.meeting
         recordings[index].calendarCandidates = state.candidates
         recordings[index].calendarLinkDeclined = state.declined
-        guard saveMetadataSynchronously() else { recordings[index] = previous; return false }
+        guard saveMetadataSynchronously(changed: id) else { recordings[index] = previous; return false }
         return true
     }
 
     /// Events found by "Find calendar event" for the person to choose from.
     @discardableResult
     func setCalendarCandidates(id: UUID, candidates: [CalendarMeeting]) -> Bool {
-        guard allowsLibraryMutation(), let index = recordings.firstIndex(where: { $0.id == id }),
+        guard allowsLibraryMutation(), let index = position(of: id),
               recordings[index].type.isMeetingLike else { return false }
         let previous = recordings[index]
         recordings[index].calendarCandidates = candidates.isEmpty ? nil : candidates
-        guard saveMetadataSynchronously() else { recordings[index] = previous; return false }
+        guard saveMetadataSynchronously(changed: id) else { recordings[index] = previous; return false }
         return true
     }
 
     @discardableResult
     func updateDetails(id: UUID, title: String, description: String) -> Bool {
         guard allowsLibraryMutation() else { return false }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return false }
+        guard let index = position(of: id) else { return false }
         let previous = recordings[index]
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
         recordings[index].title = trimmedTitle.isEmpty ? nil : trimmedTitle
         recordings[index].description = trimmedDescription.isEmpty ? nil : trimmedDescription
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             return false
         }
@@ -977,7 +1256,7 @@ final class RecordingsLibraryStorage {
     @discardableResult
     func updateOrganization(id: UUID, _ change: (inout Recording) -> Void) -> Bool {
         guard allowsLibraryMutation() else { return false }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return false }
+        guard let index = position(of: id) else { return false }
         let previous = recordings[index]
         change(&recordings[index])
         recordings[index].project = recordings[index].project?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfBlank
@@ -987,7 +1266,7 @@ final class RecordingsLibraryStorage {
             .mapValues { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.value.isEmpty }
         recordings[index].speakerNames = speakers.isEmpty ? nil : speakers
         guard recordings[index] != previous else { return true }
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             return false
         }
@@ -1005,7 +1284,7 @@ final class RecordingsLibraryStorage {
     @discardableResult
     func updateTrimRange(id: UUID, range: AudioTrimRange?) -> Bool {
         guard allowsLibraryMutation(),
-              let index = recordings.firstIndex(where: { $0.id == id }),
+              let index = position(of: id),
               recordings[index].canTrimAudio
         else { return false }
         let previous = recordings[index]
@@ -1018,7 +1297,7 @@ final class RecordingsLibraryStorage {
         // Materialize a legacy scalar transcript before changing its source selection.
         recordings[index].transcriptHistory = previous.resolvedTranscriptHistory
         recordings[index].trimRange = normalizedRange
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             return false
         }
@@ -1033,7 +1312,7 @@ final class RecordingsLibraryStorage {
         translationTargetLanguageCode: String? = nil
     ) {
         guard allowsLibraryMutation() else { return }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = position(of: id) else { return }
         recordings[index].status = status
         recordings[index].transcriptionText = text ?? recordings[index].transcriptionText
         recordings[index].errorMessage = error
@@ -1043,7 +1322,7 @@ final class RecordingsLibraryStorage {
         if status == .transcribed || status == .translated {
             recordings[index].processedAt = Date()
         }
-        saveMetadata()
+        saveMetadata(changed: id)
     }
 
     func updateRemoteArtifacts(
@@ -1053,7 +1332,7 @@ final class RecordingsLibraryStorage {
         generatedTranscriptProvenance: GeneratedTranscriptProvenance? = nil
     ) {
         guard allowsLibraryMutation() else { return }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = position(of: id) else { return }
         if let remoteSource {
             recordings[index].remoteSource = remoteSource
         }
@@ -1063,7 +1342,7 @@ final class RecordingsLibraryStorage {
         if let generatedTranscriptProvenance {
             recordings[index].generatedTranscriptProvenance = generatedTranscriptProvenance
         }
-        saveMetadata()
+        saveMetadata(changed: id)
     }
 
     func completeTranscription(
@@ -1080,7 +1359,7 @@ final class RecordingsLibraryStorage {
         engine: String? = nil
     ) {
         guard allowsLibraryMutation() else { return }
-        guard let index = recordings.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = position(of: id) else { return }
         let previous = recordings[index]
         let completedAt = Date()
         let version = TranscriptVersion(
@@ -1103,7 +1382,7 @@ final class RecordingsLibraryStorage {
         recordings[index].transcriptSegments = segments
         recordings[index].translationTargetLanguageCode = translationTargetLanguageCode
         recordings[index].generatedTranscriptProvenance = generatedTranscriptProvenance
-        if !saveMetadataSynchronously() {
+        if !saveMetadataSynchronously(changed: id) {
             recordings[index] = previous
             return
         }
@@ -1118,7 +1397,7 @@ final class RecordingsLibraryStorage {
 
     func optimizeStoredRecordingIfNeeded(id: UUID) async -> URL? {
         guard allowsLibraryMutation() else { return nil }
-        guard let recording = recordings.first(where: { $0.id == id }) else { return nil }
+        guard let recording = self.recording(id: id) else { return nil }
         let sourceURL = audioFileURL(for: recording)
         guard fileManager.fileExists(atPath: sourceURL.path) else { return nil }
 
@@ -1187,7 +1466,7 @@ final class RecordingsLibraryStorage {
         shouldContinue: @escaping @MainActor () -> Bool = { true }
     ) async -> AudioCompactionOutcome {
         guard allowsLibraryMutation(),
-              let recording = recordings.first(where: { $0.id == id }), Self.isProcessed(recording)
+              let recording = self.recording(id: id), Self.isProcessed(recording)
         else { return .failed }
         let source = recordingsDir.appendingPathComponent(recording.audioFileName)
         guard fileManager.fileExists(atPath: source.path) else { return .failed }
@@ -1234,7 +1513,7 @@ final class RecordingsLibraryStorage {
             return .deferred
         }
         guard allowsLibraryMutation(),
-              let index = recordings.firstIndex(where: { $0.id == id }),
+              let index = position(of: id),
               recordings[index].audioFileName == recording.audioFileName, Self.isProcessed(recordings[index])
         else {
             try? fileManager.removeItem(at: temporary)
@@ -1251,7 +1530,7 @@ final class RecordingsLibraryStorage {
         }
         recordings[index].audioFileName = target.lastPathComponent
         recordings[index].fileSizeBytes = (try? fileManager.attributesOfItem(atPath: target.path)[.size] as? Int64) ?? 0
-        guard saveMetadataSynchronously() else {
+        guard saveMetadataSynchronously(changed: id) else {
             recordings[index] = previous
             try? fileManager.removeItem(at: target)
             return .failed
@@ -1339,9 +1618,12 @@ final class RecordingsLibraryStorage {
     // MARK: - Persistence
 
     private func loadAndPrune() {
-        let hasCommittedDeletion = finishCommittedDeletion()
+        // Each format finishes only its own committed delete and cleans only its own list (LIB-5).
+        let hasCommittedDeletion = finishCommittedDeletion(journalV1)
+        let hasCommittedV2Deletion = finishCommittedDeletion(journalV2)
         let database = database
-        let recoveryURL = deletionRecoveryURL
+        let recoveryURL = journalV1.recovery
+        let recoveryV2URL = journalV2.recovery
         let removeRecovery = deletionRecoveryRemover
         let recDir = recordingsDir
         let result: (recordings: [Recording], resetInterrupted: Bool, complete: Bool)? = {
@@ -1411,6 +1693,18 @@ final class RecordingsLibraryStorage {
                 guard let stored else { return nil }
                 loaded = stored.recordings
             }
+            // A format 2 delete that did not commit: its rows go back into the rows read above (LIB-5).
+            if !hasCommittedV2Deletion,
+               let recoveryData = try? Data(contentsOf: recoveryV2URL),
+               let recovery = try? Self.decodeDeletionRecovery(recoveryData)
+            {
+                if recovery.rollbackApplied == true {
+                    try? removeRecovery(recoveryV2URL)
+                } else {
+                    guard let restored = restoreFormatTwoDeletion(recovery, into: loaded) else { return nil }
+                    loaded = restored
+                }
+            }
             let resetInterrupted = Self.resetInterruptedProcessingStates(in: &loaded)
             // Rows a newer build wrote and this one cannot read make the load incomplete.
             var complete = (stored?.skipped ?? 0) == 0
@@ -1431,8 +1725,11 @@ final class RecordingsLibraryStorage {
             }
             return (loaded, resetInterrupted, complete)
         }()
-        if !hasCommittedDeletion && !fileManager.fileExists(atPath: deletionRecoveryURL.path) {
-            retryPendingDeletionCleanup()
+        if !hasCommittedDeletion && !fileManager.fileExists(atPath: journalV1.recovery.path) {
+            retryPendingDeletionCleanup(journalV1)
+        }
+        if !hasCommittedV2Deletion && !fileManager.fileExists(atPath: journalV2.recovery.path) {
+            retryPendingDeletionCleanup(journalV2)
         }
         if let result {
             recordings = result.recordings
@@ -1445,10 +1742,11 @@ final class RecordingsLibraryStorage {
         }
     }
 
+    /// - Parameter duringDelete: true when a delete calls it right after its commit (the test hook may stop it).
     @discardableResult
-    private func finishCommittedDeletion() -> Bool {
-        guard fileManager.fileExists(atPath: deletionCommitURL.path) else { return false }
-        guard let data = try? Data(contentsOf: deletionCommitURL),
+    private func finishCommittedDeletion(_ journal: DeletionJournalFiles, duringDelete: Bool = false) -> Bool {
+        guard fileManager.fileExists(atPath: journal.commit.path) else { return false }
+        guard let data = try? Data(contentsOf: journal.commit),
               let commit = try? Self.decodeDeletionRecovery(data)
         else {
             Log.app.error("Failed to load committed recording deletion")
@@ -1463,32 +1761,36 @@ final class RecordingsLibraryStorage {
             return false
         }
 
-        guard paths.isEmpty || writeDeletionCleanup(paths) else { return true }
+        guard paths.isEmpty || writeDeletionCleanup(paths, journal: journal) else { return true }
+        if duringDelete, stops(at: .commitCleanupWritten) { return true }
         do {
-            if fileManager.fileExists(atPath: deletionRecoveryURL.path) {
-                try deletionRecoveryRemover(deletionRecoveryURL)
+            if fileManager.fileExists(atPath: journal.recovery.path) {
+                try deletionRecoveryRemover(journal.recovery)
             }
         } catch {
             Log.app.warning("Failed to remove committed recording deletion journal: \(error.localizedDescription)")
         }
-        retryPendingDeletionCleanup()
+        if duringDelete, stops(at: .recoveryRemoved) { return true }
+        retryPendingDeletionCleanup(journal)
+        if duringDelete, stops(at: .stagedRemoved) { return true }
         let removedBatchArtifacts = batchStorage.removeDownloadedArtifacts(at: batchArtifactPaths)
-        if !fileManager.fileExists(atPath: deletionRecoveryURL.path),
+        if !fileManager.fileExists(atPath: journal.recovery.path),
            paths.allSatisfy({ !fileManager.fileExists(atPath: $0) }),
            removedBatchArtifacts
         {
-            try? fileManager.removeItem(at: deletionCommitURL)
+            try? fileManager.removeItem(at: journal.commit)
+            if duringDelete, stops(at: .commitRemoved) { return true }
         }
         return true
     }
 
-    private func writeDeletionCleanup(_ paths: [String]) -> Bool {
+    private func writeDeletionCleanup(_ paths: [String], journal: DeletionJournalFiles) -> Bool {
         guard paths.allSatisfy(isOwnedStagedDeletionPath),
-              let pendingPaths = pendingDeletionCleanupPaths()
+              let pendingPaths = pendingDeletionCleanupPaths(journal)
         else { return false }
         let mergedPaths = Array(Set(pendingPaths + paths)).sorted()
         do {
-            try JSONEncoder().encode(mergedPaths).write(to: deletionCleanupURL, options: .atomic)
+            try JSONEncoder().encode(mergedPaths).write(to: journal.cleanup, options: .atomic)
             return true
         } catch {
             Log.app.error("Failed to persist pending recording cleanup: \(error.localizedDescription)")
@@ -1496,8 +1798,16 @@ final class RecordingsLibraryStorage {
         }
     }
 
-    private func retryPendingDeletionCleanup() {
-        guard let paths = pendingDeletionCleanupPaths() else { return }
+    /// Retries a format's cleanup list when no delete of that format is pending.
+    private func retryIdleCleanup(_ journal: DeletionJournalFiles) {
+        guard !fileManager.fileExists(atPath: journal.commit.path),
+              !fileManager.fileExists(atPath: journal.recovery.path)
+        else { return }
+        retryPendingDeletionCleanup(journal)
+    }
+
+    private func retryPendingDeletionCleanup(_ journal: DeletionJournalFiles) {
+        guard let paths = pendingDeletionCleanupPaths(journal) else { return }
 
         for path in paths where fileManager.fileExists(atPath: path) {
             do {
@@ -1506,12 +1816,12 @@ final class RecordingsLibraryStorage {
                 Log.app.warning("Failed to retry pending recording cleanup: \(error.localizedDescription)")
             }
         }
-        removeDeletionCleanupMarkerIfComplete(paths)
+        removeDeletionCleanupMarkerIfComplete(paths, journal: journal)
     }
 
-    private func pendingDeletionCleanupPaths() -> [String]? {
-        guard fileManager.fileExists(atPath: deletionCleanupURL.path) else { return [] }
-        guard let data = try? Data(contentsOf: deletionCleanupURL),
+    private func pendingDeletionCleanupPaths(_ journal: DeletionJournalFiles) -> [String]? {
+        guard fileManager.fileExists(atPath: journal.cleanup.path) else { return [] }
+        guard let data = try? Data(contentsOf: journal.cleanup),
               let paths = try? JSONDecoder().decode([String].self, from: data),
               paths.allSatisfy(isOwnedStagedDeletionPath)
         else {
@@ -1521,9 +1831,61 @@ final class RecordingsLibraryStorage {
         return paths
     }
 
-    private func removeDeletionCleanupMarkerIfComplete(_ paths: [String]) {
+    private func removeDeletionCleanupMarkerIfComplete(_ paths: [String], journal: DeletionJournalFiles) {
         guard paths.allSatisfy({ !fileManager.fileExists(atPath: $0) }) else { return }
-        try? fileManager.removeItem(at: deletionCleanupURL)
+        try? fileManager.removeItem(at: journal.cleanup)
+    }
+
+    /// Puts back a format 2 delete that did not commit (LIB-5): staged files move back (same rule as format 1),
+    /// batches are restored, and the deleted rows go back into `rows` in their old place.
+    /// - Returns: the rows to load; nil when the library is not loaded now (the journal stays pending).
+    private func restoreFormatTwoDeletion(_ recovery: RecordingDeletionRecovery, into rows: [Recording]) -> [Recording]? {
+        let fm = FileManager.default
+        for file in recovery.stagedFiles {
+            let original = URL(fileURLWithPath: file.originalPath)
+            let staged = URL(fileURLWithPath: file.stagedPath)
+            if fm.fileExists(atPath: staged.path), !fm.fileExists(atPath: original.path) {
+                try? fm.moveItem(at: staged, to: original)
+            }
+        }
+        let missing = recovery.stagedFiles.filter { !fm.fileExists(atPath: $0.originalPath) }
+        // A file still staged can be restored next time: keep the journal pending, so no cleanup deletes it.
+        guard !missing.contains(where: { fm.fileExists(atPath: $0.stagedPath) }) else {
+            Log.app.error("Recording deletion recovery could not move media files back; will retry")
+            return nil
+        }
+        if !missing.isEmpty {
+            Log.app.error("Recording deletion recovery has missing media files; restoring the rest")
+        }
+        if let batches = recovery.batches {
+            do {
+                try batchStorage.restoreSnapshot(batches)
+            } catch {
+                Log.app.error("Failed to restore batch deletion recovery: \(error.localizedDescription)")
+                return nil
+            }
+        }
+        let restored = Self.rowsRestoring(recovery.deletedRecordings ?? [], into: rows, order: recovery.orderedIDs ?? [])
+        do {
+            try database.restore(restored)
+            guard Self.writeDeletionRecovery(Self.appliedRollback(recovery), to: journalV2.recovery) else { return nil }
+            try deletionRecoveryRemover(journalV2.recovery)
+        } catch {
+            Log.app.error("Failed to restore recording deletion recovery: \(String(describing: error))")
+        }
+        Log.app.notice("Recording deletion rolled back: \(recovery.deletedRecordings?.count ?? 0, privacy: .public) rows restored")
+        return restored
+    }
+
+    /// `rows` plus the deleted rows they lack. Rows named in `order` take that order; rows it does not name (added
+    /// after the journal, for example by an older build) stay on top in their own order (LIB-5).
+    nonisolated static func rowsRestoring(_ deleted: [Recording], into rows: [Recording], order: [UUID]) -> [Recording] {
+        let present = Set(rows.map(\.id))
+        let all = rows + deleted.filter { !present.contains($0.id) }
+        let position = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let newer = all.filter { position[$0.id] == nil }
+        let known = all.filter { position[$0.id] != nil }.sorted { position[$0.id]! < position[$1.id]! }
+        return newer + known
     }
 
     private func isOwnedStagedDeletionPath(_ path: String) -> Bool {
@@ -1546,7 +1908,14 @@ final class RecordingsLibraryStorage {
     }
 
     nonisolated static func allowsMutations(in appDirectory: URL) -> Bool {
-        let commitURL = appDirectory.appendingPathComponent("recordings_delete_commit.json")
+        // A pending delete of either format blocks changes, each by the format 1 rules (LIB-5). Format 2 files hold
+        // no library rows, so reading them on every change is cheap.
+        allowsMutations(journal: .formatOne(in: appDirectory), in: appDirectory)
+            && allowsMutations(journal: .formatTwo(in: appDirectory), in: appDirectory)
+    }
+
+    private nonisolated static func allowsMutations(journal: DeletionJournalFiles, in appDirectory: URL) -> Bool {
+        let commitURL = journal.commit
         if FileManager.default.fileExists(atPath: commitURL.path) {
             guard let data = try? Data(contentsOf: commitURL),
                   let commit = try? decodeDeletionRecovery(data)
@@ -1557,7 +1926,7 @@ final class RecordingsLibraryStorage {
                 TranscriptionBatchStorage.isValidDownloadedArtifactPath
             )
         }
-        let recoveryURL = appDirectory.appendingPathComponent("recordings_delete_recovery.json")
+        let recoveryURL = journal.recovery
         guard FileManager.default.fileExists(atPath: recoveryURL.path) else { return true }
         guard let data = try? Data(contentsOf: recoveryURL),
               let recovery = try? decodeDeletionRecovery(data)
@@ -1631,13 +2000,24 @@ final class RecordingsLibraryStorage {
         return didReset
     }
 
-    private func saveMetadata() {
+    /// `changed`: the one row this change touched (LIB-4); the write compares and writes only that row. nil =
+    /// compare every row (inserts, deletes, multi-row changes).
+    private func saveMetadata(changed: UUID? = nil) {
         let snapshot = recordings
+        let revision = ownRevision
+        let hint = changeHint(changed)
         let database = database
         let legacyURL = legacyMetadataURL
+        let pipeline = derivedPipeline
         metadataWriteQueue.async {
-            _ = Self.persist(snapshot, to: database, legacyURL: legacyURL)
+            _ = Self.persist(snapshot, revision: revision, hint: hint, to: database, legacyURL: legacyURL, pipeline: pipeline)
         }
+    }
+
+    /// The changed id and its position in the snapshot about to be written.
+    private func changeHint(_ id: UUID?) -> (ids: Set<UUID>, index: [UUID: Int])? {
+        guard let id else { return nil }
+        return ([id], position(of: id).map { [id: $0] } ?? [:])
     }
 
     /// Waits for metadata writes already queued, on quit, so the last change reaches the disk.
@@ -1645,26 +2025,46 @@ final class RecordingsLibraryStorage {
         metadataWriteQueue.sync {}
     }
 
-    private func saveMetadataSynchronously() -> Bool {
+    #if DEBUG
+        /// Tests: the rows the last library write wrote (after `flushPendingWrites` for async saves).
+        var lastSyncStatsForTests: LibraryDatabase.SyncStats {
+            let database = database
+            return metadataWriteQueue.sync { database.lastSyncStats }
+        }
+
+        /// Tests: rows the last library write compared (LIB-4).
+        var lastRowsComparedForTests: Int {
+            let database = database
+            return metadataWriteQueue.sync { database.lastRowsCompared }
+        }
+    #endif
+
+    private func saveMetadataSynchronously(changed: UUID? = nil) -> Bool {
         let snapshot = recordings
+        let revision = ownRevision
+        let hint = changeHint(changed)
         let database = database
         let legacyURL = legacyMetadataURL
         let writeFails = metadataWriteFails
+        let pipeline = derivedPipeline
         return metadataWriteQueue.sync {
             guard !writeFails() else { return false }
-            return Self.persist(snapshot, to: database, legacyURL: legacyURL)
+            return Self.persist(snapshot, revision: revision, hint: hint, to: database, legacyURL: legacyURL, pipeline: pipeline)
         }
     }
 
     /// Writes the rows that changed since the last write. Runs on `metadataWriteQueue`.
-    private nonisolated static func persist(_ snapshot: [Recording], to database: LibraryDatabase, legacyURL: URL) -> Bool {
+    private nonisolated static func persist(_ snapshot: [Recording], revision: Int, hint: (ids: Set<UUID>, index: [UUID: Int])? = nil,
+                                            to database: LibraryDatabase, legacyURL: URL,
+                                            pipeline: LibraryDerivedPipeline?) -> Bool {
         // A JSON library that was not imported (it did not decode) must not be hidden behind a new index.
         guard database.fileExists || !FileManager.default.fileExists(atPath: legacyURL.path) else {
             Log.app.error("Recordings library not saved: the JSON library was not imported yet")
             return false
         }
         do {
-            try database.sync(snapshot)
+            try database.sync(snapshot, changed: hint?.ids, snapshotIndex: hint?.index ?? [:])
+            pipeline?.afterPersist(revision: revision)
             return true
         } catch {
             Log.app.error("Failed to save recordings library: \(String(describing: error))")
@@ -1701,7 +2101,10 @@ final class RecordingsLibraryStorage {
             batches: recovery.batches,
             stagedFiles: recovery.stagedFiles,
             deferredBatchArtifactPaths: recovery.deferredBatchArtifactPaths,
-            rollbackApplied: true
+            rollbackApplied: true,
+            format: recovery.format,
+            deletedRecordings: recovery.deletedRecordings,
+            orderedIDs: recovery.orderedIDs
         )
     }
 
@@ -1725,7 +2128,7 @@ final class RecordingsLibraryStorage {
         moveOnly: Bool
     ) -> URL {
         guard allowsLibraryMutation(),
-              let index = recordings.firstIndex(where: { $0.id == id }),
+              let index = position(of: id),
               audioFileURL(for: recordings[index]) == sourceURL
         else {
             try? fileManager.removeItem(at: replacementURL)
@@ -1783,7 +2186,7 @@ final class RecordingsLibraryStorage {
                 people: recording.people,
                 speakerNames: recording.speakerNames
             )
-            saveMetadata()
+            saveMetadata(changed: id)
 
             Log.app.info(
                 "Recording storage optimized: \(recording.audioFileName) → \(replacementFileName), \(recording.fileSizeBytes) → \(replacementFileSize) bytes"

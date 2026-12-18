@@ -432,7 +432,7 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
         HTTPLogger.logRequest(request, requestId: requestId)
 
         let session = (request.httpBody?.count ?? 0) > longRunningSessionBodyThresholdBytes
-            ? longRunningSession
+            ? LongRunningSessions.upload
             : URLSession.shared
 
         let startTime = ContinuousClock.now
@@ -450,10 +450,30 @@ final class CloudTranscriptionService: TranscriptionServiceProtocol {
 }
 
 enum AudioSpeechDetector {
-    private static let frameSize = 320 // 20 ms at 16 kHz
-    private static let minSpeechDurationSeconds: Double = 0.18
-    private static let minRmsThreshold: Float = 0.0015
-    private static let minPeakThreshold: Float = 0.015
+    static let frameSize = 320 // 20 ms at 16 kHz
+    static let minSpeechDurationSeconds: Double = 0.18
+    static let minRmsThreshold: Float = 0.0015
+    static let minPeakThreshold: Float = 0.015
+
+    /// Voiced frames needed for speech (9).
+    static var minSpeechFrames: Int {
+        max(
+            1,
+            Int(
+                ceil(
+                    (minSpeechDurationSeconds * AudioConverter.whisperSampleRate) / Double(frameSize)
+                )
+            )
+        )
+    }
+
+    /// Voiced frames in a row needed for speech (4).
+    static var minConsecutiveFrames: Int { max(3, minSpeechFrames / 2) }
+
+    /// The voiced rule of one 20 ms frame.
+    static func isVoiced(rms: Float, peak: Float) -> Bool {
+        rms >= minRmsThreshold && peak >= minPeakThreshold
+    }
 
     static func hasSpeech(in audioData: Data) async -> Bool {
         await Task.detached(priority: .userInitiated) {
@@ -486,26 +506,14 @@ enum AudioSpeechDetector {
         let frameMetrics = buildFrameMetrics(samples: samples)
         guard !frameMetrics.rmsValues.isEmpty else { return false }
 
-        let minSpeechFrames = max(
-            1,
-            Int(
-                ceil(
-                    (minSpeechDurationSeconds * AudioConverter.whisperSampleRate) / Double(frameSize)
-                )
-            )
-        )
-        let minConsecutiveFrames = max(3, minSpeechFrames / 2)
-
         var voicedFrames = 0
         var longestRun = 0
         var currentRun = 0
 
         for index in frameMetrics.rmsValues.indices {
-            let isVoiced =
-                frameMetrics.rmsValues[index] >= minRmsThreshold &&
-                frameMetrics.peakValues[index] >= minPeakThreshold
+            let voiced = isVoiced(rms: frameMetrics.rmsValues[index], peak: frameMetrics.peakValues[index])
 
-            if isVoiced {
+            if voiced {
                 voicedFrames += 1
                 currentRun += 1
                 longestRun = max(longestRun, currentRun)

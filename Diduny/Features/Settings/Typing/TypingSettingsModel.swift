@@ -133,6 +133,8 @@ final class TypingSettingsModel {
     func setSelectionButtonEnabled(_ value: Bool) {
         store.selectionActionsEnabled = value
         selectionButtonEnabled = value
+        // The monitors follow the setting; nothing happens before the app started the button.
+        SelectionActionsController.shared.selectionSettingChanged()
     }
 
     func saveSelectionButtonScale() {

@@ -79,6 +79,13 @@ rm -rf "$BUILD_DIR"
 # Ensure build dir exists (needed for tee log file)
 mkdir -p "$BUILD_DIR"
 
+# DEV_ADHOC_SIGN=1: sign ad hoc as CI does (a Mac without the team's development certificate, e.g. the
+# performance runs in docs/specs/perf). Permissions granted to a team-signed build do not carry over.
+SIGN_ARGS=()
+if [ "${DEV_ADHOC_SIGN:-0}" = 1 ]; then
+    SIGN_ARGS=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= SKIP_REMOTE_MEDIA_RUNTIME=YES)
+fi
+
 # Build the app
 echo "Building $APP_NAME ($CONFIG, version $MARKETING_VERSION)..."
 if ! xcodebuild \
@@ -90,6 +97,7 @@ if ! xcodebuild \
     MARKETING_VERSION="$MARKETING_VERSION" \
     DEV_APP_NAME="$APP_NAME" \
     DEV_BUNDLE_ID="$BUNDLE_ID" \
+    ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} \
     clean build \
     | tee "$BUILD_DIR/xcodebuild.log"; then
     echo ""
@@ -119,5 +127,8 @@ echo ""
 echo "=== Installation Complete ==="
 echo "App installed to: $INSTALL_PATH"
 echo ""
-echo "Launching $APP_NAME..."
-open "$INSTALL_PATH"
+# DEV_NO_LAUNCH=1: install only (scripts/perf/measure.sh launches the app itself).
+if [ "${DEV_NO_LAUNCH:-0}" != 1 ]; then
+    echo "Launching $APP_NAME..."
+    open "$INSTALL_PATH"
+fi

@@ -6,7 +6,14 @@ import ScreenCaptureKit
 final class MeetingRecorderService: NSObject {
     // MARK: - Properties
 
-    private var systemAudioService: SystemAudioCaptureService?
+    private var systemAudioService: SystemAudioCapturing?
+    /// Seams for tests (MEET-4).
+    var makeCapture: () -> SystemAudioCapturing = { SystemAudioCaptureService() }
+    var makeStore: () throws -> InProgressRecordingStore = { try InProgressRecordingStore.sharedStore() }
+    /// D-4, waiting for the owner: when on, the in-progress folder of a meeting that failed to start is removed
+    /// if it holds no audio frame (otherwise the next launch shows it as a "needs recovery" row). Off: kept, as before.
+    static let removesEmptyFolderAfterFailedStartByDefault = false
+    var removesEmptyFolderAfterFailedStart = MeetingRecorderService.removesEmptyFolderAfterFailedStartByDefault
     private var outputURL: URL?
     private var startTime: Date?
     /// UUID of the active in-progress recording directory (nil when not recording).
@@ -79,7 +86,7 @@ final class MeetingRecorderService: NSObject {
         let directoryURL: URL
         let firstChunkURL: URL
         do {
-            let store = try InProgressRecordingStore.sharedStore()
+            let store = try makeStore()
             directoryURL = try await store.directoryURL(for: recordingId)
             firstChunkURL = directoryURL.appendingPathComponent(Self.chunkFilename(forIndex: 1))
         } catch {
@@ -112,7 +119,7 @@ final class MeetingRecorderService: NSObject {
             }
         }
 
-        let service = SystemAudioCaptureService()
+        let service = makeCapture()
         service.captureMicrophone = enableMic
         service.microphoneDevice = enableMic ? microphoneDevice : nil
         service.micGain = SettingsStorage.shared.meetingMicGain
@@ -162,7 +169,22 @@ final class MeetingRecorderService: NSObject {
 
         systemAudioService = service
 
-        try await service.startCapture(to: outputURL)
+        do {
+            try await service.startCapture(to: outputURL)
+        } catch {
+            // MEET-4: a failed start leaves the recorder ready for the next meeting.
+            let frames = service.writtenFrames
+            systemAudioService = nil
+            currentRecordingId = nil
+            inProgressDirectoryURL = nil
+            chunkURLs = []
+            self.outputURL = nil
+            if removesEmptyFolderAfterFailedStart, frames == 0, Self.chunksHoldNoAudio(in: directoryURL) {
+                try? await makeStore().cleanup(recordingId: recordingId)
+                Log.recording.notice("Removed the empty in-progress folder of a meeting that did not start \(recordingId, privacy: .public)")
+            }
+            throw error
+        }
 
         isRecording = true
         startTime = Date()
@@ -192,7 +214,7 @@ final class MeetingRecorderService: NSObject {
             lastWriteAt: startTime!,
             recordingInterruptedBySleep: false
         )
-        if let store = try? InProgressRecordingStore.sharedStore() {
+        if let store = try? makeStore() {
             try? await store.writeManifest(initialManifest, for: recordingId)
         }
 
@@ -213,7 +235,14 @@ final class MeetingRecorderService: NSObject {
         let capturedRecordingId = currentRecordingId
         let capturedChunkURLs = chunkURLs
         let capturedDirectoryURL = inProgressDirectoryURL
-        _ = try await systemAudioService?.stopCapture()
+        do {
+            _ = try await systemAudioService?.stopCapture()
+        } catch {
+            // MEET-4: the file on disk holds the audio up to the last buffer; finish the stop so the next
+            // meeting can start.
+            let nsError = error as NSError
+            Log.recording.error("Capture stop failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
+        }
         lastRecordingStats = (systemAudioService?.writtenFrames ?? 0, 0)
         systemAudioService = nil
         onRealtimeAudioData = nil // Only now: capture has stopped (ADR-0013 D1).
@@ -269,7 +298,7 @@ final class MeetingRecorderService: NSObject {
         // Update manifest: mark the last (currently-writing) chunk as cleanly closed.
         // Earlier chunks already have closedAt set by handleChunkRotated; nothing to update there.
         if let recordingId = capturedRecordingId,
-           let store = try? InProgressRecordingStore.sharedStore(),
+           let store = try? makeStore(),
            var manifest = try? await store.readManifest(for: recordingId),
            !manifest.chunks.isEmpty,
            let lastChunkURL = capturedChunkURLs.last
@@ -300,6 +329,19 @@ final class MeetingRecorderService: NSObject {
 
         onRecordingStopped?(stitchedURL)
         return stitchedURL
+    }
+
+    /// True when every `chunk_*.wav` in the folder holds no audio frame: a header-only file (44 bytes or less)
+    /// or one that opens with length 0. A chunk that cannot be opened counts as holding audio (it is kept).
+    static func chunksHoldNoAudio(in directoryURL: URL, fileManager: FileManager = .default) -> Bool {
+        guard let names = try? fileManager.contentsOfDirectory(atPath: directoryURL.path) else { return false }
+        for name in names where name.hasPrefix("chunk_") && name.hasSuffix(".wav") {
+            let url = directoryURL.appendingPathComponent(name)
+            let size = (try? fileManager.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? nil
+            if let size, size <= 44 { continue }
+            guard let file = try? AVAudioFile(forReading: url), file.length == 0 else { return false }
+        }
+        return true
     }
 
     // MARK: - Sleep Flush
@@ -365,7 +407,7 @@ final class MeetingRecorderService: NSObject {
 
         // Remove the entire in-progress directory (chunks + manifest + any stitched output).
         if let recordingId = capturedRecordingId {
-            if let store = try? InProgressRecordingStore.sharedStore() {
+            if let store = try? makeStore() {
                 try? await store.cleanup(recordingId: recordingId)
             }
         }
@@ -398,9 +440,9 @@ final class MeetingRecorderService: NSObject {
 
         guard let recordingId = currentRecordingId else { return }
         Task { [weak self] in
-            guard self != nil else { return }
+            guard let makeStore = self?.makeStore else { return }
             do {
-                let store = try InProgressRecordingStore.sharedStore()
+                let store = try makeStore()
                 guard var manifest = try await store.readManifest(for: recordingId) else { return }
                 // Update closed entry (1-based → 0-based index)
                 let closedIdx0 = closedIndex - 1

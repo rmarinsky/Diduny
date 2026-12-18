@@ -644,9 +644,14 @@ final class TranscriptionBatchStorageTests: XCTestCase {
         XCTAssertTrue(store.recordings.contains(where: { $0.id == recordingID }))
         XCTAssertTrue(FileManager.default.fileExists(atPath: store.audioFileURL(for: recording).path))
         XCTAssertEqual(batchStore.batches.first?.recordingIDs, [recordingID])
+        // The delete's own journal stays pending; deletes write format 2 (LIB-5), never the old name.
         XCTAssertTrue(FileManager.default.fileExists(
+            atPath: directory.appendingPathComponent("recordings_delete_recovery.v2.json").path
+        ))
+        XCTAssertFalse(FileManager.default.fileExists(
             atPath: directory.appendingPathComponent("recordings_delete_recovery.json").path
         ))
+        XCTAssertFalse(RecordingsLibraryStorage.allowsMutations(in: directory))
     }
 
     @MainActor
@@ -832,5 +837,146 @@ final class TranscriptionBatchStorageTests: XCTestCase {
 
         XCTAssertThrowsError(try batchStore.delete(batchID: batch.id))
         XCTAssertEqual(batchStore.batches.map(\.id), [batch.id])
+    }
+
+    // MARK: MOD-4 — checkpoints now, progress debounced
+
+    /// Writes to disk like the app and records what it wrote; can fail on demand.
+    private final class RecordingFileSystem: @unchecked Sendable {
+        private let lock = NSLock()
+        private var writes: [Data] = []
+        private var failing = false
+        var written: [Data] { lock.withLock { writes } }
+        func setFailing(_ value: Bool) { lock.withLock { failing = value } }
+        var fileSystem: DebouncedFileSystem {
+            DebouncedFileSystem(
+                write: { [self] data, url in
+                    if lock.withLock({ failing }) { throw CocoaError(.fileWriteNoPermission) }
+                    try DebouncedFileSystem.live.write(data, url)
+                    lock.withLock { writes.append(data) }
+                },
+                remove: { url in try DebouncedFileSystem.live.remove(url) }
+            )
+        }
+    }
+
+    private func batchDirectory() -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TranscriptionBatchStorageTests-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        return directory
+    }
+
+    private func storedItems(_ directory: URL) throws -> [BatchTranscriptionItem]? {
+        try TranscriptionBatchStorage(baseDirectory: directory).batches.first?.workItems
+    }
+
+    private func item(_ status: BatchTranscriptionItem.Status, id: UUID) -> BatchTranscriptionItem {
+        var item = BatchTranscriptionItem(id: id, sourceURL: URL(fileURLWithPath: "/tmp/progress.m4a"))
+        item.status = status
+        return item
+    }
+
+    func test_progressStatusesCoalesce() throws {
+        let directory = batchDirectory()
+        let scheduler = ManualScheduler(), files = RecordingFileSystem()
+        let store = try TranscriptionBatchStorage(baseDirectory: directory, progressScheduler: scheduler, fileSystem: files.fileSystem)
+        let batch = try store.create(name: "Progress", recordingIDs: [])
+        let writesAfterCreate = files.written.count
+        let id = UUID()
+        let statuses: [BatchTranscriptionItem.Status] = [.checkingLink, .checkingDuplicate, .preparing, .uploading, .processing]
+        for step in 0 ..< 30 {
+            try store.replaceWorkItems([item(statuses[step % statuses.count], id: id)], in: batch.id, durability: .progress)
+            scheduler.advance(by: 1.0 / 30)
+        }
+        try store.flush()
+        let progressWrites = files.written.count - writesAfterCreate
+        XCTAssertGreaterThan(progressWrites, 0)
+        XCTAssertLessThanOrEqual(progressWrites, 3, "30 updates within 1 s write at most every 0.5 s")
+        XCTAssertEqual(try storedItems(directory)?.first?.status, statuses[29 % statuses.count], "the file holds the last snapshot")
+        XCTAssertFalse(store.hasPendingProgressWrite)
+    }
+
+    func test_checkpointIsOnDiskBeforeReturn() throws {
+        let directory = batchDirectory()
+        let scheduler = ManualScheduler()
+        let store = try TranscriptionBatchStorage(baseDirectory: directory, progressScheduler: scheduler)
+        let batch = try store.create(name: "Checkpoint", recordingIDs: [])
+        var checkpoint = item(.processing, id: UUID())
+        checkpoint.cloudJobID = "job-1"
+        try store.replaceWorkItems([checkpoint], in: batch.id, durability: .checkpoint)
+        XCTAssertEqual(try storedItems(directory)?.first?.cloudJobID, "job-1")
+        XCTAssertFalse(store.hasPendingProgressWrite)
+    }
+
+    func test_progressIsNotOnDiskBeforeTheDelay() throws {
+        let directory = batchDirectory()
+        let scheduler = ManualScheduler()
+        let store = try TranscriptionBatchStorage(baseDirectory: directory, progressScheduler: scheduler)
+        let batch = try store.create(name: "Later", recordingIDs: [])
+        try store.replaceWorkItems([item(.uploading, id: UUID())], in: batch.id, durability: .progress)
+        XCTAssertEqual(store.batches.first?.workItems?.first?.status, .uploading, "memory changes at once")
+        XCTAssertNil(try storedItems(directory), "the file waits")
+        XCTAssertTrue(store.hasPendingProgressWrite)
+        try store.flush()
+        XCTAssertEqual(try storedItems(directory)?.first?.status, .uploading)
+    }
+
+    func test_checkpointAfterPendingProgressKeepsOrder() throws {
+        let directory = batchDirectory()
+        let scheduler = ManualScheduler(), files = RecordingFileSystem()
+        let store = try TranscriptionBatchStorage(baseDirectory: directory, progressScheduler: scheduler, fileSystem: files.fileSystem)
+        let batch = try store.create(name: "Order", recordingIDs: [])
+        let id = UUID()
+        let before = files.written.count
+        try store.replaceWorkItems([item(.uploading, id: id)], in: batch.id, durability: .progress) // A
+        var b = item(.completed, id: id)
+        b.transcriptionText = "B"
+        try store.replaceWorkItems([b], in: batch.id, durability: .checkpoint) // B
+        scheduler.advance(by: 1)
+        try store.flush()
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let written = try files.written.dropFirst(before).map {
+            try decoder.decode([TranscriptionBatch].self, from: $0).first?.workItems?.first?.status
+        }
+        XCTAssertTrue(written == [.uploading, .completed] || written == [.completed], "order: \(written)")
+        XCTAssertEqual(try storedItems(directory)?.first?.transcriptionText, "B")
+    }
+
+    func test_deleteAfterPendingProgressIsNotOverwritten() throws {
+        let directory = batchDirectory()
+        let scheduler = ManualScheduler()
+        let store = try TranscriptionBatchStorage(baseDirectory: directory, progressScheduler: scheduler)
+        let batch = try store.create(name: "Deleted", recordingIDs: [])
+        try store.replaceWorkItems([item(.uploading, id: UUID())], in: batch.id, durability: .progress)
+        try store.delete(batchID: batch.id)
+        scheduler.advance(by: 1)
+        try store.flush()
+        XCTAssertEqual(try TranscriptionBatchStorage(baseDirectory: directory).batches.count, 0)
+    }
+
+    func test_checkpointFailureRollsBack() throws {
+        let directory = batchDirectory()
+        let scheduler = ManualScheduler(), files = RecordingFileSystem()
+        let store = try TranscriptionBatchStorage(baseDirectory: directory, progressScheduler: scheduler, fileSystem: files.fileSystem)
+        let batch = try store.create(name: "Rollback", recordingIDs: [])
+        files.setFailing(true)
+        XCTAssertThrowsError(try store.replaceWorkItems([item(.completed, id: UUID())], in: batch.id, durability: .checkpoint))
+        XCTAssertNil(store.batches.first?.workItems, "memory is unchanged")
+    }
+
+    func test_storageIsReleasedWithAPendingProgressWrite() throws {
+        let directory = batchDirectory()
+        let scheduler = ManualScheduler()
+        weak var weakStore: TranscriptionBatchStorage?
+        try autoreleasepool {
+            let store = try TranscriptionBatchStorage(baseDirectory: directory, progressScheduler: scheduler)
+            weakStore = store
+            let batch = try store.create(name: "Leak", recordingIDs: [])
+            try store.replaceWorkItems([item(.uploading, id: UUID())], in: batch.id, durability: .progress)
+        }
+        XCTAssertNil(weakStore, "the waiting write holds a snapshot, not the storage")
     }
 }

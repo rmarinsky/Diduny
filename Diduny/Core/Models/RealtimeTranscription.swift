@@ -197,7 +197,7 @@ struct RealtimeTranslationConfig: Equatable {
 
 // MARK: - RT API Response
 
-struct RealtimeResponse: Decodable {
+struct RealtimeResponse: Decodable, Equatable {
     let tokens: [RealtimeResponseToken]?
     let finished: Bool?
     let errorCode: String?
@@ -225,7 +225,7 @@ struct RealtimeResponse: Decodable {
         errorMessage = container.decodeStringIfPresent(forKeys: [.errorMessage, .errorMessageCamel, .message])
     }
 
-    struct RealtimeResponseToken: Decodable {
+    struct RealtimeResponseToken: Decodable, Equatable {
         let text: String
         let isFinal: Bool
         let speaker: String?
@@ -287,7 +287,7 @@ private extension KeyedDecodingContainer {
 
             if let value = try? decodeIfPresent(Double.self, forKey: key) {
                 if value.isFinite {
-                    return value.rounded() == value ? String(Int(value)) : String(value)
+                    return Int(exactly: value).map { String($0) } ?? String(value)
                 }
             }
 
@@ -314,7 +314,7 @@ private extension KeyedDecodingContainer {
 
             if let value = try? decodeIfPresent(Double.self, forKey: key) {
                 if value.isFinite {
-                    return value.rounded() == value ? String(Int(value)) : String(value)
+                    return Int(exactly: value).map { String($0) } ?? String(value)
                 }
             }
 
@@ -362,8 +362,9 @@ private extension KeyedDecodingContainer {
             }
 
             if let value = try? decodeIfPresent(Double.self, forKey: key) {
-                if value.isFinite {
-                    return Int(value.rounded())
+                // A number beyond Int (a broken frame) is ignored instead of crashing the app.
+                if value.isFinite, let rounded = Int(exactly: value.rounded()) {
+                    return rounded
                 }
             }
 
@@ -372,8 +373,8 @@ private extension KeyedDecodingContainer {
                 if let intValue = Int(trimmed) {
                     return intValue
                 }
-                if let doubleValue = Double(trimmed), doubleValue.isFinite {
-                    return Int(doubleValue.rounded())
+                if let doubleValue = Double(trimmed), doubleValue.isFinite, let rounded = Int(exactly: doubleValue.rounded()) {
+                    return rounded
                 }
             }
         }

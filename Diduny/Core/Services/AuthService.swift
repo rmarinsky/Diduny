@@ -106,6 +106,8 @@ final class AuthService {
     private var otpFlowGeneration = 0
     private let makeGoogleSession: @MainActor (String) async throws -> any GoogleAuthorizing
     private var googleSession: (any GoogleAuthorizing)?
+    /// A Google sign-in left open in the browser ends as cancelled after this long (NET-4b).
+    private let googleSignInTimeout: Duration
     private var accountRefreshedAt: Date?
 
     private var proxyBaseURL: String {
@@ -121,9 +123,11 @@ final class AuthService {
         migrateLegacySession: Bool = true,
         makeGoogleSession: @escaping @MainActor (String) async throws -> any GoogleAuthorizing = {
             try await GoogleAuthorizationSession.start(clientID: $0)
-        }
+        },
+        googleSignInTimeout: Duration = .seconds(600)
     ) {
         self.makeGoogleSession = makeGoogleSession
+        self.googleSignInTimeout = googleSignInTimeout
         baseURLOverride = baseURL
         self.session = session
         self.tokenStore = tokenStore
@@ -510,7 +514,18 @@ final class AuthService {
             }
         }
         google.open(in: browser)
-        let grant = try await google.grant()
+        // NET-4b: the loopback listener closes after the timeout or when the waiting task is cancelled.
+        let timeout = googleSignInTimeout
+        let timer = Task { @MainActor in
+            try? await Task.sleep(for: timeout)
+            if !Task.isCancelled { google.cancel() }
+        }
+        defer { timer.cancel() }
+        let grant = try await withTaskCancellationHandler {
+            try await google.grant()
+        } onCancel: {
+            Task { @MainActor in google.cancel() }
+        }
         NSApp?.activate(ignoringOtherApps: true)
         return grant
     }

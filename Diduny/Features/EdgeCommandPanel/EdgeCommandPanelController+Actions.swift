@@ -83,7 +83,7 @@ extension EdgeCommandPanelController {
     }
 
     static func engineReadiness(_ id: EngineID) -> EngineReadiness {
-        LiveEngineReadinessSource().readiness(of: id)
+        EngineReadinessCache.shared.readiness(of: id)
     }
 
     /// Per-mode defaults from Settings > Modes (WP-13, ADR-0012 D4), with the meeting "Starts in".

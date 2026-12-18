@@ -128,7 +128,9 @@ actor SystemCalendarSource {
         let calendars = store.calendars(for: .event).filter { !$0.isSubscribed && $0.type != .birthday }
         guard !calendars.isEmpty else { return CalendarBlockResult() }
         let events = store.events(matching: store.predicateForEvents(withStart: request.from, end: request.placedTo, calendars: calendars))
-        let notes = { (url: URL?) in request.note ? CalendarBlocking.notes(text: request.noteText, url: url) : nil }
+        // The marker is in the notes also with the note off (one line), so a server that drops the URL
+        // neither makes the block unrecognisable nor rewrites it every pass (CAL-3, D-22).
+        let notes = { (url: URL?) in request.note ? CalendarBlocking.notes(text: request.noteText, url: url) : url?.absoluteString }
         var noteChanges = 0
         var noteFailures = 0
         var sources: [CalendarBlocking.Source] = []
@@ -148,10 +150,10 @@ actor SystemCalendarSource {
                     guard owner == nil || owner == request.owner else { continue }
                     let marker = CalendarBlocking.markerURL(sourceKey: key, owner: request.owner)
                     let wanted = notes(marker)
-                    let differs = event.url != marker || (request.rewriteNotes
-                        ? CalendarBlocking.noteText(in: event.notes) != CalendarBlocking.noteText(in: wanted)
-                        : (event.notes ?? "").isEmpty != (wanted ?? "").isEmpty)
-                    if differs {
+                    // The marker is in the notes: a server that drops or rewrites the URL does not make the
+                    // block differ (CAL-3). A block whose notes lack it is written once.
+                    if CalendarBlocking.needsRewrite(notes: event.notes, marker: marker, wanted: wanted,
+                                                     rewriteNotes: request.rewriteNotes) {
                         event.url = marker
                         event.notes = wanted
                         if (try? store.save(event, span: .thisEvent, commit: false)) != nil { noteChanges += 1 } else { noteFailures += 1 }
@@ -179,6 +181,7 @@ actor SystemCalendarSource {
                                             owner: request.owner, alive: request.owner == nil ? nil : alive)
         var result = CalendarBlockResult()
         result.failures = noteFailures
+        result.applied = noteChanges
         var removed = Set<String>()
         for change in changes {
             do {
@@ -195,16 +198,19 @@ actor SystemCalendarSource {
                     block.url = CalendarBlocking.markerURL(sourceKey: sourceKey, owner: request.owner)
                     block.notes = notes(block.url)
                     try store.save(block, span: .thisEvent, commit: false)
+                    result.applied += 1
                     result.blockedIn[sourceKey, default: []].insert(accountID)
                 case let .move(eventID, start, end):
                     guard let block = store.event(withIdentifier: eventID) else { result.failures += 1; continue }
                     block.startDate = start
                     block.endDate = end
                     try store.save(block, span: .thisEvent, commit: false)
+                    result.applied += 1
                 case let .delete(eventID):
                     // Counted as removed only once it is gone, so a refused delete still shows as placed.
                     if let block = store.event(withIdentifier: eventID) {
                         try store.remove(block, span: .thisEvent, commit: false)
+                        result.applied += 1
                     }
                     removed.insert(eventID)
                 }
@@ -218,7 +224,7 @@ actor SystemCalendarSource {
         }
         if !changes.isEmpty || noteChanges > 0 {
             do { try store.commit() } catch { store.reset(); throw error }
-            Log.app.info("[CalendarBlocks] applied \(changes.count, privacy: .public) changes, \(result.count, privacy: .public) blocks")
+            Log.app.info("[CalendarBlocks] applied \(result.applied, privacy: .public) changes, \(result.count, privacy: .public) blocks")
         }
         return result
     }

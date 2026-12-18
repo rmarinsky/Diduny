@@ -1842,6 +1842,60 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         XCTAssertEqual(service.completedCount, 1)
     }
 
+    // MOD-3a safety net (passes before the change): a caption failure that is not a cancel still downloads audio.
+    func test_captionFailureFallsBackToAudioDownload() async throws {
+        let caption = TranscriptArtifact(text: "Provider captions", languageCode: "uk", provenance: .youtubeAuthored)
+        let extractor = BatchTestRemoteExtractor(caption: caption, captionFailureCount: 1)
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(), transcriber: BatchTestTranscriber(), recordingStore: BatchTestRecordingStore(),
+            remoteExtractor: extractor, chromeProfile: { ChromeProfile(id: "Default", name: "Roman") },
+            settingsSnapshot: { .testValue }, playCompletionSound: {}
+        )
+        service.beginBatch(remoteSources: [try YouTubeRemoteMediaSource.normalize("https://youtu.be/dQw4w9WgXcQ")])
+        try await waitUntil { !service.isProcessing && service.finishedCount == 1 }
+        XCTAssertEqual(extractor.downloadCallCount, 1)
+        XCTAssertEqual(service.items.first?.captionErrorMessage, "Source captions could not be retrieved.")
+    }
+
+    // MOD-3a: Stop while captions are retrieved cancels the item and downloads nothing.
+    func test_cancelDuringCaptionsDoesNotDownloadAudio() async throws {
+        let caption = TranscriptArtifact(text: "Provider captions", languageCode: "uk", provenance: .youtubeAuthored)
+        let extractor = BatchTestRemoteExtractor(caption: caption, captionDelay: .seconds(10))
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(), transcriber: BatchTestTranscriber(), recordingStore: BatchTestRecordingStore(),
+            remoteExtractor: extractor, chromeProfile: { ChromeProfile(id: "Default", name: "Roman") },
+            settingsSnapshot: { .testValue }, playCompletionSound: {}
+        )
+        service.beginBatch(remoteSources: [try YouTubeRemoteMediaSource.normalize("https://youtu.be/dQw4w9WgXcQ")])
+        try await waitUntil { extractor.captionCallCount == 1 }
+        service.cancelAll()
+        try await waitUntil { !service.isProcessing }
+        XCTAssertEqual(service.items.first?.status, .cancelled)
+        XCTAssertEqual(extractor.downloadCallCount, 0)
+    }
+
+    func test_cancelInCaptionsOnlyModeIsCancelledNotPartial() async throws {
+        let source = try YouTubeRemoteMediaSource.normalize("https://youtu.be/dQw4w9WgXcQ")
+        var item = BatchTranscriptionItem(remoteSource: source)
+        item.status = .partialResult
+        item.remoteArtifactWork = .captionsOnly
+        item.transcriptionText = "Existing generated transcript"
+        let batch = TranscriptionBatch(name: "Captions", isProcessingClosed: true, workItems: [item])
+        let caption = TranscriptArtifact(text: "Source captions", languageCode: "uk", provenance: .youtubeAuthored)
+        let extractor = BatchTestRemoteExtractor(caption: caption, captionDelay: .seconds(10))
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(), transcriber: BatchTestTranscriber(), recordingStore: BatchTestRecordingStore(),
+            remoteExtractor: extractor, chromeProfile: { BrowserSession(browser: .chrome) },
+            settingsSnapshot: { .testValue }, playCompletionSound: {}
+        )
+        service.resume(batch: batch, retrying: [item.id])
+        try await waitUntil { extractor.captionCallCount == 1 }
+        service.cancelAll()
+        try await waitUntil { !service.isProcessing }
+        XCTAssertEqual(service.items.first?.status, .cancelled)
+        XCTAssertEqual(extractor.downloadCallCount, 0)
+    }
+
     func test_cancelAllCancelsCurrentAndPendingItems() async throws {
         let transcriber = BatchTestTranscriber(delay: .seconds(10))
         let service = FileTranscriptionBatchService(
@@ -2030,6 +2084,87 @@ final class FileTranscriptionBatchServiceTests: XCTestCase {
         try await waitUntil { !service.isProcessing }
     }
 
+    // MARK: MOD-4 safety net
+
+    /// A crash after the download and the cloud submit: the file on disk holds the resume points, and a new
+    /// service resumes the job (no upload) from the saved recording (no download).
+    func test_killAndReloadResumesFromCheckpoints() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("BatchKillReload-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storage = try TranscriptionBatchStorage(baseDirectory: directory)
+        let store = BatchTestRecordingStore(storesRemoteAudio: true)
+        let extractor = BatchTestRemoteExtractor()
+        let transcriber = BatchTestTranscriber(waitsForRelease: true)
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(),
+            transcriber: transcriber,
+            recordingStore: store,
+            remoteExtractor: extractor,
+            chromeProfile: { ChromeProfile(id: "Default", name: "Roman") },
+            batchPersistence: storage,
+            settingsSnapshot: { .testValue },
+            playCompletionSound: {}
+        )
+        let source = try YouTubeRemoteMediaSource.normalize("https://youtu.be/dQw4w9WgXcQ")
+        service.beginBatch(remoteSources: [source])
+        try await waitUntil { service.items.first?.cloudJobID == "test-job" }
+        XCTAssertEqual(extractor.downloadCallCount, 1)
+
+        // Simulated relaunch: only what is on disk now.
+        let reloaded = try TranscriptionBatchStorage(baseDirectory: directory)
+        let batch = try XCTUnwrap(reloaded.batches.first)
+        let item = try XCTUnwrap(batch.workItems?.first)
+        XCTAssertNotNil(item.downloadedAudioURL)
+        XCTAssertEqual(item.cloudJobID, "test-job")
+        let recordingID = try XCTUnwrap(item.recordingID)
+        XCTAssertFalse(item.status.isTerminal)
+
+        let resumedExtractor = BatchTestRemoteExtractor()
+        let resumedTranscriber = BatchTestTranscriber()
+        let resumed = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(),
+            transcriber: resumedTranscriber,
+            recordingStore: BatchTestRecordingStore(
+                existingRecordingID: recordingID,
+                audioFileURL: store.audioFileURL(recordingID: recordingID)
+            ),
+            remoteExtractor: resumedExtractor,
+            chromeProfile: { ChromeProfile(id: "Default", name: "Roman") },
+            batchPersistence: reloaded,
+            settingsSnapshot: { .testValue },
+            playCompletionSound: {}
+        )
+        resumed.resume(batch: batch)
+        try await waitUntil { !resumed.isProcessing }
+
+        XCTAssertEqual(resumedTranscriber.receivedResumeJobIDs, ["test-job"], "the job is resumed, not uploaded again")
+        XCTAssertEqual(resumedExtractor.downloadCallCount, 0, "the saved recording is reused, nothing is downloaded")
+        XCTAssertEqual(resumed.items.first?.status, .completed)
+
+        transcriber.releaseAll()
+        try await waitUntil { !service.isProcessing }
+    }
+
+    /// Writes of the batch file for one local item from start to completed (today: every status change).
+    func test_writeCountPerItem() async throws {
+        let persistence = BatchTestPersistence()
+        let service = FileTranscriptionBatchService(
+            preparer: BatchTestPreparer(),
+            transcriber: BatchTestTranscriber(),
+            recordingStore: BatchTestRecordingStore(),
+            batchPersistence: persistence,
+            settingsSnapshot: { .testValue },
+            playCompletionSound: {}
+        )
+        service.beginBatch(urls: [URL(fileURLWithPath: "/tmp/count.m4a")])
+        try await waitUntil { !service.isProcessing }
+        XCTAssertEqual(service.items.first?.status, .completed)
+        print("MOD-4 per item: \(persistence.replaceCount) calls, \(persistence.checkpointCount) synchronous")
+        XCTAssertEqual(persistence.checkpointCount, MOD4WriteCount.checkpoints)
+        XCTAssertLessThan(persistence.checkpointCount, MOD4WriteCount.today)
+    }
+
     private func waitUntil(
         timeout: Duration = .seconds(3),
         condition: @escaping @MainActor () -> Bool
@@ -2086,6 +2221,8 @@ private final class BatchTestRemoteExtractor: RemoteMediaExtracting {
     private let caption: TranscriptArtifact?
     private let metadataDelay: Duration
     private let downloadDelay: Duration
+    private let captionDelay: Duration
+    private(set) var captionCallCount = 0
     private(set) var metadataCallCount = 0
     private(set) var downloadCallCount = 0
     private(set) var maximumConcurrentDownloadCount = 0
@@ -2097,8 +2234,10 @@ private final class BatchTestRemoteExtractor: RemoteMediaExtracting {
         caption: TranscriptArtifact? = nil,
         captionFailureCount: Int = 0,
         metadataDelay: Duration = .zero,
-        downloadDelay: Duration = .zero
+        downloadDelay: Duration = .zero,
+        captionDelay: Duration = .zero
     ) {
+        self.captionDelay = captionDelay
         remainingAuthorizationFailures = metadataAuthorizationFailureCount
         remainingCaptionAuthorizationFailures = captionAuthorizationFailureCount
         remainingCaptionFailures = captionFailureCount
@@ -2149,6 +2288,10 @@ private final class BatchTestRemoteExtractor: RemoteMediaExtracting {
         metadata _: RemoteMediaMetadata,
         session _: BrowserSession
     ) async throws -> TranscriptArtifact? {
+        captionCallCount += 1
+        if captionDelay > .zero {
+            try await Task.sleep(for: captionDelay)
+        }
         if remainingCaptionAuthorizationFailures > 0 {
             remainingCaptionAuthorizationFailures -= 1
             throw RemoteMediaExtractorError.authorizationRequired
@@ -2401,7 +2544,15 @@ private final class BatchTestPersistence: FileTranscriptionBatchPersisting {
         self.recordingIDs = recordingIDs
     }
 
-    func replaceWorkItems(_: [BatchTranscriptionItem], in _: UUID) throws {}
+    /// Every replaceWorkItems call; `checkpointCount` only the synchronous ones (MOD-4).
+    private(set) var replaceCount = 0
+    private(set) var durabilities: [BatchWriteDurability] = []
+    var checkpointCount: Int { durabilities.filter { $0 == .checkpoint }.count }
+
+    func replaceWorkItems(_: [BatchTranscriptionItem], in _: UUID, durability: BatchWriteDurability) throws {
+        replaceCount += 1
+        durabilities.append(durability)
+    }
 
     func reopenBatch(_: UUID) throws {
         didReopen = true
@@ -2430,4 +2581,12 @@ private extension FileTranscriptionSettingsSnapshot {
         languageHints: [],
         localModelName: "test-model"
     )
+}
+
+/// MOD-4: synchronous writes of the batch file for one local item.
+private enum MOD4WriteCount {
+    /// Before MOD-4 (every status change).
+    static let today = 6
+    /// After MOD-4: only resume points and the finished item.
+    static let checkpoints = 4
 }

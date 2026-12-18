@@ -79,6 +79,7 @@ final class RealtimeEngineSession: MeetingEngineSession {
 final class WhisperEngineSession: MeetingEngineSession {
     private let whisper: WhisperTranscriptionService
     let stream: LocalWhisperStreamingService
+    private let feed: OrderedAudioFeed
     /// This session's own hold, so an old session's tail cannot release the next one's.
     private let holdID = UUID()
     nonisolated let audioConsumer: @Sendable (Data) -> Void
@@ -95,7 +96,10 @@ final class WhisperEngineSession: MeetingEngineSession {
             }
         )
         self.stream = stream
-        audioConsumer = { data in Task { await stream.appendPCM16(data) } }
+        // One ordered consumer instead of one Task per chunk; a stalled preview drops its oldest audio (SMALL-2, D-2).
+        let feed = OrderedAudioFeed { await stream.appendPCM16($0) }
+        self.feed = feed
+        audioConsumer = { data in feed.yield(data) }
     }
 
     func start() async throws {
@@ -104,6 +108,7 @@ final class WhisperEngineSession: MeetingEngineSession {
 
     func finish(cap: Duration?) async -> Bool {
         let stream = stream
+        feed.finish()
         if let cap {
             _ = await firstResult(cap: cap) { await stream.stop(); return true }
         } else {
@@ -114,6 +119,7 @@ final class WhisperEngineSession: MeetingEngineSession {
     }
 
     func cancel() async {
+        feed.finish()
         await stream.stop()
         whisper.endStreamingHold(holdID)
     }
@@ -129,7 +135,7 @@ struct MeetingEngineReadiness: EngineReadinessSource {
 
     static func live(checksQuota: Bool = true) -> MeetingEngineReadiness {
         MeetingEngineReadiness(
-            base: LiveEngineReadinessSource(),
+            base: EngineReadinessCache.shared,
             hasWhisperModel: {
                 #if DEBUG
                     if UITestHarness.value(of: "--ui-testing-whisper-models") != nil { return true }
@@ -183,6 +189,10 @@ extension AppDelegate {
     ) -> MeetingEngineController {
         let translating = translation != nil || activeMeetingTranslateTarget != nil
         let overlay = DictationOverlayController.shared
+        // A Translate meeting's panel at ≤ 10 updates a second; its saved text below stays per message (MEET-5).
+        let overlayTokens = translating ? MainActorTokenCoalescer { [weak self] tokens in
+            self?.updateRecordingFeedbackTokens(tokens, mode: .meetingTranslation)
+        } : nil
         return MeetingEngineController(start: start, afterStopEngine: afterStop, environment: .init(
             readFrame: { [weak self] in self?.meetingRecorderService.writtenFrames ?? 0 },
             elapsed: { [weak self] in
@@ -190,7 +200,11 @@ extension AppDelegate {
                 let started = appState.meetingRecordingStartTime ?? appState.meetingTranslationRecordingStartTime
                 return started.map { Date().timeIntervalSince($0) } ?? 0
             },
-            turns: { overlay.store.meetingTurnCount },
+            // A marker counts every turn the controller has taken, queued panel tokens included.
+            turns: {
+                overlayTokens?.flush()
+                return overlay.store.meetingTurnCount
+            },
             finalText: { [weak store] in store?.finalTranscriptText ?? "" },
             readiness: { target in
                 MeetingEngineController.failure(from: MeetingEngineReadiness.live().readiness(of: target.engine), engine: target.engine)
@@ -210,7 +224,10 @@ extension AppDelegate {
                 } else {
                     nil
                 }
-                return makeMeetingEngineSession(target, translationPair: pair, preprocess: preprocess, callbacks: callbacks)
+                // A Translate meeting stays per message: its saved-text filter has per-batch fallbacks. A meeting's
+                // Translate field filters per message in `preprocess`, so its batches can merge (MEET-5).
+                return makeMeetingEngineSession(target, translationPair: pair, preprocess: preprocess, coalesce: !translating,
+                                                callbacks: callbacks)
             },
             applyTokens: { [weak self, weak store] events in
                 guard let self else { return }
@@ -220,7 +237,7 @@ extension AppDelegate {
                         if translating {
                             let translated = filterMeetingTranslatedTokens(tokens)
                             if !translated.isEmpty { store?.processTokens(translated) }
-                            updateRecordingFeedbackTokens(tokens, mode: .meetingTranslation)
+                            overlayTokens?.add(tokens)
                         } else {
                             store?.processTokens(tokens)
                             updateRecordingFeedbackTokens(tokens, mode: .meeting)
@@ -259,7 +276,9 @@ extension AppDelegate {
                 self?.meetingTranslationTimestampBackfill.reset()
                 overlay.store.meetingLiveTranslation = pair
             },
-            didChange: { machine in overlay.store.applyMeetingSwitch(machine) }
+            didChange: { machine in overlay.store.applyMeetingSwitch(machine) },
+            flushOverlay: { overlayTokens?.flush() },
+            dropOverlay: { overlayTokens?.discard() }
         ))
     }
 
@@ -384,6 +403,7 @@ extension AppDelegate {
         _ target: MeetingEngineTarget,
         translationPair: TranslationLanguagePair?,
         preprocess: (([RealtimeToken]) -> [RealtimeToken])?,
+        coalesce: Bool = true,
         callbacks: MeetingSessionCallbacks
     ) -> MeetingEngineSession? {
         guard case let .live(engine) = target else { return nil }
@@ -402,7 +422,7 @@ extension AppDelegate {
         case .didunyCloud:
             let cloud = CloudRealtimeService()
             cloud.calendarMeeting = activeMeetingCalendarMeeting
-            return realtimeSession(cloud, translationPair: translationPair, preprocess: preprocess, callbacks: callbacks)
+            return realtimeSession(cloud, translationPair: translationPair, preprocess: preprocess, coalesce: coalesce, callbacks: callbacks)
         case .parakeet:
             return nil // Never live.
         }
@@ -412,9 +432,10 @@ extension AppDelegate {
         _ service: RealtimeTranscriptionProtocol,
         translationPair: TranslationLanguagePair?,
         preprocess: (([RealtimeToken]) -> [RealtimeToken])?,
+        coalesce: Bool = true,
         callbacks: MeetingSessionCallbacks
     ) -> RealtimeEngineSession {
-        RealtimeEngineSession(service: service, coalesce: translationPair == nil, preprocess: preprocess, callbacks: callbacks) { service in
+        RealtimeEngineSession(service: service, coalesce: coalesce, preprocess: preprocess, callbacks: callbacks) { service in
             if let translationPair {
                 let hints = SettingsStorage.shared.translationLanguageHints(for: translationPair)
                 try await service.connect(

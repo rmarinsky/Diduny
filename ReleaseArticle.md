@@ -1,39 +1,42 @@
 === UK ===
 ---
 product: diduny
-versions: 2.30.1–2.31.0
-features: dictation, voice-translation
-title: Перефразування щойно надиктованого однією клавішею
-summary: Після вставлення надиктованого тексту Дідуня пропонує стиль. Стрілка вправо відкриває стилі, цифра обирає, і текст замінено.
+versions: 2.31.1–2.32.0
+features: calendar, dictation, meeting-recording, local-models
+title: Календар під час налаштування і тихіша робота у фоні
+summary: Календар можна під’єднати вже під час першого налаштування, вхід відкривається з панелі диктовки, а у фоні Дідуня забирає менше процесора.
 ---
 
-Надиктований текст часто треба ще підправити: зробити теплішим, коротшим або просто без помилок. Раніше для цього його доводилось виділяти. Тепер Дідуня пропонує це сама, щойно текст вставлено.
+Нагадування про зустрічі в Дідуні були, але хто не зазирнув у налаштування, міг про них і не дізнатися. Тепер календар є серед перших екранів. А ще ми довго дивились, чим Дідуня зайнята, коли ви її не чіпаєте, і прибрали зайве.
 
-## Перефразування після диктовки
+## Календар на екрані дозволів
 
-Ви надиктували повідомлення, воно вставилось, і вже видно, що тон не той. Виділяти текст мишкою і шукати меню довго, особливо коли руки на клавіатурі.
+Під час першого запуску Дідуня просила тільки мікрофон і доступність. Календар треба було шукати окремо.
 
-Тепер після вставлення поруч із текстом з'являється кнопка Дідуні з питанням «Перефразувати?» і клавішею →. (2.31.0)
+Тепер на екрані «Дозвольте Diduny працювати разом із вами» є рядок «Календар». (2.32.0) Із ним Дідуня нагадає за 5 хвилин до зустрічі та коли вона починається.
 
-- Натисніть →, і відкриються ваші стилі. Можна також клікнути кнопку або навести на неї курсор.
-- Оберіть стиль цифрою 1, 2, 3 або стрілками ↑ ↓ і Return.
-- Вставлений текст замінюється результатом. «Інший стиль» відкриває решту стилів.
-- Не потрібно? Просто друкуйте далі. Кнопка зникає від будь-якої іншої клавіші, кліку деінде або через чотири секунди. Return вона не перехоплює, тож повідомлення надсилається як завжди.
+- Натисніть «Дозволити». Відкриється вікно, де написано, що саме читає Дідуня і що вона робить у ваших календарях.
+- Погодьтеся і натисніть «Під’єднати». Після цього macOS попросить доступ до календаря.
+- Не хочете зараз? Рядок необов'язковий, налаштування йде далі й без нього. Під’єднати календар можна пізніше в налаштуваннях.
 
-Після перекладу голосом кнопка питає «Виправити чи нормалізувати?» і пропонує інші стилі: спершу «Виправити помилки» і «Діловий». Для диктовки спершу «Дружній» і «Міленіал».
+<!-- media: gif | onboarding-calendar.gif | На екрані дозволів показати рядок «Календар», відкрити вікно згоди, погодитися, побачити тиждень у календарі Diduny -->
 
-Які стилі пропонувати, можна обрати в Стилі → «Пропонувати після диктовки» і «Пропонувати після перекладу голосом». Якщо не обрати жодного, кнопка не з'являється. Вона також не з'являється, поки в Стилі не обрано ШІ-провайдера.
+## Вхід просто з панелі диктовки
 
-Якщо програма не дає замінити текст, результат показується в меню з кнопкою «Копіювати».
+Без акаунта і без локальної моделі диктовка не починалась, а панель показувала обрізане повідомлення. Що робити далі, було незрозуміло.
 
-<!-- media: gif | rewrite-offer.gif | Після вставлення надиктованого тексту показати кнопку «Перефразувати?» зі стрілкою, натиснути →, обрати стиль «Зумер» цифрою 3, побачити замінений текст -->
+Тепер панель показує повний текст і кнопку «Увійти», яка відкриває сторінку акаунта. (2.32.0) Кнопка є і в панелі біля вирізу екрана, і тоді, коли акаунт потрібен для перекладу.
+
+<!-- media: gif | sign-in.gif | Показати панель диктовки без акаунта з повним повідомленням і кнопкою «Увійти» -->
 
 ## Виправлення
 
-- Перефразування з кнопки на виділеному тексті закривалось одразу після вибору стилю. Тепер меню лишається відкритим, поки ШІ пише і поки ви не використаєте результат. (2.30.1)
-- Довгий результат перефразування показується ширшою карткою з абзацами і прокруткою. (2.30.1)
-- Кнопка на виділеному тексті стала на третину меншою. Її розмір змінюється в Одруківки → «Розмір кнопки». (2.30.1)
-- Зупинений запит до Claude Code, Codex чи Gemini CLI більше не затримує наступний. (2.30.1)
+- Дідуня менше працює у фоні. У нашому п'ятихвилинному замірі в спокої навантаження на процесор впало з 0,62 % до 0,05 %. (2.32.0)
+- «Вивантажувати локальні моделі через» тепер діє для Whisper, Parakeet і моделей розпізнавання мовців. Раніше пам'ять звільняв тільки Whisper. Налаштування є в розділі Рушії. (2.32.0)
+- Якщо macOS зберігала одне запрошення двічі, Дідуня ставила два блоки «Busy». Тепер блок один, а зайві вона прибирає сама. (2.32.0)
+- Напис «Немає інтернету» лишався на панелі зустрічі, хоча зв'язок уже повернувся. Тепер він зникає. (2.32.0)
+- Невидима підказка при друкуванні могла перехоплювати кліки біля тексту. Більше не перехоплює. (2.32.0)
+- У Microsoft Teams не з'являлась кнопка «Перефразувати?» та кнопка на виділеному тексті. Тепер працюють. (2.31.1)
 
 ## Як оновитися
 
@@ -42,39 +45,42 @@ Diduny оновиться сама, коли не записує. Якщо он�
 === EN ===
 ---
 product: diduny
-versions: 2.30.1–2.31.0
-features: dictation, voice-translation
-title: Rewrite what you just dictated, with one key
-summary: After a dictation is pasted, Diduny offers a style. The right arrow opens the styles, a digit chooses one, and the text is replaced.
+versions: 2.31.1–2.32.0
+features: calendar, dictation, meeting-recording, local-models
+title: Connect your calendar during setup, and a quieter background
+summary: Connect your calendar during the first setup, open sign-in from the dictation panel, and let Diduny use less of the processor in the background.
 ---
 
-Dictated text often needs one more pass: warmer, shorter, or just without mistakes. Before, you had to select it first. Now Diduny offers the rewrite itself, as soon as the text is pasted.
+Diduny could already remind you about meetings, but if you never opened its settings, you might not have known. Now the calendar is part of the first setup. We also took a long look at what Diduny does while you are not using it, and removed what it did not need.
 
-## Rewrite after dictation
+## Calendar on the permissions screen
 
-You dictate a message, it lands in the chat, and the tone is off. Selecting the text with the mouse and finding the menu takes time, more so when your hands are on the keyboard.
+The first setup asked only for the microphone and Accessibility. You had to find the calendar yourself.
 
-Now, after the paste, the Diduny button shows next to the text with the question "Rewrite?" and a → key. (2.31.0)
+Now the screen "Allow Diduny to work with you" has a Calendar row. (2.32.0) With it, Diduny reminds you 5 minutes before a meeting and when it starts.
 
-- Press → and your styles open. A click on the button or the pointer over it does the same.
-- Choose a style with the digit 1, 2 or 3, or with ↑ ↓ and Return.
-- The result replaces the pasted text. "Another style" opens the rest of your styles.
-- Not needed? Keep typing. Any other key, a click elsewhere or four seconds remove the button. It does not take Return, so your message is sent as usual.
+- Press Allow. A window tells you what Diduny reads and what it does in your calendars.
+- Agree and press Connect. macOS then asks for access to your calendar.
+- Not now? The row is optional and setup continues without it. You can connect the calendar later in the settings.
 
-After a voice translation the button asks "Fix or normalize?" and offers other styles: Fix mistakes and Professional at the start. For dictation it starts with Friendly and Millennial.
+<!-- media: gif | onboarding-calendar.gif | On the permissions screen show the Calendar row, open the consent window, agree, see the week in the Diduny calendar -->
 
-You choose the styles in Styles → "Offer after dictation" and "Offer after voice translation". With no style chosen, the button does not show. It also does not show until an AI provider is chosen in Styles.
+## Sign in from the dictation panel
 
-When an app does not let the text be replaced, the result shows in the menu with Copy.
+With no account and no local model, dictation did not start, and the panel showed a message that was cut off. It was not clear what to do next.
 
-<!-- media: gif | rewrite-offer.gif | After a dictation is pasted, show the "Rewrite?" button with the arrow, press →, choose the Gen Z style with the digit 3, see the replaced text -->
+Now the panel shows the full message and a Sign in button that opens the account page. (2.32.0) The button is also in the panel at the screen notch, and it shows when a translation needs an account.
+
+<!-- media: gif | sign-in.gif | Show the dictation panel with no account, with the full message and the Sign in button -->
 
 ## Fixes
 
-- Rewrite from the button on selected text closed as soon as a style was chosen. Now the menu stays open while the AI writes and until you use the result. (2.30.1)
-- A long rewrite shows as a wider card with paragraphs and a scroll. (2.30.1)
-- The button on selected text is one third smaller. Mistyping → "Button size" changes its size. (2.30.1)
-- A stopped request to Claude Code, Codex or Gemini CLI no longer holds up the next one. (2.30.1)
+- Diduny does less in the background. In our five-minute measurement at rest, processor use went from 0.62% to 0.05%. (2.32.0)
+- "Unload local models after" now works for Whisper, Parakeet and the speaker models. Before, only Whisper freed its memory. The setting is in Engines. (2.32.0)
+- When macOS kept one invitation twice, Diduny placed two Busy blocks. Now it places one, and removes the extra ones itself. (2.32.0)
+- "No internet" stayed on the meeting panel after the connection came back. Now it goes away. (2.32.0)
+- An invisible typing hint could take your clicks near the text. It no longer does. (2.32.0)
+- In Microsoft Teams, the "Rewrite?" button and the button on selected text did not show. Now they work. (2.31.1)
 
 ## How to update
 

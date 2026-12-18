@@ -17,7 +17,7 @@ extension AppDelegate {
             override: override,
             panelEngines: appState.panelEngines,
             defaults: SettingsStorage.shared.modeDefaults,
-            readiness: LiveEngineReadinessSource(),
+            readiness: EngineReadinessCache.shared,
             whisper: .init(downloaded: whisper.downloadedModels, selected: whisper.selectedModel()?.name),
             signedIn: AuthService.hasStoredSession
         )
@@ -35,11 +35,14 @@ extension AppDelegate {
     }
 
     var providerRoutingContext: RoutingContext {
+        Self.routingContext(hasKey: { EngineReadinessCache.shared.hasKey(for: $0) }, signedIn: AuthService.hasStoredSession)
+    }
+
+    /// The providers with a key, from `hasKey`, asked only for the key-based ones.
+    static func routingContext(hasKey: (String) -> Bool, signedIn: Bool) -> RoutingContext {
         RoutingContext(
-            providersWithKey: Set(ProviderRegistry.shared.modules.filter {
-                $0.requiresKey && ProviderKeyStore.shared.hasKey(for: $0.id)
-            }.map(\.id)),
-            didunyTranslationAvailable: AuthService.hasStoredSession
+            providersWithKey: Set(ProviderRegistry.shared.modules.filter { $0.requiresKey && hasKey($0.id) }.map(\.id)),
+            didunyTranslationAvailable: signedIn
         )
     }
 
@@ -239,12 +242,11 @@ extension AppDelegate {
         return result.transcript.text
     }
 
-    /// Drains pending provider-side deletes at launch and every 5 minutes.
+    /// Drains pending provider-side deletes at launch, then about every 5 minutes while any wait.
     func startRemoteDeletionQueue() {
-        Task { await RemoteDeletionQueue.shared.process() }
-        remoteDeletionTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in
-            Task { await RemoteDeletionQueue.shared.process() }
-        }
+        let retry = RemoteDeletionRetryController(queue: .shared)
+        remoteDeletionRetry = retry
+        Task { await retry.start() }
     }
 }
 

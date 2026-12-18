@@ -169,6 +169,12 @@ enum SelectionActionRules {
         length > 0 && caret >= length ? CFRange(location: caret - length, length: length) : nil
     }
 
+    /// A drag selection: the pointer moved more than 4 pt between the mouse down and up.
+    static func dragged(from start: CGPoint?, to end: CGPoint) -> Bool {
+        guard let start else { return false }
+        return hypot(end.x - start.x, end.y - start.y) > 4
+    }
+
     static func phrase(looksWrongLayout: Bool, shownCount: Int) -> SelectionPhrase? {
         guard shownCount < phraseLimit else { return nil }
         return looksWrongLayout ? .wrongLayout : .ideas

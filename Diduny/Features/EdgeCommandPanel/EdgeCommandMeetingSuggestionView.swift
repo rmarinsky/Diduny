@@ -89,7 +89,7 @@ struct MeetingSuggestionView: View {
         let state = MeetingPanelState(
             segment: current.selectedSegment,
             engines: current.engines,
-            readiness: LiveEngineReadinessSource(),
+            readiness: EngineReadinessCache.shared,
             isOnBattery: false,
             connection: .disconnected
         )

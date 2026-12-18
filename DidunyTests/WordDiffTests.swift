@@ -63,4 +63,44 @@ final class WordDiffTests: XCTestCase {
         XCTAssertEqual(result.ops, [.equal("всі"), .substituted(word: "пл-реквести", reference: "пул-реквести,")])
         XCTAssertEqual(result.errors, 1)
     }
+
+    // SMALL-3 safety net: the two-row count equals what `compare` reports, on seeded random word lists.
+    func test_errorCountEqualsCompareOnRandomLists() {
+        var rng = SeededGenerator(seed: 0x5EED_0003)
+        let vocabulary = ["так", "Так,", "ні", "ні.", "привіт", "—", "Fly", "fly", "a", "b", "п’ятниці", "п'ятниці"]
+        func text() -> String {
+            (0 ..< Int.random(in: 0 ... 9, using: &rng)).map { _ in vocabulary.randomElement(using: &rng)! }
+                .joined(separator: " ")
+        }
+        for _ in 0 ..< 500 {
+            let hypothesis = text(), reference = text()
+            for strict in [true, false] {
+                let full = WordDiff.compare(hypothesis, reference: reference, strict: strict)
+                let count = WordDiff.errorCount(hypothesis, reference: reference, strict: strict)
+                XCTAssertEqual(count.referenceWords, full.referenceWords, "\(hypothesis) | \(reference)")
+                if full.referenceWords > 0 {
+                    XCTAssertEqual(count.errors, full.errors, "\(hypothesis) | \(reference) strict \(strict)")
+                }
+            }
+        }
+    }
+
+    func test_errorCountOfAnEmptyReferenceIsTheHypothesisLength() {
+        XCTAssertEqual(WordDiff.errorCount("a b", reference: "").errors, 2)
+        XCTAssertEqual(WordDiff.errorCount("", reference: "a b").errors, 2)
+        XCTAssertEqual(WordDiff.errorCount("", reference: "").errors, 0)
+    }
+}
+
+/// SplitMix64, so the random lists are the same on every run.
+private struct SeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
 }

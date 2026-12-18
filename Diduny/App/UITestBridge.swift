@@ -33,11 +33,19 @@
             lastAction = perform(cmd, command)
             seq = command["seq"] as? Int ?? seq + 1
             UITestProbe.shared.refresh()
+            PerfBridge.writeReply(seq: seq, lastAction: lastAction)
         }
 
         /// Returns the probe's `lastAction`.
-        private func perform(_ cmd: String, _ args: [String: Any]) -> String {
+        func perform(_ cmd: String, _ args: [String: Any]) -> String {
             func number(_ key: String) -> Double { (args[key] as? NSNumber)?.doubleValue ?? 0 }
+            // `--perf-bridge` (PerfBridge.swift): `perf.*` commands; a build with real data takes no other command.
+            if let result = PerfBridge.perform(cmd, args, appDelegate: NSApp.delegate as? AppDelegate) {
+                return result
+            }
+            guard UITestHarness.isIsolated || PerfBridge.isAllowedInRealIdentity(cmd) else {
+                return "refused.\(cmd)"
+            }
             switch cmd {
             case "hotkey":
                 let keys = args["keys"] as? String ?? ""

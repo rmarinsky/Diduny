@@ -55,7 +55,10 @@ struct RecordingsLibraryView: View {
     @State var queueService = RecordingQueueService.shared
     @State var playbackService = AudioPlaybackService.shared
     @State private var searchText = ""
+    /// Unused since LIB-1a (search keys live in the storage cache); listed in docs/specs/perf/results.md.
     @State private var searchIndex: [UUID: String] = [:]
+    /// The rows that pass the search and filters; rebuilt once per change of an input (LIB-1a).
+    @State private var matchingRecordings: [Recording] = []
     @State var segment: RecordingsSegment = .all
     @State var presentation = SettingsStorage.shared.recordingsPresentation
     @ObservedObject private var browserCalendar = BrowserCalendarConnection.shared
@@ -134,12 +137,24 @@ struct RecordingsLibraryView: View {
 
     // MARK: - Derived
 
-    private var matchingRecordings: [Recording] {
-        storage.libraryRecordings.filter { recording in
+    /// `rows` that pass the segment, the menu filter, the calendars and the search hits (nil: no search).
+    static func filtered(_ rows: [Recording], hits: Set<UUID>?, segment: RecordingsSegment,
+                         listFilter: RecordingTypeFilter?, calendars: Set<String>) -> [Recording] {
+        rows.filter { recording in
             segment.matches(recording) && (listFilter?.matches(recording) ?? true)
-                && recording.matchesCalendars(selectedCalendarIDs)
-                && Recording.searchableText(searchIndex[recording.id] ?? recording.searchableText, matches: searchText)
+                && recording.matchesCalendars(calendars)
+                && (hits?.contains(recording.id) ?? true)
         }
+    }
+
+    /// Pause after the last keystroke before the list filters (P-04-1, recommended 180 ms). nil until the
+    /// owner answers: the spec's fallback filters on every keystroke.
+    static let searchDebounce: Duration? = nil
+
+    private func refreshMatches() {
+        matchingRecordings = Self.filtered(storage.libraryRecordings, hits: storage.search(searchText), segment: segment,
+                                           listFilter: listFilter, calendars: selectedCalendarIDs)
+        refreshDay()
     }
 
     /// Search, the menu filters, and the list switch show every matching recording, across days.
@@ -161,6 +176,7 @@ struct RecordingsLibraryView: View {
                               groups: recordingGroups, zoom: zoom))
     }
 
+    /// Unused since LIB-1a; listed in docs/specs/perf/results.md.
     private func rebuildSearchIndex() {
         searchIndex = Dictionary(storage.libraryRecordings.map { ($0.id, $0.searchableText) },
                                  uniquingKeysWith: { first, _ in first })
@@ -220,30 +236,43 @@ struct RecordingsLibraryView: View {
         .onAppear {
             storage.reloadOtherBuildLibrary()
             batchLoadErrorMessage = batchStorage.loadErrorMessage
-            rebuildSearchIndex()
             daysWithRecordings = RecordingsWeek.daysWithRecordings(storage.libraryRecordings)
-            refreshDay()
+            refreshMatches()
             openRequestedRecordingIfAvailable()
             openRequestedBatchComposerIfAvailable()
         }
+        .perfBridgeLibraryHooks(search: { searchText = $0 }, select: { index in
+            let rows = matchingRecordings
+            guard rows.indices.contains(index) else { return }
+            requestInspectorSelection(.recording(rows[index].id, parentBatchID: nil))
+        })
         .onChange(of: presentation) { SettingsStorage.shared.recordingsPresentation = presentation }
         .onChange(of: selectedDay) { refreshDay() }
         .onChange(of: zoom) { refreshDay() }
-        .onChange(of: searchText) { refreshDay() }
+        // One filter per keystroke. A pause before filtering (P-04-1) waits for the owner: `searchDebounce`.
+        .task(id: searchText) {
+            if let pause = Self.searchDebounce, !searchText.isEmpty {
+                try? await Task.sleep(for: pause)
+                guard !Task.isCancelled else { return }
+            }
+            refreshMatches()
+        }
         .onChange(of: dayEvents) { refreshDay() }
-        .onChange(of: segment) { refreshDay() }
-        .onChange(of: listFilter) { refreshDay() }
-        .onChange(of: selectedCalendarIDs) { refreshDay() }
-        .onChange(of: batchStorage.batches) { refreshDay() }
+        .onChange(of: segment) { refreshMatches() }
+        .onChange(of: listFilter) { refreshMatches() }
+        .onChange(of: selectedCalendarIDs) { refreshMatches() }
+        .onChange(of: batchStorage.batches) { refreshMatches() }
+        .onDisappear { storage.releaseSearchKeys() }
         .task(id: dayLoadID) { await loadDayEvents() }
         .onChange(of: MainWindowController.shared.requestedRecordingID) {
             openRequestedRecordingIfAvailable()
         }
-        .onChange(of: storage.libraryRecordings) {
+        // One Int compared instead of two whole arrays per update (LIB-0). It also moves on a change
+        // that leaves the rows equal (a refused save restores them); the refresh then finds nothing new.
+        .onChange(of: storage.libraryRevision) {
             openRequestedRecordingIfAvailable()
-            rebuildSearchIndex()
             daysWithRecordings = RecordingsWeek.daysWithRecordings(storage.libraryRecordings)
-            refreshDay()
+            refreshMatches()
         }
         .onChange(of: MainWindowController.shared.requestedBatchComposer) {
             openRequestedBatchComposerIfAvailable()

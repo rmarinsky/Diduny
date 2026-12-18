@@ -192,13 +192,14 @@ final class TypingHintPanel: TypingHintSurface {
         generation += 1
         guard let panel, panel.isVisible, !isHiding else { return }
         isHiding = true
-        let current = generation
         NSAnimationContext.runAnimationGroup { context in
             context.duration = Self.fadeOut
             panel.animator().alphaValue = 0
         } completionHandler: { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.generation == current else { return }
+                // Only a show in between (it clears isHiding) keeps the panel. Another hide during the fade
+                // must not: a panel left at alpha 0 still takes the clicks meant for the text under it.
+                guard let self, self.isHiding else { return }
                 self.isHiding = false
                 panel.orderOut(nil)
             }

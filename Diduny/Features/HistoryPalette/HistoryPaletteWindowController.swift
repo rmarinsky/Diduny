@@ -33,6 +33,8 @@ final class HistoryPaletteWindowController: NSObject, NSWindowDelegate {
     }
 
     func showWindow() {
+        // A copy made since the last (idle-rate) tick is listed at once.
+        ClipboardHistoryService.shared.poll()
         KeyboardFocusRing.shared.hide()
         previousApp = NSWorkspace.shared.frontmostApplication
         if let panel {

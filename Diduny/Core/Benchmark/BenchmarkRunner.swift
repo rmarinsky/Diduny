@@ -59,10 +59,10 @@ struct BenchmarkRun: Codable, Identifiable, Equatable {
             seconds += mine.seconds
             load += mine.loadSeconds
             guard engine != referenceEngineID, let ref = cell(clip.id, referenceEngineID)?.text else { continue }
-            let diff = WordDiff.compare(text, reference: ref, strict: strict)
-            let words = diff.referenceWords
-            errors += Int((diff.rate * Double(words)).rounded())
-            refWords += words
+            let count = WordDiff.errorCount(text, reference: ref, strict: strict)
+            // An empty reference adds nothing, as before (its rate times 0 words).
+            if count.referenceWords > 0 { errors += count.errors }
+            refWords += count.referenceWords
         }
         let rate: Double? = engine == referenceEngineID || refWords == 0 ? nil : Double(errors) / Double(refWords)
         return Summary(rate: rate, seconds: seconds, loadSeconds: load, votes: votes.values.filter { $0 == engine }.count, excluded: excluded)

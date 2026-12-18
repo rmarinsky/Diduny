@@ -6,7 +6,7 @@ struct OfflineModelsSettingsView: View {
     @State private var model = LocalModelsModel(
         whisper: WhisperModelManagerStore(),
         parakeet: ParakeetModelsStore(),
-        isAppleSpeechAvailable: AppleBenchmarkEngine().availability() == .ready,
+        isAppleSpeechAvailable: EngineReadinessCache.shared.readiness(of: .appleSpeech) == .ready,
         yourLanguages: SettingsStorage.shared.yourLanguages,
         parakeetVocabulary: !ParakeetVocabulary.terms().isEmpty
     )

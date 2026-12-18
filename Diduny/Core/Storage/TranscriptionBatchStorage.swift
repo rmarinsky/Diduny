@@ -156,6 +156,14 @@ struct TranscriptionBatch: Codable, Equatable, Identifiable {
     }
 }
 
+/// How soon a batch write must reach the disk (MOD-4, perf spec 03).
+enum BatchWriteDurability {
+    /// A resume point or a finished item: written before the call returns (as before).
+    case checkpoint
+    /// Only an intermediate status: written at most 0.5 s later (owner decision D-10); a crash may lose it.
+    case progress
+}
+
 @Observable
 @MainActor
 final class TranscriptionBatchStorage {
@@ -190,13 +198,26 @@ final class TranscriptionBatchStorage {
     private(set) var batches: [TranscriptionBatch]
     private(set) var loadErrorMessage: String?
     private let metadataURL: URL
+    /// Progress writes: the newest snapshot 0.5 s after the first unsaved one, off the main thread. Every
+    /// synchronous write flushes it first, so an older snapshot never lands after a newer write.
+    private let progressWriter: DebouncedFileWriter
+    /// Atomic file write of both paths (tests inject failures).
+    private let fileSystem: DebouncedFileSystem
 
-    init(baseDirectory: URL) throws {
+    init(
+        baseDirectory: URL,
+        progressScheduler: DelayScheduler = TaskDelayScheduler(),
+        fileSystem progressFileSystem: DebouncedFileSystem = .live
+    ) throws {
         try FileManager.default.createDirectory(
             at: baseDirectory,
             withIntermediateDirectories: true
         )
         metadataURL = baseDirectory.appendingPathComponent("transcription_batches.json")
+        fileSystem = progressFileSystem
+        progressWriter = Self.makeProgressWriter(
+            url: metadataURL, scheduler: progressScheduler, fileSystem: progressFileSystem
+        )
         loadErrorMessage = nil
         guard FileManager.default.fileExists(atPath: metadataURL.path) else {
             batches = []
@@ -224,6 +245,8 @@ final class TranscriptionBatchStorage {
 
     private init(unavailableAt baseDirectory: URL, error: Error) {
         metadataURL = baseDirectory.appendingPathComponent("transcription_batches.json")
+        fileSystem = .live
+        progressWriter = Self.makeProgressWriter(url: metadataURL, scheduler: TaskDelayScheduler(), fileSystem: .live)
         batches = []
         loadErrorMessage = "Diduny couldn't access batch storage: \(error.localizedDescription)"
     }
@@ -324,14 +347,36 @@ final class TranscriptionBatchStorage {
         }
     }
 
-    func replaceWorkItems(_ items: [BatchTranscriptionItem], in batchID: UUID) throws {
+    func replaceWorkItems(
+        _ items: [BatchTranscriptionItem],
+        in batchID: UUID,
+        durability: BatchWriteDurability = .checkpoint
+    ) throws {
         guard let index = batches.firstIndex(where: { $0.id == batchID }) else {
             throw StorageError.batchNotFound
         }
-        try mutateAndSave {
+        switch durability {
+        case .checkpoint:
+            try mutateAndSave {
+                batches[index].workItems = items
+            }
+        case .progress:
+            // Same checks as a synchronous write, before memory changes.
+            guard RecordingsLibraryStorage.allowsMutations(in: metadataURL.deletingLastPathComponent()),
+                  loadErrorMessage == nil
+            else { throw StorageError.unreadableMetadata }
             batches[index].workItems = items
+            let snapshot = batches // copy-on-write value; encoded on the writer's queue
+            progressWriter.schedule { try Self.encode(snapshot) }
         }
     }
+
+    /// Writes a waiting progress snapshot now (a batch closes; quit and sleep go through `DebouncedFileWriter.flushAll()`).
+    func flush() throws {
+        try progressWriter.flush()
+    }
+
+    var hasPendingProgressWrite: Bool { progressWriter.hasPendingWrite }
 
     func reopen(batchID: UUID) throws {
         guard let index = batches.firstIndex(where: { $0.id == batchID }) else {
@@ -466,9 +511,28 @@ final class TranscriptionBatchStorage {
 
     private func save() throws {
         guard loadErrorMessage == nil else { throw StorageError.unreadableMetadata }
+        // A waiting progress snapshot (older) is written first; this write then holds everything. A failed
+        // progress write is not an error here: the full write below replaces it.
+        try? progressWriter.flush()
+        try fileSystem.write(Self.encode(batches), metadataURL)
+    }
+
+    nonisolated private static func encode(_ batches: [TranscriptionBatch]) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        try encoder.encode(batches).write(to: metadataURL, options: .atomic)
+        return try encoder.encode(batches)
+    }
+
+    nonisolated private static func makeProgressWriter(
+        url: URL, scheduler: DelayScheduler, fileSystem: DebouncedFileSystem
+    ) -> DebouncedFileWriter {
+        DebouncedFileWriter(
+            url: url, delay: 0.5, label: "transcription-batches", scheduler: scheduler, fileSystem: fileSystem,
+            onFailure: { error in
+                let nsError = error as NSError
+                Log.app.error("Batch progress write failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
+            }
+        )
     }
 
     private func mutateAndSave(

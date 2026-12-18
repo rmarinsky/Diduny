@@ -5,16 +5,28 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
     private let loadProxyBaseURL: () -> String
     private let loadAccessToken: () async -> String?
     private let loadUsage: () async -> UsageResponse?
+    /// The process-wide WebSocket session (NET-1). Each task has this service as its delegate, so the service
+    /// is released after its last task ends instead of living as long as the app.
+    let session: URLSession
 
     init(
         proxyBaseURL: @escaping () -> String = { SettingsStorage.shared.proxyBaseURL },
         accessToken: @escaping () async -> String? = { await AuthService.shared.getAccessToken() },
-        cachedUsage: @escaping () async -> UsageResponse? = { await UsageService.shared.cachedUsage }
+        cachedUsage: @escaping () async -> UsageResponse? = { await UsageService.shared.cachedUsage },
+        session: URLSession = RealtimeSocketSession.shared
     ) {
         loadProxyBaseURL = proxyBaseURL
         loadAccessToken = accessToken
         loadUsage = cachedUsage
+        self.session = session
         super.init()
+    }
+
+    deinit {
+        pingTask?.cancel()
+        receiveTask?.cancel()
+        reconnectTask?.cancel()
+        proxyReadyTimeoutTask?.cancel()
     }
 
     private var wsURL: String {
@@ -69,6 +81,8 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
     private var isConnected = false
     private var isSessionEnding = false
     private var reconnectAttempt = 0
+    /// Bumped by each connect(); a failing older connect leaves a newer session alone (DICT-2). Guarded by lifecycleLock.
+    private var sessionGeneration = 0
     private let maxReconnectAttempts = 3
 
     private var languageHints: [String] = []
@@ -154,6 +168,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         translationConfig: RealtimeTranslationConfig? = nil,
         enableSpeakerDiarization: Bool = true
     ) async throws {
+        try Task.checkCancellation()
         self.languageHints = languageHints
         self.strictLanguageHints = strictLanguageHints
         self.audioConfig = audioConfig
@@ -167,6 +182,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         // during the connect handshake is delivered once the socket is up.
         lifecycleLock.lock()
         reconnectAttempt = 0
+        sessionGeneration &+= 1
         sessionActive = true
         pendingAudio.removeAll()
         didWarnPendingAudioOverflow = false
@@ -177,12 +193,16 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
     private func throwIfSessionEnded() throws {
         lifecycleLock.lock()
         defer { lifecycleLock.unlock() }
-        guard sessionActive else {
+        // A cancelled connect task (Stop beat the handshake) opens no socket either (DICT-2).
+        guard sessionActive, !Task.isCancelled else {
             throw RealtimeTranscriptionError.connectionFailed("Disconnected while connecting")
         }
     }
 
     private func connectWebSocket() async throws {
+        lifecycleLock.lock()
+        let generation = sessionGeneration
+        lifecycleLock.unlock()
         // Pre-check cached usage to avoid unnecessary connection attempt
         if let usage = await loadUsage(), !usage.hasUnlimitedAccess,
            let remaining = usage.remainingMs, remaining <= 0 {
@@ -218,7 +238,7 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         defer { metrics.finish() }
 
         try throwIfSessionEnded()
-        let session = sharedSession()
+        let session = self.session
 
         metrics.begin(.tokenFetch)
         let accessToken = await loadAccessToken()
@@ -251,6 +271,8 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         }
 
         self.webSocketTask = task
+        // Task-level delegate (macOS 12+): open and close reach this service; the shared session keeps none.
+        task.delegate = self
         metrics.begin(.wsUpgrade) // ended by didOpenWithProtocol on the delegate queue
         task.resume()
 
@@ -316,6 +338,12 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
                     continuation.resume()
                     return
                 }
+                // disconnect() ran after the config was sent: fail now instead of waiting out the 10 s timeout.
+                guard sessionActive else {
+                    lifecycleLock.unlock()
+                    continuation.resume(throwing: RealtimeTranscriptionError.connectionFailed("Disconnected while connecting"))
+                    return
+                }
                 proxyReadyContinuation = continuation
                 proxyReadyTimeoutTask = Task { [weak self] in
                     try? await Task.sleep(for: .seconds(10))
@@ -327,7 +355,11 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
                 lifecycleLock.unlock()
             }
         } catch {
-            await disconnect()
+            // A newer connect() owns the service now: leave its session alone.
+            lifecycleLock.lock()
+            let isCurrent = sessionGeneration == generation
+            lifecycleLock.unlock()
+            if isCurrent { await disconnect() }
             throw error
         }
 
@@ -609,7 +641,13 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         pendingAudio.removeAll()
         flushingPendingAudio = false
         lifecycleLock.unlock()
+        // NET-4a: a session that ended on a close (402, 426, 1001, max reconnects) pings nothing.
+        pingTask?.cancel()
+        pingTask = nil
     }
+
+    /// True while the 30 s ping loop runs (tests).
+    var isPingLoopRunningForTesting: Bool { pingTask != nil }
 
     // MARK: - Receive Loop
 
@@ -629,13 +667,14 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
                     Log.transcription.info(
                         "Cloud RT: receive ended (\(nsError.domain, privacy: .public) \(nsError.code, privacy: .public))"
                     )
-                    // Note: server-initiated closes (including 1001) also fire
-                    // urlSession(_:webSocketTask:didCloseWith:reason:) on the delegate,
-                    // which calls handleDisconnect(closeCode:) with the actual code.
-                    // The receive loop fires a generic error without the close code,
-                    // so we call handleDisconnect with no code here to avoid a
-                    // double-reconnect race — the delegate path wins for close-code routing.
-                    self.handleDisconnect(closeCode: nil)
+                    // Server-initiated closes (including 1001) also fire
+                    // urlSession(_:webSocketTask:didCloseWith:reason:) on the delegate, and
+                    // handleDisconnect runs once for whichever path comes first. The receive
+                    // error does not carry the close code, but the task already holds it when
+                    // a close frame arrived: pass it, so a 1001 that reaches this path first
+                    // still ends the session instead of reconnecting (NET-4).
+                    let closeCode = task.closeCode
+                    self.handleDisconnect(closeCode: closeCode == .invalid ? nil : closeCode)
                     break
                 }
             }
@@ -646,23 +685,21 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         switch message {
         case let .string(text):
             Log.transcription.debug("Cloud RT: received text message, \(text.utf8.count, privacy: .public) bytes")
-            parseResponse(text)
+            parseResponse(Data(text.utf8))
         case let .data(data):
             Log.transcription.debug("Cloud RT: received binary message, \(data.count, privacy: .public) bytes")
-            if let text = String(data: data, encoding: .utf8) {
-                parseResponse(text)
+            // Binary frames that are not UTF-8 are dropped without a log, as before.
+            if String(data: data, encoding: .utf8) != nil {
+                parseResponse(data)
             }
         @unknown default:
             break
         }
     }
 
-    private func parseResponse(_ text: String) {
-        guard let data = text.data(using: .utf8) else { return }
-
-        // Handle proxy_ready signal
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           json["type"] as? String == "proxy_ready" {
+    private func parseResponse(_ data: Data) {
+        switch RealtimeFrame.classify(data) {
+        case .proxyReady:
             lifecycleLock.lock()
             proxyReady = true
             let metrics = currentConnectMetrics
@@ -670,20 +707,12 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             metrics?.end(.proxyReadyWait)
             resumeProxyReady(with: .success(()))
             Log.transcription.info("Cloud RT: received proxy_ready")
-            return
-        }
 
-        // Cleaned text the proxy sends right before `finished` (when requested).
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           json["type"] as? String == "cleaned", let cleaned = json["text"] as? String {
+        case let .cleaned(cleaned):
+            // Cleaned text the proxy sends right before `finished` (when requested).
             cleanedTextLock.lock(); _serverCleanedText = cleaned; cleanedTextLock.unlock()
-            return
-        }
 
-        // Handle proxy error frames
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let errorMsg = json["error"] as? String,
-           json["tokens"] == nil {
+        case let .proxyError(errorMsg):
             let error = RealtimeTranscriptionError.connectionFailed(errorMsg)
             Log.transcription.error("Cloud RT: Proxy error - \(errorMsg)")
             // An error frame before proxy_ready means the connect failed —
@@ -691,64 +720,66 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
             resumeProxyReady(with: .failure(error))
             onError?(error)
             onConnectionStatusChanged?(.failed(errorMsg))
+
+        case let .response(response):
+            handleResponse(response)
+
+        case .unparseable:
+            let text = String(decoding: data.prefix(800), as: UTF8.self)
+            Log.transcription.error("Cloud RT: Parse error, text: \(text.prefix(200))")
+        }
+    }
+
+    private func handleResponse(_ response: RealtimeResponse) {
+        if let errorMessage = response.errorMessage {
+            let code = response.errorCode ?? "unknown"
+            let error = RealtimeTranscriptionError.connectionFailed("\(code): \(errorMessage)")
+            Log.transcription.error("Cloud RT: Server error - \(code): \(errorMessage)")
+            onError?(error)
+            onConnectionStatusChanged?(.failed(error.localizedDescription))
             return
         }
 
-        do {
-            let response = try JSONDecoder().decode(RealtimeResponse.self, from: data)
+        if let apiTokens = response.tokens, !apiTokens.isEmpty {
+            var bufferedTokens: [RealtimeToken] = []
+            for token in apiTokens {
+                guard !token.text.isEmpty else { continue }
 
-            if let errorMessage = response.errorMessage {
-                let code = response.errorCode ?? "unknown"
-                let error = RealtimeTranscriptionError.connectionFailed("\(code): \(errorMessage)")
-                Log.transcription.error("Cloud RT: Server error - \(code): \(errorMessage)")
-                onError?(error)
-                onConnectionStatusChanged?(.failed(error.localizedDescription))
-                return
-            }
-
-            if let apiTokens = response.tokens, !apiTokens.isEmpty {
-                var bufferedTokens: [RealtimeToken] = []
-                for token in apiTokens {
-                    guard !token.text.isEmpty else { continue }
-
-                    if let boundary = segmentBoundary(from: token.text) {
-                        // Flush buffered tokens before emitting boundary to preserve ordering
-                        if !bufferedTokens.isEmpty {
-                            markTokenArrival(tokens: bufferedTokens)
-                            onTokensReceived?(bufferedTokens)
-                            bufferedTokens.removeAll()
-                        }
-                        onSegmentBoundary?(boundary)
-                        continue
+                if let boundary = segmentBoundary(from: token.text) {
+                    // Flush buffered tokens before emitting boundary to preserve ordering
+                    if !bufferedTokens.isEmpty {
+                        markTokenArrival(tokens: bufferedTokens)
+                        onTokensReceived?(bufferedTokens)
+                        bufferedTokens.removeAll()
                     }
+                    onSegmentBoundary?(boundary)
+                    continue
+                }
 
-                    bufferedTokens.append(
-                        RealtimeToken(
-                            text: token.text,
-                            isFinal: token.isFinal,
-                            speaker: token.speaker,
-                            startMs: token.startMs ?? 0,
-                            endMs: token.endMs ?? 0,
-                            language: token.language,
-                            sourceLanguage: token.sourceLanguage,
-                            translationStatus: token.translationStatus
-                        )
+                bufferedTokens.append(
+                    RealtimeToken(
+                        text: token.text,
+                        isFinal: token.isFinal,
+                        speaker: token.speaker,
+                        startMs: token.startMs ?? 0,
+                        endMs: token.endMs ?? 0,
+                        language: token.language,
+                        sourceLanguage: token.sourceLanguage,
+                        translationStatus: token.translationStatus
                     )
-                }
-
-                if !bufferedTokens.isEmpty {
-                    markTokenArrival(tokens: bufferedTokens)
-                    onTokensReceived?(bufferedTokens)
-                }
+                )
             }
 
-            if response.finished == true {
-                markFinishedSignalReceived()
-                Log.transcription.info("Cloud RT: Received finished signal")
-                onSegmentBoundary?(.endpoint)
+            if !bufferedTokens.isEmpty {
+                markTokenArrival(tokens: bufferedTokens)
+                onTokensReceived?(bufferedTokens)
             }
-        } catch {
-            Log.transcription.error("Cloud RT: Parse error - \(error.localizedDescription), text: \(text.prefix(200))")
+        }
+
+        if response.finished == true {
+            markFinishedSignalReceived()
+            Log.transcription.info("Cloud RT: Received finished signal")
+            onSegmentBoundary?(.endpoint)
         }
     }
 
@@ -758,8 +789,8 @@ final class CloudRealtimeService: NSObject, RealtimeTranscriptionProtocol, @unch
         pingTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
-                guard !Task.isCancelled else { break }
-                self?.webSocketTask?.sendPing { error in
+                guard !Task.isCancelled, let self else { break }
+                webSocketTask?.sendPing { error in
                     if let error {
                         Log.transcription.warning("Cloud RT: Ping failed - \(error.localizedDescription)")
                     }

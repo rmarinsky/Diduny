@@ -137,7 +137,7 @@ struct RecordingsNotesInspector: View {
                 .disabled(missing.isEmpty)
                 .accessibilityIdentifier("recordings.notes.transcribeMissing")
                 Button("Copy all") { ClipboardService.shared.copy(text: RecordingsTranscriptText.joined(notes), behavior: .raw) }
-                    .disabled(notes.allSatisfy { $0.displayTranscriptText == nil })
+                    .disabled(notes.allSatisfy { !$0.hasDisplayTranscript })
             }
             .padding(.bottom, DS.Space.xs)
             if NotesListFilter.showsFilter(notes) {
@@ -162,10 +162,8 @@ struct RecordingsNotesInspector: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.top, DS.Space.sm)
-                    Text(note.displayTranscriptText ?? RecordingsStatusText.short(note))
-                        .font(DS.Font.body)
-                        .foregroundStyle(note.displayTranscriptText == nil ? DS.Palette.secondary : DS.Palette.text)
-                        .textSelection(.enabled)
+                    SelectableTextView(text: note.displayTranscriptText ?? RecordingsStatusText.short(note),
+                                       color: note.hasDisplayTranscript ? DS.Palette.textNSColor : DS.Palette.secondaryNSColor)
                 }
             }
             .accessibilityIdentifier("recordings.notes.list")

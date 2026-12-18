@@ -149,6 +149,29 @@ struct LivePanelStateTests {
         #expect(abs(size.width - DS.Panel.width) <= 1, "got \(size.width)")
         #expect(abs(size.height - 312) <= 1, "got \(size.height)")
     }
+
+    @Test("Only the signed-out refusal offers Sign in, in a panel of the usual size")
+    func signedOutRefusalOffersSignIn() throws {
+        let store = LiveDictationOverlayStore()
+        store.reset(mode: .voice)
+        #expect(!store.needsSignIn)
+        store.phase = .error("Microphone is busy")
+        #expect(!store.needsSignIn)
+        store.phase = .error(RunTimeRouting.noWhisperModelMessage(engine: .whisper))
+        #expect(!store.needsSignIn)
+        store.phase = .error(RunTimeRouting.translationSignInMessage)
+        #expect(store.signInRefusal == RunTimeRouting.translationSignInMessage)
+        store.phase = .error(RunTimeRouting.noWhisperModelMessage(engine: .didunyCloud))
+        #expect(store.needsSignIn)
+        store.contentRevealed = true
+        let host = NSHostingView(rootView: LivePanelView(
+            store: store, onCopy: {}, onStop: {}, onDismiss: {}, onMinimize: {},
+            onSelectOutput: { _ in }, onDrag: {}, onDragEnd: {},
+            shortcuts: LivePanelShortcuts(stop: "⌥⌘D", cancel: "Esc ×3")
+        ).frame(width: DS.Panel.width, height: 312).background(Color(white: 0.15)).environment(\.colorScheme, .dark))
+        host.frame = NSRect(x: 0, y: 0, width: DS.Panel.width, height: 312)
+        #expect(host.fittingSize.height <= 313)
+    }
 }
 
 

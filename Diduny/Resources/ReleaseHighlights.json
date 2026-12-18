@@ -1,17 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "The rewrite offer now works in Microsoft Teams",
+    "headline": "Your calendar from the first setup",
     "highlights": [
-      "In Microsoft Teams the Diduny button did not show after a dictation or on selected text, because Teams did not give Diduny the position of the text. Now it does: the “Rewrite?” offer, the selection button and the logo at the cursor work there.",
-      "The same fix applies to other apps built on Microsoft WebView2."
+      "The permissions screen has an optional Calendar row: Diduny then reminds you 5 minutes before a meeting and when it starts.",
+      "Signed out, the dictation panel shows the full message and a Sign in button.",
+      "Less work in the background, one Busy block for an invitation that macOS kept twice, and no more “No internet” after the connection is back."
     ]
   },
   "uk": {
-    "headline": "Пропозиція перефразувати тепер працює в Microsoft Teams",
+    "headline": "Календар уже під час налаштування",
     "highlights": [
-      "У Microsoft Teams кнопка Diduny не зʼявлялася після диктовки та на виділеному тексті, бо Teams не повідомляв Diduny, де розташований текст. Тепер повідомляє: пропозиція «Перефразувати?», кнопка на виділенні та логотип біля курсора там працюють.",
-      "Те саме виправлення діє для інших застосунків на Microsoft WebView2."
+      "На екрані дозволів є необов’язковий рядок «Календар»: із ним Diduny нагадує за 5 хвилин до зустрічі та коли вона починається.",
+      "Якщо ви не увійшли, панель диктовки показує повне повідомлення і кнопку «Увійти».",
+      "Менше роботи у фоні, один блок «Busy» на запрошення, яке macOS зберегла двічі, і напис про відсутній інтернет зникає, щойно зв’язок повернувся."
     ]
   }
 }

@@ -17,6 +17,13 @@ final class HistoryPaletteModel {
     var shownCount = 0
     private var selectedID: UUID?
 
+    /// The filtered list for one revision of the entries and one query (CLIP-1).
+    @ObservationIgnored private var entriesMemo: (revision: Int, needle: String, entries: [ClipboardEntry])?
+    #if DEBUG
+        /// How many times the list was filtered, for tests.
+        @ObservationIgnored private(set) var entriesBuilds = 0
+    #endif
+
     func noteShown() { shownCount += 1 }
 
     init(service: ClipboardHistoryService = .shared, settings: SettingsStorage = .shared) {
@@ -32,9 +39,17 @@ final class HistoryPaletteModel {
 
     /// Newest first; the search reads the text and the source line, as on the Clipboard page.
     var entries: [ClipboardEntry] {
+        let store = service.store
+        let revision = store.entriesRevision
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return service.store.entries }
-        return service.store.entries.filter { ClipboardPageModel.searchText(for: $0).contains(needle) }
+        guard !needle.isEmpty else { return store.entries }
+        if let entriesMemo, entriesMemo.revision == revision, entriesMemo.needle == needle { return entriesMemo.entries }
+        let filtered = store.entries.filter { store.searchKey(for: $0).contains(needle) }
+        entriesMemo = (revision, needle, filtered)
+        #if DEBUG
+            entriesBuilds += 1
+        #endif
+        return filtered
     }
 
     /// The selected row; the first one until Up or Down moves it.

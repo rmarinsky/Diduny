@@ -385,7 +385,7 @@ final class RealtimeStopContractTests: XCTestCase {
 
     @MainActor
     func testStopDoesNotReconnectWhenCloseArrivesWithoutFinished() async throws {
-        let server = try StopContractServer(sendFinished: false)
+        let server = try LocalRealtimeServer(sendFinished: false)
         let port = try await server.start()
         defer { server.stop() }
         let service = CloudRealtimeService(
@@ -412,7 +412,7 @@ final class RealtimeStopContractTests: XCTestCase {
         translation: RealtimeTranslationConfig?,
         diarization: Bool
     ) async throws {
-        let server = try StopContractServer()
+        let server = try LocalRealtimeServer()
         let port = try await server.start()
         defer { server.stop() }
         let service = CloudRealtimeService(
@@ -446,85 +446,5 @@ final class RealtimeStopContractTests: XCTestCase {
         XCTAssertEqual(result.charactersAfterFinalize, "last words".count)
         XCTAssertLessThan(result.durationMs, 1_000, "Stop should not consume the fallback timeout")
         print("STOP_CONTRACT mode=\(translation != nil ? "translation" : diarization ? "meeting" : "dictation") durationMs=\(result.durationMs) finished=\(result.didReceiveFinishedSignal)")
-    }
-}
-
-private final class StopContractServer: @unchecked Sendable {
-    private let listener: NWListener
-    private let queue = DispatchQueue(label: "diduny.stop-contract")
-    private var connections: [NWConnection] = []
-
-    private let sendFinished: Bool
-
-    init(sendFinished: Bool = true) throws {
-        self.sendFinished = sendFinished
-        let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-        parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
-        listener = try NWListener(using: parameters)
-    }
-
-    func start() async throws -> UInt16 {
-        try await withCheckedThrowingContinuation { continuation in
-            listener.stateUpdateHandler = { [self] state in
-                switch state {
-                case .ready:
-                    listener.stateUpdateHandler = nil
-                    continuation.resume(returning: listener.port!.rawValue)
-                case let .failed(error):
-                    listener.stateUpdateHandler = nil
-                    continuation.resume(throwing: error)
-                default: break
-                }
-            }
-            listener.newConnectionHandler = { [self] connection in
-                connections.append(connection)
-                connection.start(queue: queue)
-                receive(connection)
-            }
-            listener.start(queue: queue)
-        }
-    }
-
-    private func receive(_ connection: NWConnection) {
-        connection.receiveMessage { [self] data, context, _, error in
-            guard error == nil else { return }
-            let metadata = context?.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata
-            if metadata?.opcode == .text {
-                let text = String(data: data ?? Data(), encoding: .utf8) ?? ""
-                if text.isEmpty {
-                    send(#"{"tokens":[{"text":"last words","is_final":true,"language":"en","translation_status":"translation"}]}"#, on: connection)
-                    let closeConnection = {
-                        let metadata = NWProtocolWebSocket.Metadata(opcode: .close)
-                        metadata.closeCode = .protocolCode(.normalClosure)
-                        let close = NWConnection.ContentContext(identifier: "close", metadata: [metadata])
-                        connection.send(content: nil, contentContext: close, isComplete: true, completion: .contentProcessed { _ in })
-                    }
-                    if sendFinished {
-                        send(#"{"tokens":[],"finished":true}"#, on: connection, completion: closeConnection)
-                    } else {
-                        closeConnection()
-                    }
-                } else if text.contains("finalize") {
-                    send(#"{"tokens":[{"text":"<fin>","is_final":true}]}"#, on: connection)
-                } else {
-                    send(#"{"type":"proxy_ready"}"#, on: connection)
-                }
-            }
-            // Empty binary frames are audio, not end-of-stream.
-            if metadata?.opcode != .close { receive(connection) }
-        }
-    }
-
-    private func send(_ text: String, on connection: NWConnection, completion: (() -> Void)? = nil) {
-        let context = NWConnection.ContentContext(identifier: "response", metadata: [NWProtocolWebSocket.Metadata(opcode: .text)])
-        connection.send(content: Data(text.utf8), contentContext: context, isComplete: true, completion: .contentProcessed { _ in completion?() })
-    }
-
-    func stop() {
-        queue.sync {
-            listener.cancel()
-            connections.forEach { $0.cancel() }
-        }
     }
 }

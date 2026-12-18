@@ -80,7 +80,7 @@ struct NotchExpandedView: View {
 
             case let .error(message):
                 ErrorExpandedView(message: message)
-                    .allowsHitTesting(false)
+                    .allowsHitTesting(RunTimeRouting.offersSignIn(message))
                     .transition(.opacity.combined(with: .scale(scale: 0.95)))
 
             case let .info(message):
@@ -287,7 +287,10 @@ private struct ErrorExpandedView: View {
     let message: String
     @State private var appeared = false
 
+    private var needsSignIn: Bool { RunTimeRouting.offersSignIn(message) }
+
     private var shortMessage: String {
+        if needsSignIn { return String(localized: "Sign in to use Diduny Cloud") }
         if message.count > 40 {
             return String(message.prefix(40)) + "..."
         }
@@ -310,6 +313,16 @@ private struct ErrorExpandedView: View {
                 .offset(x: appeared ? 0 : -5)
 
             Spacer()
+
+            if needsSignIn {
+                Button("Sign in") {
+                    NotchManager.shared.hide()
+                    AppDelegate.current?.openMainWindow(section: .account)
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .controlSize(.small)
+                .accessibilityIdentifier("notch.signIn")
+            }
 
             Image(nsImage: .didunyLogo)
                 .resizable()

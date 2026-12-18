@@ -40,8 +40,8 @@ struct TranscribeChooserView: View {
             speakerModelSupported: LocalSpeakerDiarizer.isSupported,
             speakerModelReady: LocalSpeakerDiarizer.modelsDownloaded,
             downloaded: downloaded,
-            appleSpeechReady: AppleBenchmarkEngine().availability() == .ready,
-            elevenLabsKey: ProviderKeyStore.shared.key(for: STTProviderID.elevenLabs) != nil
+            appleSpeechReady: EngineReadinessCache.shared.readiness(of: .appleSpeech) == .ready,
+            elevenLabsKey: EngineReadinessCache.shared.hasKey(for: STTProviderID.elevenLabs)
         )
     }
 

@@ -187,6 +187,8 @@ extension AppDelegate {
 
     /// `targetLanguage`: the Translate tile's "Translate into" for this recording; nil reads Settings.
     func startTranslationRecording(targetLanguage requestedTarget: String? = nil) async {
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         Log.app.info("startTranslationRecording: BEGIN")
 
         guard canStartRecording(kind: .translation) else {
@@ -229,7 +231,7 @@ extension AppDelegate {
             await MainActor.run {
                 appState.errorMessage = signedIn
                     ? String(localized: "Translation uses Diduny quota, which is used up. Upgrade to enable it. Transcription with your own provider still works.")
-                    : String(localized: "Translation uses Diduny. Sign in to enable it. Transcription with your own provider still works.")
+                    : RunTimeRouting.translationSignInMessage
                 appState.translationRecordingState = .error
                 handleTranslationStateChange(.error)
             }
@@ -286,7 +288,7 @@ extension AppDelegate {
             if RunTimeRouting.localTranslation(model: model.name, target: targetLanguage,
                                                signedIn: AuthService.hasStoredSession) == .signInNeeded {
                 await MainActor.run {
-                    appState.errorMessage = String(localized: "Translation uses Diduny. Sign in to enable it. Transcription with your own provider still works.")
+                    appState.errorMessage = RunTimeRouting.translationSignInMessage
                     appState.translationRecordingState = .error
                     handleTranslationStateChange(.error)
                     activeTranslationLanguagePair = nil
@@ -771,6 +773,7 @@ extension AppDelegate {
                 translationRealtimeService = AppleLiveTranscriptionService()
             } else if onDeviceSelection(for: .dictationTranslation) != nil {
                 // Parakeet: the capture is transcribed on Stop, then translated.
+                holdAndPreloadParakeetIfReady(for: .dictationTranslation)
                 audioRecorder.onRealtimeAudioData = speechGatedAudioDelivery(deliver: { _ in }, onNoSpeech: onNoSpeech)
                 translationRealtimeSessionEnabled = false
                 translationRealtimeAccumulator = nil
@@ -845,7 +848,11 @@ extension AppDelegate {
 
         translationRealtimeConnectionError = nil
 
-        // Connect WebSocket in background — don't block recording start
+        // Connect WebSocket in background — don't block recording start.
+        // The token ties the result to this recording; Stop or the next start invalidates it (DICT-2).
+        let connectToken = UUID()
+        translationRealtimeConnectToken = connectToken
+        translationRealtimeConnectionTask?.cancel()
         translationRealtimeConnectionTask = Task {
             do {
                 let languageHints = SettingsStorage.shared.translationLanguageHints(for: pair)
@@ -860,28 +867,40 @@ extension AppDelegate {
                     enableSpeakerDiarization: false
                 )
 
-                await MainActor.run {
+                let current = await MainActor.run {
+                    guard self.translationRealtimeConnectToken == connectToken else { return false }
                     self.translationRealtimeSessionEnabled = true
                     self.updateRecordingFeedbackConnectionStatus(.connected, mode: feedbackMode)
+                    return true
+                }
+                guard current else {
+                    if rtService !== self.realtimeTranscriptionService { await rtService.disconnect() }
+                    return
                 }
                 Log.transcription.info("Translation RT connected (to \(target, privacy: .public))")
             } catch {
                 await MainActor.run {
-                    self.audioRecorder.onRealtimeAudioData = nil
-                    self.translationRealtimeSessionEnabled = false
-                    self.translationRealtimeAccumulator = nil
-                    self.translationRealtimeConnectionError = error.localizedDescription
-                    self.updateRecordingFeedbackConnectionStatus(
-                        .failed(error.localizedDescription),
-                        mode: feedbackMode
-                    )
+                    self.handleTranslationRealtimeConnectFailure(error, connectToken: connectToken, mode: feedbackMode)
                 }
                 Log.transcription.error("Translation RT connection failed: \(error.localizedDescription)")
             }
         }
     }
 
+    /// A failed translation connect. A late failure of a stopped recording (stale token) must not clear the next
+    /// recording's audio delivery (DICT-2).
+    func handleTranslationRealtimeConnectFailure(_ error: Error, connectToken: UUID, mode feedbackMode: RecordingMode) {
+        guard translationRealtimeConnectToken == connectToken else { return }
+        audioRecorder.onRealtimeAudioData = nil
+        translationRealtimeSessionEnabled = false
+        translationRealtimeAccumulator = nil
+        translationRealtimeConnectionError = error.localizedDescription
+        updateRecordingFeedbackConnectionStatus(.failed(error.localizedDescription), mode: feedbackMode)
+    }
+
     func stopTranslationRealtimeSession(finalize: Bool) async -> RealtimeSessionStopResult {
+        let startedConnect = translationRealtimeConnectToken != nil || translationRealtimeConnectionTask != nil
+        translationRealtimeConnectToken = nil
         translationRealtimeConnectionTask?.cancel()
         translationRealtimeConnectionTask = nil
         if !finalize {
@@ -900,6 +919,8 @@ extension AppDelegate {
         }
 
         guard wasEnabled else {
+            // Stop beat the handshake (DICT-2): close the session so a late proxy_ready leaves no live socket.
+            if startedConnect { await rtService.disconnect() }
             return .empty
         }
 

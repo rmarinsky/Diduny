@@ -15,6 +15,21 @@ final class LocalSpeakerDiarizerIntegrationTests: XCTestCase {
         ("Karen", "Agreed. I will write a short summary and send it to the whole team after this call."),
     ]
 
+    /// MOD-1: an idle prepared diarizer is freed (here through critical memory pressure) and prepares again.
+    func test_preparationReleasedAfterIdle() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["DIDUNY_DIARIZER_TEST"] == "1", "Opt-in: downloads models")
+        try XCTSkipUnless(LocalSpeakerDiarizer.isSupported, "Needs Apple silicon and macOS 15+")
+        try await LocalSpeakerDiarizer.shared.prepareModels()
+        var prepared = await LocalSpeakerDiarizer.shared.isPreparedForTesting
+        XCTAssertTrue(prepared)
+        await LocalSpeakerDiarizer.unloader.unloadNowIfIdle(force: true)
+        prepared = await LocalSpeakerDiarizer.shared.isPreparedForTesting
+        XCTAssertFalse(prepared)
+        try await LocalSpeakerDiarizer.shared.prepareModels()
+        prepared = await LocalSpeakerDiarizer.shared.isPreparedForTesting
+        XCTAssertTrue(prepared)
+    }
+
     func test_diarizerSeparatesTwoVoicesAndEnrolledVoiceMatches() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["DIDUNY_DIARIZER_TEST"] == "1", "Opt-in: downloads models")
         try XCTSkipUnless(LocalSpeakerDiarizer.isSupported, "Needs Apple silicon and macOS 15+")

@@ -13,10 +13,15 @@ extension ElevenLabsAccountService: ElevenLabsAccountChecking {
         #if DEBUG
             if let stub = ProviderUITesting.accountStub { return stub }
         #endif
+        return ElevenLabsAccountService(session: settingsSession)
+    }
+
+    /// One ephemeral session for the key UI instead of one per access (NET-1).
+    static let settingsSession: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 10
-        return ElevenLabsAccountService(session: URLSession(configuration: config))
-    }
+        return URLSession(configuration: config)
+    }()
 }
 
 /// Connection row text (03 3.2 B, proposed states from today's pill).

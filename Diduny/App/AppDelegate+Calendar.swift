@@ -20,20 +20,33 @@ extension AppDelegate {
             guard let self else { return }
             Task { @MainActor in await self.calendarRecordingLinker.run(storage: .shared, connection: .shared) }
         }
-        connection.onTick = { [weak self] in self?.offerStopIfLinkedMeetingEnded() }
+        // A store change may be weeks ahead, outside the 8 days a read compares: the recordings it may
+        // match are tried once per burst, also when the read is equal (CAL-2).
+        connection.onStoreChange = { [weak self] in
+            guard let self else { return }
+            Task { @MainActor in await self.calendarRecordingLinker.run(storage: .shared, connection: .shared) }
+        }
+        connection.onTick = { [weak self] in
+            self?.offerStopIfLinkedMeetingEnded()
+            self?.runLinkerIfLibraryChanged()
+        }
         connection.refreshBrowserCalendar = { BrowserCalendarConnection.shared.read() }
         connection.start()
-        _ = BrowserCalendarConnection.shared
+        BrowserCalendarConnection.shared.onMeetingsChanged = { CalendarConnection.shared.browserMeetingsChanged() }
+        // EventKit posts bursts of these for one sync: one read and one Busy block pass after the burst (CAL-2).
         calendarStoreObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in
-                self?.calendarRecordingLinker.calendarChanged()
-                await CalendarConnection.shared.refresh()
+            MainActor.assumeIsolated {
+                // Recordings of the last 30 days that matched nothing are tried again; older ones once per
+                // launch and after a calendar selection change (D-25).
+                self?.calendarRecordingLinker.calendarChanged(since: Date().addingTimeInterval(-30 * 86400))
+                CalendarConnection.shared.storeChanged()
             }
         }
         calendarWakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in
                 CalendarConnection.shared.resetReminderSession()
-                await CalendarConnection.shared.refresh()
+                // The Mac may have slept across a day change: one block pass too.
+                await CalendarConnection.shared.refresh(force: true)
             }
         }
         // Reminders wait while the screen is locked; a meeting still running is offered after unlock.
@@ -42,6 +55,15 @@ extension AppDelegate {
                 Task { @MainActor in CalendarConnection.shared.setScreenLocked(locked) }
             }
         }
+    }
+
+    /// A finished meeting recording is linked within one tick: the linker runs when the library changed,
+    /// not only after a calendar read that changed (CAL-1).
+    func runLinkerIfLibraryChanged() {
+        let revision = RecordingsLibraryStorage.shared.libraryRevision
+        guard revision != linkerLibraryRevision else { return }
+        linkerLibraryRevision = revision
+        Task { @MainActor in await calendarRecordingLinker.run(storage: .shared, connection: .shared) }
     }
 
     /// The calendar meeting being recorded has ended: offer to stop instead of recording on silently.
@@ -155,64 +177,6 @@ extension AppDelegate {
             startMeeting(calendarStartRoute(localOverride: local), calendarMeeting: meeting)
             if showLibrary { openMainWindow(section: .recordings) }
         }
-    }
-}
-
-/// Links meeting recordings, including ones made before the calendar was connected, to the
-/// calendar events they overlap. Runs after calendar reads; each recording is tried once per
-/// calendar selection, reading only the time around it.
-@MainActor final class CalendarRecordingLinker {
-    private var attempted = Set<UUID>()
-    private var selection = ""
-    private var running = false
-
-    func run(storage: RecordingsLibraryStorage, connection: CalendarConnection) async {
-        guard !running, connection.configuration.connected, connection.configuration.eventDetails,
-              !connection.configuration.selected.isEmpty else { return }
-        let key = connection.configuration.selected.sorted().joined(separator: ",")
-        if key != selection { attempted = []; selection = key }
-        let pending = Self.pending(in: storage).filter { !attempted.contains($0.id) }
-        guard !pending.isEmpty else { return }
-        running = true
-        defer { running = false }
-        var events: [CalendarMeeting] = []
-        for window in Self.windows(pending) {
-            guard let found = try? await connection.readMeetings(from: window.start.addingTimeInterval(-3600),
-                                                                 to: window.end.addingTimeInterval(3600)) else { return }
-            events += found
-        }
-        var matches: [UUID: CalendarRecordingMatch] = [:]
-        for recording in pending {
-            matches[recording.id] = CalendarMeeting.match(recordingStart: recording.start, recordingEnd: recording.end, events: events)
-        }
-        if storage.applyCalendarMatches(matches) { attempted.formUnion(pending.map { $0.id }) }
-    }
-
-    /// Events were added or moved: recordings that matched nothing may match now.
-    func calendarChanged() { attempted = [] }
-
-    /// Unlinked, finished meeting recordings that are not waiting for the person to choose an event.
-    private static func pending(in storage: RecordingsLibraryStorage) -> [(id: UUID, start: Date, end: Date)] {
-        storage.recordings.compactMap { recording in
-            guard recording.type.isMeetingLike, recording.calendarMeeting == nil, recording.calendarLinkDeclined != true,
-                  recording.calendarCandidates?.isEmpty != false,
-                  !recording.status.isInProgressCapture, let end = recording.resolvedEndedAt, end > recording.createdAt
-            else { return nil }
-            return (recording.id, recording.createdAt, end)
-        }
-    }
-
-    /// Recordings less than a day apart share one calendar read.
-    private static func windows(_ recordings: [(id: UUID, start: Date, end: Date)]) -> [(start: Date, end: Date)] {
-        var windows: [(start: Date, end: Date)] = []
-        for recording in recordings.sorted(by: { $0.start < $1.start }) {
-            if let last = windows.last, recording.start.timeIntervalSince(last.end) < 86400 {
-                windows[windows.count - 1].end = max(last.end, recording.end)
-            } else {
-                windows.append((recording.start, recording.end))
-            }
-        }
-        return windows
     }
 }
 

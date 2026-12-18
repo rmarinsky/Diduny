@@ -831,8 +831,10 @@ private struct EarlierRecordingsRows: View {
 
     @ViewBuilder
     private var setup: some View {
-        let meetings = service.recordingsWithoutNotes(meetingsOnly: true, since: nil).count
-        let all = service.recordingsWithoutNotes(meetingsOnly: false, since: nil).count
+        // One pass per body (NOTE-1); "meetings only" is the same `isMeetingLike` filter.
+        let waiting = service.recordingsWithoutNotes(meetingsOnly: false, since: nil)
+        let meetings = waiting.filter { $0.type.isMeetingLike }.count
+        let all = waiting.count
         SettingsLineRow(title: "\(meetings) meetings and \(all - meetings) voice notes have no notes") { EmptyView() }
         SettingsLineRow(title: "Which recordings", kind: .popUp) {
             Picker("Which recordings", selection: $meetingsOnly) {

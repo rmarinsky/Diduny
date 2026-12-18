@@ -14,6 +14,18 @@ struct BrowserReadResult: Sendable {
     let inspectedNodes: Int
     let eventCandidates: Int
     let incomplete: Bool
+    /// The window title at the read (CAL-4: with the URL it tells whether the page may have changed).
+    var title: String = ""
+}
+
+/// What one walk of the page collected.
+struct BrowserWalkResult {
+    var nodes: [PageNode] = []
+    var count = 0
+    var candidates = 0
+    var incomplete = false
+    var stoppedEarly = false
+    var walkError: Error?
 }
 
 final class BrowserReader {
@@ -22,8 +34,11 @@ final class BrowserReader {
     init(access: ReadAccess) { self.access = access }
     enum Failure: Error, LocalizedError {
         case permission, closed, noPage, changed
+        /// CAL-4: a background read found the same page as the last full reads and did not walk it.
+        case unchanged
         var errorDescription: String? {
             switch self {
+            case .unchanged: return nil
             case .permission: return String(localized: "Allow Diduny Accessibility access in System Settings, then retry reading.")
             case .closed: return String(localized: "Open the selected browser and select its calendar tab.")
             case .noPage: return String(localized: "Could not read the active page. Open the calendar in the selected browser.")
@@ -32,7 +47,10 @@ final class BrowserReader {
         }
     }
 
-    func read(bundleID: String, approved: Bool, target: BrowserTarget? = nil, profileName: String? = nil, saved: SavedConnection? = nil) throws -> BrowserReadResult {
+    /// - Parameter skip: asked with the window title, the page URL and whether the browser is in front,
+    ///   before the walk; true throws `Failure.unchanged` (CAL-4).
+    func read(bundleID: String, approved: Bool, target: BrowserTarget? = nil, profileName: String? = nil, saved: SavedConnection? = nil,
+              skip: ((_ title: String, _ url: URL, _ frontmost: Bool) -> Bool)? = nil) throws -> BrowserReadResult {
         guard approved else { throw CalendarReadError.consentRequired }
         try access.check()
         guard AXIsProcessTrusted() else { throw Failure.permission }
@@ -76,38 +94,25 @@ final class BrowserReader {
         guard CalendarPage.provider(for: url) != nil else { throw CalendarReadError.wrongPage }
         if let target, !SavedConnection.sameCalendar(target.url, url) { throw Failure.changed }
         if let saved, !SavedConnection.sameCalendar(saved.calendarURL, url) { throw Failure.changed }
-        var stack: [(AXUIElement, Int)] = [(page, 0)]
-        var nodes: [PageNode] = []
-        var count = 0, candidates = 0, incomplete = false
-        var walkError: Error?
-        var stoppedEarly = false
-        while let (node, depth) = stack.popLast() {
-            do { try access.check() } catch is CancellationError { throw CancellationError() } catch {
-                walkError = error
-                incomplete = true
-                stoppedEarly = true
-                break
-            }
-            guard count < 12000 else { incomplete = true; break }
-            count += 1
-            let role = string(node, kAXRoleAttribute) ?? ""
-            // Embedded documents are excluded: their contents are not the approved top-level page.
-            if role == "AXWebArea", !CFEqual(node, page) { continue }
-            if role == kAXButtonRole || role == "AXLink" {
-                // A missing URL here is the read budget running out, not a navigation. Keep the rows already collected.
-                guard let live = pageURL(page) else { incomplete = true; stoppedEarly = true; break }
-                guard live == url else { throw Failure.changed }
-                let label = string(node, kAXDescriptionAttribute) ?? string(node, kAXTitleAttribute) ?? ""
-                if role == kAXButtonRole, label.contains(":") { candidates += 1 }
-                nodes.append(PageNode(role: role, label: label, url: role == "AXLink" ? pageURL(node) : nil))
-            }
-            if depth >= 60 { incomplete = true; continue }
-            if let children = attribute(node, kAXChildrenAttribute) as? [AXUIElement] {
-                stack.append(contentsOf: children.reversed().map { ($0, depth + 1) })
-            }
+        let title = string(window, kAXTitleAttribute) ?? ""
+        if let skip {
+            let frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
+            if skip(title, url, frontmost) { throw Failure.unchanged }
         }
-        if nodes.isEmpty, let walkError { throw walkError }
-        if !stoppedEarly {
+        let walked = try Self.walk(
+            root: page,
+            children: { self.attribute($0, kAXChildrenAttribute) as? [AXUIElement] },
+            role: { self.string($0, kAXRoleAttribute) ?? "" },
+            label: { self.string($0, kAXDescriptionAttribute) ?? self.string($0, kAXTitleAttribute) ?? "" },
+            link: { self.pageURL($0) },
+            pageURL: { self.pageURL(page) },
+            expected: url,
+            isOtherWebArea: { !CFEqual($0, page) },
+            check: { try self.access.check() }
+        )
+        let nodes = walked.nodes, count = walked.count, candidates = walked.candidates, incomplete = walked.incomplete
+        if nodes.isEmpty, let walkError = walked.walkError { throw walkError }
+        if !walked.stoppedEarly {
             guard let currentPage = findPage(window), CFEqual(currentPage, page), pageURL(currentPage) == url else { throw Failure.changed }
             if let expected = saved?.profileName ?? profileName, !profileAllows(window, expected: expected, required: saved == nil) {
                 throw Failure.changed
@@ -115,7 +120,60 @@ final class BrowserReader {
             try access.check()
         }
         let snapshot = try CalendarExtraction.read(approved: approved, pageURL: url) { nodes }
-        return BrowserReadResult(target: BrowserTarget(window: window, pid: app.processIdentifier, url: url), snapshot: snapshot, inspectedNodes: count, eventCandidates: candidates, incomplete: incomplete || incompleteAttributes)
+        return BrowserReadResult(target: BrowserTarget(window: window, pid: app.processIdentifier, url: url), snapshot: snapshot, inspectedNodes: count, eventCandidates: candidates, incomplete: incomplete || incompleteAttributes, title: title)
+    }
+
+    /// The page URL is read again for the first button or link, then for every 32nd (CAL-4); before, it was
+    /// read for every one. A navigation in the middle is caught a few elements later or by the final check
+    /// after the walk; both throw `.changed`, so rows of two pages never mix.
+    static let urlCheckInterval = 32
+
+    /// The walk of the page, generic over the node so tests can run it on a fake tree. Same logic as before
+    /// CAL-4 except how often `pageURL` is asked.
+    static func walk<Node>(
+        root: Node,
+        children: (Node) -> [Node]?,
+        role: (Node) -> String,
+        label: (Node) -> String,
+        link: (Node) -> URL?,
+        pageURL: () -> URL?,
+        expected url: URL,
+        isOtherWebArea: (Node) -> Bool,
+        check: () throws -> Void,
+        urlCheckInterval: Int = BrowserReader.urlCheckInterval
+    ) throws -> BrowserWalkResult {
+        var result = BrowserWalkResult()
+        var stack: [(Node, Int)] = [(root, 0)]
+        var checks = 0
+        while let (node, depth) = stack.popLast() {
+            do { try check() } catch is CancellationError { throw CancellationError() } catch {
+                result.walkError = error
+                result.incomplete = true
+                result.stoppedEarly = true
+                break
+            }
+            guard result.count < 12000 else { result.incomplete = true; break }
+            result.count += 1
+            let nodeRole = role(node)
+            // Embedded documents are excluded: their contents are not the approved top-level page.
+            if nodeRole == "AXWebArea", isOtherWebArea(node) { continue }
+            if nodeRole == kAXButtonRole || nodeRole == "AXLink" {
+                checks += 1
+                if urlCheckInterval <= 1 || checks % urlCheckInterval == 1 {
+                    // A missing URL here is the read budget running out, not a navigation. Keep the rows already collected.
+                    guard let live = pageURL() else { result.incomplete = true; result.stoppedEarly = true; break }
+                    guard live == url else { throw Failure.changed }
+                }
+                let text = label(node)
+                if nodeRole == kAXButtonRole, text.contains(":") { result.candidates += 1 }
+                result.nodes.append(PageNode(role: nodeRole, label: text, url: nodeRole == "AXLink" ? link(node) : nil))
+            }
+            if depth >= 60 { result.incomplete = true; continue }
+            if let children = children(node) {
+                stack.append(contentsOf: children.reversed().map { ($0, depth + 1) })
+            }
+        }
+        return result
     }
 
     /// A restored window is already named. An unreadable profile control does not make it a different window.

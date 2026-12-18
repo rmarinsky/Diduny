@@ -452,6 +452,21 @@ final class RecordingCompactionTests: XCTestCase {
         XCTAssertEqual(storage.recordings.first { $0.id == id }?.audioFileName, "\(id.uuidString).m4a")
     }
 
+    func test_compactorUsesTheSystemSchedulerNotATimer() async throws {
+        let periodic = FakeBackgroundScheduler()
+        let compactor = RecordingStorageCompactor(storage: storage, isIdle: { false }, periodic: periodic)
+        compactor.start()
+        XCTAssertEqual(periodic.startCount, 1)
+        XCTAssertEqual(periodic.interval, 15 * 60)
+        XCTAssertEqual(compactor.scheduleCount, 1, "the look 60 s after launch")
+        periodic.fire()
+        XCTAssertEqual(periodic.doneCount, 1)
+        for _ in 0 ..< 50 where compactor.scheduleCount < 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(compactor.scheduleCount, 2)
+    }
+
     func test_compactorDoesNotWorkWhenTheMacIsHot() {
         for (state, mayWork) in [(ProcessInfo.ThermalState.nominal, true), (.fair, true), (.serious, false), (.critical, false)] {
             let compactor = RecordingStorageCompactor(storage: storage, isIdle: { true }, thermalState: { state })

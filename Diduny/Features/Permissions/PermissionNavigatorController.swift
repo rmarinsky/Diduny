@@ -30,7 +30,11 @@ final class PermissionNavigatorController {
     private var trackTask: Task<Void, Never>?
     private var pollTask: Task<Void, Never>?
     private var workspaceObserver: NSObjectProtocol?
+    private var terminateObserver: NSObjectProtocol?
     private var hideAfterGrantTask: Task<Void, Never>?
+    private var trackingState = GuideTrackingState()
+    /// The tracking loop waits here while an unrelated app is frontmost (the panel is hidden then).
+    private var activationWaiter: CheckedContinuation<Void, Never>?
 
     private init() {}
 
@@ -75,6 +79,21 @@ final class PermissionNavigatorController {
             }
         }
 
+        // Settings quit: close the guide at once instead of noticing it on a later tick.
+        terminateObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            let bundleID = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
+                .bundleIdentifier
+            guard bundleID == SystemSettingsWindowTracker.systemSettingsBundleID else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.trackingState.everFoundSettings, self.model?.isGranted != true else { return }
+                self.dismiss()
+            }
+        }
+
         startTracking()
         startPolling(permission: permission)
     }
@@ -90,6 +109,11 @@ final class PermissionNavigatorController {
             NSWorkspace.shared.notificationCenter.removeObserver(workspaceObserver)
             self.workspaceObserver = nil
         }
+        if let terminateObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(terminateObserver)
+            self.terminateObserver = nil
+        }
+        resumeTracking()
         panel?.orderOut(nil)
         panel?.close()
         panel = nil
@@ -104,12 +128,14 @@ final class PermissionNavigatorController {
             if Self.isGranted(model.permission) {
                 completeGrant()
             }
+            resumeTracking()
             return
         }
         if let bundleID, Self.allowedFrontmostBundleIDs.contains(bundleID) {
             if !panel.isVisible {
                 updatePositionAndShow()
             }
+            resumeTracking()
         } else {
             // Hide while the user focuses an unrelated app.
             panel.orderOut(nil)
@@ -117,35 +143,121 @@ final class PermissionNavigatorController {
     }
 
     private func startTracking() {
+        trackingState = GuideTrackingState()
         trackTask = Task { @MainActor [weak self] in
-            var missingTicks = 0
-            var everFoundSettings = false
             while !Task.isCancelled {
                 guard let self, let panel = self.panel, let model = self.model else { break }
-                if let settingsFrame = SystemSettingsWindowTracker.currentSettingsFrame() {
-                    everFoundSettings = true
-                    missingTicks = 0
-                    self.position(panel: panel, model: model, beside: settingsFrame)
-                } else {
-                    let settingsRunning = !NSRunningApplication
-                        .runningApplications(withBundleIdentifier: SystemSettingsWindowTracker.systemSettingsBundleID)
-                        .isEmpty
-                    if everFoundSettings && settingsRunning {
-                        // System Settings is minimized or on another Space: hide the guide, keep polling.
+                let settingsFrame = SystemSettingsWindowTracker.currentSettingsFrame()
+                let settingsRunning = settingsFrame != nil || !NSRunningApplication
+                    .runningApplications(withBundleIdentifier: SystemSettingsWindowTracker.systemSettingsBundleID)
+                    .isEmpty
+                let tick = Self.nextTick(
+                    state: &self.trackingState, frame: settingsFrame, settingsRunning: settingsRunning,
+                    panelVisible: panel.isVisible, allowedAppFrontmost: self.isFrontmostAppAllowed(), now: Date()
+                )
+                switch tick {
+                case .dismiss:
+                    self.dismiss()
+                    return
+                case .waitForActivation:
+                    await self.waitForAllowedActivation()
+                case let .keepPolling(after):
+                    if let settingsFrame {
+                        self.position(panel: panel, model: model, beside: settingsFrame)
+                    } else if self.trackingState.everFoundSettings, settingsRunning {
+                        // System Settings is minimized or on another Space: hide the guide, poll slowly.
                         if panel.isVisible { panel.orderOut(nil) }
-                    } else {
-                        missingTicks += 1
-                        // Allow up to ~3 s for System Settings to launch; tear down once Settings quits.
-                        let limit = everFoundSettings ? 5 : 75
-                        if missingTicks >= limit {
-                            self.dismiss()
-                            break
-                        }
                     }
+                    try? await Task.sleep(for: after)
                 }
-                try? await Task.sleep(for: .milliseconds(40))
             }
         }
+    }
+
+    private func waitForAllowedActivation() async {
+        await withCheckedContinuation { continuation in
+            resumeTracking()
+            activationWaiter = continuation
+        }
+    }
+
+    private func resumeTracking() {
+        activationWaiter?.resume()
+        activationWaiter = nil
+    }
+
+    struct GuideTrackingState: Equatable {
+        var startedAt: Date?
+        var missingSince: Date?
+        var everFoundSettings = false
+        var lastFrame: CGRect?
+        var lastMoveAt: Date?
+        var hiddenSince: Date?
+    }
+
+    enum GuideTick: Equatable {
+        case keepPolling(after: Duration)
+        /// An unrelated app is frontmost: wait until Settings, an allowed agent or Diduny is active again.
+        case waitForActivation
+        case dismiss
+    }
+
+    /// While the Settings window moves (and while it launches), so the guide follows a drag smoothly.
+    static let guidePollInterval: Duration = .milliseconds(40)
+    /// While the guide is shown and Settings stands still.
+    static let guideStillPollInterval: Duration = .milliseconds(250)
+    /// While Settings is minimized or on another Space and the guide is hidden.
+    static let guideHiddenPollInterval: Duration = .seconds(1)
+    /// The window counts as moving this long after its frame last changed.
+    static let guideMoveWindow: TimeInterval = 1
+    /// Time allowed for System Settings to launch before the guide gives up.
+    static let guideLaunchAllowance: TimeInterval = 3
+    /// The guide closes this long after System Settings quits.
+    static let guideQuitAllowance: TimeInterval = 0.2
+    /// Whether the guide closes by itself after the two limits below (P-04-4). Off until the owner answers:
+    /// the spec's fallback ships the slower polling only.
+    nonisolated static let guideClosesByItself = false
+    /// The guide closes by itself after this long without a visible Settings window (P-04-4).
+    static let guideHiddenLimit: TimeInterval = 10 * 60
+    /// And after this long in all.
+    static let guideLifetimeLimit: TimeInterval = 30 * 60
+
+    /// One tracking step: updates `state` and says how long to wait, or that the guide should close.
+    /// The caller positions the panel beside `frame`, or hides it while Settings runs without a window.
+    nonisolated static func nextTick(
+        state: inout GuideTrackingState,
+        frame: CGRect?,
+        settingsRunning: Bool,
+        panelVisible: Bool,
+        allowedAppFrontmost: Bool,
+        now: Date,
+        closesByItself: Bool = guideClosesByItself
+    ) -> GuideTick {
+        let startedAt = state.startedAt ?? now
+        state.startedAt = startedAt
+        if closesByItself, now.timeIntervalSince(startedAt) >= guideLifetimeLimit { return .dismiss }
+        if let frame {
+            state.everFoundSettings = true
+            state.missingSince = nil
+            state.hiddenSince = nil
+            if frame != state.lastFrame {
+                state.lastFrame = frame
+                state.lastMoveAt = now
+            }
+            guard allowedAppFrontmost else { return .waitForActivation }
+            let moving = state.lastMoveAt.map { now.timeIntervalSince($0) < guideMoveWindow } ?? false
+            return .keepPolling(after: moving ? guidePollInterval : guideStillPollInterval)
+        }
+        if state.everFoundSettings, settingsRunning {
+            let hiddenSince = state.hiddenSince ?? now
+            state.hiddenSince = hiddenSince
+            if closesByItself, now.timeIntervalSince(hiddenSince) >= guideHiddenLimit { return .dismiss }
+            return .keepPolling(after: guideHiddenPollInterval)
+        }
+        let since = state.missingSince ?? now
+        state.missingSince = since
+        let limit = state.everFoundSettings ? guideQuitAllowance : guideLaunchAllowance
+        return now.timeIntervalSince(since) >= limit ? .dismiss : .keepPolling(after: guidePollInterval)
     }
 
     private func isFrontmostAppAllowed() -> Bool {

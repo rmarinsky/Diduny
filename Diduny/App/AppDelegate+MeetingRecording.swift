@@ -16,6 +16,8 @@ extension AppDelegate {
     /// Record only never streams live; it records on this Mac and transcribes after Stop.
     func startMeetingRecording(from start: MeetingPromptStart) {
         guard appState.meetingRecordingState == .idle else { return }
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         // The engine picked in the prompt applies to this meeting only.
         startMeeting(meetingStartRoute(segment: start.segment,
                                        override: JobProviderSelection(providerID: start.engine.rawValue, modelID: nil)))
@@ -23,6 +25,8 @@ extension AppDelegate {
 
     /// Starts in `route`'s segment with its engine; refuses an on-device engine that is not ready.
     func startMeeting(_ route: MeetingStartRoute, calendarMeeting: CalendarMeeting? = nil) {
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         var route = route
         // Cloud limit known to be used up: this meeting runs on the engine on this Mac, said at the top of the panel.
         let cloudLimit = QuotaFallback.decide(engine: route.engine, usedUp: cloudLimitUsedUp, offline: cloudLimitStandIn())
@@ -293,6 +297,8 @@ extension AppDelegate {
         },
         startRecorder: (() async throws -> Void)? = nil
     ) async {
+        // Start paths decide on fresh readiness (MEET-2).
+        EngineReadinessCache.shared.invalidate()
         Log.app.info("startMeetingRecording: BEGIN")
 
         let generation = pipelineGeneration ?? meetingPipelineGeneration

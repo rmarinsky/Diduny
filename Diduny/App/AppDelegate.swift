@@ -224,6 +224,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var calendarWakeObserver: NSObjectProtocol?
     var calendarLockObservers: [NSObjectProtocol] = []
     let calendarRecordingLinker = CalendarRecordingLinker()
+    /// Library revision the linker last ran for (CAL-1).
+    var linkerLibraryRevision: Int?
     var statusMenuController: StatusMenuController?
     var meetingEndPromptsOffered = Set<UUID>()
     /// The running app's delegate. NSApp.delegate is SwiftUI's adaptor, not this class.
@@ -247,8 +249,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var activeMeetingTranslateTarget: String?
     /// The calendar event the current meeting started from; its title and attendees go to Diduny Cloud live.
     var activeMeetingCalendarMeeting: CalendarMeeting?
-    var remoteDeletionTimer: Timer?
+    var remoteDeletionRetry: RemoteDeletionRetryController?
     var localVoiceStreamingService: LocalWhisperStreamingService?
+    /// Delivers dictation preview audio to `localVoiceStreamingService` in order (SMALL-2).
+    var localVoiceStreamingFeed: OrderedAudioFeed?
     var localMeetingStreamingService: LocalWhisperStreamingService?
     var voiceRealtimeAccumulator: RealtimeVoiceAccumulator?
     var voiceRealtimeSessionEnabled: Bool = false
@@ -260,6 +264,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var translationRealtimeSessionEnabled: Bool = false
     var translationRealtimeConnectionError: String?
     var translationRealtimeConnectionTask: Task<Void, Never>?
+    /// Ties a translation connect result to its recording; Stop or the next start invalidates it (DICT-2).
+    var translationRealtimeConnectToken: UUID?
     var activeTranslationLanguagePair: TranslationLanguagePair?
     var activeMeetingTranslationLanguagePair: TranslationLanguagePair?
     var activeTranslationTargetLanguage: String?
@@ -295,6 +301,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Log.app.error("Instance lock file could not be opened (errno \(code)); running without it")
             }
             RecordingQueueService.shared.resumeInterrupted()
+            // MOD-3c: off until the owner approves deleting old YouTube downloads (D-5).
+            RemoteMediaTempSweeper.sweepAtLaunchIfEnabled()
         }
         let launch = AppLaunchTracker.shared.begin()
         startRemoteDeletionQueue()
@@ -320,6 +328,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             queue: .main
         ) { _ in
             MainActor.assumeIsolated { AppLaunchTracker.shared.markCleanExit() }
+            DebouncedFileWriter.flushAll()
         }
         Log.app.info(
             "App session \(launch.sessionID.uuidString, privacy: .public) previousExit=\(launch.previousExit.rawValue, privacy: .public) rebootedSinceLast=\(launch.rebootedSinceLast, privacy: .public)"
@@ -1002,6 +1011,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let token = meetingTranslationActivityToken { ProcessInfo.processInfo.endActivity(token) }
         sleepFlushCoordinator = nil
         CLIRunner.terminateAll()
+        DebouncedFileWriter.flushAll()
         RecordingsLibraryStorage.shared.flushPendingWrites()
     }
 
@@ -1453,7 +1463,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func handleRecordingStateChange(_ state: RecordingState) {
         // `.processing` also precedes the start, so the hold ends only once the recording is over.
-        if state != .recording, state != .processing { whisperTranscriptionService.endRecordingHold() }
+        if state != .recording, state != .processing {
+            whisperTranscriptionService.endRecordingHold()
+            ParakeetModelStore.unloader.endHold()
+        }
         if state != .recording { stopDictationSilenceMonitor() }
         voiceAutoResetTask?.cancel()
         handleStateChange(
@@ -1535,7 +1548,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func handleTranslationStateChange(_ state: RecordingState) {
         // `.processing` also precedes the start, so the hold ends only once the recording is over.
-        if state != .recording, state != .processing { whisperTranscriptionService.endRecordingHold() }
+        if state != .recording, state != .processing {
+            whisperTranscriptionService.endRecordingHold()
+            ParakeetModelStore.unloader.endHold()
+        }
         if state != .recording { stopDictationSilenceMonitor() }
         translationAutoResetTask?.cancel()
         handleStateChange(

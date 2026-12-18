@@ -101,7 +101,22 @@ enum RunTimeRouting {
     static func noWhisperModelMessage(engine: EngineID) -> String {
         engine == .whisper
             ? String(localized: "No Whisper model downloaded. Please download one in Settings.")
-            : String(localized: "Sign in to use Diduny Cloud, or download a local model in Settings.")
+            : signInMessage
+    }
+
+    /// The live panel and the notch show a Sign in button for this refusal.
+    static var signInMessage: String {
+        String(localized: "Sign in to use Diduny Cloud, or download a local model in Settings.")
+    }
+
+    /// The refusal of a translation that only Diduny can do, when nobody is signed in.
+    static var translationSignInMessage: String {
+        String(localized: "Translation uses Diduny. Sign in to enable it. Transcription with your own provider still works.")
+    }
+
+    /// The refusals a sign-in solves: they come with a Sign in button.
+    static func offersSignIn(_ message: String) -> Bool {
+        message == signInMessage || message == translationSignInMessage
     }
 
     /// Local Whisper translation into `target` (bug 9): Whisper itself where its model can; else Whisper

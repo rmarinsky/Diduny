@@ -49,6 +49,20 @@ final class ClipboardPageModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var copiedReset: Task<Void, Never>?
 
+    private struct DaysKey: Equatable {
+        let revision: Int
+        let filter: Filter
+        let needle: String
+        let today: Date
+    }
+
+    /// `days` for one set of inputs (CLIP-1): a "Copied" flash re-renders the page without regrouping.
+    @ObservationIgnored private var daysMemo: (key: DaysKey, days: [Day])?
+    #if DEBUG
+        /// How many times `days` was computed, for tests.
+        @ObservationIgnored private(set) var daysBuilds = 0
+    #endif
+
     var query = ""
     var filter = Filter.all
     /// "Clear" was clicked: the row shows "Clear everything" and "Keep".
@@ -68,6 +82,8 @@ final class ClipboardPageModel {
         now: @escaping () -> Date = Date.init
     ) {
         self.service = service
+        // A copy made since the last (idle-rate) tick is listed at once.
+        service.poll()
         self.settings = settings
         self.calendar = calendar
         self.now = now
@@ -83,7 +99,19 @@ final class ClipboardPageModel {
     var isEmpty: Bool { service.store.entries.isEmpty }
 
     var days: [Day] {
-        Self.days(entries: service.store.entries, filter: filter, query: query, calendar: calendar, now: now())
+        // Tracked reads first, so the page still observes the entries, the filter and the query.
+        let store = service.store
+        let key = DaysKey(revision: store.entriesRevision, filter: filter,
+                          needle: query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                          today: calendar.startOfDay(for: now()))
+        if let daysMemo, daysMemo.key == key { return daysMemo.days }
+        let built = Self.days(entries: store.entries, filter: filter, query: query, calendar: calendar, now: now(),
+                              key: store.searchKey(for:))
+        daysMemo = (key, built)
+        #if DEBUG
+            daysBuilds += 1
+        #endif
+        return built
     }
 
     func thumbnailURL(for entry: ClipboardEntry) -> URL? {
@@ -91,10 +119,12 @@ final class ClipboardPageModel {
     }
 
     /// The entries that pass the filter and the search, grouped by day, newest day first.
-    static func days(entries: [ClipboardEntry], filter: Filter, query: String, calendar: Calendar, now: Date) -> [Day] {
+    /// `key` gives an entry's search text; the default builds it (`searchText(for:)`), the page passes the store's cache.
+    static func days(entries: [ClipboardEntry], filter: Filter, query: String, calendar: Calendar, now: Date,
+                     key: (ClipboardEntry) -> String = searchText(for:)) -> [Day] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let visible = entries.filter { entry in
-            filter.matches(entry) && (needle.isEmpty || searchText(for: entry).contains(needle))
+            filter.matches(entry) && (needle.isEmpty || key(entry).contains(needle))
         }
         let groups = Dictionary(grouping: visible) { calendar.startOfDay(for: $0.date) }
         return groups.keys.sorted(by: >).map { day in

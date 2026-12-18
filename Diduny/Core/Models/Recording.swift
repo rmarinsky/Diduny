@@ -298,6 +298,9 @@ struct Recording: Identifiable, Codable, Equatable {
         )]
     }
 
+    /// Same answer as `displayTranscriptText != nil`, without building the text (LIB-2).
+    var hasDisplayTranscript: Bool { !(transcriptionText?.isEmpty ?? true) }
+
     var displayTranscriptText: String? {
         guard let transcriptionText, !transcriptionText.isEmpty else { return nil }
         return TimedTranscriptRenderer.render(
@@ -495,21 +498,47 @@ struct UsageStatRow: Codable, Equatable {
     let isYouTube: Bool
     let hasReadableTranscript: Bool
 
+    /// The two numbers a transcript gives a row. Kept apart so the library can reuse them while the
+    /// text is unchanged (`RecordingDerivedCache`); this file is also built into the CLI.
+    struct TextStats: Equatable, Sendable {
+        let wordCount: Int
+        let hasReadableTranscript: Bool
+    }
+
+    /// The one definition of a transcript's word count and "has readable text".
+    static func textStats(_ transcriptionText: String?) -> TextStats {
+        TextStats(
+            wordCount: transcriptionText?.split(whereSeparator: \.isWhitespace).count ?? 0,
+            hasReadableTranscript: !(transcriptionText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+        )
+    }
+
     init(recording: Recording) {
+        self.init(recording: recording, textStats: Self.textStats(recording.transcriptionText))
+    }
+
+    /// `textStats` must be the stats of this recording's current transcript, computed now or reused.
+    init(recording: Recording, textStats: TextStats) {
         self.init(id: recording.id, createdAt: recording.createdAt, type: recording.type,
-                  durationSeconds: recording.durationSeconds, transcriptionText: recording.transcriptionText,
+                  durationSeconds: recording.durationSeconds, textStats: textStats,
                   isYouTube: recording.isYouTubeVideo)
     }
 
     init(id: UUID, createdAt: Date, type: Recording.RecordingType, durationSeconds: TimeInterval,
          transcriptionText: String?, isYouTube: Bool) {
+        self.init(id: id, createdAt: createdAt, type: type, durationSeconds: durationSeconds,
+                  textStats: Self.textStats(transcriptionText), isYouTube: isYouTube)
+    }
+
+    private init(id: UUID, createdAt: Date, type: Recording.RecordingType, durationSeconds: TimeInterval,
+                 textStats: TextStats, isYouTube: Bool) {
         self.id = id
         self.createdAt = createdAt
         self.type = type
         self.durationSeconds = durationSeconds
-        wordCount = transcriptionText?.split(whereSeparator: \.isWhitespace).count ?? 0
+        wordCount = textStats.wordCount
         self.isYouTube = isYouTube
-        hasReadableTranscript = !(transcriptionText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+        hasReadableTranscript = textStats.hasReadableTranscript
     }
 }
 

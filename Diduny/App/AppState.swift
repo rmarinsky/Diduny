@@ -120,6 +120,7 @@ final class AppState {
     init() {
         #if DEBUG
             UITestLaunchState.applyIfRequested()
+            LibraryFixture.writeIfRequested()
         #endif
         let settings = SettingsStorage.shared
         preferredDeviceUID = settings.preferredDeviceUID

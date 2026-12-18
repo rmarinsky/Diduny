@@ -140,4 +140,51 @@ final class RemoteDeletionQueueTests: XCTestCase {
         let pending = await makeQueue(FakeDeleter([])).pending
         XCTAssertTrue(pending.isEmpty)
     }
+
+    // IDLE-12 safety net: the pending list says whether a retry is needed (today's API).
+    func test_hasPendingReflectsTheQueue() async {
+        let queue = makeQueue(FakeDeleter([.deleted]))
+        let empty = await queue.hasPending
+        XCTAssertFalse(empty)
+        await queue.enqueue(providerID: provider, remoteID: "tx_pending")
+        let waiting = await queue.hasPending
+        XCTAssertTrue(waiting)
+        await queue.process()
+        let drained = await queue.hasPending
+        XCTAssertFalse(drained)
+    }
+
+    // MARK: - IDLE-12: retries run only while deletes wait
+
+    func test_pendingObserverReportsEmptyAndNonEmpty() async {
+        let queue = makeQueue(FakeDeleter([.deleted]))
+        let seen = Box<[Bool]>([])
+        await queue.setPendingObserver { seen.value.append($0) }
+        await queue.enqueue(providerID: provider, remoteID: "tx_observed")
+        await queue.process()
+        XCTAssertEqual(seen.value, [true, false])
+    }
+
+    @MainActor
+    func test_retryControllerRunsOnlyWhileDeletesWait() async throws {
+        let queue = makeQueue(FakeDeleter([.retryLater, .deleted]))
+        let scheduler = FakeBackgroundScheduler()
+        let retry = RemoteDeletionRetryController(queue: queue, scheduler: scheduler, identifier: "test.retry")
+        await retry.start()
+        XCTAssertEqual(scheduler.startCount, 0, "an empty queue starts nothing")
+
+        await queue.enqueue(providerID: provider, remoteID: "tx_retry")
+        for _ in 0 ..< 50 where !scheduler.isRunning { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(scheduler.isRunning)
+        XCTAssertEqual(scheduler.interval, RemoteDeletionRetryController.retryInterval)
+
+        // The first attempt fails and waits 5 s; then the delete goes through.
+        clock.value = clock.value.addingTimeInterval(10)
+        await queue.process()
+        clock.value = clock.value.addingTimeInterval(10)
+        await queue.process()
+        for _ in 0 ..< 50 where scheduler.isRunning { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(scheduler.isRunning)
+        XCTAssertEqual(scheduler.startCount, 1)
+    }
 }

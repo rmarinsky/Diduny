@@ -316,6 +316,7 @@ private struct HistoryPaletteRowView: View {
         .disabled(!row.isAvailable)
         .onHover { hovering in
             isHovered = hovering
+            // Selects at once; a rest before selecting (P-04-3) waits for the owner.
             if hovering && row.isAvailable {
                 onHoverSelect()
             }
@@ -392,6 +393,8 @@ private struct HistoryPreviewBody: View {
     let imageURL: URL?
 
     @State private var fullImage: NSImage?
+    /// Size of the image area, so the decode matches it.
+    @State private var previewSize: CGSize = .zero
 
     var body: some View {
         switch entry.kind {
@@ -412,6 +415,11 @@ private struct HistoryPreviewBody: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { previewSize = proxy.size }
+                        .onChange(of: proxy.size) { previewSize = proxy.size }
+                })
                 if let w = entry.pixelWidth, let h = entry.pixelHeight {
                     Text(verbatim: "\(w) × \(h) px")
                         .font(DS.Font.caption)
@@ -422,21 +430,20 @@ private struct HistoryPreviewBody: View {
             .task(id: entry.id) {
                 fullImage = nil
                 guard let imageURL else { return }
-                let loaded = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: imageURL) }.value
+                // Decoded at the size it is shown (CLIP-1); a decode for a row left behind is dropped.
+                let longest = max(previewSize.width, previewSize.height)
+                let scale = NSScreen.main?.backingScaleFactor ?? 2
+                let maxPixels = longest > 0 ? Int(longest * scale) : 1200
+                let loaded = await ImageThumbnailLoader.load(imageURL, maxPixelSize: maxPixels)
                 guard !Task.isCancelled else { return }
                 fullImage = loaded
             }
 
         case .text, .diduny:
-            ScrollView(.vertical) {
-                Text(verbatim: entry.text ?? "")
-                    .font(DS.Font.content)
-                    .foregroundStyle(DS.Palette.text)
-                    .lineSpacing(DS.Font.LineSpacing.content)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-            }
+            // Up to 100 000 characters: TextKit 2 in its own scroll view, with the find bar (LIB-6).
+            SelectableTextView(text: entry.text ?? "", font: DS.Font.contentNSFont, color: DS.Palette.textNSColor,
+                               lineSpacing: DS.Font.LineSpacing.content, sizing: .scrolls, inset: 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
         case .files:
             ScrollView(.vertical) {

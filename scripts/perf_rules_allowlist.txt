@@ -1,0 +1,88 @@
+# Performance guard allowlist (scripts/check_perf_rules.sh). One line per allowed hit:
+#   id|path|exact trimmed line text     or, for count rules,   id|path|count=N
+# Remove a line when the code it allows is gone (stale lines fail the guard).
+defaults-observer|Diduny/Features/Main/SidebarView.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+defaults-observer|Diduny/Features/Settings/GeneralSettingsView.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+defaults-observer|Diduny/Features/Settings/Modes/ModeRow.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
+defaults-observer|Diduny/Features/Settings/Shortcuts/ShortcutsSettingsView.swift|.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
+formatter|Diduny/Core/Services/Diagnostics/DiagnosticLog.swift|"ts": ISO8601DateFormatter().string(from: date),
+formatter|Diduny/Core/Services/Diagnostics/DiagnosticsExporter.swift|"generatedAt": ISO8601DateFormatter().string(from: Date()),
+formatter|Diduny/Core/Services/Diagnostics/DiagnosticsExporter.swift|let formatter = DateFormatter()
+formatter|Diduny/Core/Services/Diagnostics/FeatureUsageCounter.swift|let formatter = DateFormatter()
+formatter|Diduny/Core/Services/ProtectedLexiconService.swift|guard let regex = try? NSRegularExpression(pattern: pattern) else {
+formatter|Diduny/Core/Services/SpokenCommandProcessor.swift|return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+formatter|Diduny/Core/Storage/TranscriptionBatchStorage.swift|let formatter = DateFormatter()
+formatter|Diduny/Core/Vocabulary/VocabularyLearning.swift|let formatter = ISO8601DateFormatter()
+formatter|Diduny/Features/Clipboard/ClipboardMenuList.swift|let day = DateFormatter()
+formatter|Diduny/Features/Overview/OverviewView.swift|if d < 7 { let f = DateFormatter(); f.dateFormat = "EEE"; return f.string(from: recording.createdAt) }
+formatter|Diduny/Features/Overview/OverviewView.swift|let f = DateFormatter(); f.dateFormat = "HH:mm"
+formatter|Diduny/Features/Overview/OverviewView.swift|let f = DateFormatter(); f.dateStyle = .short; f.timeStyle = .none
+formatter|Diduny/Features/Overview/OverviewView.swift|let formatter = DateFormatter()
+formatter|Diduny/Features/PasteMark/PasteMarkTrace.swift|let line = "\(ISO8601DateFormatter().string(from: Date())) \(message())\n"
+formatter|Diduny/Features/RecordingsLibrary/RecordingDetailView.swift|let endFormatter = DateFormatter()
+formatter|Diduny/Features/RecordingsLibrary/RecordingDetailView.swift|let formatter = DateFormatter()
+formatter|Diduny/Features/RecordingsLibrary/RecordingRowView.swift|let f = DateFormatter()
+formatter|Diduny/Features/RecordingsLibrary/RecordingRowView.swift|let formatter = DateFormatter()
+formatter|Diduny/Features/Settings/BillingSettingsSection.swift|guard let date = formatter.date(from: value) ?? ISO8601DateFormatter().date(from: value) else { return nil }
+formatter|Diduny/Features/Settings/BillingSettingsSection.swift|let formatter = ISO8601DateFormatter()
+global-monitor|Diduny/Features/EdgeCommandPanel/EdgeCommandPanelController.swift|edgeRevealGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in
+image-full-decode|Diduny/Features/Clipboard/ClipboardMenuList.swift|image = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
+image-full-decode|Diduny/Features/Clipboard/ClipboardView.swift|image = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
+image-full-decode|Diduny/Features/HistoryPalette/HistoryPaletteView.swift|image = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
+launchservices-in-view|Diduny/Features/Settings/AccountSignInView.swift|} else if let mailto = URL(string: "mailto:"), let app = NSWorkspace.shared.urlForApplication(toOpen: mailto) {
+launchservices-in-view|Diduny/Features/Settings/Typing/TypingSettingsModel.swift|guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+meeting-segments-write|Diduny/Core/Models/JobModels.swift|self.segments = segments
+meeting-segments-write|Diduny/Core/Models/Recording.swift|self.segments = segments
+poll-loop|Diduny/Core/Services/AudioCompressionService.swift|while !Task.isCancelled {
+poll-loop|Diduny/Core/Services/CloudRealtimeService.swift|while !Task.isCancelled {
+poll-loop|Diduny/Core/Services/FileTranscriptionBatchService.swift|while !Task.isCancelled {
+poll-loop|Diduny/Core/Services/MeetingAudioFanOut.swift|while !Task.isCancelled, let fanOut = weakFanOut {
+poll-loop|Diduny/Core/Services/MeetingJoinMonitor.swift|while !Task.isCancelled {
+poll-loop|Diduny/Core/Services/RecordingQueueService.swift|while !Task.isCancelled, self?.running[itemID] != nil {
+poll-loop|Diduny/Core/Services/RecordingStorageCompactor.swift|while !Task.isCancelled,
+poll-loop|Diduny/Core/Services/RemoteMediaService.swift|while !Task.isCancelled,
+readiness-direct|Diduny/Core/Benchmark/BenchmarkEngines.swift|let recognizer = SFSpeechRecognizer(locale: locale)
+readiness-direct|Diduny/Core/Services/AppleLiveTranscriptionService.swift|guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition else {
+readiness-direct|Diduny/Features/Settings/ProvidersSettingsView.swift|init(hasKey: Bool = ProviderKeyStore.shared.hasKey(for: STTProviderID.elevenLabs)) {
+sc-content|Diduny/Core/Services/MeetingJoinMonitor.swift|let content = try await SCShareableContent.excludingDesktopWindows(
+sc-content|Diduny/Core/Services/SystemAudioCaptureService.swift|let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+sc-content|Diduny/Core/Storage/PermissionManager.swift|// Calling SCShareableContent.excludingDesktopWindows triggers the permission dialog
+sync-hint|Diduny/Core/Storage/RecordingsLibraryStorage.swift|guard saveMetadataSynchronously() else {
+sync-hint|Diduny/Core/Storage/RecordingsLibraryStorage.swift|guard saveMetadataSynchronously() else { recordings = previous; return false }
+sync-hint|Diduny/Core/Storage/RecordingsLibraryStorage.swift|let restoredMetadata = saveMetadataSynchronously()
+sync-hint|Diduny/Core/Storage/RecordingsLibraryStorage.swift|saveMetadata()
+urlsession|Diduny/Core/Services/AsyncTranscriptionJobService.swift|return URLSession(configuration: config)
+urlsession|Diduny/Core/Services/CloudRealtimeService.swift|let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
+urlsession|Diduny/Core/Services/CloudTranscriptionService.swift|return URLSession(configuration: config)
+urlsession|Diduny/Core/Services/RealtimeSocketSession.swift|return URLSession(configuration: config)
+urlsession|Diduny/Core/Services/RealtimeSocketSession.swift|return URLSession(configuration: config)
+urlsession|Diduny/Core/Services/RealtimeSocketSession.swift|static let shared = URLSession(configuration: .default)
+urlsession|Diduny/Features/Settings/Providers/ElevenLabsKeyModel.swift|return URLSession(configuration: config)
+view-init-default-arg|Diduny/Features/Settings/ProvidersSettingsView.swift|init(hasKey: Bool = ProviderKeyStore.shared.hasKey(for: STTProviderID.elevenLabs)) {
+view-init-work|Diduny/Features/Calendar/CalendarSettingsSection.swift|@State private var browsers = InstalledBrowser.discover()
+view-init-work|Diduny/Features/Clipboard/ClipboardHistoryService.swift|let urls = (entry.filePaths ?? []).filter(FileManager.default.fileExists(atPath:)).map(URL.init(fileURLWithPath:))
+view-init-work|Diduny/Features/Clipboard/ClipboardHistoryStore.swift|guard let data = try? Data(contentsOf: url) else { return [] }
+view-init-work|Diduny/Features/Clipboard/ClipboardUITestSample.swift|let directory = FileManager.default.temporaryDirectory
+view-init-work|Diduny/Features/PasteMark/PasteMarkTrace.swift|let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Diduny DEV")
+view-init-work|Diduny/Features/RecordingsLibrary/TranscribeChooserView.swift|let facts = { _ = whisper.downloadProgress; _ = parakeet.state; _ = speakerModel.state; return Self.readFacts() }()
+view-init-work|Diduny/Features/Settings/Audio/AudioTestPlayers.swift|let url = FileManager.default.temporaryDirectory.appendingPathComponent("test_system_audio_\(UUID().uuidString).wav")
+view-init-work|Diduny/Features/Settings/GeneralSettingsView.swift|let url = FileManager.default.temporaryDirectory
+view-init-work|Diduny/Features/Settings/ProvidersSettingsView.swift|@State private var addKey = AddKeyState(keyStore: ProviderKeyStore.shared, account: ElevenLabsAccountService.settings)
+view-init-work|Diduny/Features/Settings/ProvidersSettingsView.swift|private let keyStore = ProviderKeyStore.shared
+view-init-work|Diduny/Features/Settings/SpeakerLabelsSection.swift|@State private var profile = VoiceProfileStore.shared.load()
+view-init-work|Diduny/Features/Transcription/BatchTranscriptionProgressViews.swift|let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+view-init-work|Diduny/Features/Transcription/TranscriptionBatchesView.swift|let sessions = BrowserSessionStore.discover()
+view-timer|Diduny/Features/Settings/Typing/TypingSettingsView.swift|private let accessibilityTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+transcript-access|Diduny/App/LibraryFixture.swift|count=2
+transcript-access|Diduny/Core/Models/Recording.swift|count=1
+transcript-access|Diduny/Core/Notes/RecordingNote.swift|count=5
+transcript-access|Diduny/Core/Services/FileTranscriptionBatchService.swift|count=13
+transcript-access|Diduny/Core/Services/RemoteMediaService.swift|count=1
+transcript-access|Diduny/Core/Storage/LibraryDatabase.swift|count=9
+transcript-access|Diduny/Core/Storage/RecordingsLibraryStorage.swift|count=17
+transcript-access|Diduny/Core/Storage/TranscriptionBatchStorage.swift|count=1
+transcript-access|Diduny/Features/Benchmark/BenchmarkView.swift|count=1
+transcript-access|Diduny/Features/Overview/OverviewView.swift|count=1
+transcript-access|Diduny/Features/RecordingsLibrary/RecordingOrganizeSection.swift|count=1
+transcript-access|Diduny/Features/RecordingsLibrary/RecordingRowView.swift|count=1
+transcript-access|Diduny/Features/RecordingsLibrary/RecordingsLibraryView.swift|count=1
