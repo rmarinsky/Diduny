@@ -1,17 +1,19 @@
 {
   "schemaVersion": 2,
   "en": {
-    "headline": "One meeting, one Busy block",
+    "headline": "Your calendar from the first setup",
     "highlights": [
-      "macOS sometimes keeps one invitation twice in the same calendar: the invitation itself and a copy it found in Mail. Diduny then placed two Busy blocks in each of your other calendars.",
-      "Now Diduny places one block for each meeting time, and removes the extra blocks it made before."
+      "The permissions screen has an optional Calendar row: Diduny then reminds you 5 minutes before a meeting and when it starts.",
+      "Signed out, the dictation panel shows the full message and a Sign in button.",
+      "Less work in the background, one Busy block for an invitation that macOS kept twice, and no more “No internet” after the connection is back."
     ]
   },
   "uk": {
-    "headline": "Одна зустріч, один блок «Busy»",
+    "headline": "Календар уже під час налаштування",
     "highlights": [
-      "macOS іноді зберігає одне запрошення двічі в тому самому календарі: саме запрошення і копію, знайдену в Пошті. Тоді Diduny ставив два блоки «Busy» у кожен інший ваш календар.",
-      "Тепер Diduny ставить один блок на час зустрічі й прибирає зайві блоки, які поставив раніше."
+      "На екрані дозволів є необов’язковий рядок «Календар»: із ним Diduny нагадує за 5 хвилин до зустрічі та коли вона починається.",
+      "Якщо ви не увійшли, панель диктовки показує повне повідомлення і кнопку «Увійти».",
+      "Менше роботи у фоні, один блок «Busy» на запрошення, яке macOS зберегла двічі, і напис про відсутній інтернет зникає, щойно зв’язок повернувся."
     ]
   }
 }
