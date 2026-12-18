@@ -142,6 +142,8 @@ final class MeetingJoinMonitor {
             guard let self else { return }
             while !Task.isCancelled {
                 await pollOnce()
+                // Stopped during the scan: a new loop may own the wait by now.
+                guard !Task.isCancelled else { return }
                 guard await waitForNextScan(Self.scanInterval(isDeciding: isDeciding)) else { return }
             }
         }
@@ -162,6 +164,7 @@ final class MeetingJoinMonitor {
             waitTask = nil
             return true
         } catch {
+            guard !Task.isCancelled else { return false }
             waitTask = nil
             guard wakeRequested else { return false }
             wakeRequested = false

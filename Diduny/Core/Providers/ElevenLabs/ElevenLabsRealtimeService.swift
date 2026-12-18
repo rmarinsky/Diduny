@@ -431,7 +431,8 @@ final class ElevenLabsRealtimeService: RealtimeTranscriptionProtocol, @unchecked
             guard !Task.isCancelled, lock.withLock({ sessionActive }) else { return }
             do {
                 try await openSession()
-                onStatus?(.connected)
+                // A drop right after the handshake may have ended the session already.
+                if lock.withLock({ sessionActive }) { onStatus?(.connected) }
                 return
             } catch ElevenLabsError.network {
                 Log.transcription.error("ElevenLabs RT: reconnect \(attempt, privacy: .public) failed")

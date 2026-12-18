@@ -308,6 +308,7 @@ final class NotesService {
     private var runningTask: Task<Void, Never>?
     /// The scan after a library change, at most one per minute (IDLE-11; was a 60 s timer).
     @ObservationIgnored private var sweepWork: (any ScheduledWork)?
+    @ObservationIgnored private var sweepDue = Date.distantFuture
     /// The scan when the earliest failed automatic note may be tried again.
     @ObservationIgnored private var retryWork: (any ScheduledWork)?
     @ObservationIgnored private var settingsObserver: NSObjectProtocol?
@@ -403,9 +404,15 @@ final class NotesService {
         }
     }
 
-    /// One scan `delay` seconds from the first change; later changes until then wait for the same scan.
+    /// One scan `delay` seconds from the first change; later changes until then wait for the same scan,
+    /// unless they ask for an earlier one.
     private func armSweep(after delay: TimeInterval) {
-        guard sweepWork == nil else { return }
+        let due = Date().addingTimeInterval(delay)
+        if let sweepWork {
+            guard due < sweepDue else { return }
+            sweepWork.cancel()
+        }
+        sweepDue = due
         sweepWork = scheduler.schedule(after: delay) { [weak self] in
             guard let self else { return }
             sweepWork = nil

@@ -9,6 +9,7 @@ final class RemoteDeletionRetryController {
     private let queue: RemoteDeletionQueue
     private let scheduler: BackgroundActivityScheduling
     private let identifier: String
+    private var refreshes = 0
 
     init(
         queue: RemoteDeletionQueue,
@@ -31,7 +32,10 @@ final class RemoteDeletionRetryController {
     }
 
     func refresh() async {
+        refreshes += 1
+        let current = refreshes
         let pending = await queue.hasPending
+        guard current == refreshes else { return } // A newer refresh read a newer state.
         if pending {
             guard !scheduler.isRunning else { return }
             let queue = queue

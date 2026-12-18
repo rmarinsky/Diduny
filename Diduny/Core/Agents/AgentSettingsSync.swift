@@ -165,11 +165,13 @@ final class AgentSettingsSync {
             if lastWritten != data { lastWritten = data }
             return
         }
+        let previous = lastWritten
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             lastWritten = data
             try data.write(to: url, options: .atomic)
         } catch {
+            lastWritten = previous // Not on disk: the next pass must try again.
             logger.error("Could not write the agent settings file")
         }
     }

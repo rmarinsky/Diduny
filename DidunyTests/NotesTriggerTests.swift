@@ -57,6 +57,18 @@ struct NotesTriggerTests {
         #expect(rig.service.scanCount == 2)
     }
 
+    @Test func aSettingsChangeBringsAWaitingScanForward() async throws {
+        let rig = try rig()
+        rig.service.start()
+        _ = addRecording(rig.library)
+        try await drainMain()
+        NotificationCenter.default.post(name: .notesAutomationSettingsChanged, object: nil)
+        try await drainMain()
+        #expect(rig.scheduler.pendingCount == 1)
+        rig.scheduler.advance(by: 2)
+        #expect(rig.service.scanCount == 2)
+    }
+
     @Test func manyChangesInAMinuteScanOnce() async throws {
         let rig = try rig()
         rig.service.start()
