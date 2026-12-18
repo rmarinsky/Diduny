@@ -231,7 +231,7 @@ extension AppDelegate {
             await MainActor.run {
                 appState.errorMessage = signedIn
                     ? String(localized: "Translation uses Diduny quota, which is used up. Upgrade to enable it. Transcription with your own provider still works.")
-                    : String(localized: "Translation uses Diduny. Sign in to enable it. Transcription with your own provider still works.")
+                    : RunTimeRouting.translationSignInMessage
                 appState.translationRecordingState = .error
                 handleTranslationStateChange(.error)
             }
@@ -288,7 +288,7 @@ extension AppDelegate {
             if RunTimeRouting.localTranslation(model: model.name, target: targetLanguage,
                                                signedIn: AuthService.hasStoredSession) == .signInNeeded {
                 await MainActor.run {
-                    appState.errorMessage = String(localized: "Translation uses Diduny. Sign in to enable it. Transcription with your own provider still works.")
+                    appState.errorMessage = RunTimeRouting.translationSignInMessage
                     appState.translationRecordingState = .error
                     handleTranslationStateChange(.error)
                     activeTranslationLanguagePair = nil

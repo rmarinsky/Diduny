@@ -869,10 +869,11 @@ final class ClipboardHistoryTests {
     @Test("the timer slows down after 30 s idle and speeds up on input")
     func timerFollowsIdleTime() {
         var idle: TimeInterval = 0
+        var canWake = true
         let watcher = ClipboardHistoryService(
             store: ClipboardHistoryStore(directory: directory.appendingPathComponent("Idle")), pasteboard: pasteboard,
             settings: box.settings, frontmostApp: { .unknown }, now: { Date() }, isActive: false,
-            secondsSinceInput: { idle }
+            secondsSinceInput: { idle }, canWakeOnInput: { canWake }
         )
         defer { watcher.stop() }
         watcher.start()
@@ -881,6 +882,16 @@ final class ClipboardHistoryTests {
         watcher.tick()
         #expect(watcher.activePollInterval == 2)
         idle = 1
+        watcher.tick()
+        #expect(watcher.activePollInterval == 0.35)
+        // The first input ends the slow rate at once, not at the next slow tick.
+        idle = 40
+        watcher.tick()
+        #expect(watcher.activePollInterval == 2)
+        watcher.userReturned()
+        #expect(watcher.activePollInterval == 0.35)
+        // Input that cannot be seen: never slow.
+        canWake = false
         watcher.tick()
         #expect(watcher.activePollInterval == 0.35)
     }

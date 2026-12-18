@@ -45,12 +45,16 @@ final class BrowserEventMemoryPruneTests: XCTestCase {
         let target = BrowserTarget(window: AXUIElementCreateApplication(getpid()), pid: getpid(),
                                    url: URL(string: "https://calendar.google.com/calendar/r/week")!)
         let read = BrowserReadResult(target: target, snapshot: snapshot, inspectedNodes: 10, eventCandidates: 1, incomplete: false)
+        var changes = 0
+        connection.onMeetingsChanged = { changes += 1 }
         XCTAssertTrue(connection.remember(read))
+        XCTAssertEqual(changes, 1)
         let file = ConnectionStore(directory: directory).meetingsFile
         let first = try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         XCTAssertNotNil(first)
         Thread.sleep(forTimeInterval: 0.05)
         XCTAssertFalse(connection.remember(read))
+        XCTAssertEqual(changes, 1, "an equal read reloads nothing")
         var url = file
         url.removeCachedResourceValue(forKey: .contentModificationDateKey)
         let second = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate

@@ -187,8 +187,8 @@ struct CalendarConfiguration: Codable, Equatable {
     private(set) var blockError: String?
     private(set) var blockSyncing = false
     private var blockSyncAgain = false
-    /// +1 whenever calendar data may differ: a read with a different snapshot, a store change, or a block
-    /// pass that changed blocks. Views reload on it instead of on every read (CAL-1).
+    /// +1 whenever calendar data may differ: a read with a different snapshot, a store change, a browser
+    /// calendar change, or a block pass that changed blocks. Views reload on it instead of on every read (CAL-1).
     private(set) var changeRevision = 0
     @ObservationIgnored private var lastSnapshot: SnapshotKey?
     @ObservationIgnored private var lastBlockPassAt: Date?
@@ -390,6 +390,9 @@ struct CalendarConfiguration: Codable, Equatable {
         refreshAgain = false; refreshAgainForced = false
         return await refresh(force: force)
     }
+
+    /// The browser calendar has other events: views reload.
+    func browserMeetingsChanged() { changeRevision += 1 }
 
     /// `EKEventStoreChanged`: one read and one Busy block pass after the burst ends (CAL-2).
     /// The pass runs also when the 8-day read is equal, since the change may be weeks ahead. It is

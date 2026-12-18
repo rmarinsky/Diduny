@@ -65,7 +65,7 @@ final class NotchManager {
         audioLevel = 0
         state = .error(message: message)
         showExpanded()
-        scheduleAutoDismiss(delay: message == RunTimeRouting.signInMessage ? 12 : 3)
+        scheduleAutoDismiss(delay: RunTimeRouting.offersSignIn(message) ? 12 : 3)
     }
 
     func showInfo(message: String, duration: TimeInterval = 1.5) {

@@ -83,6 +83,8 @@ struct MeetingSwitchMachine {
         case audioLost(id: UInt64, from: Int, to: Int?)
         case quotaExhausted(at: MeetingCutPoint)
         case wordsArrived
+        /// The running session works again after a drop, so "No internet" no longer holds.
+        case recovered(id: UInt64)
         /// The old engine's tail landed; the marker moves below it.
         case tailFinished(turns: Int)
         case end
@@ -186,8 +188,9 @@ struct MeetingSwitchMachine {
             return quotaExhausted(at: point)
         case .wordsArrived:
             wordsSinceLastMarker = true
-            // Words after a drop: the session came back by itself, so "No internet" no longer holds.
-            if persistentNote == .offline { persistentNote = nil }
+            return []
+        case let .recovered(id):
+            if id == runningID, persistentNote == .offline { persistentNote = nil }
             return []
         case let .tailFinished(turns):
             if let last = markers.indices.last { markers[last].afterTurnCount = max(markers[last].afterTurnCount, turns) }

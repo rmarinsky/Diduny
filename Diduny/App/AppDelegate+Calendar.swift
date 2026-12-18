@@ -32,7 +32,7 @@ extension AppDelegate {
         }
         connection.refreshBrowserCalendar = { BrowserCalendarConnection.shared.read() }
         connection.start()
-        _ = BrowserCalendarConnection.shared
+        BrowserCalendarConnection.shared.onMeetingsChanged = { CalendarConnection.shared.browserMeetingsChanged() }
         // EventKit posts bursts of these for one sync: one read and one Busy block pass after the burst (CAL-2).
         calendarStoreObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {

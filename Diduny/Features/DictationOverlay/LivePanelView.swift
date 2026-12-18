@@ -113,8 +113,8 @@ struct LivePanelView: View {
 
     @ViewBuilder
     private var panelBody: some View {
-        if store.needsSignIn {
-            Text(RunTimeRouting.signInMessage)
+        if let message = store.signInRefusal {
+            Text(message)
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Palette.secondary)
                 .multilineTextAlignment(.center)

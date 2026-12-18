@@ -96,6 +96,7 @@ enum BrowserCalendarTimerPolicy {
     func disconnect() {
         access?.cancel(); access = nil; session.disconnect(); connected = false; busy = false; connectionKey = nil
         target = nil; result = nil; lastAttempt = nil; successes = 0; memory.clear(); skipPolicy = BrowserReadSkipPolicy()
+        onMeetingsChanged?()
         do { try store.clear(); saved = nil; message = String(localized: "Disconnected. Saved consent was removed, reading stopped and in-memory calendar data cleared.") }
         catch { message = String(localized: "Reading stopped, but saved consent could not be removed. It may return after restart. Retry disconnecting: \(error.localizedDescription)") }
         updateTimer()
@@ -183,6 +184,9 @@ enum BrowserCalendarTimerPolicy {
         return memory.overlapping(from: from, to: to)
     }
 
+    /// Called when the remembered events changed, so the week view reloads.
+    @ObservationIgnored var onMeetingsChanged: (() -> Void)?
+
     /// Adds a read to the remembered days and writes `meetings.json` only when they changed (CAL-4).
     /// - Returns: whether the remembered events changed.
     @discardableResult
@@ -196,6 +200,7 @@ enum BrowserCalendarTimerPolicy {
         memory.prune(before: BrowserEventMemory.pruneCutoff(now: Date()))
         guard memory != before else { return false }
         try? store.saveMeetings(memory.stored())
+        onMeetingsChanged?()
         return true
     }
 

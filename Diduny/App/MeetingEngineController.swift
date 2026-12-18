@@ -53,6 +53,8 @@ final class MeetingEngineController {
     }
 
     static let tailCap: Duration = .seconds(2)
+    /// Words this soon after a terminal drop are from before it.
+    static let staleWordsWindow: TimeInterval = 1
 
     static func connectBudget(_ target: MeetingEngineTarget) -> Duration {
         target.engine == .whisper ? .seconds(45) : .seconds(15)
@@ -73,6 +75,8 @@ final class MeetingEngineController {
     private var snapshotLength = 0
     /// Frame where the running Diduny session started reconnecting; nil while connected.
     private var reconnectingSince: Int?
+    /// `elapsed` at the last terminal drop.
+    private var offlineAt: TimeInterval = 0
     private var lastFinishConfirmed = true
     private var isShutDown = false
     /// The pair a restarting session connects with; read by the session factory.
@@ -213,6 +217,7 @@ final class MeetingEngineController {
 
     private func send(_ event: MeetingSwitchMachine.Event) {
         let before = machine.runningID
+        if case .dropped(_, terminal: true, _) = event { offlineAt = env.elapsed() }
         let effects = machine.handle(event)
         for effect in effects {
             switch effect {
@@ -347,7 +352,7 @@ final class MeetingEngineController {
         _ = machine.handle(.tailFinished(turns: env.turns()))
         textOrder.removeAll { $0 == id }
         if let head = textOrder.first, let held = heldEvents.removeValue(forKey: head) {
-            held.forEach(apply)
+            held.forEach { apply($0, from: head) }
         }
         env.didChange(machine)
     }
@@ -395,24 +400,29 @@ final class MeetingEngineController {
     private func receive(_ events: [CoalescedTranscriptEvent], from id: UInt64) {
         guard sessions[id] != nil, textOrder.contains(id) else { return } // Stale or still connecting.
         if textOrder.first == id {
-            apply(events)
+            apply(events, from: id)
         } else {
             heldEvents[id, default: []].append(events)
         }
     }
 
-    private func apply(_ events: [CoalescedTranscriptEvent]) {
+    private func apply(_ events: [CoalescedTranscriptEvent], from id: UInt64) {
         env.applyTokens(events)
         let hasWords = events.contains { event in
             if case let .tokens(tokens) = event { return tokens.contains { !$0.text.isEmpty } }
             return false
         }
-        if hasWords { _ = machine.handle(.wordsArrived) }
+        guard hasWords else { return }
+        _ = machine.handle(.wordsArrived)
+        // A server error can leave the session running with no new `.connected`. Words that come right after
+        // the drop were only waiting in the coalescer.
+        if machine.persistentNote == .offline, env.elapsed() - offlineAt >= Self.staleWordsWindow { send(.recovered(id: id)) }
     }
 
     private func receive(_ status: RealtimeConnectionStatus, from id: UInt64) {
         guard machine.runningID == id, sessions[id] != nil else { return }
         env.applyStatus(status)
+        if case .connected = status, machine.persistentNote == .offline { send(.recovered(id: id)) }
         if let terminal = Self.dropSignal(status, engine: machine.running.engine) {
             let frame = reconnectingSince ?? env.readFrame()
             reconnectingSince = !terminal && machine.running.engine == .didunyCloud ? frame : nil

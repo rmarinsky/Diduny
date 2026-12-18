@@ -165,13 +165,16 @@ struct MeetingEngineControllerTests {
         var holdNext = false
         var nextError: Error?
         var turns = 0
+        var elapsed: TimeInterval = 10
+        /// The note the panel was last told about.
+        var shownNote: MeetingPersistentNote?
         var controller: MeetingEngineController!
 
         var translations: [TranslationLanguagePair?] = []
 
         func make(start: MeetingEngineTarget, commitPair: @escaping (TranslationLanguagePair) -> Void = { _ in }) {
             controller = MeetingEngineController(start: start, afterStopEngine: .parakeet, environment: .init(
-                readFrame: { 100 }, elapsed: { 10 }, turns: { self.turns }, finalText: { self.applied.joined() },
+                readFrame: { 100 }, elapsed: { self.elapsed }, turns: { self.turns }, finalText: { self.applied.joined() },
                 readiness: { _ in nil },
                 makeSession: { _, callbacks in
                     let session = FakeSession(callbacks: callbacks)
@@ -189,7 +192,7 @@ struct MeetingEngineControllerTests {
                 didCut: { _ in },
                 commitPair: commitPair,
                 commitTranslation: { self.translations.append($0) },
-                didChange: { _ in }
+                didChange: { self.shownNote = $0.persistentNote }
             ))
         }
     }
@@ -219,6 +222,31 @@ struct MeetingEngineControllerTests {
         #expect(rig.sessions[1].received.count == 1)
         #expect(rig.sessions[0].finished == 1)
         #expect(rig.controller.machine.history.spans.map(\.startFrame) == [0, 100])
+    }
+
+    @Test("No internet leaves the panel when the session connects again")
+    func reconnectClearsOfflineOnThePanel() async {
+        let rig = Rig()
+        rig.make(start: .live(.didunyCloud))
+        await rig.controller.startInitial(wait: true)
+        rig.sessions[0].callbacks.status(.failed("lost"))
+        #expect(rig.shownNote == .offline)
+        rig.sessions[0].callbacks.status(.connected)
+        #expect(rig.shownNote == nil)
+    }
+
+    @Test("Words held from before the drop keep No internet; later words clear it on the panel")
+    func onlyLaterWordsClearOffline() async {
+        let rig = Rig()
+        rig.make(start: .live(.didunyCloud))
+        await rig.controller.startInitial(wait: true)
+        let words: [CoalescedTranscriptEvent] = [.tokens([RealtimeToken(text: "hi", isFinal: true)])]
+        rig.sessions[0].callbacks.status(.failed("server error"))
+        rig.sessions[0].callbacks.tokens(words)
+        #expect(rig.shownNote == .offline)
+        rig.elapsed += 2
+        rig.sessions[0].callbacks.tokens(words)
+        #expect(rig.shownNote == nil)
     }
 
     @Test("A Record only cut stops all live audio")

@@ -213,10 +213,13 @@ final class LiveDictationOverlayStore {
         return !displayText.isEmpty || untranslatedTail != nil
     }
 
-    /// The start was refused because nobody is signed in and no local model is there.
-    var needsSignIn: Bool {
-        phase == .error(RunTimeRouting.signInMessage)
+    /// The start was refused because nobody is signed in: the message to show with the Sign in button.
+    var signInRefusal: String? {
+        guard case let .error(message) = phase, RunTimeRouting.offersSignIn(message) else { return nil }
+        return message
     }
+
+    var needsSignIn: Bool { signInRefusal != nil }
 
     var canStop: Bool {
         phase == .recording || phase == .starting

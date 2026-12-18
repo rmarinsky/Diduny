@@ -168,10 +168,15 @@ extension AppDelegate {
             }
             let availability = EngineOptions.translationAvailability()
             guard availability.available else {
+                // An error takes over the panel; a live recording behind the edge tab keeps its own.
+                if !availability.signedIn, !EdgeCommandPanelController.shared.isLiveFeedbackMinimized {
+                    DictationOverlayController.shared.showError(message: RunTimeRouting.translationSignInMessage)
+                    return
+                }
                 DictationOverlayController.shared.showInfo(
                     message: availability.signedIn
                         ? String(localized: "Translation uses Diduny quota, which is used up. Upgrade to enable it. Transcription with your own provider still works.")
-                        : String(localized: "Translation uses Diduny. Sign in to enable it. Transcription with your own provider still works."),
+                        : RunTimeRouting.translationSignInMessage,
                     duration: 4
                 )
                 return

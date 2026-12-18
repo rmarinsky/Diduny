@@ -159,6 +159,8 @@ struct LivePanelStateTests {
         #expect(!store.needsSignIn)
         store.phase = .error(RunTimeRouting.noWhisperModelMessage(engine: .whisper))
         #expect(!store.needsSignIn)
+        store.phase = .error(RunTimeRouting.translationSignInMessage)
+        #expect(store.signInRefusal == RunTimeRouting.translationSignInMessage)
         store.phase = .error(RunTimeRouting.noWhisperModelMessage(engine: .didunyCloud))
         #expect(store.needsSignIn)
         store.contentRevealed = true

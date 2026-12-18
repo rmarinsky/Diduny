@@ -80,7 +80,7 @@ struct NotchExpandedView: View {
 
             case let .error(message):
                 ErrorExpandedView(message: message)
-                    .allowsHitTesting(message == RunTimeRouting.signInMessage)
+                    .allowsHitTesting(RunTimeRouting.offersSignIn(message))
                     .transition(.opacity.combined(with: .scale(scale: 0.95)))
 
             case let .info(message):
@@ -287,7 +287,7 @@ private struct ErrorExpandedView: View {
     let message: String
     @State private var appeared = false
 
-    private var needsSignIn: Bool { message == RunTimeRouting.signInMessage }
+    private var needsSignIn: Bool { RunTimeRouting.offersSignIn(message) }
 
     private var shortMessage: String {
         if needsSignIn { return String(localized: "Sign in to use Diduny Cloud") }

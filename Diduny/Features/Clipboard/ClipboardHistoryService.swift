@@ -104,6 +104,7 @@ final class ClipboardHistoryService {
     private let frontmostApp: () -> ClipboardSourceApp
     private let now: () -> Date
     private let secondsSinceInput: () -> TimeInterval
+    private let canWakeOnInput: () -> Bool
     /// "Keep the clipboard for", read again in `retentionChanged()` (its only writer calls it).
     private var retention: ClipboardRetention
 
@@ -113,6 +114,8 @@ final class ClipboardHistoryService {
     private var suspendCount = 0
     private var lastPrune = Date.distantPast
     private var timer: Timer?
+    /// Installed only at the idle rate: the first ⌘ press, click or move ends it before a copy can happen.
+    private var wakeMonitors: [Any] = []
     /// Set by `start()`; a service built active for a test is ticked by hand.
     private var usesTimer = false
 
@@ -126,7 +129,8 @@ final class ClipboardHistoryService {
         frontmostApp: @escaping () -> ClipboardSourceApp = ClipboardHistoryService.frontmostApplication,
         now: @escaping () -> Date = Date.init,
         isActive: Bool = false,
-        secondsSinceInput: @escaping () -> TimeInterval = ClipboardHistoryService.secondsSinceUserInput
+        secondsSinceInput: @escaping () -> TimeInterval = ClipboardHistoryService.secondsSinceUserInput,
+        canWakeOnInput: @escaping () -> Bool = { AXIsProcessTrusted() }
     ) {
         self.store = store ?? Self.makeDefaultStore()
         let pasteboard = pasteboard ?? GeneralClipboardPasteboard()
@@ -136,6 +140,7 @@ final class ClipboardHistoryService {
         self.now = now
         self.isActive = isActive
         self.secondsSinceInput = secondsSinceInput
+        self.canWakeOnInput = canWakeOnInput
         retention = settings.clipboardRetention
         lastChangeCount = pasteboard.changeCount
     }
@@ -175,6 +180,7 @@ final class ClipboardHistoryService {
         guard retention != .never else {
             timer?.invalidate()
             timer = nil
+            removeWakeMonitors()
             return
         }
         prune()
@@ -184,7 +190,14 @@ final class ClipboardHistoryService {
             // The sample history is fixed: no polling over it.
             if UITestHarness.clipboardFixture != nil { return }
         #endif
-        installTimer(interval: Self.pollInterval(idleSeconds: secondsSinceInput()))
+        installTimer(interval: wantedInterval)
+    }
+
+    /// Slow only while input can end it at once (modifier keys need the Accessibility permission). Otherwise
+    /// the first copy after a pause could be missed, or taken for a copy from the next app.
+    private var wantedInterval: TimeInterval {
+        let interval = Self.pollInterval(idleSeconds: secondsSinceInput())
+        return interval == Self.pollInterval || canWakeOnInput() ? interval : Self.pollInterval
     }
 
     private func installTimer(interval: TimeInterval) {
@@ -195,19 +208,48 @@ final class ClipboardHistoryService {
         timer.tolerance = interval >= Self.idlePollInterval ? 0.5 : 0.1
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        removeWakeMonitors()
+        if interval >= Self.idlePollInterval { installWakeMonitors() }
+    }
+
+    private func installWakeMonitors() {
+        let events: NSEvent.EventTypeMask = [.flagsChanged, .mouseMoved, .leftMouseDown, .rightMouseDown, .scrollWheel]
+        let monitors = [
+            NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] _ in
+                MainActor.assumeIsolated { self?.userReturned() }
+            },
+            NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
+                MainActor.assumeIsolated { self?.userReturned() }
+                return event
+            },
+        ]
+        wakeMonitors = monitors.compactMap(\.self)
+    }
+
+    private func removeWakeMonitors() {
+        wakeMonitors.forEach(NSEvent.removeMonitor)
+        wakeMonitors = []
+    }
+
+    /// The first input after a pause: back to the active rate.
+    func userReturned() {
+        guard let timer, timer.timeInterval != Self.pollInterval else { return }
+        poll()
+        installTimer(interval: Self.pollInterval)
     }
 
     /// One timer tick: poll, then switch between the active and the idle rate if the user came or went.
     func tick() {
         poll()
         guard let timer else { return }
-        let wanted = Self.pollInterval(idleSeconds: secondsSinceInput())
+        let wanted = wantedInterval
         if wanted != timer.timeInterval { installTimer(interval: wanted) }
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
+        removeWakeMonitors()
         usesTimer = false
         isActive = false
     }
