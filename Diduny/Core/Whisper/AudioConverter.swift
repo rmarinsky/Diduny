@@ -8,6 +8,8 @@ enum AudioConverter {
     private static let maximumReservedSamples = 16000 * 3600 * 4
     /// `eofErr`: AVAudioFile's read at the end of the file.
     private static let endOfFileStatus = -39
+    /// Swift's error for an Objective-C call that failed without an `NSError`.
+    private static let noErrorObjectDomain = "Foundation._GenericObjCError"
 
     static func convertToWhisperFormat(audioData: Data) throws -> [Float] {
         let tempFileExtension = detectedAudioFileExtension(for: audioData)
@@ -105,6 +107,9 @@ enum AudioConverter {
                 do {
                     try sourceFile.read(into: inBlock, frameCount: remaining <= blockFrames * 2 ? remaining : blockFrames)
                 } catch let error as NSError where error.domain == NSOSStatusErrorDomain && error.code == endOfFileStatus {
+                    return false
+                } catch let error as NSError where !output.isEmpty && error.domain == noErrorObjectDomain {
+                    // macOS 26: the read past the data of a cut-off file (a crash) fails without an error object.
                     return false
                 }
                 guard inBlock.frameLength > 0 else { return false }
