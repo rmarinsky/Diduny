@@ -35,6 +35,21 @@ final class OnboardingUITests: DidunyUITestCase {
         XCTAssertFalse(app.windows["Diduny"].exists, "Main window must wait until setup is finished or skipped")
     }
 
+    func test_permissionsOfferTheCalendarAsOptionalBehindTheConsent() {
+        launchApp(open: "onboarding.permissions")
+
+        waitForElement(heading("Allow Diduny to work with you"))
+        waitForElement(onboardingWindow.staticTexts["Optional"])
+        let allow = onboardingWindow.descendants(matching: .any)["onboarding.permission.calendar"].buttons["Allow"]
+        waitForElement(allow).click()
+
+        // macOS is asked only after the same consent as in Settings.
+        let connect = waitForElement(app.buttons["Connect"])
+        XCTAssertFalse(connect.isEnabled, "Connect must wait for the consent checkbox")
+        app.buttons["Cancel"].click()
+        waitForDisappearance(connect)
+    }
+
     func test_getStartedOpensSignInWithContinueBlockedUntilSignedIn() {
         launchApp()
         openSignIn()

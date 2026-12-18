@@ -7,7 +7,6 @@ struct CalendarSettingsSection: View {
     /// Re-renders the "Starts in" line when it changes anywhere.
     @AppStorage(ModeDefaults.meetingTranscriptModeKey) private var startsInRaw = ModeDefaults.newInstallStartsIn.rawValue
     @AppStorage(ModeDefaults.calendarStartsInKey) private var calendarStartsInRaw: String?
-    @State private var approved = false
     @State private var showCalendars = false
     @State private var browsers = InstalledBrowser.discover()
 
@@ -26,20 +25,8 @@ struct CalendarSettingsSection: View {
             }
         }
         .sheet(isPresented: $showConsent) {
-            VStack(alignment: .leading, spacing: 18) {
-                Label("Connect your calendars", systemImage: "hand.raised").font(.title2.bold())
-                Text("Allow Diduny to read event titles, times, meeting links, descriptions, locations and attendees from calendars on this Mac, including after restart, until you disconnect. Choose the calendars after connecting.")
-                Text("Diduny also keeps your accounts from being double-booked: when one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. Busy events carry only the title \"Busy\" and, if you choose, a short note. They have no guests or meeting details, so nobody gets an invitation. You can turn this off at any time, and the Busy events are then removed.")
-                Text("Calendar events stay in memory. Connection settings and reminder history stay on this Mac. Meeting recordings, including ones made before connecting, are linked to their calendar events automatically; the meeting's title, time, calendar, agenda, location and attendees (names and emails) are then saved with that local recording, remain after you disconnect, and are deleted with the recording. Diduny does not send your calendar to a server. Only a meeting's title and attendee names go to Diduny Cloud with its recording, and you can turn that off in Vocabulary & context. Your calendar accounts continue their normal provider synchronization.")
-                Text("macOS requests full calendar access; Diduny reads your events and writes only its own Busy events. Recording requires a separate action. Local transcription is the default for calendar recordings.").foregroundStyle(.secondary)
-                Toggle("I am allowed to access these calendars and approve ongoing local reading and Busy events.", isOn: $approved)
-                HStack {
-                    Button("Cancel") { showConsent = false }.keyboardShortcut(.cancelAction)
-                    Spacer()
-                    Button("Connect") { showConsent = false; Task { await connection.connect() } }
-                        .disabled(!approved).keyboardShortcut(.defaultAction)
-                }
-            }.padding(28).frame(width: 540)
+            CalendarConsentSheet(onCancel: { showConsent = false },
+                                 onConnect: { showConsent = false; Task { await connection.connect() } })
         }
     }
 
@@ -108,7 +95,7 @@ struct CalendarSettingsSection: View {
                 message: "Use calendars already connected to this Mac. Choose which ones appear in Diduny.",
                 compact: true
             ) {
-                Button("Connect macOS calendars…") { approved = false; showConsent = true }
+                Button("Connect macOS calendars…") { showConsent = true }
                     .buttonStyle(.borderedProminent)
                     .tint(DS.Palette.accent)
             }
@@ -431,5 +418,29 @@ struct NextMeetingCard: View {
         .tint(Color("BrandAccentDeep"))
         .padding(.horizontal, 14)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .leading)
+    }
+}
+
+/// The consent before macOS is asked for calendar access. Settings and onboarding show the same text.
+struct CalendarConsentSheet: View {
+    let onCancel: () -> Void
+    let onConnect: () -> Void
+    @State private var approved = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+        Label("Connect your calendars", systemImage: "hand.raised").font(.title2.bold())
+        Text("Allow Diduny to read event titles, times, meeting links, descriptions, locations and attendees from calendars on this Mac, including after restart, until you disconnect. Choose the calendars after connecting.")
+        Text("Diduny also keeps your accounts from being double-booked: when one account has a meeting, Diduny adds a \"Busy\" event at that time to the main calendar of your other accounts. Busy events carry only the title \"Busy\" and, if you choose, a short note. They have no guests or meeting details, so nobody gets an invitation. You can turn this off at any time, and the Busy events are then removed.")
+        Text("Calendar events stay in memory. Connection settings and reminder history stay on this Mac. Meeting recordings, including ones made before connecting, are linked to their calendar events automatically; the meeting's title, time, calendar, agenda, location and attendees (names and emails) are then saved with that local recording, remain after you disconnect, and are deleted with the recording. Diduny does not send your calendar to a server. Only a meeting's title and attendee names go to Diduny Cloud with its recording, and you can turn that off in Vocabulary & context. Your calendar accounts continue their normal provider synchronization.")
+        Text("macOS requests full calendar access; Diduny reads your events and writes only its own Busy events. Recording requires a separate action. Local transcription is the default for calendar recordings.").foregroundStyle(.secondary)
+        Toggle("I am allowed to access these calendars and approve ongoing local reading and Busy events.", isOn: $approved)
+            HStack {
+                Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
+                Spacer()
+                Button("Connect", action: onConnect)
+                    .disabled(!approved).keyboardShortcut(.defaultAction)
+            }
+        }.padding(28).frame(width: 540)
     }
 }

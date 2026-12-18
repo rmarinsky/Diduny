@@ -2981,3 +2981,5 @@
 "After the text is pasted, Diduny offers these styles next to it. Press → to open them." = "Після вставлення тексту Diduny пропонує ці стилі поруч із ним. Натисни →, щоб відкрити їх.";
 "Offer after voice translation" = "Пропонувати після перекладу голосом";
 "The same offer after a voice translation is pasted." = "Така сама пропозиція після вставлення перекладу голосом.";
+"Optional" = "Необов'язково";
+"Reminds you 5 minutes before a meeting and when it starts." = "Нагадує за 5 хвилин до зустрічі та коли вона починається.";
