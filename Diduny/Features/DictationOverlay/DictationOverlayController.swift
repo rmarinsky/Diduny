@@ -352,7 +352,8 @@ final class DictationOverlayController {
             return
         }
         showPanel()
-        scheduleAutoHide(delay: 3.0)
+        // Time to read the message and click Sign in.
+        scheduleAutoHide(delay: store.needsSignIn ? 12 : 3)
     }
 
     func showInfo(message: String, duration: TimeInterval = 1.5) {
